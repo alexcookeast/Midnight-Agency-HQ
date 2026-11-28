@@ -30,7 +30,7 @@ const U = "http://localhost:8127/", KEY = "midnight_agency_config_v1";
   await page.locator("#obAnswer").tap(); await page.waitForSelector("#obWelcome");
   let w = await page.locator("#obWelcome").innerText();
   ok(/Welcome, recruit/.test(w) && /prove yourself as a recruit/.test(w), "general welcome, not personalised");
-  await page.locator("#obAccept").tap();
+  await page.locator("#obWelcome [data-reply=yes]").tap();
   for (let i = 0; i < 4; i++) { await page.waitForSelector("#obTutorial"); ok(/of 5/.test(await page.locator("#obTutorial").innerText()), "tutorial slide " + (i + 1)); await page.locator("#obNext").tap(); }
   const lastTxt = await page.locator("#obTutorial").innerText(); ok(/Start my first mission/.test(lastTxt), "last slide starts the mission");
   await page.locator("#obNext").tap(); await page.waitForSelector("#briefSheet");

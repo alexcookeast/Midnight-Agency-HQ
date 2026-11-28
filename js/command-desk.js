@@ -199,6 +199,7 @@
     openLayer(el("div", { class: "sheet" }, [
       el("div", { class: "big" }, "★ " + s.totalStars),
       el("h1", null, s.headline),
+      window.SketchOverlay && c.suspect ? window.SketchOverlay.node(c.suspect, { size: 96, layers: ["stamp:CAUGHT"] }) : null,
       el("div", { class: "mute" }, s.suspect.name + (s.suspect.rankTitle ? " (" + s.suspect.rankTitle + ")" : "") + " is caught! Stolen: " + s.stolenGood + "."),
       el("h2", { style: "margin-top:14px" }, "Stars"),
       s.stars.map(function (x) { return el("div", null, "★ " + x.stars + "  " + x.label); }),
@@ -567,7 +568,7 @@
     var out = SLOTS.list().map(function (s) {
       return el("div", { class: "cand" }, [
         el("div", null, [el("div", { class: "nm" }, s.title), el("div", { class: "mute" }, s.ready ? s.blurb : s.blurb + " Coming soon.")]),
-        el("div", { class: "acts" }, [el("button", { class: "btn pink", disabled: !s.ready, on: { click: function () { SLOTS.open(s.kind, { state: state, caseId: view.caseId }); } } }, s.ready ? "Open" : "Soon")])
+        el("div", { class: "acts" }, [el("button", { class: "btn pink", disabled: !s.ready, on: { click: function () { SLOTS.open(s.kind, { state: state, caseId: view.caseId, onFinish: s.kind === "unblur" ? labReward : null }); } } }, s.ready ? "Open" : "Soon")])
       ]);
     });
     var qs = query.get("dev") ? "?dev=1" : "";
@@ -639,7 +640,10 @@
           el("div", { class: "row" }, [el("span", { class: "hearts" }, new Array(a.rapport + 1).join("♥") + new Array(6 - a.rapport).join("♡")), el("span", { class: "mute" }, "rapport")]),
           el("div", { class: "bar2" }, el("i", { style: "width:" + pct + "%" }))
         ]),
-        a.status === "onScene" && a.assignment && a.assignment.caseId === c.id ? el("button", { class: "btn pink", on: { click: function () { delete view.dismissed[id]; focusSheet(c, a); } } }, "Orders") : null
+        el("div", { class: "acts" }, [
+          a.status === "onScene" && a.assignment && a.assignment.caseId === c.id ? el("button", { class: "btn pink", on: { click: function () { delete view.dismissed[id]; focusSheet(c, a); } } }, "Orders") : null,
+          c ? el("button", { class: "btn", "data-call": id, "aria-label": "Call " + d.name, on: { click: function () { agentCheckin(id); } } }, "📞 Call") : null
+        ])
       ]);
     });
     AR.AGENTS.filter(function (d) { return !state.agents[d.id]; }).forEach(function (d) {
@@ -685,7 +689,7 @@
     var ring = (roster.crimeRings || {})[m.ringId], haunts = ring && ring.homeHubs ? ring.homeHubs.map(function (h) { return h.city; }) : [];
     var prior = (state.caught || {})[m.id];
     return el("div", { class: "card dossier" }, [
-      el("div", { class: "row" }, [mugshot(m, 84), el("div", null, [
+      el("div", { class: "row" }, [window.SketchOverlay ? window.SketchOverlay.node(m, { size: 84, frame: "dossier", label: "Case file", layers: prior ? ["stamp:IDENTIFIED"] : ["stamp:WANTED"] }) : mugshot(m, 84), el("div", null, [
         el("h2", { style: "margin:0" }, m.displayName), m.nickname ? el("div", { class: "mute" }, "“" + m.nickname + "”") : null,
         m.rankTitle ? el("div", { class: "tiny" }, m.rankTitle) : null])]),
       ring ? el("div", { class: "fb-row" }, [el("b", null, "Gang: "), ring.name + (ring.motto ? " — " + ring.motto : "")]) : null,
@@ -724,7 +728,7 @@
     matches.forEach(function (m) {
       var extra = CE.TRAIT_KEYS.filter(function (k) { return !nb[k] && m.traits[k]; }).map(function (k) { return m.traits[k].clueText; });
       out.push(el("button", { class: "sus" + (sel === m.id ? " sel" : ""), "data-sus": m.id, on: { click: function () { view.selected = m.id; render(); } } }, [
-        mugshot(m, 56), el("div", null, [el("div", { style: "font-weight:800" }, m.displayName), el("div", { class: "tiny" }, extra.length ? "Also: " + extra.join(", ") : "")])
+        window.SketchOverlay ? window.SketchOverlay.node(m, { size: 56, breathe: false }) : mugshot(m, 56), el("div", null, [el("div", { style: "font-weight:800" }, m.displayName), el("div", { class: "tiny" }, extra.length ? "Also: " + extra.join(", ") : "")])
       ]));
     });
     var chosen = sel ? matches.filter(function (m) { return m.id === sel; })[0] : null;
@@ -798,15 +802,34 @@
     ]);
     obRing = node; document.body.appendChild(node);
   }
+  // Lab reward: a good Flag Unblur game earns agency trust and ONE extra clue for the current case (never twice per case).
+  function labReward(sum) {
+    var out = [], c = curCase();
+    if (!sum || !sum.stars) return out;
+    if (c && !c.labTipGiven) {
+      var b = CE.bonusClue(c, ctx());
+      if (b) { c.labTipGiven = true; var tb = MA.read().player.trust; MA.addTrust(1); save(); render(); out.push("Agency tip sent to your case feed: " + b.text.replace(/^Lab tip: /, "")); if (MA.read().player.trust > tb) out.push("Agency trust +1"); }
+    } else if (c) out.push("The agency already sent a tip for this case.");
+    else out.push("Take a case and your next good game can earn an agency tip.");
+    return out;
+  }
+  // The welcome is a scripted two-way call: tap a reply or press the mic. Accepting leads to the tutorial.
   function welcomeSheet(pl) {
-    var text = OB.welcomeText(pl);
-    openLayer(el("div", { class: "sheet", id: "obWelcome" }, [
-      el("div", { class: "mute" }, "📞 The Chief"), el("h1", null, pl.kind === "premade" ? "Hello, " + pl.name + "." : "Welcome, recruit."),
-      el("div", { style: "font-size:17px;line-height:1.5" }, text),
-      el("button", { class: "btn pink", id: "obAccept", style: "margin-top:12px", on: { click: function () { tutorialSlide(0); } } }, "I accept"),
-      el("button", { class: "btn", style: "margin-top:8px", on: { click: function () { closeLayer(); } } }, "Not yet")
-    ]));
-    chiefSpeak(text);
+    var script = window.CallScript.welcome(pl);
+    window.CallUI.open({ script: script, sound: soundOn, sheetId: "obWelcome", idPrefix: "ob", onEnd: function (s) {
+      if (window.CallScript.accepted(s)) tutorialSlide(0);
+    } });
+  }
+  // Field check-in: an agent rings from their city; the right reply earns trust and a lab tip for the current case.
+  function agentCheckin(agentId) {
+    var c = curCase(), a = state.agents[agentId], d = AR.byId(agentId); if (!a || !d) return;
+    var cityId = a.status === "traveling" ? a.assignment.toPlaceId : a.stationPlaceId, p = place(cityId);
+    var trail = c && CE.currentCandidates(c) ? CE.currentCandidates(c).parts.slice(0, 1).map(function (x) { return "Someone here says they " + x.text + "."; }) : [];
+    var script = window.CallScript.checkin({ agent: { name: d.name, badge: d.badge, voice: { pitch: 1.1, rate: 1.05, ring: "agent" } }, city: p ? p.city : "the city", trail: trail });
+    window.CallUI.open({ script: script, ring: true, sound: soundOn, idPrefix: "ck", onEnd: function (s) {
+      var out = window.CallScript.apply(s, { MA: MA, CE: CE, c: c, ctx: ctx() });
+      if (out.length) { save(); render(); toast(out.join(" · ")); }
+    } });
   }
   function tutorialSlide(i) {
     var sl = OB.slides(), cur = sl[i], last = i === sl.length - 1;

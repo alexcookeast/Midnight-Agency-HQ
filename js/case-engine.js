@@ -722,6 +722,30 @@
     events.push({ type: "escalated", caseId: c.id, text: "HQ intercept on \"" + c.title + "\": the suspect moved on, but a fresh clue came in." });
   }
 
+  // Small reward from a lab game: one extra clue for the current case, never the answer itself.
+  // Prefers one more detail about the current lead; falls back to a confirmed suspect trait. Returns the board entry or null.
+  function bonusClue(c, ctx) {
+    if (!c || c.status === "solved" || c.status === "failed") return null;
+    var rng = ctx.rng || Math.random, lead = c.lead != null ? c.stops[c.lead] : null, fresh = null;
+    if (lead && !lead.revealed) {
+      var facts = factsOf(ctx, placeById(lead.placeId));
+      var have = lead.parts.map(function (p) { return p.key; });
+      var more = Object.keys(CLUE_KINDS).filter(function (k) { return have.indexOf(k) === -1 && clueValue(k, facts); });
+      var k2 = pickOne(more, rng);
+      if (k2) {
+        var np = { key: k2, value: clueValue(k2, facts), text: CLUE_KINDS[k2].text(facts) };
+        if (k2 === "flag") np.flagSrc = facts.flagSrc;
+        lead.parts.push(np);
+        fresh = addBoard(c, ctx, { type: "trail", stopIdx: c.lead, text: "Lab tip: someone who met the suspect also " + CLUE_KINDS[k2].text(facts) + "." });
+      }
+    }
+    if (!fresh) {
+      var key = uncoverTrait(c, ctx, false);
+      if (key) { var rep = makeReport(c, ctx, key, { confirmed: true }); fresh = addBoard(c, ctx, { type: "suspect", traitKey: key, reportId: rep.id, text: "Lab tip: the suspect has " + rep.clueText + "." }); }
+    }
+    return fresh || null;
+  }
+
   function advanceClock(c, toTs, ctx, events) {
     var dt = Math.max(0, toTs - c.lastTickAt) * Math.max(1, Number(ctx.timeScale) || 1);
     c.lastTickAt = Math.max(c.lastTickAt, toTs);
@@ -989,6 +1013,7 @@
     agentPositions: agentPositions,
     addPing: addPing,
     toggleRuledOut: toggleRuledOut,
+    bonusClue: bonusClue,
     currentCandidates: currentCandidates,
     uncoverTrait: uncoverTrait,
     softEscalate: softEscalate,

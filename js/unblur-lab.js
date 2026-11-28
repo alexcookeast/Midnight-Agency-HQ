@@ -210,10 +210,12 @@
       var g = game, stars = starsFor(g.correct, ROUNDS), granted = 0;
       if (stars && MA && typeof MA.addStars === "function") { try { MA.addStars(stars); granted = stars; } catch (e) {} }
       api.last = { correct: g.correct, total: ROUNDS, points: g.points, stars: granted };
+      var notes = []; if (typeof ctx.onFinish === "function") { try { notes = ctx.onFinish(api.last) || []; } catch (e) { notes = []; } }   // reward hook: the desk adds a clue / trust
       shell([
         el("div", { class: "ub-top" }, [el("h2", null, "Flag Unblur · report")]),
         el("div", { class: "ub-msg", id: "ubResult" }, g.correct + " of " + ROUNDS + " flags spotted · " + g.points + " points" + (granted ? " · +" + granted + " ⭐" : "")),
         el("div", { class: "mute" }, g.correct >= 4 ? "Sharp eyes, Agent!" : "Good practice. Every flag you learn helps on a real case."),
+        el("div", null, notes.map(function (t) { return el("div", { class: "ub-note", style: "margin-top:6px;font-weight:700;color:var(--gold,#FFD76B)" }, "🕵️ " + t); })),
         el("div", { style: "display:flex;gap:8px;margin-top:12px" }, [
           el("button", { class: "btn pink", id: "ubAgain", on: { click: function () { start(g.index); } } }, "Play again"),
           el("button", { class: "btn", id: "ubDone", on: { click: close } }, "Back to the desk")

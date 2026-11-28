@@ -24,8 +24,9 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   // tap a country -> Factbook entry
   // the world is drawn 3x for wrapping: use the copy that is actually on screen
   const onScreen = async sel => { for (const el of await page.locator(sel).all()) { const bx = await el.boundingBox(); if (bx && bx.x >= 0 && bx.x + bx.width <= 1280 && bx.width > 4) return { el, bx }; } return null; };
-  const br = (await onScreen('.cm-country[data-iso="BR"]')).bx;
-  await page.mouse.click(br.x + br.width * 0.45, br.y + br.height * 0.4); await page.waitForSelector(".fb-head h1");
+  // pick a point that really lies on Brazil (not a city dot, pin or label sitting on top of it)
+  const brPt = await page.evaluate(() => { for (const el of document.querySelectorAll('.cm-country[data-iso="BR"]')) { const r = el.getBoundingClientRect(); if (r.x < 0 || r.right > innerWidth) continue; for (let fy = .2; fy < .9; fy += .05) for (let fx = .2; fx < .9; fx += .05) { const x = r.x + r.width * fx, y = r.y + r.height * fy, t = document.elementFromPoint(x, y); if (t && t.getAttribute && t.getAttribute("data-iso") === "BR") return { x, y }; } } return null; });
+  ok(!!brPt, "found a spot on Brazil"); await page.mouse.click(brPt.x, brPt.y); await page.waitForSelector(".fb-head h1");
   ok((await page.locator(".fb-head h1").textContent()) === "Brazil", "tapping Brazil opens its Factbook entry");
   await page.click("text=Field notes"); ok(await page.locator(".fb-item").count() >= 3, "field notes tab lists spycraft entries");
   await page.click(".sheet >> text=Close");
