@@ -144,5 +144,23 @@
     } catch (e) {}
   }
 
-  global.CommsAudio = { chime: chime, chunk: chunk, envelope: envelope, pickVoice: pickVoice, play: play, stop: stop, SLOT_MS: SLOT_MS, PAUSE_MS: PAUSE_MS };
+  // Tiny interface sounds (Web Audio, no files): a soft tick on hover, a click on tap, a two-note ping for new messages.
+  var lastTick = 0;
+  function sfx(kind) {
+    var a = audio(); if (!a) return;
+    try {
+      var now = Date.now();
+      if (kind === "tick") { if (now - lastTick < 90) return; lastTick = now; }
+      if (a.state === "suspended" && a.resume) a.resume();
+      var spec = kind === "tick" ? [[1900, 0, 0.03, 0.04]] : kind === "click" ? [[760, 0, 0.06, 0.09], [1140, 0.03, 0.05, 0.05]] : [[988, 0, 0.14, 0.1], [1319, 0.13, 0.22, 0.1]];
+      spec.forEach(function (n) {
+        var o = a.createOscillator(), g = a.createGain(), t = a.currentTime + n[1];
+        o.type = kind === "notify" ? "sine" : "triangle"; o.frequency.value = n[0];
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(n[3], t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + n[2]);
+        o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + n[2] + 0.02);
+      });
+    } catch (e) {}
+  }
+
+  global.CommsAudio = { sfx: sfx, chime: chime, chunk: chunk, envelope: envelope, pickVoice: pickVoice, play: play, stop: stop, SLOT_MS: SLOT_MS, PAUSE_MS: PAUSE_MS };
 })(typeof window !== "undefined" ? window : globalThis);

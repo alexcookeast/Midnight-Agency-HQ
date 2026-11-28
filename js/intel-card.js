@@ -73,12 +73,14 @@
     var wxBox = h("div", "ic-wx", "Checking the sky…"), days = h("div", "ic-days");
     var btn = h("button", "ic-fb", "📖 Open Factbook"); btn.type = "button";
     btn.addEventListener("click", function () { if (opts.onFactbook) opts.onFactbook(place.iso2); });
-    host.appendChild(head); host.appendChild(clock); host.appendChild(sub); host.appendChild(wxBox); host.appendChild(days);
+    host.appendChild(head); if (opts.hero) host.appendChild(opts.hero(place));
+    host.appendChild(clock); host.appendChild(sub); host.appendChild(wxBox); host.appendChild(days);
     if (opts.rows) {
       var intel = h("div", "ic-intel");
       opts.rows(place).forEach(function (r) { var d = h("div", "ic-row"); d.appendChild(h("b", null, r[0] + ": ")); d.appendChild(document.createTextNode(r[1])); intel.appendChild(d); });
       host.appendChild(intel);
     }
+    if (opts.news) { var nb = h("div", "ic-news"); host.appendChild(nb); opts.news(place, nb); }
     host.appendChild(btn);
 
     function tick() {

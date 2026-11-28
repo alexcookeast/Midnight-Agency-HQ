@@ -125,6 +125,10 @@
       <label for="playerUserName">Player Codename (userName)</label>
       <input type="text" id="playerUserName" placeholder="Unlocked when promoted past Rookie">
       <div class="hint-note" id="userNameLockNote">Rookies do not have a codename until promoted.</div>
+      <label for="playerRealName">Player real first name (premade accounts)</label>
+      <input type="text" id="playerRealName" maxlength="30" placeholder="Leave blank for a general welcome">
+      <div class="hint-note">With a name and a preset passcode, the Chief greets them by name on their first login.</div>
+      <label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="playerReplayWelcome"> Replay the first-time welcome call</label>
       <label for="playerPassCode">Player passCode (4 digits)</label>
       <input type="text" id="playerPassCode" maxlength="4" inputmode="numeric" placeholder="4-digit passCode">
       <div class="btns">
@@ -202,6 +206,8 @@
     $('playerRank').value = rank;
     $('playerUserName').value = !MA.canClaimCodename(rank) ? '' : (cfg.player.userName || '');
     $('playerPassCode').value = cfg.player.passCode || '';
+    $('playerRealName').value = cfg.player.realName || '';
+    $('playerReplayWelcome').checked = false;
     $('xmasEnabled').checked = !!cfg.christmasEnabled;
     $('snowDensity').value = cfg.snowDensity;
     $('snowDensityVal').textContent = cfg.snowDensity;
@@ -262,7 +268,9 @@
     var u = !MA.canClaimCodename(rank) ? '' : ($('playerUserName').value || '').trim();
     // Keep current stars if they already map to the chosen rank; otherwise snap to that rank's
     // threshold (so the GM can demote too). Thresholds come from the shared module.
-    writeConfig({ player: { userName: u, passCode: rawCode }, timeMode: $('timeMode').value });
+    var pp = { userName: u, passCode: rawCode, realName: ($('playerRealName').value || '').trim().slice(0, 30) };
+    if ($('playerReplayWelcome').checked) pp.onboarded = false;
+    writeConfig({ player: pp, timeMode: $('timeMode').value });
     MA.gmSetRank(rank);   // sets stars AND the solved-cases floor so the derived rank matches
     syncInputsFromConfig();
     setStatus('Saved player rules: rank <strong>' + rank + '</strong>, ' + ($('timeMode').value === 'real' ? 'real' : 'mission') + ' travel time.');

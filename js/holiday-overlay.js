@@ -3,9 +3,9 @@
 
   var STORAGE_KEY = 'midnight_agency_config_v1';
   var EVENT_NAME = 'ma:config-updated';
-  // show = text in the speech bubble, say = what the voice reads (commas make "Ho, ho, ho!" sound natural)
+  // show = text in the speech bubble, say = what the voice reads (no commas: they added long gaps between the hos)
   var SANTA_LINES = [
-    { show: 'Ho ho ho!', say: 'Ho, ho, ho!' },
+    { show: 'Ho ho ho!', say: 'Ho ho ho!' },
     { show: 'Merry Christmas!', say: 'Merry Christmas!' }
   ];
   var greetingIdx = 0;
@@ -92,69 +92,44 @@
   }
 
   function sleighMarkup() {
+    // Flat, modern sleigh + two reindeer. Inline SVG only (offline-safe); keeps the gallop/twinkle classes.
     return [
-      '<div class="ma-sleigh-wrap" id="maHolidaySleigh" title="Click Santa!">',
+      '<div class="ma-sleigh-wrap" id="maHolidaySleigh" title="Tap Santa!">',
       '  <div class="ma-sleigh-bubble" id="maHolidayBubble">Ho ho ho!</div>',
-      '  <svg viewBox="0 0 320 104" width="310" height="104" fill="none" xmlns="http://www.w3.org/2000/svg">',
-      '    <defs>',
-      '      <linearGradient id="maSleighBody" x1="34" y1="38" x2="122" y2="70" gradientUnits="userSpaceOnUse">',
-      '        <stop offset="0%" stop-color="#D42E14"/><stop offset="55%" stop-color="#B8260F"/><stop offset="100%" stop-color="#7E1607"/>',
-      '      </linearGradient>',
-      '      <linearGradient id="maGoldTrim" x1="20" y1="30" x2="132" y2="76" gradientUnits="userSpaceOnUse">',
-      '        <stop offset="0%" stop-color="#FFE08A"/><stop offset="50%" stop-color="#E5A93C"/><stop offset="100%" stop-color="#B57614"/>',
-      '      </linearGradient>',
-      '      <radialGradient id="maLanternHalo" cx="50%" cy="50%" r="50%">',
-      '        <stop offset="0%" stop-color="#FFF3B0" stop-opacity="0.95"/><stop offset="55%" stop-color="#FFC857" stop-opacity="0.35"/><stop offset="100%" stop-color="#FFC857" stop-opacity="0"/>',
-      '      </radialGradient>',
-      '    </defs>',
-      '    <path d="M6 70 Q52 66 96 58" stroke="#FFC857" stroke-width="1.6" stroke-dasharray="3 4" opacity="0.8"/>',
-      '    <circle cx="18" cy="67" r="1.5" fill="#FFF4E0" opacity="0.85"/>',
-      '    <circle cx="38" cy="64" r="2" fill="#FFC857" opacity="0.9"/>',
-      '    <circle cx="62" cy="61" r="1.4" fill="#FFF4E0" opacity="0.8"/>',
-      '    <polygon class="ma-star-twinkle" points="26,18 28.2,23.2 33.8,23.6 29.4,27.2 30.8,32.8 26,29.7 21.2,32.8 22.6,27.2 18.2,23.6 23.8,23.2" fill="#FFC857"/>',
-      '    <polygon class="ma-star-twinkle" points="142,10 143.6,13.8 147.6,14.1 144.5,16.7 145.5,20.7 142,18.5 138.5,20.7 139.5,16.7 136.4,14.1 140.4,13.8" fill="#FFC857"/>',
-      '    <polygon class="ma-star-twinkle" points="282,14 283.8,18.2 288.2,18.5 284.8,21.4 285.9,25.8 282,23.4 278.1,25.8 279.2,21.4 275.8,18.5 280.2,18.2" fill="#FFC857"/>',
-      '    <path d="M126 44 L198 40 L262 33" stroke="#FFE08A" stroke-width="1.5" stroke-dasharray="4 2"/>',
-      '    <path d="M198 40 L204 49 M262 33 L268 42" stroke="#D99B26" stroke-width="1.4"/>',
+      '  <svg viewBox="0 0 320 104" width="310" height="104" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Santa in a sleigh pulled by two reindeer">',
+      '    <polygon class="ma-star-twinkle" points="28,16 30,21 35,21.4 31,24.6 32.4,29.6 28,26.8 23.6,29.6 25,24.6 21,21.4 26,21" fill="#F4B942"/>',
+      '    <polygon class="ma-star-twinkle" points="150,8 151.6,12 156,12.3 152.6,15 153.8,19 150,16.8 146.2,19 147.4,15 144,12.3 148.4,12" fill="#F4B942"/>',
+      '    <path d="M120 52 L196 46 L262 40" stroke="#3A1F10" stroke-width="1.4" opacity=".55"/>',
       '    <g>',
-      '      <g class="ma-reindeer-leg-b"><path d="M258 51 L254 66 M271 51 L276 65" stroke="#5C2E14" stroke-width="2.8" stroke-linecap="round"/><circle cx="254" cy="66.5" r="1.4" fill="#3A1F10"/><circle cx="276" cy="65.5" r="1.4" fill="#3A1F10"/></g>',
-      '      <g class="ma-reindeer-leg-a"><path d="M261 51 L265 66 M269 51 L266 64" stroke="#8C4B27" stroke-width="2.5" stroke-linecap="round"/><circle cx="265" cy="66.5" r="1.3" fill="#3A1F10"/><circle cx="266" cy="64.5" r="1.3" fill="#3A1F10"/></g>',
-      '      <path d="M254 45 L249 43 L251 48 Z" fill="#FFF4E0" stroke="#5C2E14" stroke-width="1"/>',
-      '      <ellipse cx="265" cy="46" rx="12" ry="7" fill="#8C4B27" stroke="#42200D" stroke-width="1.6"/>',
-      '      <path d="M273 43 L282 30 L291 29" stroke="#8C4B27" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>',
-      '      <ellipse cx="288" cy="30" rx="5.5" ry="3.6" fill="#8C4B27" stroke="#42200D" stroke-width="1.4"/>',
-      '      <path d="M274 41 L279 44" stroke="#B8260F" stroke-width="2.4" stroke-linecap="round"/><circle cx="277" cy="45" r="1.8" fill="#FFC857"/>',
-      '      <path d="M281 29 L278 17 M281 24 L274 21 M279 20 L276 15 M285 29 L288 17 M285 24 L292 21 M287 20 L290 15" stroke="#542B13" stroke-width="2.1" stroke-linecap="round"/>',
-      '      <circle cx="288" cy="28.5" r="1.2" fill="#2A1408"/>',
-      '      <circle class="ma-lantern-glow" cx="294" cy="30" r="5.5" fill="url(#maLanternHalo)"/>',
-      '      <circle cx="293.5" cy="30" r="3" fill="#FF2A14"/><circle cx="294.5" cy="29" r="1" fill="#FFD1C9"/>',
+      '      <g class="ma-reindeer-leg-b"><path d="M258 56 L254 72 M270 56 L275 71" stroke="#6B3A1E" stroke-width="3" stroke-linecap="round"/></g>',
+      '      <g class="ma-reindeer-leg-a"><path d="M262 56 L266 72 M268 56 L265 70" stroke="#8C4B27" stroke-width="3" stroke-linecap="round"/></g>',
+      '      <ellipse cx="265" cy="52" rx="13" ry="8" fill="#8C4B27"/>',
+      '      <path d="M274 48 L283 36" stroke="#8C4B27" stroke-width="6" stroke-linecap="round"/>',
+      '      <ellipse cx="289" cy="35" rx="6" ry="4" fill="#8C4B27"/>',
+      '      <path d="M284 32 L281 20 M284 27 L277 24 M289 32 L292 20 M289 27 L296 24" stroke="#4A2410" stroke-width="2" stroke-linecap="round"/>',
+      '      <circle class="ma-lantern-glow" cx="295" cy="36" r="3" fill="#E5484D"/>',
       '    </g>',
       '    <g>',
-      '      <g class="ma-reindeer-leg-a"><path d="M206 53 L201 69 M220 53 L226 68" stroke="#5C2E14" stroke-width="3" stroke-linecap="round"/><circle cx="201" cy="69.5" r="1.5" fill="#3A1F10"/><circle cx="226" cy="68.5" r="1.5" fill="#3A1F10"/></g>',
-      '      <g class="ma-reindeer-leg-b"><path d="M209 53 L214 69 M218 53 L214 67" stroke="#9E5730" stroke-width="2.7" stroke-linecap="round"/><circle cx="214" cy="69.5" r="1.4" fill="#3A1F10"/><circle cx="214" cy="67.5" r="1.4" fill="#3A1F10"/></g>',
-      '      <path d="M201 47 L196 45 L198 50 Z" fill="#FFF4E0" stroke="#5C2E14" stroke-width="1"/>',
-      '      <ellipse cx="213" cy="48" rx="13" ry="7.5" fill="#9E5730" stroke="#42200D" stroke-width="1.6"/>',
-      '      <path d="M222 44 L232 30 L241 29" stroke="#9E5730" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>',
-      '      <ellipse cx="238" cy="30" rx="5.8" ry="3.8" fill="#9E5730" stroke="#42200D" stroke-width="1.4"/>',
-      '      <path d="M223 42 L228 45" stroke="#2F7D3A" stroke-width="2.4" stroke-linecap="round"/><circle cx="226" cy="46" r="1.8" fill="#FFC857"/>',
-      '      <path d="M231 29 L228 16 M231 24 L224 21 M229 20 L226 14 M235 29 L238 16 M235 24 L242 21 M237 20 L240 14" stroke="#542B13" stroke-width="2.2" stroke-linecap="round"/>',
-      '      <circle cx="238" cy="28.5" r="1.2" fill="#2A1408"/><circle cx="243.5" cy="30" r="2.3" fill="#3A1F10"/>',
+      '      <g class="ma-reindeer-leg-a"><path d="M206 58 L201 73 M219 58 L225 72" stroke="#6B3A1E" stroke-width="3" stroke-linecap="round"/></g>',
+      '      <g class="ma-reindeer-leg-b"><path d="M210 58 L214 73 M217 58 L214 71" stroke="#9E5730" stroke-width="3" stroke-linecap="round"/></g>',
+      '      <ellipse cx="213" cy="54" rx="14" ry="8.5" fill="#9E5730"/>',
+      '      <path d="M222 50 L231 37" stroke="#9E5730" stroke-width="6.5" stroke-linecap="round"/>',
+      '      <ellipse cx="237" cy="36" rx="6.5" ry="4.2" fill="#9E5730"/>',
+      '      <path d="M232 33 L229 21 M232 28 L225 25 M237 33 L240 21 M237 28 L244 25" stroke="#4A2410" stroke-width="2" stroke-linecap="round"/>',
+      '      <circle cx="243" cy="36" r="2.2" fill="#2A1408"/>',
       '    </g>',
       '    <g>',
-      '      <path d="M22 74 H122 C133 74 139 68 143 56" stroke="url(#maGoldTrim)" stroke-width="4.2" stroke-linecap="round"/>',
-      '      <path d="M36 65 V74 M66 65 V74 M106 65 V74" stroke="#C97A1E" stroke-width="3" stroke-linecap="round"/>',
-      '      <path d="M40 47 C32 38 37 25 50 25 C62 25 67 37 61 47 Z" fill="#2F7D3A" stroke="#194720" stroke-width="1.7"/>',
-      '      <path d="M44 26 Q50 23 56 26" stroke="#FFC857" stroke-width="2.2" stroke-linecap="round"/>',
-      '      <rect x="61" y="33" width="14" height="14" rx="1.8" fill="#FFC857" stroke="#3A1F10" stroke-width="1.5"/><path d="M68 33 V47 M61 40 H75" stroke="#B8260F" stroke-width="1.7"/>',
-      '      <rect x="76" y="37" width="11" height="10" rx="1.5" fill="#FFF4E0" stroke="#3A1F10" stroke-width="1.4"/><path d="M81.5 37 V47 M76 42 H87" stroke="#2F7D3A" stroke-width="1.5"/>',
-      '      <path d="M30 46 H126 C126 60 113 66 96 66 H48 C34 66 30 56 30 46 Z" fill="url(#maSleighBody)" stroke="#3A1F10" stroke-width="2"/>',
-      '      <path d="M30 46 C21 44 19 36 24 31 C28 28 33 31 32 36" stroke="url(#maGoldTrim)" stroke-width="3.6" stroke-linecap="round"/>',
-      '      <path d="M34 52 H122" stroke="#FFE08A" stroke-width="2.6" stroke-linecap="round"/><path d="M44 58 C62 54 90 54 110 58" stroke="#FFC857" stroke-width="1.6" stroke-linecap="round"/>',
-      '      <line x1="120" y1="46" x2="120" y2="52" stroke="#3A1F10" stroke-width="1.5"/><circle class="ma-lantern-glow" cx="120" cy="56" r="7" fill="url(#maLanternHalo)"/><rect x="117.5" y="52" width="5" height="6.5" rx="1.5" fill="#FFC857" stroke="#3A1F10" stroke-width="1.2"/>',
-      '      <path d="M90 46 C91 39 96 36 102 36 C108 36 112 39 113 46 Z" fill="#B8260F" stroke="#3A1F10" stroke-width="1.5"/>',
-      '      <path d="M96 36 L102 44 L108 36" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>',
-      '      <circle cx="101" cy="29" r="6.5" fill="#FFD8B2" stroke="#3A1F10" stroke-width="1.5"/><path d="M95.5 32 C96.5 40 106.5 40 107.5 32 Z" fill="#FFFFFF" stroke="#D4C4B5" stroke-width="1"/><circle cx="103" cy="28" r="1.2" fill="#3A1F10"/>',
-      '      <path d="M93 26 L102 13 L111 26 Z" fill="#B8260F" stroke="#3A1F10" stroke-width="1.5"/><path d="M92 26 H112" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round"/><circle cx="111" cy="22" r="3" fill="#FFFFFF" stroke="#D4C4B5" stroke-width="1.1"/>',
+      '      <path d="M16 78 H122 C134 78 140 72 144 60" stroke="#2D2359" stroke-width="4" stroke-linecap="round"/>',
+      '      <path d="M36 70 V78 M72 70 V78 M108 70 V78" stroke="#2D2359" stroke-width="3" stroke-linecap="round"/>',
+      '      <path d="M30 50 H128 C128 64 115 70 98 70 H48 C34 70 30 60 30 50 Z" fill="#D2381F"/>',
+      '      <path d="M32 56 H124" stroke="#FFF4E0" stroke-width="3" stroke-linecap="round"/>',
+      '      <path d="M30 50 C20 48 18 38 24 33" stroke="#F4B942" stroke-width="4" stroke-linecap="round"/>',
+      '      <rect x="46" y="36" width="15" height="15" rx="3" fill="#2F7D3A"/><path d="M53.5 36 V51 M46 43.5 H61" stroke="#FFF4E0" stroke-width="2"/>',
+      '      <rect x="62" y="40" width="12" height="11" rx="3" fill="#F4B942"/>',
+      '      <path d="M88 50 C89 42 94 39 100 39 C106 39 111 42 112 50 Z" fill="#D2381F"/>',
+      '      <circle cx="100" cy="32" r="7" fill="#FFD8B2"/><path d="M94 34 C95 43 105 43 106 34 Z" fill="#fff"/>',
+      '      <circle cx="102.5" cy="31" r="1.2" fill="#3A1F10"/>',
+      '      <path d="M92 29 L100 15 L109 29 Z" fill="#D2381F"/><rect x="91" y="27" width="19" height="4.5" rx="2.2" fill="#fff"/><circle cx="109" cy="22" r="3.2" fill="#fff"/>',
       '    </g>',
       '  </svg>',
       '</div>'
@@ -312,7 +287,7 @@
           return;
         } catch (e) {}
         try {
-          av.speak(phrase, { pitch: 0.78, rate: 0.92, character: 'santa' });
+          av.speak(phrase, { pitch: 0.5, rate: 1.0, character: 'santa' });
           return;
         } catch (e2) {}
       }
@@ -327,8 +302,8 @@
       try {
         window.speechSynthesis.cancel();
         var utter = new SpeechSynthesisUtterance(phrase);
-        utter.pitch = 0.78;
-        utter.rate = 0.92;
+        utter.pitch = 0.5;
+        utter.rate = 1.0;
         window.speechSynthesis.speak(utter);
         return;
       } catch (e4) {}
@@ -402,7 +377,7 @@
         if (hohoTimer) clearTimeout(hohoTimer);
         hohoTimer = setTimeout(function () {
           sleigh.classList.remove('ma-speaking');
-        }, 1800);
+        }, 1500);
       });
     }
     window.addEventListener('storage', onStorage);

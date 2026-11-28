@@ -441,6 +441,15 @@
     var parts = String(text).replace(/\s+/g, " ").match(/[^.!?;:]+[.!?;:]*/g) || [String(text)];
     return parts.map(function (p) { return p.trim(); }).filter(Boolean);
   }
+  // Agents speak as "I", never by their own name. Rewrites "Mika Tanaka found..." / "Mika has..." into first person.
+  function firstPerson(text, def) {
+    var t = String(text || ""); if (!def) return t;
+    var full = def.name, first = full.split(" ")[0], verbs = { has: "have", is: "am", reports: "report" };
+    [full, first].forEach(function (nm) {
+      t = t.replace(new RegExp("\\b" + nm + "\\b(?: (has|is|reports))?", "g"), function (m, v) { return v ? "I " + verbs[v] : "I"; });
+    });
+    return t.replace(/\bI (reports)\b/g, "I report");
+  }
   function lowerFirst(t) { t = String(t || ""); return t.charAt(0).toLowerCase() + t.slice(1); }
 
   function bodyFor(channel, board, def, side, c) {
@@ -453,15 +462,15 @@
       if (board.type === "trail") return open + " Just got to " + say.city + ". " + say.clue + " " + close;
       if (board.type === "suspect") return open + " Asked around in " + say.city + ". Word is the suspect has " + say.clue + ". " + close;
       if (board.type === "located") return open + " I think they're hiding right here in " + say.city + "! Should I stay put? " + close;
-      if (board.type === "deadend") return open + " " + board.text.replace(def.name + " ", "I ").replace(/^I reached/, "Made it to").replace(/ and /, " but ") + " " + close;
+      if (board.type === "deadend") return open + " " + firstPerson(board.text, def).replace(/^I reached/, "Made it to").replace(/ and /, " but ") + " " + close;
       if (say.nothing) return open + " Looked around " + say.city + " and found nothing new yet. Ask me again? " + close;
-      return open + " " + board.text + " " + close;
+      return open + " " + firstPerson(board.text, def) + " " + close;
     }
     if (def && channel === "voicemail") {
-      var core = board.type === "trail" ? say.clue : board.type === "suspect" ? "Word is the suspect has " + say.clue + "." : board.text;
+      var core = board.type === "trail" ? say.clue : board.type === "suspect" ? "Word is the suspect has " + say.clue + "." : firstPerson(board.text, def);
       return "Hi boss, it's " + first + ". Sorry I missed you. I made it to " + (say.city || "the next stop") + ". " + core + " Talk soon.";
     }
-    if (def && channel === "call") return first + " here! Big news. " + board.text.replace(/^LUCKY BREAK! /, "").replace(def.name, first);
+    if (def && channel === "call") return first + " here! Big news. " + firstPerson(board.text.replace(/^LUCKY BREAK! /, ""), def);
     // emails: structured dispatches / case notes
     var head = (SUBJECT_BY_TYPE[board.type] || "Update").toUpperCase();
     var num = c && c.number ? "Case #" + c.number : "Case file";
@@ -594,7 +603,7 @@
     addBoard(c, ctx, {
       type: "brief",
       text: (o.isLeaderCase ? "BIG CASE: the ring leader has been exposed! " : "") +
-        "A " + crime.typeLabel.toLowerCase() + " at " + crime.target.name + " in " + scene.city + ". The crooks " + crime.summaryAction + "."
+        "A " + crime.typeLabel.toLowerCase() + " at " + crime.target.name + " in " + scene.city + ". The suspect " + crime.summaryAction + "."
     });
     (crime.observableClues || []).forEach(function (cl) {
       if (cl.tag !== "escalated" && cl.tag !== "cold") addBoard(c, ctx, { type: "scene", text: cl.text });
@@ -946,6 +955,8 @@
   }
 
   global.CaseEngine = {
+    firstPerson: firstPerson,
+    bodyFor: bodyFor,
     STORAGE_KEY: STORAGE_KEY,
     RULES: RULES,
     TRAIT_KEYS: TRAIT_KEYS,

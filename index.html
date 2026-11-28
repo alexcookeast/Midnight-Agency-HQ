@@ -241,6 +241,39 @@
       box-shadow: 0 -6px 14px rgba(58,31,16,.18);
     }
   }
+
+  /* Dialer (matches the in-game phone) */
+  .ph-box { max-width: 340px; background: #1B1830; color: #F6F2FF; border: 1px solid #3B2F70; border-radius: 28px; padding: 18px 18px 20px; font-family: system-ui, Arial, sans-serif; }
+  .ph-top { border-bottom: 0; padding: 0 0 6px; justify-content: center; }
+  .ph-title { color: #B9B0DD; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; }
+  .ph-screen { background: #14102B; border: 1px solid #3B2F70; border-radius: 16px; text-align: center; min-height: 112px; }
+  .ph-who { color: #6FE3B0; }
+  .ph-num { font-size: 26px; font-weight: 700; letter-spacing: 1px; margin: 4px 0; min-height: 34px; }
+  .ph-line { font-size: 14px; color: #B9B0DD; }
+  .ph-heard { color: #B9B0DD; }
+  .ph-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 6px 6px 10px; }
+  .ph-key { min-height: 56px; border-radius: 50%; aspect-ratio: 1 / 1; border: 1px solid #3B2F70; background: #2D2359; color: #F6F2FF; font: 700 24px system-ui, Arial, sans-serif; cursor: pointer; justify-self: center; width: 64px; }
+  .ph-key:active { background: #47448A; }
+  .ph-act { display: flex; justify-content: center; align-items: center; gap: 22px; }
+  .ph-round { width: 64px; height: 64px; min-height: 64px; border-radius: 50%; border: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; color: #fff; }
+  .ph-call { background: #2FB36B; } .ph-call:active { background: #238A52; }
+  .ph-end { background: #E5484D; } .ph-end:active { background: #B83A3E; }
+  .ph-del { background: transparent; color: #B9B0DD; font-size: 26px; width: 52px; height: 52px; min-height: 52px; }
+  .ph-round[disabled] { opacity: .45; cursor: default; }
+
+  /* Gentle modernising pass: softer cards and pills, logo and colours kept */
+  .pz-top { border-bottom: 0; box-shadow: 0 2px 12px rgba(58,31,16,.12); }
+  .pz-name { letter-spacing: -.3px; }
+  .pz-call { border-radius: 999px; padding: 6px 22px; box-shadow: 0 3px 10px rgba(184,38,15,.35); }
+  .pz-order { border-left: 0; margin: 10px 12px 12px 0; border-radius: 18px; box-shadow: 0 4px 18px rgba(58,31,16,.16); background: #fff9ee; }
+  .pz-banner { border-radius: 14px; background: #fff; }
+  h2 { border-bottom: 2px solid #f0d9bd; font-family: system-ui, Arial, sans-serif; letter-spacing: -.2px; }
+  .pz-item { border-bottom: 0; background: #fff; border-radius: 12px; padding: 10px 12px; margin: 6px 0; box-shadow: 0 1px 4px rgba(58,31,16,.08); }
+  .pz-item b { font-family: system-ui, Arial, sans-serif; }
+  .pz-sb button, .pz-sz, .pz-tp, .pz-btns button { border-radius: 999px; }
+  .pz-sb button { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+  .pz-sz { min-height: 44px; }
+  @media (orientation: portrait), (max-width: 700px) { .pz-order { margin: 0; border-radius: 18px 18px 0 0; } }
 </style>
 </head>
 <body>
@@ -261,8 +294,8 @@
         <div class="pz-est">Family owned since 1987 &middot; Saint John, NB</div>
       </div>
     </div>
-    <button class="pz-call" id="callBtn" type="button" aria-label="Call Parlour, (506) 555-0142">
-      <b>Call Parlour</b><span>(506) 555-0142</span>
+    <button class="pz-call" id="callBtn" type="button" aria-label="Call Now, (506) 555-0142">
+      <b>Call Now</b><span>(506) 555-0142</span>
     </button>
   </header>
 
@@ -295,25 +328,24 @@
 
 <div id="avPhoneModal" role="dialog" aria-modal="true" aria-label="Call Pizza Parlour">
   <div class="ph-box">
-    <div class="ph-top">
-      <div class="ph-title">Pizza Parlour Line 1</div>
-      <button class="ph-chip" id="phHangup" type="button" style="background:#B8260F;color:#fff;border-color:#B8260F">Hang Up</button>
-    </div>
+    <div class="ph-top"><div class="ph-title">Phone</div></div>
     <div class="ph-screen">
-      <div class="ph-who" id="phWho">Connecting</div>
-      <div id="phLine" style="margin-top:4px">Ringing (506) 555-0142.</div>
+      <div class="ph-who" id="phWho">Ready to call</div>
+      <div class="ph-num" id="phNum" aria-live="polite">(506) 555-0142</div>
+      <div id="phLine" class="ph-line">Tap the green button to call.</div>
       <div class="ph-heard" id="phHeard"></div>
     </div>
-    <div class="ph-actions">
-      <button class="ph-gate-btn" id="phGateBtn" type="button">Proceed to Agent Passcode Gate &rarr;</button>
-      <button class="ph-chip" id="phListenBtn" type="button" style="background:#2F7D3A;color:#fff;border-color:#2F7D3A">Tap to Speak Pizza Order (Mic)</button>
-      <div style="font-size:12px;color:#7a5a46;text-align:center">Or select a quick pizza reply below:</div>
-      <div class="ph-chips">
-        <button class="ph-chip" type="button" data-say="One large pepperoni pizza">One Large Pepperoni</button>
-        <button class="ph-chip" type="button" data-say="Extra cheese and green peppers">Extra Cheese &amp; Green Peppers</button>
-        <button class="ph-chip" type="button" data-say="Two medium pepperoni pizzas and garlic fingers">Tuesday Special &amp; Garlic Fingers</button>
-      </div>
+    <div class="ph-pad" id="phPad" role="group" aria-label="Number pad"></div>
+    <div class="ph-act">
+      <button class="ph-round ph-del" id="phDel" type="button" aria-label="Delete a digit">&#9003;</button>
+      <button class="ph-round ph-call" id="phCall" type="button" aria-label="Call">
+        <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="#fff" d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg>
+      </button>
+      <button class="ph-round ph-end" id="phHangup" type="button" aria-label="Hang up">
+        <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" style="transform:rotate(135deg)"><path fill="#fff" d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg>
+      </button>
     </div>
+    <button class="ph-gate-btn" id="phGateBtn" type="button" style="display:none"></button>
   </div>
 </div>
 
@@ -546,7 +578,6 @@
   var activeDualNodes = [];
   var activeFoleyNodes = [];
   var timers = [];
-  var recog = null;
   var voices = [];
   var speakGen = 0;
   var roleState = {};
@@ -707,14 +738,14 @@
       pitch: 1.0,
       rate: 0.98,
       volume: 1.0,
-      voicemailChance: 0.2,
+      voicemailChance: 0.05,
       foley: 'beep',
       prefer: ['aria', 'jenny', 'sonia', 'natasha', 'libby', 'samantha', 'allison', 'zira', 'google us english'],
       scripts: {
         greeting: 'Uncle Alex\'s Pizza Parlour, what will it be?',
         nearPhone: 'Uncle Alex\'s, go ahead.',
         ranToPhone: 'Sorry, I was out back. What can I get you?',
-        voicemail: 'You have reached Uncle Alex\'s Pizza Parlour. Leave your pizza order and size after the tone.',
+        voicemail: 'You have reached Uncle Alex\u2019s Pizza Parlour. Sorry, no one is available to take your call. Try again later.',
         secretConfirm: 'Got it, I\'ll put that right through for you.',
         normalReply: 'Sure thing. Would you like any sides, drinks, or extra toppings with that?'
       }
@@ -727,14 +758,14 @@
       pitch: 0.95,
       rate: 0.96,
       volume: 1.0,
-      voicemailChance: 0.2,
+      voicemailChance: 0.05,
       foley: 'beep',
       prefer: ['guy', 'ryan', 'davis', 'william', 'daniel', 'david', 'google uk english male'],
       scripts: {
         greeting: 'Uncle Alex\'s Pizza Parlour. What can I get for you?',
         nearPhone: 'Fresh pizza! What will it be?',
         ranToPhone: 'Sorry. Stepped away from the ovens for a sec. What pizza are we making?',
-        voicemail: 'You have reached the pizza parlour kitchen line. Leave your pizza or topping order after the tone.',
+        voicemail: 'You have reached Uncle Alex\u2019s Pizza Parlour. Sorry, no one is available to take your call. Try again later.',
         secretConfirm: 'Special toppings. Got it.',
         normalReply: 'Heard you loud and clear. Want extra cheese or garlic fingers on that?'
       }
@@ -907,71 +938,12 @@
 
   function closePhoneModal(keepAudio) {
     if (!keepAudio) stopAudioOnly();
-    if (recog) { try { recog.abort(); } catch (e) {} }
     $('avPhoneModal').classList.remove('open');
     $('phGateBtn').classList.remove('on');
+    $('phCall').disabled = false;
+    dialed = PARLOUR_DIGITS;
   }
 
-  function handleCallerPhrase(raw) {
-    var txt = (raw || '').toLowerCase();
-    var cfg = readSharedConfig();
-    var waitressCfg = getNpcConfig('waitress');
-    var reqToppings = Array.isArray(cfg.passcodeToppings) && cfg.passcodeToppings.length
-      ? cfg.passcodeToppings.map(function (t) { return String(t).toLowerCase().trim(); })
-      : ['pickles', 'olives', 'mushrooms'];
-
-    $('phHeard').textContent = 'You ordered: "' + raw + '"';
-
-    var matchesSecret = reqToppings.every(function (t) { return txt.indexOf(t) !== -1; });
-    if (matchesSecret) {
-      var confirmLine = waitressCfg.scripts.secretConfirm || 'Got that order down. I will get that right in for you.';
-      setPhoneUI(waitressCfg.name, '', 'You ordered: "' + raw + '"', true);
-      speak('waitress', confirmLine, confirmLine, function () {
-        closePhoneModal(true);
-        goToPasscodeGate();
-      }, {
-        onChunk: appendLineChunk
-      });
-      return;
-    }
-
-    var reply = waitressCfg.scripts.normalReply || '';
-    setPhoneUI(waitressCfg.name, '', 'You ordered: "' + raw + '"', false);
-    speak('waitress', reply, reply, null, {
-      onChunk: appendLineChunk
-    });
-  }
-
-  function startSpeechInput() {
-    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) {
-      setPhoneUI('Waitress', 'Microphone input is not supported in this browser. Select one of the pizza replies below.');
-      return;
-    }
-    stopAudioOnly();
-    try {
-      recog = new SR();
-      recog.lang = 'en-US';
-      recog.interimResults = false;
-      recog.maxAlternatives = 1;
-      $('phListenBtn').textContent = 'Listening... Speak your pizza order';
-      recog.onresult = function (ev) {
-        $('phListenBtn').textContent = 'Tap to Speak Pizza Order (Mic)';
-        handleCallerPhrase(ev.results[0][0].transcript);
-      };
-      recog.onerror = function (ev) {
-        $('phListenBtn').textContent = 'Tap to Speak Pizza Order (Mic)';
-        var err = ev && ev.error ? ev.error : 'unknown';
-        $('phHeard').textContent = 'Mic error: ' + err + ' (protocol: ' + window.location.protocol + ')';
-      };
-      recog.onend = function () {
-        $('phListenBtn').textContent = 'Tap to Speak Pizza Order (Mic)';
-      };
-      recog.start();
-    } catch (e) {
-      $('phListenBtn').textContent = 'Tap to Speak Pizza Order (Mic)';
-    }
-  }
 
   function openPhoneModal(roleKey, mode) {
     var key = roleKey || 'waitress';
@@ -1050,20 +1022,48 @@
     }, 800));
   }
 
+  var PARLOUR_DIGITS = '5065550142';
+  var dialed = PARLOUR_DIGITS;
+  function fmtDigits(d) {
+    if (d.length <= 3) return d;
+    if (d.length <= 6) return '(' + d.slice(0, 3) + ') ' + d.slice(3);
+    return '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6);
+  }
+  function showDialed() { $('phNum').textContent = fmtDigits(dialed); }
+  function resetDialer() {
+    dialed = PARLOUR_DIGITS; showDialed();
+    setPhoneUI('Ready to call', 'Tap the green button to call.', '', false);
+    $('phCall').disabled = false;
+  }
+  (function buildPad() {
+    var pad = $('phPad');
+    ['1','2','3','4','5','6','7','8','9','*','0','#'].forEach(function (k) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'ph-key'; b.textContent = k; b.setAttribute('aria-label', 'Key ' + k);
+      b.onclick = function () {
+        var f = DTMF[k]; if (f) { var stop = startDualTone(f[0], f[1], 0.08); timers.push(setTimeout(function () { stop(0.01); }, 110)); }
+        if (/\d/.test(k) && dialed.length < 10) { dialed += k; showDialed(); }
+      };
+      pad.appendChild(b);
+    });
+  })();
+
   $('callBtn').onclick = function () {
     beep(440, 0.08);
+    resetDialer();
+    $('avPhoneModal').classList.add('open');
+  };
+  $('phDel').onclick = function () { dialed = dialed.slice(0, -1); showDialed(); };
+  $('phCall').onclick = function () {
+    if (dialed !== PARLOUR_DIGITS) {
+      setPhoneUI('Wrong number', 'That is not the Pizza Parlour. Tap the delete key and try again.', '', false);
+      return;
+    }
+    $('phCall').disabled = true;
     callPizzaPlace('waitress');
   };
   $('phHangup').onclick = function () { closePhoneModal(false); };
   $('phGateBtn').onclick = function () { closePhoneModal(true); goToPasscodeGate(); };
-  $('phListenBtn').onclick = startSpeechInput;
-
-  var chips = document.querySelectorAll('.ph-chip[data-say]');
-  for (var c = 0; c < chips.length; c++) {
-    chips[c].onclick = function () {
-      handleCallerPhrase(this.getAttribute('data-say'));
-    };
-  }
 
   loadVoices();
   if (window.speechSynthesis && 'onvoiceschanged' in window.speechSynthesis) {

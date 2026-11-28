@@ -43,7 +43,6 @@ h1,h2,h3,.ftitle{font-family:'Fredoka',system-ui,sans-serif}
 <section class="screen on" id="gateScreen">
   <div class="topbar-row">
     <a class="small-link" href="./index.html">&larr; Back to Pizza Parlour</a>
-    <span class="muted" id="statusBadge">Rookie</span>
   </div>
 
   <div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:10px">
@@ -54,13 +53,8 @@ h1,h2,h3,.ftitle{font-family:'Fredoka',system-ui,sans-serif}
     <span class="tag" style="letter-spacing:2px;padding:4px 10px">TOP SECRET: AGENTS ONLY</span>
   </div>
 
-  <div style="margin-top:18px">
-    <div class="lbl">AGENT IDENTITY</div>
-    <div class="codefield" id="whoGate">Unassigned (Rookie)</div>
-  </div>
-
   <div style="text-align:center;margin:16px 0 10px">
-    <div class="lbl" id="codePromptLbl" style="margin-bottom:10px">CHOOSE A 4-DIGIT PASSCODE</div>
+    <div class="lbl" id="codePromptLbl" style="margin-bottom:10px;font-size:15px;letter-spacing:.5px">Enter your 4-digit passcode to proceed.</div>
     <div class="dots" id="ldots" role="img"></div>
   </div>
 
@@ -68,36 +62,11 @@ h1,h2,h3,.ftitle{font-family:'Fredoka',system-ui,sans-serif}
 
   <button class="btn pink" id="submitCodeBtn" type="button" style="min-height:56px;margin-top:16px">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#14102B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg>
-    <span id="submitBtnTxt">Set Passcode &amp; Continue</span>
+    <span id="submitBtnTxt">Enter</span>
   </button>
 
   <div class="muted" id="lMsg" style="text-align:center;min-height:22px;color:#FFD76B"></div>
   <div class="muted" id="loginHint" style="text-align:center;line-height:1.4;font-size:13px"></div>
-</section>
-
-<section class="screen" id="detourScreen">
-  <div class="topbar-row">
-    <button type="button" class="small-link" id="backToGateBtn" style="background:none;border:none;cursor:pointer;padding:0">&larr; Lock / Change Code</button>
-    <span class="tag" id="detourRankTag">ROOKIE BRIEFING</span>
-  </div>
-
-  <div class="card" id="rookieDetourBox" style="display:none">
-    <div class="lbl">FIRST-TIME / ROOKIE DETOUR</div>
-    <h2 style="margin:4px 0 8px">Welcome to the Midnight Agency</h2>
-    <p class="muted" style="margin:0 0 10px">Your 4-digit passcode is active. Because your rank is currently <strong>Rookie</strong>, your official agent codename is locked until you earn promotions in the field.</p>
-    <p class="muted" style="margin:0">Head into Player HQ to log sightings, take cases, and build your star count toward promotion.</p>
-  </div>
-
-  <div class="promo-box" id="promoDetourBox" style="display:none">
-    <div class="lbl" style="color:#FFD76B">PROMOTION DETOUR · CODENAME UNLOCKED</div>
-    <h2 style="margin:4px 0 6px">Claim Your Agent Codename</h2>
-    <p class="muted" style="margin:0 0 8px">You are cleared past Rookie. Set or confirm your codename before entering Player HQ:</p>
-    <input id="codenameInput" class="field" type="text" maxlength="24" placeholder="e.g. Nightfox">
-    <button class="btn alt" id="saveCodenameBtn" type="button">Save Codename</button>
-    <div class="muted" id="codenameMsg" style="min-height:20px;color:#6BF2C8"></div>
-  </div>
-
-  <button class="btn pink" id="enterDashboardBtn" type="button">Enter Player HQ Dashboard &rarr;</button>
 </section>
 
 <script>
@@ -110,39 +79,11 @@ h1,h2,h3,.ftitle{font-family:'Fredoka',system-ui,sans-serif}
 
   function $(id) { return document.getElementById(id); }
 
-  // Config + rank rules live in js/ma-config.js (single source of truth).
-  var readConfig = MA.read;
-  var writeConfig = MA.write;
-  var effectiveRank = MA.effectiveRank;
-  var isPromoted = MA.isPromoted;
+  function savedCode() { var cfg = MA.read(); return String((cfg.player && cfg.player.passCode) || '').trim(); }
 
-  function showScreen(id) {
-    document.querySelectorAll('.screen').forEach(function (s) { s.classList.remove('on'); });
-    $(id).classList.add('on');
-    window.scrollTo(0, 0);
-  }
-
+  // The screen only asks for the passcode. No rank, name or codename is shown or saved here.
   function refreshGateUI() {
-    var cfg = readConfig();
-    var rank = effectiveRank(cfg);
-    var promoted = isPromoted(cfg);
-    var savedCode = String((cfg.player && cfg.player.passCode) || '').trim();
-    var codename = promoted ? String((cfg.player && cfg.player.userName) || '').trim() : '';
-
-    $('statusBadge').textContent = rank;
-    $('whoGate').textContent = codename ? ('Agent ' + codename + ' (' + rank + ')') : ('Unassigned (' + rank + ')');
-
-    if (savedCode.length === 4) {
-      $('codePromptLbl').textContent = 'ENTER 4-DIGIT PASSCODE';
-      $('submitBtnTxt').textContent = 'Verify Passcode';
-      $('loginHint').textContent = promoted
-        ? 'Enter your 4-digit passcode to proceed to codename check and Player HQ.'
-        : 'Enter your 4-digit passcode. Rookie recruits take a quick briefing detour before HQ.';
-    } else {
-      $('codePromptLbl').textContent = 'FIRST-TIME RECRUIT: SET 4-DIGIT PASSCODE';
-      $('submitBtnTxt').textContent = 'Set Passcode & Start Detour';
-      $('loginHint').textContent = 'No passcode on file yet. Choose a 4-digit code to initialize your Rookie profile.';
-    }
+    $('loginHint').textContent = savedCode().length === 4 ? '' : 'First visit? The code you enter now becomes your passcode. Remember it!';
   }
 
   function drawDots() {
@@ -169,7 +110,7 @@ h1,h2,h3,.ftitle{font-family:'Fredoka',system-ui,sans-serif}
       b.type = 'button';
       if (k === 'BK') {
         b.className = 'key ghost';
-        b.textContent = '⌫';
+        b.textContent = '\u232B';
         b.setAttribute('aria-label', 'Delete');
         b.onclick = function () { code = code.slice(0, -1); $('lMsg').textContent = ''; drawDots(); };
       } else {
@@ -188,25 +129,9 @@ h1,h2,h3,.ftitle{font-family:'Fredoka',system-ui,sans-serif}
     drawDots();
   }
 
-  function openDetourForCurrentUser(isFirstTime) {
-    var cfg = readConfig();
-    var rank = effectiveRank(cfg);
-    var promoted = isPromoted(cfg);
-
-    $('detourRankTag').textContent = isFirstTime
-      ? 'FIRST-TIME ROOKIE'
-      : (rank.toUpperCase() + ' CLEARANCE');
-
-    if (!promoted) {
-      $('rookieDetourBox').style.display = 'block';
-      $('promoDetourBox').style.display = 'none';
-    } else {
-      $('rookieDetourBox').style.display = 'none';
-      $('promoDetourBox').style.display = 'block';
-      $('codenameInput').value = cfg.player.userName || '';
-      $('codenameMsg').textContent = '';
-    }
-    showScreen('detourScreen');
+  function enter() {
+    MA.markGatePassed();
+    window.location.href = DASHBOARD_URL;
   }
 
   $('submitCodeBtn').onclick = function () {
@@ -214,60 +139,16 @@ h1,h2,h3,.ftitle{font-family:'Fredoka',system-ui,sans-serif}
       $('lMsg').textContent = 'Please enter all 4 digits.';
       return;
     }
-    var cfg = readConfig();
-    var savedCode = String((cfg.player && cfg.player.passCode) || '').trim();
-
-    if (savedCode.length !== 4) {
-      writeConfig({ player: { passCode: code } });
-      MA.markGatePassed();
-      code = '';
-      drawDots();
-      $('lMsg').textContent = '';
-      refreshGateUI();
-      openDetourForCurrentUser(true);
+    var saved = savedCode();
+    if (saved.length !== 4) {
+      MA.writePlayer({ passCode: code });
+      enter();
       return;
     }
-
-    if (code === savedCode) {
-      MA.markGatePassed();
-      code = '';
-      drawDots();
-      $('lMsg').textContent = '';
-      refreshGateUI();
-      openDetourForCurrentUser(false);
-    } else {
-      code = '';
-      drawDots();
-      $('lMsg').textContent = 'Passcode did not match.';
-    }
-  };
-
-  $('saveCodenameBtn').onclick = function () {
-    var cfg = readConfig();
-    if (!isPromoted(cfg)) {
-      $('codenameMsg').textContent = 'Codenames unlock after promotion past Rookie.';
-      return;
-    }
-    var name = ($('codenameInput').value || '').trim();
-    if (!name) {
-      $('codenameMsg').textContent = 'Enter a codename first.';
-      return;
-    }
-    writeConfig({ player: { userName: name } });
-    $('codenameMsg').textContent = 'Codename saved: ' + name;
-    refreshGateUI();
-  };
-
-  $('enterDashboardBtn').onclick = function () {
-    MA.markGatePassed();
-    window.location.href = DASHBOARD_URL;
-  };
-
-  $('backToGateBtn').onclick = function () {
+    if (code === saved) { enter(); return; }
     code = '';
     drawDots();
-    refreshGateUI();
-    showScreen('gateScreen');
+    $('lMsg').textContent = 'Passcode did not match.';
   };
 
   window.addEventListener('storage', function (e) {

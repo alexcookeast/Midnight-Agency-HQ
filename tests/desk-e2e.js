@@ -17,18 +17,20 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   await page.goto(U + "case-desk.html?dev=1&speed=30"); await page.waitForTimeout(900);
   ok(page.url().includes("player-dashboard.html") && page.url().includes("speed=30") && page.url().includes("dev=1"), "case-desk redirects and keeps ?dev/?speed");
   await page.waitForSelector(".cm-country"); await page.click("text=Take a new case");
-  ok(await page.locator(".cm-country").count() > 150 && await page.locator(".cm-pin").count() >= 21, "map has countries and pins");
+  ok(await page.locator(".cm-country").count() > 150 * 3 - 10 && await page.locator(".cm-pin").count() >= 21, "map has countries and pins");
   await page.click('.cm-zoom button[data-z="home"]');
   // tap target sizes
   for (const sel of [".bar .btn", ".seg button", ".cm-zoom button", ".ic-fb"]) for (const el of await page.locator(sel).all()) { const bx = await el.boundingBox(); if (bx) ok(bx.height >= 44 && bx.width >= 44, sel + " is 44px+: " + Math.round(bx.width) + "x" + Math.round(bx.height)); }
   // tap a country -> Factbook entry
-  const br = await page.locator('.cm-country[data-iso="BR"]').first().boundingBox();
+  // the world is drawn 3x for wrapping: use the copy that is actually on screen
+  const onScreen = async sel => { for (const el of await page.locator(sel).all()) { const bx = await el.boundingBox(); if (bx && bx.x >= 0 && bx.x + bx.width <= 1280 && bx.width > 4) return { el, bx }; } return null; };
+  const br = (await onScreen('.cm-country[data-iso="BR"]')).bx;
   await page.mouse.click(br.x + br.width * 0.45, br.y + br.height * 0.4); await page.waitForSelector(".fb-head h1");
   ok((await page.locator(".fb-head h1").textContent()) === "Brazil", "tapping Brazil opens its Factbook entry");
   await page.click("text=Field notes"); ok(await page.locator(".fb-item").count() >= 3, "field notes tab lists spycraft entries");
   await page.click(".sheet >> text=Close");
   // tap a city -> card, intel, send agent -> moving marker with legs
-  const d = await page.locator('.cm-pin[data-place="london"] .cm-dot').boundingBox(); await page.mouse.click(d.x + 6, d.y + 6);
+  const d = (await onScreen('.cm-pin[data-place="london"] .cm-dot')).bx; await page.mouse.click(d.x + 6, d.y + 6);
   await page.waitForSelector(".cm-card"); ok((await page.locator(".ic-city").textContent()) === "London", "city tap fills the intel card");
   ok(/Offline estimate|°C/.test(await page.locator(".ic-wx").textContent()), "forecast panel shows data or a labelled offline estimate");
   await page.click(".cm-card >> text=Send agent"); await page.waitForSelector(".focusbtn"); ok(await page.locator(".focusbtn").count() >= 1, "agent chooser lists routes");
@@ -59,6 +61,8 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   await page.evaluate(() => { CommsAudio.stop(); }); await page.click(".drawer-h .btn >> nth=-1");
   // dossier: manual notebook, nothing auto-filled
   await page.click(".seg button:has-text('Dossier')"); await page.waitForSelector("[data-trait]");
+  ok(await page.locator("#dossierSheet").count() === 1 && await page.locator("#dossierSheet [data-trait]").count() === 7, "Dossier opens as a pop-up with seven trait rows");
+  ok(await page.locator(".seg button:has-text('Board')").count() === 0, "no Board button");
   ok(await page.locator(".trait.known").count() === 0, "notebook starts blank");
   await page.click("[data-trait=build]"); await page.click(".picker .pickbtn.alt >> nth=0");
   ok(await page.locator(".trait.known").count() === 1, "manual pin fills one row");
@@ -66,6 +70,11 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   ok(await page.locator(".sus .mug svg").count() >= 1, "suspect mugshots drawn");
   await page.click(".sus >> nth=0"); ok(await page.locator(".dossier").count() === 1, "selected suspect shows a dossier card");
   await page.click(".trow .btn >> nth=0"); ok(await page.locator(".trait.known").count() === 0, "clearing a clue works");
+  await page.click("#dossierClose"); ok(await page.locator("#dossierSheet").count() === 0, "Dossier pop-up closes");
+  // Agents stays put, shows the roster, and tapping again goes back to the country board
+  await page.click('.seg button[data-tab="agents"]'); ok(await page.locator('.seg button[data-tab="agents"].on').count() === 1 && await page.locator(".agent").count() >= 3, "Agents tab stays visible and lists agents");
+  await page.click('.seg button[data-tab="agents"]'); ok(await page.locator(".cand").count() >= 1 || await page.locator(".card").count() >= 1, "tapping Agents again returns to the country board");
+  { const bx = await page.locator("#agentChip").boundingBox(), bar = await page.locator(".bar").boundingBox(); ok(bx && bx.x <= bar.x + 16, "agent name and rank sit top-left"); ok(/·/.test(await page.locator("#agentChip").textContent()) && (await page.locator(".bar >> text=/trust/").count()) === 0, "chip shows name and rank; no trust display"); }
   // a Chief call rings straight away in real time
   await page.evaluate(() => { MidnightAgencyConfig.write({ timeMode: "real" }); });
   await page.reload(); await page.waitForSelector("#commsBtn");

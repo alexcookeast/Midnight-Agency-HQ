@@ -394,6 +394,15 @@
     return stripDiacritics(str).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   }
 
+  // Extra "waypoint" cities (every capital + major cities on the map). Agents can be sent or stationed here, but they are
+  // never picked as case scenes or route stops: PLACES stays the only list the case generator draws from.
+  var EXTRA = {};
+  function registerExtraPlaces(list) {
+    (list || []).forEach(function (p) { if (p && p.id && !PLACES.some(function (q) { return q.id === p.id; })) EXTRA[p.id] = p; });
+    return Object.keys(EXTRA).length;
+  }
+  function extraPlaces() { return Object.keys(EXTRA).map(function (k) { return EXTRA[k]; }); }
+
   function findPlace(query) {
     if (!query) return null;
     if (typeof query === "object") {
@@ -404,7 +413,7 @@
     var slug = slugifyPlace(q);
     return PLACES.find(function (p) {
       return p.id === q || p.id === slug || p.city.toLowerCase() === q || slugifyPlace(p.city) === slug;
-    }) || null;
+    }) || EXTRA[q] || null;
   }
 
   // Country-level join (data/countries/<iso2 lowercase>.json, factbook-index.json, dashboard `code`).
@@ -614,6 +623,8 @@
     TRAVEL_MODES: TRAVEL_MODES,
     PLACES: PLACES,
     findPlace: findPlace,
+    registerExtraPlaces: registerExtraPlaces,
+    extraPlaces: extraPlaces,
     slugifyPlace: slugifyPlace,
     placesByIso2: placesByIso2,
     countryFileUrl: countryFileUrl,

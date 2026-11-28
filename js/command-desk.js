@@ -37,6 +37,7 @@
     return n;
   }
   function $(id) { return document.getElementById(id); }
+  function sfx(kind) { if (soundOn && window.CommsAudio && window.CommsAudio.sfx) window.CommsAudio.sfx(kind); }
   function place(id) { return WF.findPlace(id); }
   function cityName(id) { var p = place(id); return p ? p.city : id; }
   function ctx() {
@@ -61,7 +62,10 @@
     try {
       var def = AR.byId(agentId) || { voice: { pitch: 1, rate: 1 } };
       var u = new SpeechSynthesisUtterance(text);
-      u.pitch = def.voice.pitch; u.rate = def.voice.rate; u.lang = "en-US";
+      // same voice every time for the same agent (and the same one their calls use)
+      var v = window.CommsAudio && window.CommsAudio.pickVoice(window.speechSynthesis.getVoices() || [], def.prefer || []);
+      if (v) u.voice = v;
+      u.pitch = def.voice.pitch; u.rate = def.voice.rate; u.lang = (v && v.lang) || "en-US";
       window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);
     } catch (e) {}
   }
@@ -81,9 +85,16 @@
       Promise.all(Object.keys(isos).map(function (iso) {
         return getJSON("data/countries/" + iso.toLowerCase() + ".json").then(function (c) { countries[iso] = CE.factsFromCountry(c, { iso2: iso }); }).catch(function () {});
       })),
-      getJSON("data/factbook-index.json").then(function (i) { SF.registerCountryIndex(i); }).catch(function () {}),
+      getJSON("data/factbook-index.json").then(function (i) { SF.registerCountryIndex(i); return i; }).catch(function () { return null; }),
+      window.Timezones ? window.Timezones.load().catch(function () {}) : null,
+      window.MapCities ? window.MapCities.load().catch(function () { return []; }) : [],
       MG.load("data/geo/land.json").catch(function () { return null; })
     ]).then(function (r) {
+      // every capital + major city becomes a place agents can be sent to (never a case scene)
+      try {
+        var idx = r[3] && r[3].countries, rows = r[5] || [];
+        if (idx && rows.length && WF.registerExtraPlaces) WF.registerExtraPlaces(window.MapCities.toPlaces(rows, idx, window.Timezones, WF.PLACES));
+      } catch (e) {}
       roster = Object.assign({}, r[0], { crimeRings: Object.assign({}, r[0].crimeRings, r[1].crimeRings) });
     });
   }
@@ -95,7 +106,7 @@
     if (evs.length) {
       save();
       evs.forEach(function (e) {
-        if (e.type === "arrived") { var a = AR.byId(e.agentId); speak(e.agentId, a.name.split(" ")[0] + " here. I'm in " + cityName(e.placeId) + ". Where should I look?"); }
+        if (e.type === "arrived") { var a = AR.byId(e.agentId); speak(e.agentId, "I'm in " + cityName(e.placeId) + ". Where should I look?"); }
         if (!quiet) toast(e.text);
       });
       render();
@@ -138,7 +149,7 @@
     if (!r.ok) { toast("That agent is not waiting for orders."); return; }
     save(); closeLayer();
     var lucky = r.entries.filter(function (e) { return e.type === "lucky"; })[0];
-    if (lucky) { speak(agentId, lucky.text.replace("LUCKY BREAK!", "Lucky break!")); toast("LUCKY BREAK from " + AR.byId(agentId).name + "!"); }
+    if (lucky) { speak(agentId, "Lucky break! " + CE.firstPerson(lucky.text.replace("LUCKY BREAK! ", ""), AR.byId(agentId))); toast("LUCKY BREAK from " + AR.byId(agentId).name + "!"); }
     render();
   }
   function arrest(caseId, agentId) {
@@ -248,7 +259,7 @@
       }))));
       [row("Population", c.population && c.population.display), row("Languages", cult.languages), row("Money", cult.currency && (cult.currency.name + " (" + cult.currency.symbol + ")")),
         row("Climate", geo.climate), row("Land", geo.terrain), row("Drives on the", cult.drivingSide), row("Landmarks", ex.landmarks), row("Wildlife", ex.wildlife),
-        row("Sells abroad", eco.exports), row("Calling code", c.callingCode), row("Anthem", cult.anthem && cult.anthem.title),
+        row("Sells abroad", eco.exports), row("Calling code", c.callingCode), row("Clocks", window.Timezones && window.Timezones.loaded() ? window.Timezones.clocks(iso2).map(function (k) { return k.label + " " + k.text; }) : null), row("Anthem", cult.anthem && cult.anthem.title),
         ex.didYouKnow ? el("div", { class: "fb-fun" }, "Did you know? " + ex.didYouKnow) : null].forEach(function (n) { if (n) box.appendChild(n); });
     }).catch(function () { box.innerHTML = ""; box.appendChild(el("div", { class: "mute" }, "Can't load this entry offline yet. Open the game once online and it will be saved.")); });
   }
@@ -310,6 +321,16 @@
     intel = IC.render($("intel"), p, {
       onFactbook: function (iso2) { openFactbook(iso2); },
       countryName: function (iso2) { var e = SF.findCountry(iso2); return e ? e.title : null; },
+      hero: window.LocalNews ? function (pl) { return window.LocalNews.heroNode(pl); } : null,
+      news: window.LocalNews ? function (pl, box) {
+        box.appendChild(el("div", { class: "ic-newshead" }, "Local news"));
+        loadCountry(pl.iso2).catch(function () { return null; }).then(function (ct) {
+          if (!box.isConnected) return;
+          window.LocalNews.build({ place: pl, country: ct, cases: state ? state.cases : [], activeCase: curCase() }).forEach(function (it) {
+            box.appendChild(el("div", { class: "ic-news-item ic-" + it.kind }, [el("span", { class: "ic-news-ico" }, it.icon), el("span", null, it.text)]));
+          });
+        });
+      } : null,
       rows: function (pl) {
         var f = CE.factSummary(countries[pl.iso2] || null, pl) || [];
         return f.filter(function (r) { return !r.flagSrc; }).map(function (r) { return [r.label, r.text]; });
@@ -340,7 +361,9 @@
     map = CM.create($("map"), {
       hq: HQ,
       cardFor: pinCard,
-      onPlace: function (p) { view.mapPlace = p.id; setIntel(p); },
+      onPlace: function (p) { sfx("click"); view.mapPlace = p.id; setIntel(p); },
+      onHover: function (kind) { if (kind === "country") sfx("tick"); },
+      onAgent: function (id) { sfx("click"); agentTapped(id); },
       onCountry: function (iso2) {
         var here = WF.placesByIso2 ? WF.placesByIso2(iso2) : [];
         if (here.length) setIntel(here[0]);
@@ -351,6 +374,17 @@
     if (land) map.setLand(land);
     else $("map").appendChild(el("div", { class: "mapnote" }, "Map shapes are missing, but the city pins still work."));
     map.drawPins();
+    if (WF.extraPlaces) map.setCities(WF.extraPlaces().map(function (p) { return { id: p.id, n: p.city, la: p.lat, lo: p.lon, t: p.tier || 2, k: p.capital ? "cap" : "city" }; }));
+  }
+  // Tap a stationed agent on the map: give orders if they are waiting at a scene, otherwise show where they are.
+  function agentTapped(id) {
+    var a = state && state.agents[id], c = curCase(); if (!a) return;
+    var d = AR.byId(id);
+    if (a.status === "onScene" && a.assignment && c && a.assignment.caseId === c.id) { delete view.dismissed[id]; focusSheet(c, a); return; }
+    if (a.status === "traveling") { toast(d.name + " is on the way. Hang tight!"); return; }
+    var st = place(a.stationPlaceId);
+    if (st && map) { map.focusPlace(st.id); map.selectPlace(st.id); }
+    toast(d.badge + " " + d.name + " is ready in " + cityName(a.stationPlaceId) + ". Tap a city, then Send agent.");
   }
   function pushMap() {
     if (!map || !state) return;
@@ -383,19 +417,19 @@
     if (!view.mapPlace && c) { var sp = place(c.route[Math.max(0, c.progress)]); if (sp) setIntel(sp); }
     if (!view.mapPlace && !c) setIntel(null);
     pushMap();
+    if (view.dossier) { if ($("layer").querySelector("#dossierSheet")) drawDossier(); else view.dossier = false; }
     if (state) checkIncoming(false);
     if (view.drawer && !view.openMsg) renderDrawer();
   }
   function renderBar() {
-    var p = MA.read().player, trust = Math.max(0, Math.min(5, Number(p.trust)));
+    var p = MA.read().player;
     var next = MA.nextRankInfo(p.stars, p.solved);
     var tabs = el("div", { class: "tabs" }, CE.activeCases(state).map(function (c) {
       return el("button", { class: "casetab" + (c.id === view.caseId ? " on" : ""), on: { click: function () { view.caseId = c.id; view.selected = null; render(); if (map) map.focusPlace(c.route[Math.max(0, c.progress)]); } } }, "#" + c.number + " " + c.title);
     }));
     var bar = $("bar"); bar.innerHTML = "";
     [
-      el("span", { class: "chip", title: next ? "Next: " + next.name + " (" + (next.starsRemaining ? next.starsRemaining + " more ★" : "") + (next.starsRemaining && next.solvedRemaining ? ", " : "") + (next.solvedRemaining ? next.solvedRemaining + " more solved" : "") + ")" : "Top rank" }, p.rank + " · " + p.stars + " ★"),
-      el("span", { class: "chip", title: "Agency trust" }, "trust " + new Array(trust + 1).join("●") + new Array(6 - trust).join("○")),
+      el("span", { class: "chip who", id: "agentChip", title: next ? "Next: " + next.name + " (" + (next.starsRemaining ? next.starsRemaining + " more ★" : "") + (next.starsRemaining && next.solvedRemaining ? ", " : "") + (next.solvedRemaining ? next.solvedRemaining + " more solved" : "") + ")" : "Top rank" }, [el("b", { class: "who-name" }, p.userName || p.realName || "New recruit"), el("span", { class: "who-rank" }, p.rank + " · " + p.stars + " ★")]),
       tabs,
       MA.timeMode() === "real" ? el("span", { class: "chip", title: "GM Suite: real travel times" }, "⏱ Real time") : null,
       el("button", { class: "btn gold", on: { click: newCase } }, "+ Case"),
@@ -431,11 +465,15 @@
     ]);
   }
   function renderSide(c) {
-    var tabs = el("div", { class: "seg" }, [["board", "Board"], ["agents", "Agents"], ["warrant", "Dossier"], ["labs", "Labs"]].map(function (t) {
-      return el("button", { class: view.tab === t[0] ? "on" : "", on: { click: function () { view.tab = t[0]; render(); } } }, t[1]);
+    // The country board is the home view. Agents and Labs switch to their own view; tap again to go back. Dossier is a pop-up.
+    var tabs = el("div", { class: "seg" }, [["agents", "Agents"], ["dossier", "Dossier"], ["labs", "Labs"]].map(function (t) {
+      return el("button", { class: view.tab === t[0] ? "on" : "", "data-tab": t[0], on: { click: function () {
+        if (t[0] === "dossier") { if (curCase()) openDossier(); else toast("Take a case first."); return; }
+        view.tab = view.tab === t[0] ? "board" : t[0]; render();
+      } } }, t[1]);
     }));
-    var body = view.tab === "labs" ? renderLabs() : !c ? el("div", { class: "mute", style: "padding:10px" }, "Take a case to use the board, agents and dossier.") :
-      view.tab === "agents" ? renderAgents(c) : view.tab === "warrant" ? renderWarrant(c) : renderBoard(c);
+    var body = view.tab === "labs" ? renderLabs() : !c ? el("div", { class: "mute", style: "padding:10px" }, "Take a case to use the country board, agents and dossier.") :
+      view.tab === "agents" ? renderAgents(c) : renderBoard(c);
     return el("div", { class: "colfill" }, [tabs, el("div", { class: "scroll", style: "flex:1" }, body)]);
   }
   // ------------------------------------------------------------------ comms inbox
@@ -505,6 +543,7 @@
   var ringEl = null;
   function checkIncoming(first) {
     CE.allComms(state).forEach(function (m) {
+      if (m.channel !== "call" && m.state === "new" && !view.ringed[m.id]) { view.ringed[m.id] = true; if (!first) sfx("notify"); return; }
       if (m.channel !== "call" || m.state !== "new" || view.ringed[m.id]) return;
       view.ringed[m.id] = true;
       if (first) return;                                  // calls already waiting at start-up just sit in the inbox
@@ -543,6 +582,7 @@
     var atScene = c.progress < 0;
     if (atScene) {
       var sp = place(c.route[0]);
+      out.push(briefCard(c));
       out.push(el("div", { class: "cand" }, [
         el("div", null, [el("div", { class: "nm" }, "Crime scene: " + sp.city + ", " + sp.country), el("div", { class: "mute" }, "Start here. Send an agent, or tap the pin on the map.")]),
         el("div", { class: "acts" }, [el("button", { class: "btn pink", on: { click: function () { send(c.id, sp.id); } } }, "Send")])
@@ -603,7 +643,8 @@
       ]);
     });
     AR.AGENTS.filter(function (d) { return !state.agents[d.id]; }).forEach(function (d) {
-      var why = d.unlock.solved ? "Joins after " + d.unlock.solved + " solved cases" : "Joins at " + MA.RANKS[d.unlock.rank - 1].name + " rank";
+      var rk = d.unlock.rank && MA.RANKS[d.unlock.rank - 1];
+      var why = d.unlock.solved ? "Joins after " + d.unlock.solved + " solved cases" : rk ? "Joins at " + rk.name + " rank" : "Joins when a base opens in " + d.homeRegion;
       out.push(el("div", { class: "agent locked" }, [el("div", { class: "badge" }, "❔"), el("div", null, [el("div", { style: "font-weight:800" }, "Locked agent"), el("div", { class: "mute" }, why)]), null]));
     });
     return out;
@@ -652,6 +693,18 @@
       el("div", { class: "fb-row" }, [el("b", null, "Record: "), prior ? "Caught before ×" + prior + " · fingerprints on file 🖐️" : "No arrests yet · no fingerprints on file"])
     ]);
   }
+  // Dossier pop-up: re-drawn by render() while it is open so pins and reports stay current.
+  function openDossier() { view.dossier = true; drawDossier(); }
+  function closeDossier() { view.dossier = false; closeLayer(); render(); }
+  function drawDossier() {
+    var c = curCase(); if (!c) { view.dossier = false; closeLayer(); return; }
+    var old = document.querySelector("#dossierSheet .dossier-body"), keep = old ? old.scrollTop : 0;
+    openLayer(el("div", { class: "sheet", id: "dossierSheet", style: "width:min(760px,100%)" }, [
+      el("div", { class: "row", style: "justify-content:space-between;margin-bottom:6px" }, [el("h1", { style: "margin:0" }, "Suspect dossier"), el("button", { class: "btn", id: "dossierClose", on: { click: closeDossier } }, "Close")]),
+      el("div", { class: "dossier-body" }, renderWarrant(c))
+    ]));
+    var nb = document.querySelector("#dossierSheet .dossier-body"); if (nb) nb.scrollTop = keep;
+  }
   function renderWarrant(c) {
     var out = [];
     var nb = (c.notebook && c.notebook.traits) || {};
@@ -694,6 +747,100 @@
     return out;
   }
 
+  // ------------------------------------------------------------------ first-time flow, mission brief, codename
+  var OB = window.Onboarding, CB = window.CaseBrief;
+  var obRing = null;
+  function chiefSpeak(text) {
+    if (!soundOn || !window.speechSynthesis) return;
+    try {
+      var u = new SpeechSynthesisUtterance(text); u.pitch = 0.95; u.rate = 0.97; u.lang = "en-US";
+      window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  function briefFor(c) {
+    return CB.build(c, {
+      place: place,
+      ringName: function (id) { var r = roster && roster.crimeRings && roster.crimeRings[id]; return r && r.name; },
+      agents: Object.keys(state.agents).map(function (k) { var a = state.agents[k], d = AR.byId(k); return { id: k, name: d.name, stationPlaceId: a.stationPlaceId, status: a.status }; }),
+      minutes: function (a, placeId) { return tripFor(state.agents[a.id], place(placeId)).totalMinutes / SPEED; }
+    });
+  }
+  function briefCard(c) {
+    var b = briefFor(c);
+    return el("div", { class: "card brief", style: "margin-bottom:8px" }, [
+      el("h2", null, "Mission brief"),
+      el("div", null, [el("b", null, "Who: "), b.who]), el("div", null, [el("b", null, "What: "), b.what]),
+      el("div", null, [el("b", null, "Where: "), b.where]), el("div", null, [el("b", null, "Call first: "), b.contact.text])
+    ]);
+  }
+  function showBrief(c, title) {
+    var b = briefFor(c);
+    openLayer(el("div", { class: "sheet", id: "briefSheet" }, [
+      el("h1", null, title || "New mission"),
+      el("div", { class: "mute" }, b.headline),
+      el("div", { style: "margin-top:10px" }, [el("b", null, "Who: "), b.who]), el("div", null, [el("b", null, "What: "), b.what]),
+      el("div", null, [el("b", null, "Where: "), b.where]),
+      el("div", { class: "card", style: "margin-top:10px" }, [el("b", null, "Contact first"), el("div", null, b.contact.text)]),
+      el("h2", { style: "margin-top:12px" }, "Your plan"), b.steps.map(function (t, i) { return el("div", null, (i + 1) + ". " + t); }),
+      el("button", { class: "btn pink", id: "briefGo", style: "margin-top:12px", on: { click: function () { closeLayer(); if (map) map.focusPlace(c.route[0]); } } }, "Got it, to the map")
+    ]));
+  }
+  function startOnboarding() {
+    var pl = OB.plan(MA.read());
+    if (!pl.kind) return;
+    var p = MA.read().player;
+    if (CE.activeCases(state).length || p.stars > 0 || p.solved > 0) { MA.writePlayer({ onboarded: true }); return; }   // existing save: skip
+    if (obRing) obRing.remove();
+    var node = el("div", { class: "ring", id: "obRing", role: "alert" }, [
+      el("div", { class: "ring-t" }, ["📞 Incoming call", el("b", null, "The Chief"), el("span", null, "Midnight Agency HQ")]),
+      el("button", { class: "btn pink", id: "obAnswer", on: { click: function () { node.remove(); obRing = null; welcomeSheet(pl); } } }, "Answer"),
+      el("button", { class: "btn", id: "obLater", on: { click: function () { node.remove(); obRing = null; } } }, "Later")
+    ]);
+    obRing = node; document.body.appendChild(node);
+  }
+  function welcomeSheet(pl) {
+    var text = OB.welcomeText(pl);
+    openLayer(el("div", { class: "sheet", id: "obWelcome" }, [
+      el("div", { class: "mute" }, "📞 The Chief"), el("h1", null, pl.kind === "premade" ? "Hello, " + pl.name + "." : "Welcome, recruit."),
+      el("div", { style: "font-size:17px;line-height:1.5" }, text),
+      el("button", { class: "btn pink", id: "obAccept", style: "margin-top:12px", on: { click: function () { tutorialSlide(0); } } }, "I accept"),
+      el("button", { class: "btn", style: "margin-top:8px", on: { click: function () { closeLayer(); } } }, "Not yet")
+    ]));
+    chiefSpeak(text);
+  }
+  function tutorialSlide(i) {
+    var sl = OB.slides(), cur = sl[i], last = i === sl.length - 1;
+    openLayer(el("div", { class: "sheet", id: "obTutorial" }, [
+      el("div", { class: "mute" }, "Quick training · " + (i + 1) + " of " + sl.length),
+      el("h1", null, cur.title), el("div", { style: "font-size:17px;line-height:1.5" }, cur.body),
+      el("div", { style: "display:flex;gap:8px;margin-top:14px" }, [
+        i ? el("button", { class: "btn", on: { click: function () { tutorialSlide(i - 1); } } }, "Back") : null,
+        el("button", { class: "btn pink", id: "obNext", style: "flex:1", on: { click: function () { last ? finishOnboarding() : tutorialSlide(i + 1); } } }, last ? "Start my first mission" : "Next")
+      ])
+    ]));
+  }
+  function finishOnboarding() {
+    MA.writePlayer({ onboarded: true });
+    closeLayer();
+    newCase();
+    var c = curCase(); if (c) showBrief(c, "Your first mission");
+  }
+  var codenameLater = false;
+  function maybeOfferCodename() {
+    if (codenameLater || document.querySelector(".veil") || !OB.needsCodename(MA.read(), MA)) return;
+    var shown = [];
+    function roll() {
+      shown = OB.offerCodenames(Math.random, 3, shown);
+      openLayer(el("div", { class: "sheet", id: "codenameSheet" }, [
+        el("h1", null, "You earned a codename!"), el("div", { class: "mute" }, "Agents past Rookie get a secret name. Pick one:"),
+        shown.map(function (n) { return el("button", { class: "focusbtn", on: { click: function () { MA.writePlayer({ userName: n }); closeLayer(); toast("Welcome, Agent " + n + "!"); renderBar(); } } }, el("b", null, n)); }),
+        el("button", { class: "btn", style: "margin-top:8px", on: { click: roll } }, "Show other names"),
+        el("button", { class: "btn", style: "margin-top:8px", on: { click: function () { codenameLater = true; closeLayer(); } } }, "Later")
+      ]));
+    }
+    roll();
+  }
+
   // ------------------------------------------------------------------ live loop
   function liveUpdate() {
     runTick(false);
@@ -712,10 +859,11 @@
     CE.syncRoster(state, ctx());
     checkIncoming(true);
     runTick(true); save(); render();
-    setInterval(liveUpdate, 1000);
+    startOnboarding();
+    setInterval(function () { liveUpdate(); maybeOfferCodename(); }, 1000);
     document.addEventListener("visibilitychange", function () { if (!document.hidden) runTick(false); });
     window.addEventListener("storage", function (e) { if (e.key === MA.STORAGE_KEY) renderBar(); });
-    window.__desk = { state: function () { return state; }, ctx: ctx, render: render, map: function () { return map; }, openFactbook: openFactbook, openDrawer: openDrawer };
+    window.__desk = { startOnboarding: startOnboarding, showBrief: showBrief, state: function () { return state; }, ctx: ctx, render: render, map: function () { return map; }, openFactbook: openFactbook, openDrawer: openDrawer };
   }
   load().then(boot).catch(function (e) {
     $("feed").innerHTML = "";

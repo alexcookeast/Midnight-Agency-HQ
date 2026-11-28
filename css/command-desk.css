@@ -149,3 +149,22 @@ h1, h2 { margin:0 0 6px; } h2 { font-size:17px; } h1 { font-size:22px; }
 .note-ticket { background:#E9DDB8; color:#2b2416; border-radius:4px; border-right:3px dashed #a8987060; padding-right:26px; }
 .note-schedule { background:#F1EFE6; color:#1d2b3a; background-image:repeating-linear-gradient(transparent 0 27px,#9bb3d055 27px 28px); }
 .note-jotting { background:#F7E98E; color:#2b2416; } .note-reminder { background:#FFD9E6; color:#3a1d2b; } .note-receipt { background:#FAFAF5; color:#222; font-family:ui-monospace,monospace; max-width:260px; clip-path:polygon(0 0,100% 0,100% calc(100% - 6px),95% 100%,90% calc(100% - 6px),85% 100%,80% calc(100% - 6px),75% 100%,70% calc(100% - 6px),65% 100%,60% calc(100% - 6px),55% 100%,50% calc(100% - 6px),45% 100%,40% calc(100% - 6px),35% 100%,30% calc(100% - 6px),25% 100%,20% calc(100% - 6px),15% 100%,10% calc(100% - 6px),5% 100%,0 calc(100% - 6px)); }
+
+/* top-left identity chip: agent name over rank */
+.chip.who { flex-direction:column; align-items:flex-start; justify-content:center; gap:0; padding:4px 14px; line-height:1.15; color:var(--ink); }
+.chip.who .who-name { font-size:15px; } .chip.who .who-rank { font-size:12px; color:var(--gold); }
+#dossierSheet .dossier-body { max-height:72vh; overflow-y:auto; }
+
+/* map: gap-hiding underlay, cities (capitals + majors), tappable agents */
+.cm-underlay { fill:var(--land); stroke:var(--land); stroke-width:1.4; vector-effect:non-scaling-stroke; pointer-events:none; }
+.cm-city .cm-hit { fill:transparent; cursor:pointer; pointer-events:all; }
+.cm-cdot { fill:#CFC8FF; stroke:#14102B; stroke-width:1; pointer-events:none; } .cm-cdot.cm-cap { fill:var(--gold); }
+.cm-city.cm-chosen .cm-cdot { fill:var(--mint); }
+.cm-clbl { font:600 6.5px "Trebuchet MS",system-ui,sans-serif; fill:#E4DFFF; paint-order:stroke; stroke:#14102B; stroke-width:2.2px; pointer-events:none; }
+.cm-city.cm-off, .cm-nolbl { display:none; }
+.cm-agent .cm-hit, .cm-agent .cm-agent-bg { pointer-events:all; cursor:pointer; }
+
+/* intel panel: hero picture (or File Missing folder) + local news */
+.ic-hero { margin:6px 0 8px; border-radius:12px; overflow:hidden; border:1px solid var(--line); background:#1d1740; } .ic-hero svg, .ic-hero-img { display:block; width:100%; height:auto; max-height:150px; object-fit:cover; }
+.ic-news { margin:8px 0; } .ic-newshead { font-weight:800; color:var(--gold); font-size:13px; letter-spacing:.5px; text-transform:uppercase; margin-bottom:4px; }
+.ic-news-item { display:flex; gap:8px; align-items:flex-start; padding:6px 8px; margin-bottom:4px; border-radius:10px; background:var(--card2); font-size:14px; line-height:1.35; } .ic-news-item.ic-trail { border:1px solid var(--pink); }

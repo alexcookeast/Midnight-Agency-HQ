@@ -25,9 +25,13 @@
     var svg = s("svg", { "class": "cm-far", viewBox: view.x + " " + view.y + " " + view.w + " " + view.h, role: "img", "aria-label": "World map. Tap a country for its Factbook entry, or a city to send an agent.", preserveAspectRatio: "xMidYMid meet" });
     svg.style.touchAction = "none";
     host.appendChild(svg);
-    var gLand = s("g", { "class": "cm-land" }, svg), gTracks = s("g", { "class": "cm-tracks" }, svg), gPins = s("g", { "class": "cm-pins" }, svg),
-      gPings = s("g", { "class": "cm-pings" }, svg), gAgents = s("g", { "class": "cm-agents" }, svg);
-    s("rect", { x: 0, y: 0, width: 720, height: 360, fill: "none" }, gLand);   // keeps viewBox bounds
+    // The world is drawn three times side by side (-720, 0, +720) so panning wraps around the globe without a seam.
+    var OFFS = [-720, 0, 720], W = 720;
+    function mk(cls) { var g = s("g", { "class": cls }, svg); g.copies = OFFS.map(function (o) { return s("g", { transform: "translate(" + o + " 0)" }, g); }); return g; }
+    function clear(layer) { layer.copies.forEach(function (c) { c.innerHTML = ""; }); }
+    function mod(x) { return ((x % W) + W) % W; }
+    var gLand = mk("cm-land"), gTracks = mk("cm-tracks"), gPins = mk("cm-pins"), gCities = mk("cm-cities"), gPings = mk("cm-pings"), gAgents = mk("cm-agents");
+    function nearestOff(x) { var cx = view.x + view.w / 2, best = 0, bd = Infinity; OFFS.forEach(function (o) { var d = Math.abs(x + o - cx); if (d < bd) { bd = d; best = o; } }); return best; }
 
     var zoomBox = document.createElement("div");
     zoomBox.className = "cm-zoom";
@@ -37,11 +41,11 @@
     function k() { return view.w / home.w; }          // current zoom factor (1 = whole world)
     function setView(v) {
       var w = Math.max(minW, Math.min(home.w, v.w)), h = w * (home.h / home.w);
-      var x = Math.max(0, Math.min(720 - w, v.x)), y = Math.max(0, Math.min(360 - h, v.y));
+      var x = mod(v.x), y = Math.max(0, Math.min(360 - h, v.y));      // x wraps all the way round; y stays on the map
       view = { x: x, y: y, w: w, h: h };
       svg.setAttribute("viewBox", x + " " + y + " " + w + " " + h);
       svg.setAttribute("class", k() > 0.55 ? "cm-far" : "");
-      scalePins(); if (card) placeCard();
+      scalePins(); cityVisibility(); if (card) placeCard();
     }
     function zoomBy(f, cx, cy) {
       var px = cx == null ? view.x + view.w / 2 : cx, py = cy == null ? view.y + view.h / 2 : cy;
@@ -101,6 +105,7 @@
     function activate(t, e) {
       var n = t;
       while (n && n !== svg) {
+        if (n.getAttribute && n.getAttribute("data-agent") && opts.onAgent) { closeCard(); opts.onAgent(n.getAttribute("data-agent")); return; }
         if (n.getAttribute && n.getAttribute("data-place")) { api.selectPlace(n.getAttribute("data-place")); return; }
         if (n.getAttribute && n.getAttribute("data-iso")) { api.selectCountry(n.getAttribute("data-iso")); return; }
         n = n.parentNode;
@@ -110,16 +115,27 @@
 
     // ---- land
     function drawLand(list) {
-      gLand.innerHTML = "";
-      list.forEach(function (c) {
-        var p = s("path", { d: c.d, "class": "cm-country" + (c.iso2 ? "" : " cm-static"), "data-iso": c.iso2 || "" }, gLand);
-        if (!c.iso2) p.removeAttribute("data-iso");
-        if (c.iso2) p.setAttribute("aria-label", c.iso2);
+      clear(gLand);
+      var under = list.map(function (c) { return c.d; }).join("");
+      gLand.copies.forEach(function (copy) {
+        // one filled underlay with a land-coloured edge hides the hairline gaps between neighbouring countries
+        s("path", { d: under, "class": "cm-underlay" }, copy);
+        list.forEach(function (c) {
+          var p = s("path", { d: c.d, "class": "cm-country" + (c.iso2 ? "" : " cm-static"), "data-iso": c.iso2 || "" }, copy);
+          if (!c.iso2) p.removeAttribute("data-iso");
+          if (c.iso2) p.setAttribute("aria-label", c.iso2);
+        });
       });
       refreshSelection();
     }
+    var hoverIso = null;
+    svg.addEventListener("pointerover", function (e) {
+      if (e.pointerType === "touch" || !opts.onHover) return;
+      var t = e.target, iso = t && t.getAttribute && t.getAttribute("data-iso");
+      if (iso && iso !== hoverIso) { hoverIso = iso; opts.onHover("country", iso); } else if (!iso) hoverIso = null;
+    });
     function refreshSelection() {
-      var paths = gLand.querySelectorAll(".cm-country");
+      var paths = svg.querySelectorAll(".cm-country");
       for (var i = 0; i < paths.length; i += 1) {
         var on = state.selectedIso && paths[i].getAttribute("data-iso") === state.selectedIso;
         if (on) paths[i].setAttribute("class", "cm-country cm-sel"); else if (paths[i].getAttribute("class") === "cm-country cm-sel") paths[i].setAttribute("class", "cm-country");
@@ -129,39 +145,87 @@
     // ---- pins
     var pinNodes = {};
     function drawPins() {
-      gPins.innerHTML = ""; pinNodes = {};
-      WF.PLACES.forEach(function (p) {
-        var xy = G.project(p.lon, p.lat);
-        var g = s("g", { "class": "cm-pin", "data-place": p.id, transform: "translate(" + xy[0] + " " + xy[1] + ")" }, gPins);
-        var inner = s("g", { "class": "cm-pin-in" }, g);
-        s("circle", { r: 22, "class": "cm-hit" }, inner);              // 44px-class tap target at default zoom
-        s("circle", { r: 4.2, "class": "cm-dot" }, inner);
-        var t = s("text", { y: -8, "text-anchor": "middle", "class": "cm-lbl" }, inner); t.textContent = p.city;
-        pinNodes[p.id] = { g: g, inner: inner, xy: xy };
+      clear(gPins); pinNodes = {};
+      var list = WF.PLACES.map(function (p) { return { id: p.id, label: p.city, xy: G.project(p.lon, p.lat), hq: false }; });
+      if (opts.hq) list.push({ id: "__hq", label: "HQ", xy: G.project(opts.hq.lon, opts.hq.lat), hq: true });
+      list.forEach(function (p) {
+        var gs = [], inners = [];
+        gPins.copies.forEach(function (copy) {
+          var g = s("g", { "class": "cm-pin" + (p.hq ? " cm-hq" : ""), transform: "translate(" + p.xy[0] + " " + p.xy[1] + ")" }, copy);
+          if (!p.hq) g.setAttribute("data-place", p.id);
+          var inner = s("g", { "class": "cm-pin-in" }, g);
+          if (p.hq) {
+            s("rect", { x: -4, y: -4, width: 8, height: 8, transform: "rotate(45)", "class": "cm-hqdot" }, inner);
+            s("text", { y: 14, "text-anchor": "middle", "class": "cm-lbl cm-hqlbl" }, inner).textContent = "HQ";
+          } else {
+            s("circle", { r: 22, "class": "cm-hit" }, inner);              // 44px-class tap target at default zoom
+            s("circle", { r: 4.2, "class": "cm-dot" }, inner);
+            s("text", { y: -8, "text-anchor": "middle", "class": "cm-lbl" }, inner).textContent = p.label;
+          }
+          gs.push(g); inners.push(inner);
+        });
+        pinNodes[p.id] = { gs: gs, inners: inners, xy: p.xy };
       });
-      var hq = opts.hq;
-      if (hq) {
-        var hxy = G.project(hq.lon, hq.lat);
-        var hg = s("g", { "class": "cm-pin cm-hq", transform: "translate(" + hxy[0] + " " + hxy[1] + ")" }, gPins);
-        var hin = s("g", { "class": "cm-pin-in" }, hg);
-        s("rect", { x: -4, y: -4, width: 8, height: 8, transform: "rotate(45)", "class": "cm-hqdot" }, hin);
-        var ht = s("text", { y: 14, "text-anchor": "middle", "class": "cm-lbl cm-hqlbl" }, hin); ht.textContent = "HQ";
-        pinNodes.__hq = { g: hg, inner: hin, xy: hxy };
-      }
       scalePins();
       markRoute();
     }
     function scalePins() {
       var kk = Math.max(0.3, k());                                    // pins shrink as you zoom in, so they stay tappable and tidy
-      Object.keys(pinNodes).forEach(function (id) { pinNodes[id].inner.setAttribute("transform", "scale(" + kk.toFixed(3) + ")"); });
-      Object.keys(markers).forEach(function (id) { markers[id].inner.setAttribute("transform", "scale(" + kk.toFixed(3) + ")"); });
+      var tf = "scale(" + kk.toFixed(3) + ")";
+      Object.keys(pinNodes).forEach(function (id) { pinNodes[id].inners.forEach(function (n) { n.setAttribute("transform", tf); }); });
+      cityNodes.forEach(function (c) { c.inners.forEach(function (n) { n.setAttribute("transform", tf); }); });
+      Object.keys(markers).forEach(function (id) { markers[id].inners.forEach(function (n) { n.setAttribute("transform", tf); }); });
       gPings.setAttribute("data-k", kk.toFixed(2));
     }
     function markRoute() {
       Object.keys(pinNodes).forEach(function (id) {
         var on = state.caseRoute.indexOf(id) !== -1;
         var cls = "cm-pin" + (id === "__hq" ? " cm-hq" : "") + (on ? " cm-onroute" : "") + (id === state.selectedPlace ? " cm-chosen" : "");
-        pinNodes[id].g.setAttribute("class", cls);
+        pinNodes[id].gs.forEach(function (g) { g.setAttribute("class", cls); });
+      });
+      cityNodes.forEach(function (c) { var on = c.id === state.selectedPlace; c.gs.forEach(function (g) { g.setAttribute("class", "cm-city" + (on ? " cm-chosen" : "") + (c.hidden ? " cm-off" : "")); }); });
+    }
+
+    // ---- cities: every capital + major cities. Tier 1 shows on the whole-world view, more appear as you zoom in.
+    var cityNodes = [], cityIndex = {}, cityRaf = 0;
+    function drawCities(rows) {
+      clear(gCities); cityNodes = []; cityIndex = {};
+      (rows || []).forEach(function (r) {
+        var xy = G.project(r.lo, r.la), gs = [], inners = [], labels = [];
+        gCities.copies.forEach(function (copy) {
+          var g = s("g", { "class": "cm-city cm-off", "data-place": r.id, transform: "translate(" + xy[0] + " " + xy[1] + ")" }, copy);
+          var inner = s("g", {}, g);
+          s("circle", { r: 20, "class": "cm-hit" }, inner);
+          s("circle", { r: r.k === "cap" ? 3.2 : 2.4, "class": "cm-cdot" + (r.k === "cap" ? " cm-cap" : "") }, inner);
+          var t = s("text", { y: -6, "text-anchor": "middle", "class": "cm-clbl" }, inner); t.textContent = r.n;
+          gs.push(g); inners.push(inner); labels.push(t);
+        });
+        var node = { id: r.id, tier: r.t, xy: xy, gs: gs, inners: inners, labels: labels, name: r.n, hidden: true, w: r.n.length * 4.4 + 8 };
+        cityNodes.push(node); cityIndex[r.id] = node;
+      });
+      scalePins(); cityVisibility();
+    }
+    // Which cities show right now: by tier for the zoom, labels thinned out so they never overlap.
+    function cityVisibility() {
+      if (!cityNodes.length) return;
+      if (cityRaf) return;
+      cityRaf = (global.requestAnimationFrame || function (f) { return setTimeout(f, 16); })(function () { cityRaf = 0; applyCityVisibility(); });
+    }
+    function applyCityVisibility() {
+      var maxTier = global.MapCities ? global.MapCities.tierForZoom(k()) : 1, kk = Math.max(0.3, k());
+      var cx = view.x + view.w / 2, placed = [];
+      Object.keys(pinNodes).forEach(function (id) { if (id !== "__hq") { var xy = pinNodes[id].xy; placed.push([xy[0], xy[1], 36 * kk, 9 * kk]); } });
+      cityNodes.forEach(function (c) {
+        var hide = c.tier > maxTier;
+        if (hide !== c.hidden) { c.hidden = hide; c.gs.forEach(function (g) { g.setAttribute("class", "cm-city" + (c.id === state.selectedPlace ? " cm-chosen" : "") + (hide ? " cm-off" : "")); }); }
+      });
+      // labels: tier order, skip any whose box would overlap an earlier one (positions in the copy nearest the view centre)
+      cityNodes.forEach(function (c) {
+        if (c.hidden) { c.labels.forEach(function (t) { t.setAttribute("class", "cm-clbl cm-nolbl"); }); return; }
+        var off = nearestOff(c.xy[0]), x = c.xy[0] + off, w = c.w * kk, h = 8 * kk, ok = true;
+        for (var i = 0; i < placed.length; i += 1) { var p = placed[i]; if (Math.abs(p[0] + off * 0 - c.xy[0]) < (p[2] + w) / 2 && Math.abs(p[1] - (c.xy[1] - 6 * kk)) < (p[3] + h)) { ok = false; break; } }
+        if (ok) placed.push([c.xy[0], c.xy[1] - 6 * kk, w, h]);
+        c.labels.forEach(function (t) { t.setAttribute("class", "cm-clbl" + (ok ? "" : " cm-nolbl")); });
       });
     }
 
@@ -172,34 +236,37 @@
       if (data.pings) state.pings = data.pings;
       if (data.caseRoute) { state.caseRoute = data.caseRoute; markRoute(); }
       var seen = {}, kk = Math.max(0.3, k());
-      gTracks.innerHTML = "";
+      clear(gTracks);
       state.agents.forEach(function (a) {
         seen[a.id] = true;
         var xy = G.project(a.lon, a.lat);
         var m = markers[a.id];
         if (!m) {
-          var g = s("g", { "class": "cm-agent", "data-agent": a.id }, gAgents), inner = s("g", {}, g);
-          s("circle", { r: 9, "class": "cm-agent-bg" }, inner);
-          var tx = s("text", { y: 4, "text-anchor": "middle", "class": "cm-agent-ico" }, inner);
-          var eta = s("text", { y: -12, "text-anchor": "middle", "class": "cm-eta" }, inner);
-          m = markers[a.id] = { g: g, inner: inner, ico: tx, eta: eta };
-          inner.setAttribute("transform", "scale(" + kk.toFixed(3) + ")");
+          m = markers[a.id] = { gs: [], inners: [], icos: [], etas: [] };
+          gAgents.copies.forEach(function (copy) {
+            var g = s("g", { "class": "cm-agent", "data-agent": a.id }, copy), inner = s("g", {}, g);
+            s("circle", { r: 16, "class": "cm-hit" }, inner);
+            s("circle", { r: 9, "class": "cm-agent-bg" }, inner);
+            var tx = s("text", { y: 4, "text-anchor": "middle", "class": "cm-agent-ico" }, inner);
+            var eta = s("text", { y: -12, "text-anchor": "middle", "class": "cm-eta" }, inner);
+            m.gs.push(g); m.inners.push(inner); m.icos.push(tx); m.etas.push(eta);
+            inner.setAttribute("transform", "scale(" + kk.toFixed(3) + ")");
+          });
         }
-        m.ico.textContent = badgeOf(a);
-        m.g.setAttribute("transform", "translate(" + xy[0].toFixed(2) + " " + xy[1].toFixed(2) + ")");
-        m.g.setAttribute("class", "cm-agent cm-" + a.status);
-        m.eta.textContent = a.status === "traveling" ? fmtEta(a.etaMs) : "";
+        m.icos.forEach(function (n) { n.textContent = badgeOf(a); });
+        m.gs.forEach(function (g) { g.setAttribute("transform", "translate(" + xy[0].toFixed(2) + " " + xy[1].toFixed(2) + ")"); g.setAttribute("class", "cm-agent cm-" + a.status); });
+        m.etas.forEach(function (n) { n.textContent = a.status === "traveling" ? fmtEta(a.etaMs) : ""; });
         // multi-leg track: full path of the trip, completed legs dim, current leg bright
         if (a.status === "traveling" && a.__legs) {
           a.__legs.forEach(function (l, i) {
             var fp = WF.findPlace(l.fromPlaceId), tp = WF.findPlace(l.toPlaceId);
             if (!fp || !tp) return;
             var d = G.segsToPath(G.arcSegments(fp, tp, 24));
-            s("path", { d: d, "class": "cm-track" + (i < a.legIndex ? " done" : i === a.legIndex ? " now" : "") + (l.kind === "flight" ? " fly" : "") }, gTracks);
+            gTracks.copies.forEach(function (copy) { s("path", { d: d, "class": "cm-track" + (i < a.legIndex ? " done" : i === a.legIndex ? " now" : "") + (l.kind === "flight" ? " fly" : "") }, copy); });
           });
         }
       });
-      Object.keys(markers).forEach(function (id) { if (!seen[id]) { markers[id].g.remove(); delete markers[id]; } });
+      Object.keys(markers).forEach(function (id) { if (!seen[id]) { markers[id].gs.forEach(function (g) { g.remove(); }); delete markers[id]; } });
       drawPings(Date.now());
     }
     function fmtEta(ms) {
@@ -208,21 +275,24 @@
       return m + "m";
     }
     function drawPings(now) {
-      gPings.innerHTML = "";
+      clear(gPings);
       state.pings.forEach(function (p) {
         if (now - p.at > 45000 || now < p.at - 5000) return;          // pulse for 45 s after the event
         var pl = WF.findPlace(p.placeId); if (!pl) return;
         var xy = G.project(pl.lon, pl.lat);
-        var g = s("g", { "class": "cm-ping cm-ping-" + p.kind, transform: "translate(" + xy[0] + " " + xy[1] + ") scale(" + gPings.getAttribute("data-k") + ")" }, gPings);
         var dl = "-" + ((now - p.at) % 2000) + "ms";
-        s("circle", { r: 8, "class": "r1", style: "animation-delay:" + dl }, g); s("circle", { r: 8, "class": "r2", style: "animation-delay:calc(" + dl + " - 1s)" }, g);
+        gPings.copies.forEach(function (copy) {
+          var g = s("g", { "class": "cm-ping cm-ping-" + p.kind, transform: "translate(" + xy[0] + " " + xy[1] + ") scale(" + gPings.getAttribute("data-k") + ")" }, copy);
+          s("circle", { r: 8, "class": "r1", style: "animation-delay:" + dl }, g); s("circle", { r: 8, "class": "r2", style: "animation-delay:calc(" + dl + " - 1s)" }, g);
+        });
       });
     }
 
     // ---- inline card anchored to a pin
     function placeCard() {
-      if (!card || !state.selectedPlace || !pinNodes[state.selectedPlace]) return;
-      var xy = pinNodes[state.selectedPlace].xy, px = toPx(xy[0], xy[1]), hw = host.clientWidth, hh = host.clientHeight;
+      var node = state.selectedPlace && (pinNodes[state.selectedPlace] || cityIndex[state.selectedPlace]);
+      if (!card || !node) return;
+      var xy = node.xy, px = toPx(xy[0] + nearestOff(xy[0]), xy[1]), hw = host.clientWidth, hh = host.clientHeight;
       var cw = card.offsetWidth || 280, ch = card.offsetHeight || 200;
       var left = Math.max(8, Math.min(hw - cw - 8, px[0] - cw / 2));
       var top = px[1] + 20 + ch > hh ? Math.max(8, px[1] - ch - 22) : px[1] + 20;
@@ -235,7 +305,7 @@
 
     var api = {
       svg: svg, host: host, home: function () { setView(home); },
-      setLand: drawLand, drawPins: drawPins, update: update, closeCard: closeCard, zoomBy: zoomBy,
+      setLand: drawLand, setCities: drawCities, drawPins: drawPins, update: update, closeCard: closeCard, zoomBy: zoomBy,
       selectCountry: function (iso2, silent) {
         state.selectedIso = iso2 || null; refreshSelection();
         if (!silent && opts.onCountry) opts.onCountry(iso2);
