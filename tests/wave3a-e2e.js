@@ -17,7 +17,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   // ---- map: wrapping, cities by zoom, capitals
   ok(await page.locator('.cm-country[data-iso="BR"]').count() === 3, "world drawn 3 times so it wraps without a seam");
   ok(await page.locator(".cm-underlay").count() === 3, "gap-hiding underlay present");
-  ok(await page.locator(".cm-city").count() >= 3 * 250, "capitals and major cities drawn");
+  ok(await page.locator(".cm-city").count() >= 3 * 30 && (await page.evaluate(() => MapCities.rows().length)) >= 250, "world-view capitals drawn; the full city list is loaded (smaller tiers are drawn only when zoomed in)");
   const far = await visCities(); ok(far > 0 && far <= 3 * 50, "zoomed out: only major cities (" + far / 3 + ")");
   for (let i = 0; i < 4; i++) await page.click('.cm-zoom button:has-text("+")');
   await page.waitForTimeout(300); const near = await visCities(); ok(near > far, "zooming in reveals more cities (" + far + " -> " + near + ")");

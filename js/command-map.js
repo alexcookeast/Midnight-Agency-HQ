@@ -30,12 +30,12 @@
     function mk(cls) { var g = s("g", { "class": cls }, svg); g.copies = OFFS.map(function (o) { return s("g", { transform: "translate(" + o + " 0)" }, g); }); return g; }
     function clear(layer) { layer.copies.forEach(function (c) { c.innerHTML = ""; }); }
     function mod(x) { return ((x % W) + W) % W; }
-    var gLand = mk("cm-land"), gTracks = mk("cm-tracks"), gCities = mk("cm-cities"), gPins = mk("cm-pins"), gPings = mk("cm-pings"), gAgents = mk("cm-agents");
+    var gLand = mk("cm-land"), gTz = mk("cm-tz"), gTracks = mk("cm-tracks"), gCities = mk("cm-cities"), gPins = mk("cm-pins"), gPings = mk("cm-pings"), gAgents = mk("cm-agents");
     function nearestOff(x) { var cx = view.x + view.w / 2, best = 0, bd = Infinity; OFFS.forEach(function (o) { var d = Math.abs(x + o - cx); if (d < bd) { bd = d; best = o; } }); return best; }
 
     var zoomBox = document.createElement("div");
     zoomBox.className = "cm-zoom";
-    zoomBox.innerHTML = '<button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">&minus;</button><button type="button" data-z="home" aria-label="Whole world">&#8962;</button>';
+    zoomBox.innerHTML = '<button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">&minus;</button><button type="button" data-z="tz" class="cm-tzbtn" aria-pressed="false" aria-label="Time zones" title="Time zones">\uD83D\uDD52</button><button type="button" data-z="home" aria-label="Whole world">&#8962;</button>';
     host.appendChild(zoomBox);
 
     function k() { return view.w / home.w; }          // current zoom factor (1 = whole world)
@@ -45,7 +45,7 @@
       view = { x: x, y: y, w: w, h: h };
       svg.setAttribute("viewBox", x + " " + y + " " + w + " " + h);
       svg.setAttribute("class", k() > 0.55 ? "cm-far" : "");
-      scalePins(); cityVisibility(); if (card) placeCard();
+      scalePins(); cityVisibility(); if (tzOn) placeTzLabels(); if (card) placeCard();
     }
     function zoomBy(f, cx, cy) {
       var px = cx == null ? view.x + view.w / 2 : cx, py = cy == null ? view.y + view.h / 2 : cy;
@@ -54,7 +54,7 @@
     }
     zoomBox.addEventListener("click", function (e) {
       var z = e.target && e.target.getAttribute && e.target.getAttribute("data-z");
-      if (z === "in") zoomBy(0.6); else if (z === "out") zoomBy(1 / 0.6); else if (z === "home") setView(home);
+      if (z === "in") zoomBy(0.6); else if (z === "out") zoomBy(1 / 0.6); else if (z === "home") setView(home); else if (z === "tz") api.setTimeZones(!tzOn);
     });
     svg.addEventListener("wheel", function (e) { e.preventDefault(); var p = toSvg(e); zoomBy(e.deltaY < 0 ? 0.8 : 1.25, p[0], p[1]); }, { passive: false });
 
@@ -183,27 +183,34 @@
         var cls = "cm-pin" + (id === "__hq" ? " cm-hq" : "") + (on ? " cm-onroute" : "") + (id === state.selectedPlace ? " cm-chosen" : "");
         pinNodes[id].gs.forEach(function (g) { g.setAttribute("class", cls); });
       });
-      cityNodes.forEach(function (c) { var on = c.id === state.selectedPlace; c.gs.forEach(function (g) { g.setAttribute("class", "cm-city" + (on ? " cm-chosen" : "") + (c.hidden ? " cm-off" : "")); }); });
+      cityNodes.forEach(function (c) { var on = c.id === state.selectedPlace; c.gs.forEach(function (g) { g.setAttribute("class", "cm-city" + (c.isl ? " cm-isl" : "") + (on ? " cm-chosen" : "") + (c.hidden ? " cm-off" : "")); }); });
     }
 
     // ---- cities: every capital + major cities. Tier 1 shows on the whole-world view, more appear as you zoom in.
-    var cityNodes = [], cityIndex = {}, cityRaf = 0;
+    var cityNodes = [], cityIndex = {}, cityRaf = 0, cityRows = [];
+    // Rows are kept as data; only the tiers needed for the current zoom get SVG nodes (a few hundred small cities would slow a tablet).
     function drawCities(rows) {
-      clear(gCities); cityNodes = []; cityIndex = {};
-      (rows || []).forEach(function (r) {
-        var xy = G.project(r.lo, r.la), gs = [], inners = [], labels = [];
+      clear(gCities); cityNodes = []; cityIndex = {}; cityRows = (rows || []).slice().sort(function (a, b) { return (a.t || 2) - (b.t || 2); });
+      buildCities(global.MapCities ? global.MapCities.tierForZoom(k()) : 1);
+      scalePins(); cityVisibility();
+    }
+    function buildCities(maxTier) {
+      for (var n = 0; n < cityRows.length; n += 1) {
+        var r = cityRows[n]; if ((r.t || 2) > maxTier || cityIndex[r.id]) continue;
+        var xy = G.project(r.lo, r.la), gs = [], inners = [], labels = [], isl = !!r.i, cap = r.k === "cap", tier = r.t || 2;
+        var rad = cap ? 3.2 : tier <= 2 ? 2.8 : tier === 3 ? 2.4 : 1.9;
         gCities.copies.forEach(function (copy) {
-          var g = s("g", { "class": "cm-city cm-off", "data-place": r.id, transform: "translate(" + xy[0] + " " + xy[1] + ")" }, copy);
+          var g = s("g", { "class": "cm-city cm-off" + (isl ? " cm-isl" : ""), "data-place": r.id, transform: "translate(" + xy[0] + " " + xy[1] + ")" }, copy);
           var inner = s("g", {}, g);
           s("circle", { r: 20, "class": "cm-hit" }, inner);
-          s("circle", { r: r.k === "cap" ? 3.2 : 2.4, "class": "cm-cdot" + (r.k === "cap" ? " cm-cap" : "") }, inner);
-          var t = s("text", { y: -6, "text-anchor": "middle", "class": "cm-clbl" }, inner); t.textContent = r.n;
+          if (isl) s("circle", { r: 7.5, "class": "cm-halo" }, inner);          // ring so a tiny island or microstate is never lost under its own dot
+          s("circle", { r: rad, "class": "cm-cdot" + (cap ? " cm-cap" : "") }, inner);
+          var t = s("text", { y: isl ? -11 : -6, "text-anchor": "middle", "class": "cm-clbl" }, inner); t.textContent = r.n;
           gs.push(g); inners.push(inner); labels.push(t);
         });
-        var node = { id: r.id, tier: r.t, xy: xy, gs: gs, inners: inners, labels: labels, name: r.n, hidden: true, w: r.n.length * 4.4 + 8 };
+        var node = { id: r.id, tier: tier, xy: xy, gs: gs, inners: inners, labels: labels, name: r.n, hidden: true, isl: isl, w: r.n.length * 4.4 + 8 };
         cityNodes.push(node); cityIndex[r.id] = node;
-      });
-      scalePins(); cityVisibility();
+      }
     }
     // Which cities show right now: by tier for the zoom, labels thinned out so they never overlap.
     function cityVisibility() {
@@ -213,11 +220,12 @@
     }
     function applyCityVisibility() {
       var maxTier = global.MapCities ? global.MapCities.tierForZoom(k()) : 1, kk = Math.max(0.3, k());
+      var before = cityNodes.length; buildCities(maxTier); if (cityNodes.length !== before) scalePins();
       var cx = view.x + view.w / 2, placed = [];
       Object.keys(pinNodes).forEach(function (id) { if (id !== "__hq") { var xy = pinNodes[id].xy; placed.push([xy[0], xy[1], 36 * kk, 9 * kk]); } });
       cityNodes.forEach(function (c) {
         var hide = c.tier > maxTier;
-        if (hide !== c.hidden) { c.hidden = hide; c.gs.forEach(function (g) { g.setAttribute("class", "cm-city" + (c.id === state.selectedPlace ? " cm-chosen" : "") + (hide ? " cm-off" : "")); }); }
+        if (hide !== c.hidden) { c.hidden = hide; c.gs.forEach(function (g) { g.setAttribute("class", "cm-city" + (c.isl ? " cm-isl" : "") + (c.id === state.selectedPlace ? " cm-chosen" : "") + (hide ? " cm-off" : "")); }); }
       });
       // labels: tier order, skip any whose box would overlap an earlier one (positions in the copy nearest the view centre)
       cityNodes.forEach(function (c) {
@@ -228,6 +236,37 @@
         c.labels.forEach(function (t) { t.setAttribute("class", "cm-clbl" + (ok ? "" : " cm-nolbl")); });
       });
     }
+
+    // ---- time zones layer (off by default): hour bands + lines, UTC labels along the top edge, odd offsets (+5:30, +5:45...) from data/timezones.json
+    var tzOn = false, tzLabels = [], tzMinute = -1;
+    function tzClock(min) { var d = new Date(Date.now() + min * 60000); return ("0" + d.getUTCHours()).slice(-2) + ":" + ("0" + d.getUTCMinutes()).slice(-2); }
+    function drawTz() {
+      clear(gTz); tzLabels = []; if (!tzOn) return;
+      var TZ = global.Timezones, odd = [];
+      if (TZ && TZ.loaded && TZ.loaded() && TZ.offsets) TZ.offsets().forEach(function (o) { if (o.min % 60 !== 0 || o.min < -660 || o.min > 720) odd.push(o.min); });
+      var rows = [];
+      for (var h = -11; h <= 12; h += 1) rows.push({ min: h * 60, row: 0, odd: false });
+      odd.forEach(function (m, i) { rows.push({ min: m, row: 1 + (i % 2), odd: true }); });
+      gTz.copies.forEach(function (copy) {
+        for (var h = -11; h <= 12; h += 1) {
+          var left = (h * 15 - 7.5 + 180) * 2;
+          s("rect", { x: left, y: 0, width: 30, height: 360, "class": "cm-tzband " + (h % 2 ? "a" : "b") }, copy);
+          s("line", { x1: left, y1: 0, x2: left, y2: 360, "class": "cm-tzline" }, copy);
+        }
+        rows.forEach(function (r) {
+          var x = (r.min / 60 * 15 + 180) * 2; if (r.odd) s("line", { x1: x, y1: 0, x2: x, y2: 360, "class": "cm-tzline cm-tzodd" }, copy);
+          var g = s("g", { "class": "cm-tzlbl" + (r.odd ? " cm-tzoddl" : "") }, copy), t = s("text", { "text-anchor": "middle" }, g), c = s("text", { "text-anchor": "middle", y: 7, "class": "cm-tzclock" }, g);
+          t.textContent = (TZ && TZ.offsetLabel ? TZ.offsetLabel(r.min) : "UTC" + (r.min / 60 >= 0 ? "+" : "") + r.min / 60); c.textContent = tzClock(r.min);
+          tzLabels.push({ g: g, x: x, row: r.row, min: r.min, clock: c });
+        });
+      });
+      placeTzLabels();
+    }
+    function placeTzLabels() {
+      var kk = Math.max(0.3, k()), y = view.y + 7 * kk;
+      tzLabels.forEach(function (l) { l.g.setAttribute("transform", "translate(" + l.x.toFixed(1) + " " + (y + l.row * 15 * kk).toFixed(1) + ") scale(" + kk.toFixed(3) + ")"); });
+    }
+    function tickTz() { if (!tzOn) return; var m = Math.floor(Date.now() / 60000); if (m === tzMinute) return; tzMinute = m; tzLabels.forEach(function (l) { l.clock.textContent = tzClock(l.min); }); }
 
     // ---- agents + tracks + pings (called every second)
     function badgeOf(a) { return a.badge || "●"; }
@@ -266,6 +305,7 @@
           });
         }
       });
+      tickTz();
       Object.keys(markers).forEach(function (id) { if (!seen[id]) { markers[id].gs.forEach(function (g) { g.remove(); }); delete markers[id]; } });
       drawPings(Date.now());
     }
@@ -328,6 +368,8 @@
         setView({ x: xy[0] - w / 2, y: xy[1] - h / 2, w: w, h: h });
       },
       view: function () { return Object.assign({}, view); },
+      setTimeZones: function (on) { tzOn = !!on; var b = zoomBox.querySelector(".cm-tzbtn"); if (b) { b.setAttribute("aria-pressed", tzOn ? "true" : "false"); b.className = "cm-tzbtn" + (tzOn ? " on" : ""); } host.classList.toggle("cm-tzon", tzOn); tzMinute = -1; drawTz(); },
+      timeZonesOn: function () { return tzOn; }, redrawTimeZones: drawTz,
       tickPings: function () { drawPings(Date.now()); }
     };
     return api;

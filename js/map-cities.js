@@ -4,7 +4,8 @@
   "use strict";
   var list = null;
   // Zoom factor k (1 = whole world, smaller = closer) -> the highest tier shown.
-  function tierForZoom(k) { return k > 0.62 ? 1 : k > 0.3 ? 2 : 3; }
+  // 1 = whole world, 2 = other capitals, 3 = more cities, 4 = small cities (zoomed in close).
+  function tierForZoom(k) { return k > 0.62 ? 1 : k > 0.42 ? 2 : k > 0.26 ? 3 : 4; }
   function landmassFor(c, region, subregion) {
     var iso = c;
     var ISLAND = { GB: "uk-ireland", IE: "uk-ireland", IS: "iceland", JP: "japan", AU: "australia" };
@@ -31,7 +32,7 @@
         tz: (TZ && TZ.zoneFor(r.c, r.la, r.lo)) || "UTC",
         landmass: landmassFor(r.c, ci.region, ci.subregion), isHub: hub,
         modes: hub ? ["transit", "road", "rail", "flight"] : ["transit", "road"],
-        map: { x: (r.lo + 180) / 3.6, y: (90 - r.la) / 1.8 }, tier: r.t, capital: r.k === "cap", waypoint: true
+        map: { x: (r.lo + 180) / 3.6, y: (90 - r.la) / 1.8 }, tier: r.t, capital: r.k === "cap", isl: !!r.i, waypoint: true
       });
     });
     return out;

@@ -10,13 +10,13 @@ const idx = JSON.parse(fs.readFileSync("data/factbook-index.json")).countries, r
 Timezones.set(tzj); MapCities.setRows(rows);
 
 // every country has at least its capital, plus majors for the big ones
-const isos = Object.keys(idx); ok(isos.length === 194, "194 countries");
+const isos = Object.keys(idx); ok(isos.length === 195, "195 countries (194 plus Western Sahara)");
 for (const iso of isos) { const mine = rows.filter(r => r.c === iso); ok(mine.some(r => r.k === "cap"), iso + " has a capital on the map"); ok(mine.every(r => r.la >= -90 && r.la <= 90 && r.lo >= -180 && r.lo <= 180), iso + " coordinates valid"); }
 ok(new Set(rows.map(r => r.id)).size === rows.length, "city ids unique");
-ok(rows.every(r => r.n && [1, 2, 3].includes(r.t)), "names and tiers present");
+ok(rows.every(r => r.n && [1, 2, 3, 4].includes(r.t)), "names and tiers present");
 for (const big of ["US", "CA", "BR", "RU", "CN", "IN", "AU", "MX", "ID"]) ok(rows.filter(r => r.c === big).length >= 4, big + " has major cities beyond the capital");
 const t1 = rows.filter(r => r.t === 1).length; ok(t1 >= 30 && t1 <= 70, "world view shows a modest set: " + t1);
-ok(MapCities.tierForZoom(1) === 1 && MapCities.tierForZoom(0.5) === 2 && MapCities.tierForZoom(0.1) === 3, "zoom reveals more tiers");
+ok(MapCities.tierForZoom(1) === 1 && MapCities.tierForZoom(0.5) === 2 && MapCities.tierForZoom(0.3) === 3 && MapCities.tierForZoom(0.1) === 4, "zoom reveals more tiers");
 // timezones: the Americas are not one clock
 const Z = (c, la, lo) => Timezones.zoneFor(c, la, lo);
 ok(Z("US", 34, -118) === "America/Los_Angeles" && Z("US", 40.7, -74) === "America/New_York" && Z("US", 41.9, -87.6) === "America/Chicago" && Z("US", 39.7, -105) === "America/Denver", "US zones");

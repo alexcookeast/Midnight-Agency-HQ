@@ -9,7 +9,7 @@ const index = Object.values(J).map(c => ({ iso2: c.iso2, name: c.name, region: c
 const famPlaces = new Set(); for (const m of fs.readFileSync("js/world-factbook.js", "utf8").matchAll(/iso2:\s*"([A-Z]{2})"/g)) famPlaces.add(m[1]);
 const fam = [...famPlaces];
 
-ok(index.length === 194 && fam.length >= 15, "data loaded");
+ok(index.length === 195 && fam.length >= 15, "data loaded");
 ok(MinigameSlots.has("unblur") && MinigameSlots.list().some(s => s.kind === "unblur" && s.ready), "slot registered and ready");
 ok(MinigameSlots.SLOTS.unblur.title === "Flag Unblur", "slot title");
 

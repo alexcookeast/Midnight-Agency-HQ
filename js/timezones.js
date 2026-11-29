@@ -37,5 +37,21 @@
   // Every clock a country has (one row per zone), for the Factbook.
   function clocks(iso2, now) { return zonesFor(iso2).map(function (z) { var c = clock(z, now); c.label = zoneLabel(z); return c; }); }
 
-  global.Timezones = { load: load, set: set, zonesFor: zonesFor, zoneFor: zoneFor, clock: clock, clocks: clocks, zoneLabel: zoneLabel, loaded: function () { return !!data; } };
+  // Current UTC offset of a zone in minutes (daylight saving included), or null.
+  function offsetMinutes(zone, now) {
+    try {
+      var p = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "shortOffset" }).formatToParts(new Date(now || Date.now())).filter(function (x) { return x.type === "timeZoneName"; })[0];
+      if (!p) return null; if (/^(GMT|UTC)$/.test(p.value)) return 0;
+      var m = /^(?:GMT|UTC)([+\u2212-])(\d{1,2})(?::(\d{2}))?$/.exec(p.value); if (!m) return null;
+      return (m[1] === "+" ? 1 : -1) * (Number(m[2]) * 60 + Number(m[3] || 0));
+    } catch (e) { return null; }
+  }
+  // Every distinct UTC offset the world uses right now, in minutes, sorted: [{ min, zones:n }]. Drives the map's Time Zones layer.
+  function offsets(now) {
+    var seen = {}, out = [];
+    Object.keys(data || {}).forEach(function (iso) { data[iso].forEach(function (a) { var m = offsetMinutes(a[0], now); if (m == null) return; if (!seen[m]) { seen[m] = { min: m, zones: 0 }; out.push(seen[m]); } seen[m].zones += 1; }); });
+    return out.sort(function (a, b) { return a.min - b.min; });
+  }
+  function offsetLabel(min) { var s = min < 0 ? "-" : "+", a = Math.abs(min), h = Math.floor(a / 60), m = a % 60; return "UTC" + s + h + (m ? ":" + (m < 10 ? "0" : "") + m : ""); }
+  global.Timezones = { offsetMinutes: offsetMinutes, offsets: offsets, offsetLabel: offsetLabel, load: load, set: set, zonesFor: zonesFor, zoneFor: zoneFor, clock: clock, clocks: clocks, zoneLabel: zoneLabel, loaded: function () { return !!data; } };
 })(typeof window !== "undefined" ? window : globalThis);

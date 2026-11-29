@@ -412,7 +412,7 @@
     if (land) map.setLand(land);
     else $("map").appendChild(el("div", { class: "mapnote" }, "Map shapes are missing, but the city pins still work."));
     map.drawPins();
-    if (WF.extraPlaces) map.setCities(WF.extraPlaces().map(function (p) { return { id: p.id, n: p.city, la: p.lat, lo: p.lon, t: p.tier || 2, k: p.capital ? "cap" : "city" }; }));
+    if (WF.extraPlaces) map.setCities(WF.extraPlaces().map(function (p) { return { id: p.id, n: p.city, la: p.lat, lo: p.lon, t: p.tier || 2, k: p.capital ? "cap" : "city", i: p.isl ? 1 : 0 }; }));
   }
   // Tap a stationed agent on the map: give orders if they are waiting at a scene, otherwise show where they are.
   function agentTapped(id) {
