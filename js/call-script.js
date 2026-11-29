@@ -18,7 +18,7 @@
       ? "Hello, " + name + ". This is the Chief of the Midnight Agency. I have been watching how you think, and I like what I see. You notice things other people miss. I would like you to prove yourself as a recruit. Do you accept?"
       : "Welcome, recruit. This is the Chief of the Midnight Agency. We are always looking for sharp eyes and curious minds. I would like you to prove yourself as a recruit. Do you accept?";
     return {
-      id: premade ? "welcome-premade" : "welcome-general", caller: { name: "The Chief", badge: "🕶️", voice: VOICES.chief }, start: "open",
+      id: premade ? "welcome-premade" : "welcome-general", caller: { name: "The Chief", badge: "🕶️", portrait: "chief", voice: VOICES.chief }, start: "open",
       nodes: {
         open: { say: open, listenMs: 8000, replies: [
           { id: "yes", label: "I accept!", words: YES, next: "yes", effects: [{ onboardingAccepted: true }, { flag: "accepted-recruit" }] },
@@ -46,7 +46,7 @@
     });
     replies.push({ id: "end", label: "Stay safe, bye", words: ["bye", "goodbye", "safe"], next: "bye" });
     return {
-      id: "checkin", caller: { name: agent.name, badge: agent.badge, voice: agent.voice || VOICES.agent }, start: "open",
+      id: "checkin", caller: { name: agent.name, badge: agent.badge, portrait: agent.id || agent.name, voice: agent.voice || VOICES.agent }, start: "open",
       nodes: {
         open: { say: "Hi boss, it's " + agent.name + " in " + city + ". " + (o.trail && o.trail[0] ? o.trail[0] + " " : "Nothing solid yet. ") + "Where should I look first?", listenMs: 9000, replies: replies },
         good: { say: "Good call. I'm on it. I'll message you the moment I spot something.", replies: [{ id: "tip", label: "Thanks!", words: ["thanks", "thank you"], next: "bye", effects: [{ tip: true }] }] },

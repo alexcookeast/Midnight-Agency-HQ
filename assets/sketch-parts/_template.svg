@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="400" height="400">
+  <!-- Draw your part on top. DELETE the group below before saving the real file. -->
+  <g id="guide" fill="none" stroke="#e33" stroke-width=".3" opacity=".7">
+    <rect x=".5" y=".5" width="99" height="99"/>
+    <path d="M50 0V100M0 52H100M0 46H100M0 71H100M0 80H100"/>
+    <path d="M50 29C67 29 73 43 72 57C71 73 61 82 50 82C39 82 29 73 28 57C27 43 33 29 50 29Z"/>
+    <circle cx="42" cy="52" r="2"/><circle cx="58" cy="52" r="2"/>
+  </g>
+</svg>

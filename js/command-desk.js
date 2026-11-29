@@ -825,7 +825,7 @@
     var c = curCase(), a = state.agents[agentId], d = AR.byId(agentId); if (!a || !d) return;
     var cityId = a.status === "traveling" ? a.assignment.toPlaceId : a.stationPlaceId, p = place(cityId);
     var trail = c && CE.currentCandidates(c) ? CE.currentCandidates(c).parts.slice(0, 1).map(function (x) { return "Someone here says they " + x.text + "."; }) : [];
-    var script = window.CallScript.checkin({ agent: { name: d.name, badge: d.badge, voice: { pitch: 1.1, rate: 1.05, ring: "agent" } }, city: p ? p.city : "the city", trail: trail });
+    var script = window.CallScript.checkin({ agent: { id: agentId, name: d.name, badge: d.badge, voice: { pitch: 1.1, rate: 1.05, ring: "agent" } }, city: p ? p.city : "the city", trail: trail });
     window.CallUI.open({ script: script, ring: true, sound: soundOn, idPrefix: "ck", onEnd: function (s) {
       var out = window.CallScript.apply(s, { MA: MA, CE: CE, c: c, ctx: ctx() });
       if (out.length) { save(); render(); toast(out.join(" · ")); }

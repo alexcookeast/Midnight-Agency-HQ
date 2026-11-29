@@ -187,6 +187,16 @@
   .pz-clear { padding: 0 20px; border: 2px solid #B8260F; background: #fff; color: #B8260F; }
   .pz-go { flex: 1; border: none; background: #B8260F; color: #fff; }
 
+  /* mom-and-pop shop front: red-and-white gingham trim under the header */
+  .pz-top { position: relative; }
+  .pz-top::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -10px; height: 7px; pointer-events: none;
+    background-color: #fff;
+    background-image: linear-gradient(90deg, rgba(184,38,15,.55) 50%, transparent 50%), linear-gradient(rgba(184,38,15,.55) 50%, transparent 50%);
+    background-size: 12px 12px; opacity: .7;
+  }
+  .pz-xmas { display: none; font-size: 13px; color: #2F7D3A; font-style: italic; margin-top: 2px; }
+  .ma-holiday-active .pz-xmas { display: block; }
   .ma-holiday-active .pz-shell {
     background: linear-gradient(180deg, #FFF7E8 0%, #FFF4E0 65%, #F8EFE0 100%);
   }
@@ -292,6 +302,7 @@
         <div class="pz-name">Uncle Alex's</div>
         <div class="pz-sub">PIZZA PARLOUR</div>
         <div class="pz-est">Family owned since 1987 &middot; Saint John, NB</div>
+        <div class="pz-xmas">Happy holidays from our family to yours!</div>
       </div>
     </div>
     <button class="pz-call" id="callBtn" type="button" aria-label="Call Now, (506) 555-0142">

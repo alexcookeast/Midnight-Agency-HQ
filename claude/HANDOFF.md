@@ -34,7 +34,7 @@ Spy App project for reference. Their ideas (radio voices, newspaper clipping, sc
 | `case-desk.html` | **The game (Wave 2).** Landscape desk: HQ feed, Country board (Fact / Rule Out / Send), Agents, Warrant, case summary, Passport. System fonts, no external requests. Requires the gate. `?speed=N` speeds up real-time clocks for testing. |
 | `gm-suite/midnight-agency-backend.html` | GM credentials, player rank/codename/passcode, holiday overlay settings. |
 | `js/ma-config.js` | **Single source of truth** for config, rank rules and the gate check. Loaded by all four pages above and used by `world-factbook.js`. |
-| `js/holiday-overlay.js` | Snow/sleigh overlay. Scoped to `index.html` (`#pizza`) only. |
+| `js/holiday-overlay.js` | Light snow dots only (no sleigh, no sound, never takes a tap). Scoped to `index.html` (`#pizza`) only. |
 | `js/world-factbook.js` | `PLACES` (21 cities), `TRAVEL_MODES`, `findPlace`, `pickPlace`, `planRoute`. |
 | `js/factbook-loader.js`, `js/factbook-ui.js` | Country data loader (lite/standard modes) and UI; test page `factboot-test.html`. |
 | `js/suspect-generator.js` | `SuspectEngine`, `createFreshSuspect`, tiers, escape/promotion, cooldowns. |
