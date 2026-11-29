@@ -186,3 +186,9 @@ h1, h2 { margin:0 0 6px; } h2 { font-size:17px; } h1 { font-size:22px; }
 @keyframes skpulse { 0%,100% { box-shadow:0 0 0 0 rgba(255,95,162,.0); } 50% { box-shadow:0 0 0 5px rgba(255,95,162,.45); } }
 @keyframes skclue { 0%,100% { stroke-opacity:1; } 50% { stroke-opacity:.25; } }
 @media (prefers-reduced-motion: reduce) { .sk *, .sk, #callMic.on { animation:none !important; } }
+
+/* Factbook cross-links */
+.fb-chip { display:inline-flex; align-items:center; gap:6px; min-height:44px; margin:2px 6px 2px 0; padding:0 14px; border-radius:999px; border:1px solid var(--line); background:var(--card2); color:var(--ink); font-weight:700; font-size:14px; }
+.fb-chip.on { background:var(--mint); color:#14102B; border-color:var(--mint); } .fb-chip-n { font-size:12px; opacity:.75; background:rgba(255,255,255,.12); border-radius:99px; padding:1px 7px; }
+.fb-linkbar { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:6px 0; padding:4px 6px 4px 12px; border-radius:12px; background:var(--card2); border:1px solid var(--mint); font-weight:700; }
+.fb-linkgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:6px; margin-top:6px; } .fb-linkgrid .fb-item { min-height:44px; }

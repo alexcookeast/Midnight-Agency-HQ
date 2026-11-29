@@ -23,7 +23,7 @@
       if (o.onEnd) o.onEnd(s, finished ? s.fx || [] : []);
     }
     function avatar(speaking) {
-      var node = SO && SO.node ? SO.node({ portrait: caller.portrait || caller.name, displayName: caller.name }, { size: 96, frame: "call", label: caller.name, layers: caller.layers || [], breathe: true }) : h("span", { class: "mug" }, caller.badge || "📞");
+      var node = SO && SO.node ? SO.node(caller.profile || { portrait: caller.portrait || caller.name, displayName: caller.name }, { size: 96, frame: caller.frame || "call", label: caller.name, layers: caller.layers || [], breathe: true }) : h("span", { class: "mug" }, caller.badge || "📞");
       if (speaking && node.setSpeaking) node.setSpeaking(true);
       return node;
     }

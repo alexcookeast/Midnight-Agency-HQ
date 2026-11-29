@@ -87,12 +87,13 @@
       })),
       getJSON("data/factbook-index.json").then(function (i) { SF.registerCountryIndex(i); return i; }).catch(function () { return null; }),
       window.Timezones ? window.Timezones.load().catch(function () {}) : null,
+      window.FactbookLinks ? window.FactbookLinks.load().catch(function () { return null; }) : null,
       window.MapCities ? window.MapCities.load().catch(function () { return []; }) : [],
       MG.load("data/geo/land.json").catch(function () { return null; })
     ]).then(function (r) {
       // every capital + major city becomes a place agents can be sent to (never a case scene)
       try {
-        var idx = r[3] && r[3].countries, rows = r[5] || [];
+        var idx = r[3] && r[3].countries, rows = r[6] || [];   // r[5] is the Factbook links table
         if (idx && rows.length && WF.registerExtraPlaces) WF.registerExtraPlaces(window.MapCities.toPlaces(rows, idx, window.Timezones, WF.PLACES));
       } catch (e) {}
       roster = Object.assign({}, r[0], { crimeRings: Object.assign({}, r[0].crimeRings, r[1].crimeRings) });
@@ -199,7 +200,7 @@
     openLayer(el("div", { class: "sheet" }, [
       el("div", { class: "big" }, "★ " + s.totalStars),
       el("h1", null, s.headline),
-      window.SketchOverlay && c.suspect ? window.SketchOverlay.node(c.suspect, { size: 96, layers: ["stamp:CAUGHT"] }) : null,
+      window.SketchOverlay && c.suspect ? suspectNode(c.suspect, { size: 96, layers: ["stamp:CAUGHT"] }) : null,
       el("div", { class: "mute" }, s.suspect.name + (s.suspect.rankTitle ? " (" + s.suspect.rankTitle + ")" : "") + " is caught! Stolen: " + s.stolenGood + "."),
       el("h2", { style: "margin-top:14px" }, "Stars"),
       s.stars.map(function (x) { return el("div", null, "★ " + x.stars + "  " + x.label); }),
@@ -224,16 +225,17 @@
   }
 
   // ------------------------------------------------------------------ Factbook overlay (countries + field notes)
-  var fbState = { tab: "countries", iso2: null, q: "", region: "All", note: null };
+  var fbState = { tab: "countries", iso2: null, q: "", region: "All", note: null, link: null, linkView: false };
   var fbCache = {};
   function openFactbook(iso2) {
-    if (iso2) { fbState.tab = "countries"; fbState.iso2 = String(iso2).toUpperCase(); }
+    if (iso2) { fbState.tab = "countries"; fbState.iso2 = String(iso2).toUpperCase(); fbState.linkView = false; }
     renderFactbook();
   }
   function fbEntries() {
     var q = fbState.q.trim().toLowerCase();
+    var FL = window.FactbookLinks, linked = fbState.link && FL && FL.ready() ? FL.matching(fbState.link.kind, fbState.link.value).map(function (m) { return m.iso2; }) : null;
     return SF.getCountries().filter(function (c) {
-      return (fbState.region === "All" || c.region === fbState.region) && (!q || c.title.toLowerCase().indexOf(q) !== -1);
+      return (fbState.region === "All" || c.region === fbState.region) && (!q || c.title.toLowerCase().indexOf(q) !== -1) && (!linked || linked.indexOf(c.iso2) !== -1);
     });
   }
   function loadCountry(iso2) {
@@ -241,6 +243,34 @@
     return getJSON("data/countries/" + iso2.toLowerCase() + ".json").then(function (c) { fbCache[iso2] = c; return c; });
   }
   function row(label, value) { return value ? el("div", { class: "fb-row" }, [el("b", null, label + ": "), Array.isArray(value) ? value.join(", ") : String(value)]) : null; }
+  // Shared-attribute links: tapping a language, currency or region lists every country that shares it.
+  function setLink(kind, value) { fbState.link = { kind: kind, value: value }; fbState.linkView = true; fbState.tab = "countries"; renderFactbook(); }
+  function clearLink() { fbState.link = null; fbState.linkView = false; renderFactbook(); }
+  function linkChips(label, kind, values, iso) {
+    var FL = window.FactbookLinks; if (!values || !values.length) return null;
+    if (!FL || !FL.ready()) return row(label, values);
+    return el("div", { class: "fb-row" }, [el("b", null, label + ": ")].concat(values.map(function (v) {
+      var n = FL.matching(kind, v, { exclude: iso }).length, on = fbState.link && fbState.link.kind === kind && fbState.link.value === v;
+      return el("button", { class: "fb-chip" + (on ? " on" : ""), "data-link-kind": kind, "data-link-value": v, title: n ? "Also: " + n + " other countries" : "No other country shares this", on: { click: function () { setLink(kind, v); } } },
+        [FL.labelFor(kind, v), n ? el("span", { class: "fb-chip-n" }, String(n)) : null]);
+    })));
+  }
+  function linkDetail(box) {
+    var FL = window.FactbookLinks, L = fbState.link; box.innerHTML = "";
+    if (!L || !FL || !FL.ready()) { box.appendChild(el("div", { class: "mute" }, "Pick a country, or tap one on the map.")); return; }
+    var list = FL.matching(L.kind, L.value);
+    box.appendChild(el("h1", { style: "margin:0" }, FL.ICONS[L.kind] + " " + FL.labelFor(L.kind, L.value)));
+    box.appendChild(el("div", { class: "mute", id: "fbLinkHead" }, FL.headline(L.kind, L.value) + " (" + list.length + ")"));
+    box.appendChild(el("div", { class: "row", style: "margin:8px 0" }, [
+      fbState.iso2 ? el("button", { class: "btn", id: "fbBack", on: { click: function () { fbState.linkView = false; renderFactbook(); } } }, "← Back to " + ((SF.findCountry(fbState.iso2) || {}).title || "country")) : null,
+      el("button", { class: "btn", id: "fbClearLink", on: { click: clearLink } }, "Show all countries")]));
+    var grid = el("div", { class: "fb-linkgrid" });
+    list.forEach(function (m) {
+      var e = SF.findCountry(m.iso2);
+      grid.appendChild(el("button", { class: "fb-item" + (m.iso2 === fbState.iso2 ? " on" : ""), "data-iso": m.iso2, on: { click: function () { fbState.iso2 = m.iso2; fbState.linkView = false; renderFactbook(); } } }, [e && e.flagPath ? el("img", { src: e.flagPath, alt: "", width: 28 }) : null, el("span", null, m.name)]));
+    });
+    box.appendChild(grid);
+  }
   function countryDetail(box, iso2) {
     var entry = SF.findCountry(iso2);
     box.innerHTML = "";
@@ -258,10 +288,15 @@
       if (here.length) box.appendChild(el("div", { class: "row", style: "margin:8px 0" }, [el("span", { class: "mute" }, "Agency cities:")].concat(here.map(function (p) {
         return el("button", { class: "btn", on: { click: function () { closeLayer(); view.mapPlace = p.id; if (map) { map.focusPlace(p.id); map.selectPlace(p.id); } } } }, "📍 " + p.city);
       }))));
-      [row("Population", c.population && c.population.display), row("Languages", cult.languages), row("Money", cult.currency && (cult.currency.name + " (" + cult.currency.symbol + ")")),
+      [row("Population", c.population && c.population.display), linkChips("Languages", "language", cult.languages, iso2), linkChips("Money", "currency", cult.currency && cult.currency.code ? [cult.currency.code] : null, iso2) || row("Money", cult.currency && (cult.currency.name + " (" + cult.currency.symbol + ")")),
+        linkChips("Region", "region", c.region ? [c.region] : null, iso2), linkChips("Part of the world", "subregion", c.subregion ? [c.subregion] : null, iso2),
         row("Climate", geo.climate), row("Land", geo.terrain), row("Drives on the", cult.drivingSide), row("Landmarks", ex.landmarks), row("Wildlife", ex.wildlife),
         row("Sells abroad", eco.exports), row("Calling code", c.callingCode), row("Clocks", window.Timezones && window.Timezones.loaded() ? window.Timezones.clocks(iso2).map(function (k) { return k.label + " " + k.text; }) : null), row("Anthem", cult.anthem && cult.anthem.title),
         ex.didYouKnow ? el("div", { class: "fb-fun" }, "Did you know? " + ex.didYouKnow) : null].forEach(function (n) { if (n) box.appendChild(n); });
+      if (window.FactbookLinks && window.FactbookLinks.ready()) {
+        var rel = window.FactbookLinks.related(iso2, 5);
+        if (rel.length) box.appendChild(el("div", { class: "fb-row", id: "fbRelated" }, [el("b", null, "Related countries: ")].concat(rel.map(function (r) { return el("button", { class: "fb-chip", "data-iso": r.iso2, on: { click: function () { fbState.iso2 = r.iso2; fbState.linkView = false; renderFactbook(); } } }, r.name); }))));
+      }
     }).catch(function () { box.innerHTML = ""; box.appendChild(el("div", { class: "mute" }, "Can't load this entry offline yet. Open the game once online and it will be saved.")); });
   }
   function noteDetail(box, id) {
@@ -283,7 +318,7 @@
       list.innerHTML = "";
       if (fbState.tab === "countries") {
         fbEntries().forEach(function (c) {
-          list.appendChild(el("button", { class: "fb-item" + (fbState.iso2 === c.iso2 ? " on" : ""), on: { click: function () { fbState.iso2 = c.iso2; fillList(); countryDetail(detail, c.iso2); } } }, [
+          list.appendChild(el("button", { class: "fb-item" + (fbState.iso2 === c.iso2 ? " on" : ""), "data-iso": c.iso2, on: { click: function () { fbState.iso2 = c.iso2; fbState.linkView = false; fillList(); countryDetail(detail, c.iso2); } } }, [
             c.flagPath ? el("img", { src: c.flagPath, alt: "", width: 28 }) : null, el("span", null, c.title)
           ]));
         });
@@ -302,13 +337,15 @@
     var regionRow = el("div", { class: "row", style: "margin:6px 0" }, regions.map(function (r) {
       return el("button", { class: "chipbtn" + (fbState.region === r ? " on" : ""), on: { click: function () { fbState.region = r; renderFactbook(); } } }, r);
     }));
-    var left = el("div", { class: "fb-left" }, [tabs, fbState.tab === "countries" ? [search, regionRow] : null, list]);
+    var FL = window.FactbookLinks;
+    var linkBar = fbState.link && FL && FL.ready() ? el("div", { class: "fb-linkbar", id: "fbLinkBar" }, [el("span", null, FL.ICONS[fbState.link.kind] + " " + FL.labelFor(fbState.link.kind, fbState.link.value)), el("button", { class: "fb-chip", "aria-label": "Clear filter", on: { click: clearLink } }, "✕ Clear")]) : null;
+    var left = el("div", { class: "fb-left" }, [tabs, fbState.tab === "countries" ? [search, linkBar, regionRow] : null, list]);
     openLayer(el("div", { class: "sheet fb" }, [
       el("div", { class: "row", style: "justify-content:space-between" }, [el("h1", { style: "margin:0" }, "📖 World Factbook"), el("button", { class: "btn", on: { click: closeLayer } }, "Close")]),
       el("div", { class: "fb-body" }, [left, detail])
     ]));
     fillList();
-    if (fbState.tab === "countries") { if (fbState.iso2) countryDetail(detail, fbState.iso2); else detail.appendChild(el("div", { class: "mute" }, "Pick a country, or tap one on the map.")); }
+    if (fbState.tab === "countries") { if (fbState.linkView && fbState.link) linkDetail(detail); else if (fbState.iso2) countryDetail(detail, fbState.iso2); else detail.appendChild(el("div", { class: "mute" }, "Pick a country, or tap one on the map.")); }
     else noteDetail(detail, fbState.note);
     var sel = list.querySelector(".fb-item.on"); if (sel && sel.scrollIntoView) sel.scrollIntoView({ block: "center" });
   }
@@ -673,6 +710,14 @@
     d.innerHTML = '<svg xmlns="' + ns + '" viewBox="0 0 100 100" role="img" aria-label="Suspect photo">' + g + back + face + cap + hair + "</svg>";
     return d;
   }
+  // A suspect the GM made in the Character Generator (same id) is drawn from that record; every other suspect is drawn as before.
+  function suspectNode(m, opts) {
+    var CH = window.CharacterStore, ch = CH && m ? CH.findFor("suspect", m.id) : null;
+    if (!ch) return window.SketchOverlay.node(m, opts);
+    var pf = CH.portraitFor(ch), o = Object.assign({}, opts); o.layers = (opts.layers || []).length ? opts.layers : pf.opts.layers;   // the game's own stamp wins; else the character's default stamp
+    if (!o.frame && ch.portrait.frame) o.frame = ch.portrait.frame;
+    return window.SketchOverlay.node(pf.profile, o);
+  }
   function tagChip(t) { return t && t !== "confirmed" ? el("span", { class: "rel rel-" + t }, REL_LABEL[t]) : null; }
   function traitPicker(c, k) {
     var reps = CE.reportsFor(c, k).filter(function (r) { return true; }), opts = CE.traitOptions(c, k);
@@ -689,7 +734,7 @@
     var ring = (roster.crimeRings || {})[m.ringId], haunts = ring && ring.homeHubs ? ring.homeHubs.map(function (h) { return h.city; }) : [];
     var prior = (state.caught || {})[m.id];
     return el("div", { class: "card dossier" }, [
-      el("div", { class: "row" }, [window.SketchOverlay ? window.SketchOverlay.node(m, { size: 84, frame: "dossier", label: "Case file", layers: prior ? ["stamp:IDENTIFIED"] : ["stamp:WANTED"] }) : mugshot(m, 84), el("div", null, [
+      el("div", { class: "row" }, [window.SketchOverlay ? suspectNode(m, { size: 84, frame: "dossier", label: "Case file", layers: prior ? ["stamp:IDENTIFIED"] : ["stamp:WANTED"] }) : mugshot(m, 84), el("div", null, [
         el("h2", { style: "margin:0" }, m.displayName), m.nickname ? el("div", { class: "mute" }, "“" + m.nickname + "”") : null,
         m.rankTitle ? el("div", { class: "tiny" }, m.rankTitle) : null])]),
       ring ? el("div", { class: "fb-row" }, [el("b", null, "Gang: "), ring.name + (ring.motto ? " — " + ring.motto : "")]) : null,
@@ -728,7 +773,7 @@
     matches.forEach(function (m) {
       var extra = CE.TRAIT_KEYS.filter(function (k) { return !nb[k] && m.traits[k]; }).map(function (k) { return m.traits[k].clueText; });
       out.push(el("button", { class: "sus" + (sel === m.id ? " sel" : ""), "data-sus": m.id, on: { click: function () { view.selected = m.id; render(); } } }, [
-        window.SketchOverlay ? window.SketchOverlay.node(m, { size: 56, breathe: false }) : mugshot(m, 56), el("div", null, [el("div", { style: "font-weight:800" }, m.displayName), el("div", { class: "tiny" }, extra.length ? "Also: " + extra.join(", ") : "")])
+        window.SketchOverlay ? suspectNode(m, { size: 56, breathe: false }) : mugshot(m, 56), el("div", null, [el("div", { style: "font-weight:800" }, m.displayName), el("div", { class: "tiny" }, extra.length ? "Also: " + extra.join(", ") : "")])
       ]));
     });
     var chosen = sel ? matches.filter(function (m) { return m.id === sel; })[0] : null;
@@ -769,12 +814,13 @@
       minutes: function (a, placeId) { return tripFor(state.agents[a.id], place(placeId)).totalMinutes / SPEED; }
     });
   }
+  // Side-panel brief is a short reminder: the full who / what / where / plan lives in the pop-up, so nothing is repeated.
   function briefCard(c) {
     var b = briefFor(c);
     return el("div", { class: "card brief", style: "margin-bottom:8px" }, [
       el("h2", null, "Mission brief"),
-      el("div", null, [el("b", null, "Who: "), b.who]), el("div", null, [el("b", null, "What: "), b.what]),
-      el("div", null, [el("b", null, "Where: "), b.where]), el("div", null, [el("b", null, "Call first: "), b.contact.text])
+      el("div", null, [el("b", null, "Call first: "), b.contact.text]),
+      el("button", { class: "btn", id: "briefAgain", style: "margin-top:8px", on: { click: function () { showBrief(c, "Mission brief"); } } }, "Read the full brief")
     ]);
   }
   function showBrief(c, title) {
@@ -815,19 +861,27 @@
   }
   // The welcome is a scripted two-way call: tap a reply or press the mic. Accepting leads to the tutorial.
   function welcomeSheet(pl) {
-    var script = window.CallScript.welcome(pl);
+    var CH = window.CharacterStore, chief = CH ? CH.findFor("chief") : null;
+    var custom = chief ? CH.scriptFor(chief, "welcome", { name: pl && pl.kind === "premade" ? pl.name : "" }) : null;   // a GM-made Chief; otherwise the built-in call
+    var script = custom || window.CallScript.welcome(pl);
     window.CallUI.open({ script: script, sound: soundOn, sheetId: "obWelcome", idPrefix: "ob", onEnd: function (s) {
-      if (window.CallScript.accepted(s)) tutorialSlide(0);
+      if (custom) { window.CallScript.apply(s, { MA: MA }); applyCharacterFlags(s); }
+      if (custom || window.CallScript.accepted(s)) tutorialSlide(0);
     } });
   }
+  function applyCharacterFlags(s) { if (window.CharacterStore) (s.effects || []).forEach(function (e) { if (e && e.flag) window.CharacterStore.setFlag(e.flag); }); }
+  function playerLabel() { try { var pl = MA.read().player; return (pl && (pl.userName || pl.realName)) || ""; } catch (e) { return ""; } }
   // Field check-in: an agent rings from their city; the right reply earns trust and a lab tip for the current case.
   function agentCheckin(agentId) {
     var c = curCase(), a = state.agents[agentId], d = AR.byId(agentId); if (!a || !d) return;
     var cityId = a.status === "traveling" ? a.assignment.toPlaceId : a.stationPlaceId, p = place(cityId);
     var trail = c && CE.currentCandidates(c) ? CE.currentCandidates(c).parts.slice(0, 1).map(function (x) { return "Someone here says they " + x.text + "."; }) : [];
-    var script = window.CallScript.checkin({ agent: { id: agentId, name: d.name, badge: d.badge, voice: { pitch: 1.1, rate: 1.05, ring: "agent" } }, city: p ? p.city : "the city", trail: trail });
+    var CH = window.CharacterStore, ch = CH ? (CH.findFor("agent", agentId) || CH.findFor("agent", d.name)) : null;
+    var custom = ch ? CH.scriptFor(ch, "fieldCheckIn", { name: playerLabel(), city: p ? p.city : "the city", agent: d.name }) : null;
+    var script = custom || window.CallScript.checkin({ agent: { id: agentId, name: d.name, badge: d.badge, voice: { pitch: 1.1, rate: 1.05, ring: "agent" } }, city: p ? p.city : "the city", trail: trail });
     window.CallUI.open({ script: script, ring: true, sound: soundOn, idPrefix: "ck", onEnd: function (s) {
       var out = window.CallScript.apply(s, { MA: MA, CE: CE, c: c, ctx: ctx() });
+      if (custom) applyCharacterFlags(s);
       if (out.length) { save(); render(); toast(out.join(" · ")); }
     } });
   }

@@ -36,9 +36,12 @@
     return { chunks: chunks, totalMs: t };
   }
 
-  function pickVoice(voices, prefer) {
+  // lang (optional, e.g. "fr-CA"): voices matching it win; with none installed, fall back to English, then to anything.
+  function pickVoice(voices, prefer, lang) {
+    var primary = String(lang || "en").split("-")[0].toLowerCase();
+    var want = (voices || []).filter(function (v) { return (v.lang || "").toLowerCase().indexOf(primary) === 0; });
     var en = (voices || []).filter(function (v) { return /^en/i.test(v.lang || ""); });
-    var pool = en.length ? en : (voices || []);
+    var pool = want.length ? want : en.length ? en : (voices || []);
     for (var i = 0; i < (prefer || []).length; i += 1) {
       var hit = pool.filter(function (v) { return (v.name || "").toLowerCase().indexOf(prefer[i]) !== -1; })[0];
       if (hit) return hit;
@@ -97,7 +100,7 @@
     stop(); ui = ui || {};
     var me = ++session, text = (item.transcript && item.transcript.join(" ")) || item.body || "";
     var env = envelope(text, global.CrumpledNotes ? global.CrumpledNotes.hash(String(item.id || "x")) : 7, item.voice && item.voice.rate);
-    var synth = global.speechSynthesis, voices = synth && synth.getVoices ? synth.getVoices() : [], voice = pickVoice(voices, ui.prefer);
+    var synth = global.speechSynthesis, voices = synth && synth.getVoices ? synth.getVoices() : [], voice = pickVoice(voices, ui.prefer, item.voice && item.voice.lang);
     var start = performance.now(), idx = -1;
     burst(110, 2200, 0.28); startBed();
     function frame() { if (me !== session) return; draw(ui.canvas, env, start, idx); raf = requestAnimationFrame(frame); }
@@ -113,7 +116,7 @@
       if (useVoice) {
         try {
           var u = new global.SpeechSynthesisUtterance(env.chunks[i].text);
-          u.pitch = (item.voice && item.voice.pitch) || 1; u.rate = (item.voice && item.voice.rate) || 1; u.lang = "en-US"; if (voice) u.voice = voice;
+          u.pitch = (item.voice && item.voice.pitch) || 1; u.rate = (item.voice && item.voice.rate) || 1; u.lang = (item.voice && item.voice.lang) || "en-US"; u.volume = item.voice && typeof item.voice.volume === "number" ? Math.max(0, Math.min(1, item.voice.volume)) : 1; if (voice) u.voice = voice;
           u.onend = after; u.onerror = after; synth.speak(u);
           timers.push(setTimeout(after, env.chunks[i].durMs * 2 + 1500));   // some tablets never fire onend
           return;

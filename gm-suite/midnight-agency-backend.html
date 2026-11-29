@@ -153,6 +153,12 @@
     </section>
   </div>
 
+  <section class="panel gm-secret" id="charGenPanel" style="margin-top:16px">
+    <h2>Character Generator</h2>
+    <div class="sub">Make suspects, agents, the Chief and contacts: portrait, traits, voice and phone-call dialogue. Saved in this browser the moment you change something; the game reads it from here. Use Export to back up or move to another device. Give a character the same id as an existing agent or suspect to replace them in the game; turn them off to get the built-in one back.</div>
+    <div id="charGenMount"></div>
+  </section>
+
   <div class="status" id="gmStatus">Restricted GM Suite: enter GM userName, GM passCode, and clearance key to unlock.</div>
 </div>
 
@@ -295,5 +301,9 @@
   syncInputsFromConfig();
 })();
 </script>
+<script src="../js/sketch-overlay.js"></script>
+<script src="../js/character-store.js"></script>
+<script src="character-generator.js"></script>
+<script src="../js/offline.js"></script>
 </body>
 </html>
