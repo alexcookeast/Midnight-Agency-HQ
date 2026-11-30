@@ -112,7 +112,10 @@ function playOrders(seed, level, mode, speed, focus) {
   const e1 = CA.envelope(t, 5, 1), e2 = CA.envelope(t, 5, 1), fast = CA.envelope(t, 5, 1.4);
   ok(JSON.stringify(e1) === JSON.stringify(e2), "envelope is deterministic"); ok(e1.chunks.every(c => c.amps.every(a => a >= 0 && a <= 1) && c.amps.length === Math.ceil(c.durMs / CA.SLOT_MS)), "amplitudes 0..1, one per slot");
   ok(e1.chunks.every((c, i) => i === 0 || c.startMs >= e1.chunks[i - 1].startMs + e1.chunks[i - 1].durMs + CA.PAUSE_MS), "pauses between chunks"); ok(fast.totalMs < e1.totalMs, "faster rate, shorter call");
-  const v = [{ name: "Google Deutsch", lang: "de-DE" }, { name: "Microsoft Ryan Online", lang: "en-GB" }, { name: "Samantha", lang: "en-US", default: true }];
-  ok(CA.pickVoice(v, ["ryan"]).name === "Microsoft Ryan Online" && CA.pickVoice(v, ["zzz"]).name === "Samantha" && CA.pickVoice([], ["ryan"]) === null, "voice preference with fallbacks");
+  const v = [{ name: "Google Deutsch", lang: "de-DE" }, { name: "Microsoft Ryan Online (Natural)", lang: "en-GB" }, { name: "Samantha", lang: "en-US", default: true }];
+  ok(CA.pickVoice(v, ["ryan"]).name === "Microsoft Ryan Online (Natural)" && CA.pickVoice([], ["ryan"]) === null && CA.pickVoice(v, [], "de-DE").name === "Google Deutsch", "voice choice: natural voice wins, language respected, no voices -> null");
+  const mix = [{ name: "Microsoft David Desktop", lang: "en-US", default: true }, { name: "Zarvox", lang: "en-US" }, { name: "eSpeak English", lang: "en" }, { name: "Samantha", lang: "en-US" }];
+  ok(CA.pickVoice(mix, []).name === "Samantha" && CA.pickVoice(mix, ["david"]).name === "Samantha", "robotic and novelty voices are never chosen over a good one");
+  ok(CA.pickVoice([{ name: "Zarvox", lang: "en-US" }], []).name === "Zarvox", "...but a tablet with only that voice still speaks");
 }
 console.log("wave3 step3: " + n + " checks OK");

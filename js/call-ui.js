@@ -49,7 +49,7 @@
       veil.appendChild(sheet); showReplies();   // answers are tappable straight away; a child never has to wait out the speech
       var ended = function () { if (closed) return; if (av.setSpeaking) av.setSpeaking(false); if (s.ended) setTimeout(finish, 500); };   // last line done: hang up by itself
       var guard = setTimeout(ended, 600 + text.length * 90);                                   // never hang if audio does not call back
-      if (sound && CA) { try { CA.play({ id: o.script.id + ":" + s.at, body: text, voice: caller.voice }, { canvas: wave, onEnd: function () { clearTimeout(guard); ended(); } }); } catch (e) { clearTimeout(guard); ended(); } }
+      if (sound && CA) { try { CA.play({ id: o.script.id + ":" + s.at, body: text, voice: caller.voice, voiceSeed: caller.characterId || caller.portrait || caller.name }, { canvas: wave, mode: "live", onEnd: function () { clearTimeout(guard); ended(); } }); } catch (e) { clearTimeout(guard); ended(); } }
       else { clearTimeout(guard); setTimeout(ended, 250); }
     }
     function showReplies() {

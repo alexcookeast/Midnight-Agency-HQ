@@ -36,17 +36,54 @@
     return { chunks: chunks, totalMs: t };
   }
 
+  // ---- Voice choice. Browsers list many voices of very different quality. Every speaker gets the best ones available,
+  // never an old robotic or novelty voice, and different speakers are spread across the good voices.
+  var NOVELTY = /\b(albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|ralph|kathy|grandma|grandpa|rocko|shelley|flo|eddy|reed|sandy)\b/i;
+  var ROBOTIC = /espeak|festival|flite|pico|mbrola|microsoft (david|zira|mark|hazel|george|susan|james|richard|linda|catherine) (desktop|mobile)?\b(?!.*(online|natural))/i;
+  var GOOD_APPLE = /\b(samantha|daniel|karen|moira|tessa|serena|ava|allison|susan|oliver|stephanie|nicky|evan|zoe)\b/i;
+  // A number for how natural a voice is likely to sound (higher is better). Pure, so it can be tested.
+  function voiceScore(v, lang) {
+    var n = String((v && v.name) || ""), l = String((v && v.lang) || "").toLowerCase().replace("_", "-"), sc = 0, want = String(lang || "en-US").toLowerCase();
+    if (NOVELTY.test(n)) return -500;
+    if (/espeak|festival|flite|pico\b|mbrola/i.test(n)) return -300;
+    if (/natural|neural|online/i.test(n)) sc += 60;                         // Microsoft Natural / Edge online voices
+    if (/premium|enhanced|siri/i.test(n)) sc += 50;                         // Apple downloaded voices
+    if (/^google\b/i.test(n)) sc += 32;                                     // Chrome / Android Google voices
+    if (GOOD_APPLE.test(n)) sc += 22;
+    if (/x-[a-z]{3,4}.*(network|local)|#(male|female)_/i.test(n)) sc += 12;   // Android / Fire TTS engine voices
+    if (/^microsoft .*(desktop)/i.test(n) || /^microsoft (david|zira|mark|hazel)\b/i.test(n)) sc -= 28;   // legacy Windows voices
+    if (l === want) sc += 14; else if (l.slice(0, 2) === want.slice(0, 2)) sc += 6;
+    if (/^en-(us|gb)$/.test(l)) sc += 4;
+    if (v && v.localService) sc += 6;                                       // works offline
+    return sc;
+  }
+  function seedOf(x) { var h = 7, t = String(x == null ? "" : x); for (var i = 0; i < t.length; i += 1) h = (h * 31 + t.charCodeAt(i)) >>> 0; return h; }
   // lang (optional, e.g. "fr-CA"): voices matching it win; with none installed, fall back to English, then to anything.
-  function pickVoice(voices, prefer, lang) {
+  // prefer: a gentle nudge by name. seed (optional, e.g. the caller id): picks among the equally good top voices so speakers differ.
+  function pickVoice(voices, prefer, lang, seed) {
     var primary = String(lang || "en").split("-")[0].toLowerCase();
-    var want = (voices || []).filter(function (v) { return (v.lang || "").toLowerCase().indexOf(primary) === 0; });
+    var want = (voices || []).filter(function (v) { return (v.lang || "").toLowerCase().replace("_", "-").indexOf(primary) === 0; });
     var en = (voices || []).filter(function (v) { return /^en/i.test(v.lang || ""); });
     var pool = want.length ? want : en.length ? en : (voices || []);
-    for (var i = 0; i < (prefer || []).length; i += 1) {
-      var hit = pool.filter(function (v) { return (v.name || "").toLowerCase().indexOf(prefer[i]) !== -1; })[0];
-      if (hit) return hit;
-    }
-    return pool.filter(function (v) { return v["default"]; })[0] || pool[0] || null;
+    if (!pool.length) return null;
+    var scored = pool.map(function (v, i) {
+      var sc = voiceScore(v, lang), nm = (v.name || "").toLowerCase();
+      for (var j = 0; j < (prefer || []).length; j += 1) if (nm.indexOf(prefer[j]) !== -1) { sc += 8; break; }
+      if (v["default"]) sc += 2;
+      return { v: v, sc: sc, i: i };
+    }).sort(function (a, b) { return b.sc - a.sc || a.i - b.i; });
+    var best = scored[0].sc, top = scored.filter(function (x) { return x.sc >= best - 6 && x.sc > -100; });
+    if (!top.length) top = scored.filter(function (x) { return x.sc > -100; });
+    if (!top.length) return scored[0].v;
+    return (seed == null ? top[0] : top[seedOf(seed) % Math.min(top.length, 3)]).v;
+  }
+  // Rate and pitch for one speaker on one voice. Characters differ only a little (big pitch swings are what make speech sound robotic),
+  // and a voice judged lower quality gets an even smaller difference.
+  function tune(voice, v) {
+    var q = voiceScore(v, v && v.lang), spread = q >= 40 ? 0.6 : q >= 15 ? 0.4 : 0.2;
+    var pitch = Number(voice && voice.pitch), rate = Number(voice && voice.rate);
+    if (!isFinite(pitch) || pitch <= 0) pitch = 1; if (!isFinite(rate) || rate <= 0) rate = 1;
+    return { pitch: Math.max(0.8, Math.min(1.2, 1 + (pitch - 1) * spread)), rate: Math.max(0.88, Math.min(1.08, 0.97 + (rate - 1) * spread)) };
   }
 
   var ac = null, bed = null, session = 0, raf = 0, timers = [];
@@ -95,29 +132,56 @@
     }
   }
 
-  // item: {transcript|body, voice:{pitch,rate}, id}. ui: {canvas, onChunk(i, text), onEnd(), prefer, silent}
+  // Live calls: a flat idle line that only moves while someone is actually speaking, scrolling left like a real line meter.
+  function drawLive(canvas, hist) {
+    var g = canvas.getContext && canvas.getContext("2d"); if (!g) return;
+    var w = canvas.width = canvas.clientWidth || 300, h = canvas.height = canvas.clientHeight || 60, mid = h / 2, bars = Math.floor(w / 5);
+    g.clearRect(0, 0, w, h);
+    for (var i = 0; i < bars; i += 1) {
+      var a = hist[hist.length - bars + i], amp = a == null ? 0 : a, hot = i > bars - 4 && amp > 0.1;
+      g.fillStyle = hot ? "#FFD76B" : amp > 0.1 ? "#6FE3B0" : "#4A4380";
+      var bh = amp > 0.1 ? Math.max(3, amp * (h - 8)) : 2;
+      g.fillRect(i * 5, mid - bh / 2, 3, bh);
+    }
+  }
+
+  // item: {transcript|body, voice:{pitch,rate}, id}. ui: {canvas, mode:"live"|"recorded", onChunk(i, text), onEnd(), prefer, silent}
+  // mode "live" (phone calls): the waveform stays flat until speech really starts. "recorded" (default: voicemail, answering machine,
+  // audio puzzles): the whole message waveform is shown up front with a playhead.
   function play(item, ui) {
     stop(); ui = ui || {};
     var me = ++session, text = (item.transcript && item.transcript.join(" ")) || item.body || "";
     var env = envelope(text, global.CrumpledNotes ? global.CrumpledNotes.hash(String(item.id || "x")) : 7, item.voice && item.voice.rate);
     var synth = global.speechSynthesis, voices = synth && synth.getVoices ? synth.getVoices() : [], voice = pickVoice(voices, ui.prefer, item.voice && item.voice.lang);
-    var start = performance.now(), idx = -1;
+    var start = performance.now(), idx = -1, live = ui.mode === "live", speaking = false, spkAt = 0, hist = [], lastSample = 0;
+    var tuned = tune(item.voice, voice), seed = item.voiceSeed != null ? item.voiceSeed : item.id;
+    voice = pickVoice(voices, ui.prefer, item.voice && item.voice.lang, seed) || voice; tuned = tune(item.voice, voice);
     burst(110, 2200, 0.28); startBed();
-    function frame() { if (me !== session) return; draw(ui.canvas, env, start, idx); raf = requestAnimationFrame(frame); }
-    if (ui.canvas) frame();
-    function finish() { if (me !== session) return; burst(140, 1500, 0.3); stopBed(); cancelAnimationFrame(raf); if (ui.canvas) draw(ui.canvas, env, start - env.totalMs - 1000, idx); if (ui.onEnd) ui.onEnd(); }
+    function ampNow() {
+      if (!speaking) return 0; var t = performance.now() - spkAt, c = env.chunks[idx]; if (!c) return 0;   // time since this chunk really began to sound
+      var a = c.amps[Math.min(c.amps.length - 1, Math.max(0, Math.floor(t / SLOT_MS)))] || 0.3; return Math.max(0.12, a);
+    }
+    function frame() {
+      if (me !== session) return;
+      if (live) { var now = performance.now(); while (now - lastSample >= 50) { hist.push(ampNow()); lastSample += 50; if (!lastSample || now - lastSample > 500) lastSample = now; } if (hist.length > 400) hist.splice(0, hist.length - 400); drawLive(ui.canvas, hist); }
+      else draw(ui.canvas, env, start, idx);
+      raf = requestAnimationFrame(frame);
+    }
+    if (ui.canvas) { lastSample = performance.now(); frame(); }
+    function finish() { if (me !== session) return; burst(140, 1500, 0.3); stopBed(); cancelAnimationFrame(raf); speaking = false; if (ui.canvas) { if (live) { hist.push(0); drawLive(ui.canvas, hist); } else draw(ui.canvas, env, start - env.totalMs - 1000, idx); } if (ui.onEnd) ui.onEnd(); }
     var useVoice = !!(synth && voices.length && !ui.silent && global.SpeechSynthesisUtterance);
     function next(i) {
       if (me !== session) return;
       if (i >= env.chunks.length) { finish(); return; }
       idx = i; start = performance.now() - env.chunks[i].startMs;         // keep the playhead locked to the chunk being spoken
       if (ui.onChunk) ui.onChunk(i, env.chunks[i].text);
-      var done = false, after = function () { if (done || me !== session) return; done = true; timers.push(setTimeout(function () { next(i + 1); }, PAUSE_MS)); };
+      speaking = !useVoice; spkAt = performance.now(); var done = false, after = function () { if (done || me !== session) return; done = true; speaking = false; timers.push(setTimeout(function () { next(i + 1); }, PAUSE_MS)); };
       if (useVoice) {
         try {
           var u = new global.SpeechSynthesisUtterance(env.chunks[i].text);
-          u.pitch = (item.voice && item.voice.pitch) || 1; u.rate = (item.voice && item.voice.rate) || 1; u.lang = (item.voice && item.voice.lang) || "en-US"; u.volume = item.voice && typeof item.voice.volume === "number" ? Math.max(0, Math.min(1, item.voice.volume)) : 1; if (voice) u.voice = voice;
-          u.onend = after; u.onerror = after; synth.speak(u);
+          u.pitch = tuned.pitch; u.rate = tuned.rate; if (voice) u.voice = voice; u.lang = (item.voice && item.voice.lang) || "en-US"; u.volume = item.voice && typeof item.voice.volume === "number" ? Math.max(0, Math.min(1, item.voice.volume)) : 1; if (voice) u.voice = voice;
+          u.onstart = function () { if (me === session && !done) { speaking = true; spkAt = performance.now(); } }; u.onend = after; u.onerror = after; synth.speak(u);
+          timers.push(setTimeout(function () { if (me === session && !done && !speaking) { speaking = true; spkAt = performance.now(); } }, 1800));   // some tablets never fire onstart (a slow voice load can take a second)
           timers.push(setTimeout(after, env.chunks[i].durMs * 2 + 1500));   // some tablets never fire onend
           return;
         } catch (e) {}
@@ -165,5 +229,5 @@
     } catch (e) {}
   }
 
-  global.CommsAudio = { sfx: sfx, chime: chime, chunk: chunk, envelope: envelope, pickVoice: pickVoice, play: play, stop: stop, SLOT_MS: SLOT_MS, PAUSE_MS: PAUSE_MS };
+  global.CommsAudio = { sfx: sfx, chime: chime, chunk: chunk, envelope: envelope, pickVoice: pickVoice, voiceScore: voiceScore, tune: tune, play: play, stop: stop, SLOT_MS: SLOT_MS, PAUSE_MS: PAUSE_MS };
 })(typeof window !== "undefined" ? window : globalThis);

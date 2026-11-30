@@ -63,9 +63,9 @@
       var def = AR.byId(agentId) || { voice: { pitch: 1, rate: 1 } };
       var u = new SpeechSynthesisUtterance(text);
       // same voice every time for the same agent (and the same one their calls use)
-      var v = window.CommsAudio && window.CommsAudio.pickVoice(window.speechSynthesis.getVoices() || [], def.prefer || []);
+      var CA2 = window.CommsAudio, v = CA2 && CA2.pickVoice(window.speechSynthesis.getVoices() || [], def.prefer || [], null, agentId), t = CA2 && CA2.tune ? CA2.tune(def.voice, v) : def.voice;
       if (v) u.voice = v;
-      u.pitch = def.voice.pitch; u.rate = def.voice.rate; u.lang = (v && v.lang) || "en-US";
+      u.pitch = t.pitch; u.rate = t.rate; u.lang = (v && v.lang) || "en-US";
       window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);
     } catch (e) {}
   }
@@ -113,7 +113,31 @@
       render();
     }
   }
+  // The Chief's briefing comes first: until it has been heard (or skipped on purpose) no mission can be taken.
+  function briefingPending() {
+    var m = MA.read(), p = m.player || {};
+    return !!(window.Onboarding && Onboarding.plan(m).kind && !p.onboarded && !CE.activeCases(state).length && !p.stars && !p.solved);
+  }
+  function briefingGate() {
+    var box = el("div", null);
+    function ask() {
+      box.innerHTML = ""; box.appendChild(el("div", null, [
+        el("h1", null, "The Chief is waiting"), el("div", { style: "font-size:17px;line-height:1.5" }, "You have not heard the Chief's briefing yet. It only takes a minute and it shows you how to catch a suspect."),
+        el("div", { style: "display:flex;gap:8px;margin-top:14px;flex-wrap:wrap" }, [
+          el("button", { class: "btn pink", id: "gateCall", style: "flex:1", on: { click: function () { closeLayer(); startOnboarding(true); } } }, "Take the Chief's call"),
+          el("button", { class: "btn", id: "gateSkip", on: { click: confirmSkip } }, "Skip briefing")])]));
+    }
+    function confirmSkip() {
+      box.innerHTML = ""; box.appendChild(el("div", null, [
+        el("h1", null, "Skip the briefing?"), el("div", { style: "font-size:17px;line-height:1.5" }, "You will go straight to your first case without the training."),
+        el("div", { style: "display:flex;gap:8px;margin-top:14px;flex-wrap:wrap" }, [
+          el("button", { class: "btn", id: "gateBack", style: "flex:1", on: { click: ask } }, "Go back"),
+          el("button", { class: "btn gold", id: "gateSkipYes", on: { click: function () { MA.writePlayer({ onboarded: true }); closeLayer(); newCase(); } } }, "Yes, skip it")])]));
+    }
+    ask(); openLayer(el("div", { class: "sheet", id: "obGate" }, box));
+  }
   function newCase() {
+    if (briefingPending()) { if (obRing) obRing.remove(); obRing = null; briefingGate(); return; }
     if (CE.activeCases(state).length >= CE.RULES.maxActiveCases) { toast("Three open cases is plenty. Solve one first!"); return; }
     var created = CE.createCase(state, ctx(), {});
     view.caseId = created.id; view.tab = "board"; view.selected = null;
@@ -169,6 +193,7 @@
   }
   function chooseAgent(list, target, done) {
     openLayer(el("div", { class: "sheet" }, [
+      heroFor(target, 90),
       el("h1", null, "Who should go to " + target.city + "?"),
       list.map(function (a) {
         var d = AR.byId(a.id), trip = tripFor(a, target), mins = trip.totalMinutes / SPEED;
@@ -375,6 +400,13 @@
       }
     });
   }
+  // A small drawn picture of the city (day or night where it is now). Never blocks the card if the picture code is missing.
+  function heroFor(p, h) {
+    if (!window.CityHero || !p) return null;
+    var box = el("div", { class: "cc-hero", "aria-hidden": "false" });
+    try { var t = IC.localTime(p.tz); box.innerHTML = window.CityHero.svg(p, { isDay: t.isDay, w: 360, h: h || 110 }); } catch (e) { return null; }
+    return box;
+  }
   function pinCard(p) {
     var c = curCase(), idle = fastest(p), best = idle[0];
     var info = [];
@@ -385,6 +417,7 @@
     } else info.push(el("div", { class: "mute" }, "All agents are travelling."));
     var t = IC.localTime(p.tz);
     return el("div", null, [
+      heroFor(p),
       el("div", { class: "cc-title" }, p.city + ", " + p.country),
       el("div", { class: "mute" }, "Local time " + t.text + (t.isDay ? " ☀️" : " 🌙")),
       info,
@@ -559,7 +592,7 @@
     function start() {
       playing = true; setBtn();
       var prefer = m.from.id === "chief" ? window.ChiefCalls.CHIEF.prefer : (AR.byId(m.from.id) || {}).prefer;
-      CA.play(m, {
+      CA.play(Object.assign({}, m, { voiceSeed: m.from && m.from.id }), {
         canvas: canvas, prefer: prefer, silent: !soundOn,
         onChunk: function (i) { var all = transcript.querySelectorAll(".tchunk"); for (var k = 0; k < all.length; k += 1) all[k].className = "tchunk" + (k < i ? " said" : k === i ? " now" : ""); },
         onEnd: function () { playing = false; setBtn(); var all = transcript.querySelectorAll(".tchunk"); for (var k = 0; k < all.length; k += 1) all[k].className = "tchunk said"; }
@@ -835,11 +868,12 @@
       el("button", { class: "btn pink", id: "briefGo", style: "margin-top:12px", on: { click: function () { closeLayer(); if (map) map.focusPlace(c.route[0]); } } }, "Got it, to the map")
     ]));
   }
-  function startOnboarding() {
+  function startOnboarding(force) {
     var pl = OB.plan(MA.read());
     if (!pl.kind) return;
     var p = MA.read().player;
     if (CE.activeCases(state).length || p.stars > 0 || p.solved > 0) { MA.writePlayer({ onboarded: true }); return; }   // existing save: skip
+    if (p.onboarded && !force) return;
     if (obRing) obRing.remove();
     var node = el("div", { class: "ring", id: "obRing", role: "alert" }, [
       el("div", { class: "ring-t" }, ["📞 Incoming call", el("b", null, "The Chief"), el("span", null, "Midnight Agency HQ")]),

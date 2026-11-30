@@ -58,7 +58,9 @@
     try {
       ss.cancel(); var u = new U(CS.fill(line || "Agent reporting in. All quiet here.", { name: "recruit", city: "Paris", agent: cur.displayName }));
       u.pitch = cur.voice.pitch; u.rate = cur.voice.rate; u.volume = cur.voice.volume; u.lang = cur.voice.preferredLang;
-      var vs = ss.getVoices ? ss.getVoices() : [], want = (cur.voice.preferredLang || "en-US").toLowerCase(), v = vs.filter(function (x) { return (x.lang || "").toLowerCase() === want; })[0] || vs.filter(function (x) { return (x.lang || "").toLowerCase().slice(0, 2) === want.slice(0, 2); })[0] || vs.filter(function (x) { return /^en/i.test(x.lang || ""); })[0];
+      var vs = ss.getVoices ? ss.getVoices() : [], CA = window.CommsAudio, v = null;
+      if (CA && CA.pickVoice) { v = CA.pickVoice(vs, [], cur.voice.preferredLang, cur.id); var t = CA.tune(cur.voice, v); u.pitch = t.pitch; u.rate = t.rate; }   // exactly what the game will do
+      else { var want = (cur.voice.preferredLang || "en-US").toLowerCase(); v = vs.filter(function (x) { return (x.lang || "").toLowerCase() === want; })[0] || vs.filter(function (x) { return /^en/i.test(x.lang || ""); })[0]; }
       if (v) u.voice = v; else if (vs.length) say("No voice for " + cur.voice.preferredLang + " here, using the default one.", false); else say("Speaking with this browser's default voice.", false);
       ss.speak(u);
     } catch (e) { say("Speech did not start. Try again or check the browser sound settings.", true); }

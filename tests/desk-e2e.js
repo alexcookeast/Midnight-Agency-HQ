@@ -16,7 +16,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   // redirect stub keeps the query
   await page.goto(U + "case-desk.html?dev=1&speed=30"); await page.waitForTimeout(900);
   ok(page.url().includes("player-dashboard.html") && page.url().includes("speed=30") && page.url().includes("dev=1"), "case-desk redirects and keeps ?dev/?speed");
-  await page.waitForSelector(".cm-country"); await page.click("text=Take a new case");
+  await page.waitForSelector(".cm-country"); await page.evaluate(() => MidnightAgencyConfig.writePlayer({ onboarded: true })); await page.click("text=Take a new case");
   ok(await page.locator(".cm-country").count() > 150 * 3 - 10 && await page.locator(".cm-pin").count() >= 21, "map has countries and pins");
   await page.click('.cm-zoom button[data-z="home"]');
   // tap target sizes

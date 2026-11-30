@@ -17,7 +17,7 @@
     var WF = global.WorldFactbook;
     var home = { x: 0, y: 12, w: 720, h: 290 };          // default crop: skips most of Antarctica
     var view = { x: home.x, y: home.y, w: home.w, h: home.h };
-    var minW = 90, state = { selectedIso: null, selectedPlace: null, agents: [], pings: [], caseRoute: [] };
+    var minW = 22, state = { selectedIso: null, selectedPlace: null, agents: [], pings: [], caseRoute: [] };
     var markers = {}, card = null;
 
     host.classList.add("cmap");
@@ -170,10 +170,15 @@
       markRoute();
     }
     function scalePins() {
-      var kk = Math.max(0.3, k());                                    // pins shrink as you zoom in, so they stay tappable and tidy
+      var kk = Math.max(0.05, k());                                   // markers keep one on-screen size as you zoom (so they stay tappable and tidy)
       var tf = "scale(" + kk.toFixed(3) + ")";
+      // Island markers shrink further as you zoom in, so a tiny island can be seen under its own dot: ring and dot get smaller, the tap area does not.
+      var fi = Math.max(0.28, Math.min(1, kk / 0.3)), fd = Math.max(0.5, Math.min(1, kk / 0.3 + 0.35));
       Object.keys(pinNodes).forEach(function (id) { pinNodes[id].inners.forEach(function (n) { n.setAttribute("transform", tf); }); });
-      cityNodes.forEach(function (c) { c.inners.forEach(function (n) { n.setAttribute("transform", tf); }); });
+      cityNodes.forEach(function (c) {
+        c.inners.forEach(function (n) { n.setAttribute("transform", tf); });
+        if (c.isl) { c.halos.forEach(function (h) { h.setAttribute("r", (6 * fi).toFixed(2)); }); c.dots.forEach(function (d) { d.el.setAttribute("r", (d.r * fd).toFixed(2)); }); }
+      });
       Object.keys(markers).forEach(function (id) { markers[id].inners.forEach(function (n) { n.setAttribute("transform", tf); }); });
       gPings.setAttribute("data-k", kk.toFixed(2));
     }
@@ -197,18 +202,19 @@
     function buildCities(maxTier) {
       for (var n = 0; n < cityRows.length; n += 1) {
         var r = cityRows[n]; if ((r.t || 2) > maxTier || cityIndex[r.id]) continue;
-        var xy = G.project(r.lo, r.la), gs = [], inners = [], labels = [], isl = !!r.i, cap = r.k === "cap", tier = r.t || 2;
+        var xy = G.project(r.lo, r.la), gs = [], inners = [], labels = [], halos = [], dots = [], isl = !!r.i, cap = r.k === "cap", tier = r.t || 2;
         var rad = cap ? 3.2 : tier <= 2 ? 2.8 : tier === 3 ? 2.4 : 1.9;
         gCities.copies.forEach(function (copy) {
           var g = s("g", { "class": "cm-city cm-off" + (isl ? " cm-isl" : ""), "data-place": r.id, transform: "translate(" + xy[0] + " " + xy[1] + ")" }, copy);
           var inner = s("g", {}, g);
           s("circle", { r: 20, "class": "cm-hit" }, inner);
-          if (isl) s("circle", { r: 7.5, "class": "cm-halo" }, inner);          // ring so a tiny island or microstate is never lost under its own dot
-          s("circle", { r: rad, "class": "cm-cdot" + (cap ? " cm-cap" : "") }, inner);
+          var halo = isl ? s("circle", { r: 6, "class": "cm-halo" }, inner) : null;          // thin ring so a tiny island or microstate is never lost under its own dot
+          var dot = s("circle", { r: rad, "class": "cm-cdot" + (cap ? " cm-cap" : "") }, inner);
+          if (halo) halos.push(halo); dots.push({ el: dot, r: rad, isl: isl });
           var t = s("text", { y: isl ? -11 : -6, "text-anchor": "middle", "class": "cm-clbl" }, inner); t.textContent = r.n;
           gs.push(g); inners.push(inner); labels.push(t);
         });
-        var node = { id: r.id, tier: tier, xy: xy, gs: gs, inners: inners, labels: labels, name: r.n, hidden: true, isl: isl, w: r.n.length * 4.4 + 8 };
+        var node = { id: r.id, tier: tier, xy: xy, gs: gs, inners: inners, labels: labels, halos: halos, dots: dots, name: r.n, hidden: true, isl: isl, w: r.n.length * 4.4 + 8 };
         cityNodes.push(node); cityIndex[r.id] = node;
       }
     }
@@ -219,7 +225,7 @@
       cityRaf = (global.requestAnimationFrame || function (f) { return setTimeout(f, 16); })(function () { cityRaf = 0; applyCityVisibility(); });
     }
     function applyCityVisibility() {
-      var maxTier = global.MapCities ? global.MapCities.tierForZoom(k()) : 1, kk = Math.max(0.3, k());
+      var maxTier = global.MapCities ? global.MapCities.tierForZoom(k()) : 1, kk = Math.max(0.05, k());
       var before = cityNodes.length; buildCities(maxTier); if (cityNodes.length !== before) scalePins();
       var cx = view.x + view.w / 2, placed = [];
       Object.keys(pinNodes).forEach(function (id) { if (id !== "__hq") { var xy = pinNodes[id].xy; placed.push([xy[0], xy[1], 36 * kk, 9 * kk]); } });
@@ -263,7 +269,7 @@
       placeTzLabels();
     }
     function placeTzLabels() {
-      var kk = Math.max(0.3, k()), y = view.y + 7 * kk;
+      var kk = Math.max(0.05, k()), y = view.y + 7 * kk;
       tzLabels.forEach(function (l) { l.g.setAttribute("transform", "translate(" + l.x.toFixed(1) + " " + (y + l.row * 15 * kk).toFixed(1) + ") scale(" + kk.toFixed(3) + ")"); });
     }
     function tickTz() { if (!tzOn) return; var m = Math.floor(Date.now() / 60000); if (m === tzMinute) return; tzMinute = m; tzLabels.forEach(function (l) { l.clock.textContent = tzClock(l.min); }); }
@@ -274,7 +280,7 @@
       if (data.agents) state.agents = data.agents;
       if (data.pings) state.pings = data.pings;
       if (data.caseRoute) { state.caseRoute = data.caseRoute; markRoute(); }
-      var seen = {}, kk = Math.max(0.3, k());
+      var seen = {}, kk = Math.max(0.05, k());
       clear(gTracks);
       state.agents.forEach(function (a) {
         seen[a.id] = true;

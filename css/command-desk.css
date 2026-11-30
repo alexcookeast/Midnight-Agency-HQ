@@ -194,8 +194,8 @@ h1, h2 { margin:0 0 6px; } h2 { font-size:17px; } h1 { font-size:22px; }
 .fb-linkgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:6px; margin-top:6px; } .fb-linkgrid .fb-item { min-height:44px; }
 
 /* map: small islands + microstates get a ring; time zones layer (off until the clock button is pressed) */
-.cm-halo { fill:rgba(255,209,102,.14); stroke:var(--gold); stroke-width:1.6; vector-effect:non-scaling-stroke; pointer-events:none; }
-.cm-city.cm-isl .cm-cdot { stroke:#fff; stroke-width:1.2; }
+.cm-halo { fill:none; stroke:rgba(255,209,102,.85); stroke-width:1; vector-effect:non-scaling-stroke; pointer-events:none; }
+.cm-city.cm-isl .cm-cdot { stroke:#fff; stroke-width:.8; vector-effect:non-scaling-stroke; }
 .cm-tz, .cm-tz * { pointer-events:none; }
 .cm-tzband.a { fill:rgba(120,160,255,.10); } .cm-tzband.b { fill:rgba(255,255,255,.03); }
 .cm-tzline { stroke:rgba(190,205,255,.35); stroke-width:.8; stroke-dasharray:3 4; vector-effect:non-scaling-stroke; }
@@ -203,3 +203,7 @@ h1, h2 { margin:0 0 6px; } h2 { font-size:17px; } h1 { font-size:22px; }
 .cm-tzlbl text { font:700 6px "Trebuchet MS",system-ui,sans-serif; fill:#EAF0FF; paint-order:stroke; stroke:#14102B; stroke-width:2px; }
 .cm-tzlbl .cm-tzclock { font-weight:600; font-size:5px; fill:#BFD0FF; } .cm-tzoddl text { fill:var(--gold); }
 .cm-zoom .cm-tzbtn { font-size:20px; } .cm-zoom .cm-tzbtn.on { border-color:var(--gold); background:#3a2f12; }
+
+/* City hero picture on the place card */
+.cc-hero { margin:-2px -2px 8px; border-radius:10px; overflow:hidden; line-height:0; border:1px solid var(--line); }
+.cc-hero .city-hero { display:block; width:100%; height:auto; max-height:120px; }
