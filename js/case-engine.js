@@ -336,13 +336,32 @@
 
   // ------------------------------------------------------------------ state
 
-  function newState(ctx) {
+  // Regional progression: a fresh run starts in North America with two field agents. The full 742-city
+  // map and the whole roster stay in the game; the scope widens to the world after WIDEN_AT solved cases
+  // (or on request via setScope). Saves without a scope (older runs) play the whole world.
+  var SCOPES = { "north-america": { id: "north-america", label: "North America", landmasses: ["north-america"], focus: { lat: 42, lon: -100, span: 115 } } };
+  var STARTER_SCOPE = "north-america", STARTER_CREW = 2, WIDEN_AT = 3;
+  // Tests and the GM can change what a brand-new run starts with (null = the whole world).
+  function setStarterScope(id) { STARTER_SCOPE = id && SCOPES[id] ? id : null; return STARTER_SCOPE; }
+  function scopeOf(state) { return state && state.scope && SCOPES[state.scope] ? SCOPES[state.scope] : null; }
+  function scopeLands(state) { var sc = scopeOf(state); return sc ? sc.landmasses : null; }
+  function setScope(state, id) { state.scope = id && SCOPES[id] ? id : null; return state; }
+  function widenScope(state) {
+    if (state.scope && state.stats && state.stats.solved >= WIDEN_AT) { state.scope = null; return true; }
+    return false;
+  }
+
+  function newState(ctx, opts) {
     var rng = rngOf(ctx);
+    var scope = opts && opts.scope !== undefined ? opts.scope : STARTER_SCOPE;
+    var sc = scope && SCOPES[scope] ? SCOPES[scope] : null;
     return {
       version: STATE_VERSION,
       caseCounter: 0,
       cases: [],
-      agents: global.AgentRoster.dealStarterCrew(global.WorldFactbook.PLACES, rng, 3),
+      scope: sc ? sc.id : null,
+      agents: sc ? global.AgentRoster.dealStarterCrew(global.WorldFactbook.PLACES, rng, STARTER_CREW, { landmasses: sc.landmasses })
+                 : global.AgentRoster.dealStarterCrew(global.WorldFactbook.PLACES, rng, 3),
       rings: {},
       stats: { solved: 0, falseArrests: 0 },
       passport: [],
@@ -387,24 +406,25 @@
   // Unlock roster agents that rank / solved count now allow. Returns the defs unlocked.
   function syncRoster(state, ctx) {
     var ids = Object.keys(state.agents);
+    widenScope(state);
     var fresh = global.AgentRoster.newlyUnlockable(ids, rankLevelOf(ctx), state.stats.solved);
     fresh.forEach(function (def) {
-      state.agents[def.id] = global.AgentRoster.unlockAgent(def, global.WorldFactbook.PLACES, rngOf(ctx));
+      state.agents[def.id] = global.AgentRoster.unlockAgent(def, global.WorldFactbook.PLACES, rngOf(ctx), { landmasses: scopeLands(state) });
     });
     return fresh;
   }
 
   // ------------------------------------------------------------------ case creation
 
-  function buildRoute(first, length, rng) {
+  function buildRoute(first, length, rng, lands) {
     var route = [first.id];
     var prev = first;
     while (route.length < length) {
       var wantNewRegion = rng() < 0.6;
-      var next = global.WorldFactbook.pickPlace({ excludeIds: route }, rng);
+      var next = global.WorldFactbook.pickPlace({ excludeIds: route, landmasses: lands }, rng);
       var tries = 0;
       while (tries < 20 && (route.indexOf(next.id) !== -1 || (wantNewRegion ? next.region === prev.region : next.region !== prev.region))) {
-        next = global.WorldFactbook.pickPlace({ excludeIds: route }, rng);
+        next = global.WorldFactbook.pickPlace({ excludeIds: route, landmasses: lands }, rng);
         tries += 1;
       }
       route.push(next.id);
@@ -555,8 +575,14 @@
     });
 
     var scene = placeById(crime.target.placeId || crime.target.city) || global.WorldFactbook.pickPlace({}, rng);
+    var lands = scopeLands(state);
+    if (lands && lands.indexOf(scene.landmass) === -1) {      // keep a regional case inside its region
+      scene = global.WorldFactbook.pickPlace({ landmasses: lands }, rng);
+      Object.assign(crime.target, { placeId: scene.id, city: scene.city, country: scene.country, region: scene.region, landmass: scene.landmass,
+        isHub: !!scene.isHub, modes: (scene.modes || []).slice(), map: scene.map ? { x: scene.map.x, y: scene.map.y } : crime.target.map, placeNote: scene.note || "" });
+    }
     var rank = rankKey(ctx);
-    var route = buildRoute(scene, RULES.routeLengthByRank[rank] + (o.isLeaderCase ? 1 : 0), rng);
+    var route = buildRoute(scene, RULES.routeLengthByRank[rank] + (o.isLeaderCase ? 1 : 0), rng, scopeLands(state));
 
     state.caseCounter += 1;
     var suspect = lightSuspect(fullSuspect);
@@ -573,6 +599,7 @@
       rankAtStart: rank,
       title: crime.typeLabel + " at " + crime.target.name,
       crime: crime,
+      scopeLands: scopeLands(state),
       suspect: suspect,
       route: route,
       stops: {},
@@ -691,7 +718,7 @@
   function softEscalate(c, ctx, events) {
     var rng = rngOf(ctx);
     var last = placeById(suspectPlaceId(c));
-    var next = global.WorldFactbook.pickPlace({ excludeIds: c.route, region: rng() < 0.5 ? last.region : undefined }, rng);
+    var next = global.WorldFactbook.pickPlace({ excludeIds: c.route, region: rng() < 0.5 ? last.region : undefined, landmasses: c.scopeLands || undefined }, rng);
     c.route.push(next.id);
     c.extensions += 1;
     buildStop(c, c.route.length - 1, ctx);
@@ -979,6 +1006,7 @@
   }
 
   global.CaseEngine = {
+    SCOPES: SCOPES, STARTER_CREW: STARTER_CREW, WIDEN_AT: WIDEN_AT, scopeOf: scopeOf, setScope: setScope, setStarterScope: setStarterScope, widenScope: widenScope,
     firstPerson: firstPerson,
     bodyFor: bodyFor,
     STORAGE_KEY: STORAGE_KEY,

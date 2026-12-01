@@ -123,3 +123,13 @@ Still open: tablet logistics (App Store vs Google Play, Amazon Kids profile, Git
 `node tests/wave2-sim.js` (from the repo root; no dependencies) loads the real scripts and data and checks: route length, lineup and decoy rules (every decoy contradicts the clue, no clue names its own destination), starter crew continents, travel tiers, full clean playthroughs at all ranks, no-match / warrantless / false-arrest / wrong-city outcomes, lucky-break odds range, clock hold, soft escalation, persistence, ring-leader odds, and rank-based agent unlocks.
 
 Browser checks done with Playwright at 1280x800: every page loads without errors; the gate redirects `case-desk.html` and the dashboard; the dashboard card and Cases tab open the desk; a scripted player completed a whole case through the UI (send, orders, clues, warrant, arrest, summary, reload). Not done: a real Fire tablet.
+
+## Wave 4 (regional start, reset, clue cleanup, flights, city visuals, voices, ambience)
+- **Starter scope:** `CaseEngine.newState` = North America, 2 agents (`SCOPES`, `STARTER_CREW`); widens to the world after `WIDEN_AT` (3) solved cases. `CaseEngine.setStarterScope(null)` restores the old world start (legacy tests). Saves without `scope` play the whole world.
+- **Reset:** `js/progress-reset.js` (`ProgressReset.reset`) - desk "↺ New game" button (two-step) and a GM Suite "Reset Progress" panel. Keeps passcode, GM settings, characters.
+- **Clues:** 12-hour AM/PM everywhere (`CrumpledNotes.clock12`, city clocks, time-zone labels); `coherentKeys` stops mashups like "bedtime helpers".
+- **Flights:** `AgentRoster.MAX_HOP_KM` (4500); `planTrip` splits longer flights over hub/capital waypoints.
+- **City visuals:** `js/city-visual.js` - hub hero vs biome dossier card, "Intercepted Postcard" (trail + trivia items), recon motion (toggle + prefers-reduced-motion). Same drawn art (`CityHero`), no new image files.
+- **Voices:** `CommsAudio.assignCast / setCast / voiceFor / tuneFor` - distinct voice per speaker; pitch/rate offsets only when voices run out; voice keyed by speaker, not message.
+- **Audio:** `js/ambience.js` - synthesized crossfading biome beds + noir music loop, auto-ducking under any speechSynthesis utterance; no audio files, manifest stays ~4.2 MB.
+- Tests: `tests/wave4.test.js`, `tests/wave4-e2e.js`.

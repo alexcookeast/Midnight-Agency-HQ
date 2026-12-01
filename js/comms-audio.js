@@ -86,6 +86,57 @@
     return { pitch: Math.max(0.8, Math.min(1.2, 1 + (pitch - 1) * spread)), rate: Math.max(0.88, Math.min(1.08, 0.97 + (rate - 1) * spread)) };
   }
 
+  // ---- cast-level voice assignment (Wave 4) -------------------------------------------------------
+  // Every speaker in the active cast gets their OWN voice when the device has enough decent ones: voices are
+  // scored, then handed out best-first so nobody collapses onto the same voice. Only when the device has fewer
+  // usable voices than speakers do two characters share one, and then a pitch/rate offset keeps them apart.
+  var PITCH_SHIFTS = [0, 0.14, -0.14, 0.24, -0.24], RATE_SHIFTS = [0, 0.04, -0.04, 0.07, -0.07];
+  var castList = [], castCache = null;
+  function usableVoices(voices, lang) {
+    var primary = String(lang || "en").split("-")[0].toLowerCase(), all = voices || [];
+    var want = all.filter(function (v) { return (v.lang || "").toLowerCase().replace("_", "-").indexOf(primary) === 0; });
+    var en = all.filter(function (v) { return /^en/i.test(v.lang || ""); });
+    var pool = want.length ? want : en.length ? en : all;
+    return pool.filter(function (v) { return voiceScore(v, lang) > -100; });
+  }
+  // list: [{id, prefer?}] in a stable order. Returns { id: {voice|null, pitchShift, rateShift, shared} } (never throws; empty voices -> voice null).
+  function assignCast(voices, list, lang) {
+    var out = {}, pool = usableVoices(voices, lang), uses = {};
+    var ranked = pool.map(function (v, i) { return { v: v, sc: voiceScore(v, lang) + (v["default"] ? 2 : 0), i: i }; }).sort(function (a, b) { return b.sc - a.sc || a.i - b.i; });
+    var floor = ranked.length ? ranked[0].sc - 30 : 0, good = ranked.filter(function (x) { return x.sc >= floor; });
+    if (good.length < Math.min(ranked.length, (list || []).length)) good = ranked;        // not enough good ones: dip lower before sharing
+    (list || []).forEach(function (m) {
+      if (!ranked.length) { out[m.id] = { voice: null, pitchShift: 0, rateShift: 0, shared: false }; return; }
+      var best = null, bestSc = -Infinity;
+      good.forEach(function (x) {
+        var nm = String(x.v.name || "").toLowerCase(), u = uses[x.i] || 0, sc = x.sc - u * 1000;     // unused voices always beat used ones
+        for (var j = 0; j < (m.prefer || []).length; j += 1) if (nm.indexOf(m.prefer[j]) !== -1) { sc += 8; break; }
+        if (sc > bestSc) { bestSc = sc; best = x; }
+      });
+      var k = uses[best.i] || 0; uses[best.i] = k + 1;
+      out[m.id] = { voice: best.v, pitchShift: PITCH_SHIFTS[Math.min(k, PITCH_SHIFTS.length - 1)], rateShift: RATE_SHIFTS[Math.min(k, RATE_SHIFTS.length - 1)], shared: k > 0 };
+    });
+    return out;
+  }
+  function setCast(list) { castList = (list || []).map(function (m) { return { id: m.id, prefer: m.prefer || [] }; }); castCache = null; }
+  function castVoices() { try { return (global.speechSynthesis && global.speechSynthesis.getVoices && global.speechSynthesis.getVoices()) || []; } catch (e) { return []; } }
+  // The voice for one speaker: from the cast plan when they are in it, otherwise the old seeded pick.
+  function voiceFor(id, voices, prefer, lang) {
+    voices = voices || castVoices();
+    var inCast = castList.some(function (m) { return String(m.id) === String(id); });
+    if (!inCast) {
+      var v = pickVoice(voices, prefer, lang, id);
+      return { voice: v, pitchShift: 0, rateShift: 0, shared: false };
+    }
+    if (!castCache || castCache.n !== voices.length) castCache = { n: voices.length, map: assignCast(voices, castList, lang) };
+    return castCache.map[id] || { voice: null, pitchShift: 0, rateShift: 0, shared: false };
+  }
+  // tune() plus the sharing offsets.
+  function tuneFor(voiceDef, plan) {
+    var t = tune(voiceDef, plan && plan.voice);
+    return { pitch: Math.max(0.7, Math.min(1.35, t.pitch + (plan ? plan.pitchShift : 0))), rate: Math.max(0.85, Math.min(1.12, t.rate + (plan ? plan.rateShift : 0))) };
+  }
+
   var ac = null, bed = null, session = 0, raf = 0, timers = [];
   function audio() {
     if (ac) return ac;
@@ -154,8 +205,9 @@
     var env = envelope(text, global.CrumpledNotes ? global.CrumpledNotes.hash(String(item.id || "x")) : 7, item.voice && item.voice.rate);
     var synth = global.speechSynthesis, voices = synth && synth.getVoices ? synth.getVoices() : [], voice = pickVoice(voices, ui.prefer, item.voice && item.voice.lang);
     var start = performance.now(), idx = -1, live = ui.mode === "live", speaking = false, spkAt = 0, hist = [], lastSample = 0;
-    var tuned = tune(item.voice, voice), seed = item.voiceSeed != null ? item.voiceSeed : item.id;
-    voice = pickVoice(voices, ui.prefer, item.voice && item.voice.lang, seed) || voice; tuned = tune(item.voice, voice);
+    var seed = item.voiceSeed != null ? item.voiceSeed : (item.from && item.from.id != null ? item.from.id : item.id);   // one voice per SPEAKER, not per message
+    var plan = voiceFor(seed, voices, ui.prefer, item.voice && item.voice.lang);
+    voice = plan.voice || voice; var tuned = tuneFor(item.voice, plan);
     burst(110, 2200, 0.28); startBed();
     function ampNow() {
       if (!speaking) return 0; var t = performance.now() - spkAt, c = env.chunks[idx]; if (!c) return 0;   // time since this chunk really began to sound
@@ -229,5 +281,5 @@
     } catch (e) {}
   }
 
-  global.CommsAudio = { sfx: sfx, chime: chime, chunk: chunk, envelope: envelope, pickVoice: pickVoice, voiceScore: voiceScore, tune: tune, play: play, stop: stop, SLOT_MS: SLOT_MS, PAUSE_MS: PAUSE_MS };
+  global.CommsAudio = { audioContext: audio, sfx: sfx, chime: chime, chunk: chunk, envelope: envelope, pickVoice: pickVoice, assignCast: assignCast, setCast: setCast, voiceFor: voiceFor, tuneFor: tuneFor, voiceScore: voiceScore, tune: tune, play: play, stop: stop, SLOT_MS: SLOT_MS, PAUSE_MS: PAUSE_MS };
 })(typeof window !== "undefined" ? window : globalThis);

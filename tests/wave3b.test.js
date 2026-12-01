@@ -7,7 +7,7 @@ global.CustomEvent = class { constructor(n, o) { this.n = n; this.detail = o && 
 for (const f of ["js/ma-config.js", "js/world-factbook.js", "js/crime-generator.js", "js/suspect-generator.js", "js/agent-roster.js", "js/reliability.js", "js/crumpled-notes.js", "js/chief-calls.js", "js/case-engine.js", "js/voice-input.js", "js/call-script.js", "js/sketch-overlay.js", "js/onboarding.js"])
   vm.runInThisContext(fs.readFileSync(f, "utf8"), { filename: f });
 let n = 0; const ok = (c, m) => { assert(c, m); n++; };
-const V = VoiceInput, CS = CallScript, SO = SketchOverlay, CE = CaseEngine, MA = MidnightAgencyConfig;
+const V = VoiceInput, CS = CallScript, SO = SketchOverlay, CE = CaseEngine, MA = MidnightAgencyConfig; CE.setStarterScope(null);
 function seeded(seed) { let a = seed >>> 0; return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 // ---- 1. voice: tolerant matching

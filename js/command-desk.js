@@ -63,7 +63,7 @@
       var def = AR.byId(agentId) || { voice: { pitch: 1, rate: 1 } };
       var u = new SpeechSynthesisUtterance(text);
       // same voice every time for the same agent (and the same one their calls use)
-      var CA2 = window.CommsAudio, v = CA2 && CA2.pickVoice(window.speechSynthesis.getVoices() || [], def.prefer || [], null, agentId), t = CA2 && CA2.tune ? CA2.tune(def.voice, v) : def.voice;
+      var CA2 = window.CommsAudio, plan = CA2 && CA2.voiceFor ? CA2.voiceFor(agentId, window.speechSynthesis.getVoices() || [], def.prefer || [], null) : { voice: null }, v = plan.voice, t = CA2 && CA2.tuneFor ? CA2.tuneFor(def.voice, plan) : def.voice;
       if (v) u.voice = v;
       u.pitch = t.pitch; u.rate = t.rate; u.lang = (v && v.lang) || "en-US";
       window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);
@@ -187,6 +187,21 @@
 
   // ------------------------------------------------------------------ sheets
   function closeLayer() { $("layer").innerHTML = ""; }
+  // Reset Progress / New Game: simple two-step confirmation, then a clean reload into a fresh North America start.
+  function resetSheet() {
+    openLayer(el("div", { class: "sheet", id: "resetSheet", role: "dialog" }, [
+      el("h1", null, "Start a brand-new game?"),
+      el("div", { style: "font-size:17px;line-height:1.5" }, "This erases your cases, stars, rank and passport on this tablet. The Chief will call again like it's day one."),
+      el("div", { style: "display:flex;gap:8px;margin-top:14px" }, [
+        el("button", { class: "btn", id: "resetNo", style: "flex:1", on: { click: closeLayer } }, "Keep playing"),
+        el("button", { class: "btn pink", id: "resetYes", style: "flex:1", on: { click: function () {
+          if (window.ProgressReset) window.ProgressReset.reset(); else CE.reset();
+          if (window.speechSynthesis) try { window.speechSynthesis.cancel(); } catch (e) {}
+          window.location.reload();
+        } } }, "Yes, start fresh")
+      ])
+    ]));
+  }
   function openLayer(sheet, wide) {
     var v = el("div", { class: "veil", on: { click: function (e) { if (e.target === v) closeLayer(); } } }, sheet);
     var l = $("layer"); l.innerHTML = ""; l.appendChild(v);
@@ -380,16 +395,28 @@
     var key = p ? p.id : "none";
     if (key === intelKey) return;
     intelKey = key;
+    if (window.Ambience) { if (p && soundOn) window.Ambience.enter(p); else window.Ambience.leave(); }   // biome bed follows the city panel
     if (intel) intel.stop();
     intel = IC.render($("intel"), p, {
       onFactbook: function (iso2) { openFactbook(iso2); },
       countryName: function (iso2) { var e = SF.findCountry(iso2); return e ? e.title : null; },
-      hero: window.LocalNews ? function (pl) { return window.LocalNews.heroNode(pl); } : null,
+      hero: window.CityVisual ? function (pl) {
+        var t = IC.localTime(pl.tz), box = window.CityVisual.hero(pl, { isDay: t.isDay });
+        // a bundled photo (assets/heroes) still wins over the drawn art when the manifest lists one
+        if (window.LocalNews) window.LocalNews.loadManifest().then(function (m) {
+          var f = window.LocalNews.heroFile(pl, m); if (!f || !box.isConnected) return;
+          var img = new Image(); img.alt = "Picture of " + pl.city; img.className = "cv-photo";
+          img.onload = function () { var a = box.querySelector(".cv-art"); if (a) { a.innerHTML = ""; a.appendChild(img); box.setAttribute("data-photo", "1"); } };
+          img.src = f;
+        });
+        return box;
+      } : (window.LocalNews ? function (pl) { return window.LocalNews.heroNode(pl); } : null),
       news: window.LocalNews ? function (pl, box) {
         box.appendChild(el("div", { class: "ic-newshead" }, "Local news"));
         loadCountry(pl.iso2).catch(function () { return null; }).then(function (ct) {
           if (!box.isConnected) return;
           window.LocalNews.build({ place: pl, country: ct, cases: state ? state.cases : [], activeCase: curCase() }).forEach(function (it) {
+            if ((it.kind === "trail" || it.kind === "trivia") && window.CityVisual) { box.appendChild(window.CityVisual.postcard(pl, it.text)); return; }
             box.appendChild(el("div", { class: "ic-news-item ic-" + it.kind }, [el("span", { class: "ic-news-ico" }, it.icon), el("span", null, it.text)]));
           });
         });
@@ -457,6 +484,11 @@
     if (st && map) { map.focusPlace(st.id); map.selectPlace(st.id); }
     toast(d.badge + " " + d.name + " is ready in " + cityName(a.stationPlaceId) + ". Tap a city, then Send agent.");
   }
+  // Tell the voice system who is in the cast right now (chief + every agent on the roster) so each gets a distinct voice.
+  function syncCast() {
+    if (!window.CommsAudio || !CA.setCast || !state) return;
+    CA.setCast([{ id: "chief", prefer: ["daniel", "david", "mark", "guy"] }].concat(Object.keys(state.agents).sort().map(function (id) { var d = AR.byId(id); return { id: id, prefer: (d && d.prefer) || [] }; })));
+  }
   function pushMap() {
     if (!map || !state) return;
     var now = Date.now();
@@ -468,6 +500,7 @@
 
   // ------------------------------------------------------------------ render
   function render() {
+    syncCast();
     renderBar();
     var c = curCase();
     var active = CE.activeCases(state);
@@ -507,7 +540,9 @@
       el("button", { class: "btn" + (CE.unreadCounts(state).all ? " gold" : ""), id: "commsBtn", on: { click: function () { view.drawer ? closeDrawer() : openDrawer(); } } }, "📨 Comms" + (CE.unreadCounts(state).all ? " (" + CE.unreadCounts(state).all + ")" : "")),
       el("button", { class: "btn", on: { click: function () { openFactbook(null); } } }, "📖 Factbook"),
       el("button", { class: "btn", on: { click: passport } }, "Passport " + state.passport.length),
-      el("button", { class: "btn", "aria-label": "Sound", on: { click: function () { soundOn = !soundOn; writeSound(soundOn); if (!soundOn && window.speechSynthesis) window.speechSynthesis.cancel(); renderBar(); } } }, soundOn ? "🔊" : "🔇")
+      el("button", { class: "btn", id: "resetBtn", "aria-label": "Reset progress, start a new game", on: { click: resetSheet } }, "↺ New game"),
+      el("button", { class: "btn", "aria-label": "Sound", on: { click: function () { soundOn = !soundOn; writeSound(soundOn); if (!soundOn && window.speechSynthesis) window.speechSynthesis.cancel(); if (window.Ambience) { window.Ambience.setEnabled(soundOn); if (soundOn && intelKey !== "none" && view.mapPlace) window.Ambience.enter(place(view.mapPlace)); else if (!soundOn) window.Ambience.leave(); } renderBar(); } } }, soundOn ? "🔊" : "🔇"),
+      window.Ambience ? el("button", { class: "btn", id: "musicBtn", "aria-label": "Background music", "aria-pressed": window.Ambience.musicOn() ? "true" : "false", on: { click: function () { window.Ambience.setMusic(!window.Ambience.musicOn()); renderBar(); } } }, window.Ambience.musicOn() ? "🎷 Music on" : "🎷 Music off") : null
     ].forEach(function (n) { if (n) bar.appendChild(n); });
   }
 
@@ -968,8 +1003,12 @@
     initMap();
     state = CE.load(ctx());
     CE.syncRoster(state, ctx());
+    if (window.Ambience) { window.Ambience.init(); window.Ambience.setEnabled(soundOn); document.addEventListener("visibilitychange", function () { if (document.hidden) window.Ambience.leave(); else if (soundOn && view.mapPlace) window.Ambience.enter(place(view.mapPlace)); }); }
+    syncCast();
+    if (window.speechSynthesis && "onvoiceschanged" in window.speechSynthesis) window.speechSynthesis.addEventListener("voiceschanged", syncCast);
     checkIncoming(true);
     runTick(true); save(); render();
+    var sc = CE.scopeOf(state); if (sc && map && map.focusRegion && !CE.activeCases(state).length) map.focusRegion(sc.focus.lat, sc.focus.lon, sc.focus.span);
     startOnboarding();
     setInterval(function () { liveUpdate(); maybeOfferCodename(); }, 1000);
     document.addEventListener("visibilitychange", function () { if (!document.hidden) runTick(false); });

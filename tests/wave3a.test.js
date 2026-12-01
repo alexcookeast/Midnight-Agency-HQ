@@ -26,7 +26,7 @@ ok(Z("MX", 19.4, -99.1) === "America/Mexico_City" && Z("AR", -34.6, -58.4).start
 ok(Z("RU", 55.7, 37.6) !== Z("RU", 43.1, 131.9) && Z("AU", -33.9, 151.2) !== Z("AU", -31.9, 115.9), "Russia and Australia");
 ok(isos.every(i => Timezones.zonesFor(i).length >= 1), "every country has a zone");
 for (const i of isos) for (const z of Timezones.zonesFor(i)) { try { new Intl.DateTimeFormat("en", { timeZone: z }); } catch (e) { ok(false, "bad IANA zone " + z); } n++; }
-const c = Timezones.clock("America/Halifax", Date.UTC(2026, 6, 1, 12)); ok(c.text === "09:00", "Halifax summer clock is UTC-3: " + c.text);
+const c = Timezones.clock("America/Halifax", Date.UTC(2026, 6, 1, 12)); ok(c.text === "9:00 AM", "Halifax summer clock is UTC-3: " + c.text);
 const p = MapCities.toPlaces(rows, idx, Timezones, WorldFactbook.PLACES);
 ok(p.length > 200 && p.every(x => x.waypoint && x.tz && x.iso2 && x.id), "waypoint places built with a zone");
 ok(p.find(x => x.city === "Vancouver").tz !== p.find(x => x.city === "Halifax").tz, "Vancouver and Halifax waypoints differ");
@@ -44,6 +44,7 @@ ok(F("Nothing to change here", d) === "Nothing to change here" && F("x", null) =
 const S = JSON.parse(fs.readFileSync("data/suspects.json")), R = JSON.parse(fs.readFileSync("data/crime-rings.json")).crimeRings;
 function seeded(seed) { let a = seed >>> 0; return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const roster = Object.assign({}, S, { crimeRings: Object.assign({}, S.crimeRings, R) }), cc = {};
+CaseEngine.setStarterScope(null);
 const facts = pl => { const k = pl.iso2.toLowerCase(); if (!(k in cc)) cc[k] = JSON.parse(fs.readFileSync("data/countries/" + k + ".json")); return CaseEngine.factsFromCountry(cc[k], pl); };
 let spoken = 0;
 for (let seed = 1; seed <= 25; seed++) {

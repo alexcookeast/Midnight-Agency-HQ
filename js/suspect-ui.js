@@ -110,7 +110,7 @@
   }
 
   function logEvent(msg) {
-    var stamp = new Date().toLocaleTimeString([], { hour12: false });
+    var stamp = new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
     logs.unshift("[" + stamp + "] " + msg);
     if (logs.length > 60) logs.pop();
     var el = document.getElementById("log");
@@ -329,7 +329,7 @@
           " · until " +
           etaDate.toLocaleDateString([], { month: "short", day: "numeric" }) +
           " " +
-          etaDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+          etaDate.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
       }
 
       var stagePrefix = stageObj ? stageObj.label + " · " : "";

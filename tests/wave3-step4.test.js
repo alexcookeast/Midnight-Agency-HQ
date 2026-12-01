@@ -6,7 +6,7 @@ global.localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (
 global.CustomEvent = class { constructor(n, o) { this.n = n; this.detail = o && o.detail; } }; global.dispatchEvent = () => {};
 for (const f of ["js/ma-config.js", "js/world-factbook.js", "js/crime-generator.js", "js/suspect-generator.js", "js/agent-roster.js", "js/reliability.js", "js/crumpled-notes.js", "js/chief-calls.js", "js/case-engine.js", "js/warrant-engine.js"])
   vm.runInThisContext(fs.readFileSync(f, "utf8"), { filename: f });
-const CE = CaseEngine, WE = WarrantEngine, RL = Reliability;
+const CE = CaseEngine, WE = WarrantEngine, RL = Reliability; CE.setStarterScope(null);
 let n = 0; const ok = (c, m) => { assert(c, m); n++; };
 function seeded(seed) { let a = seed >>> 0; return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const S = JSON.parse(fs.readFileSync("data/suspects.json")), R = JSON.parse(fs.readFileSync("data/crime-rings.json")).crimeRings;

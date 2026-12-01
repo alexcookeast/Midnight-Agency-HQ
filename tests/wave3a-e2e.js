@@ -14,6 +14,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   const onScreen = async sel => { for (const el of await page.locator(sel).all()) { const bx = await el.boundingBox(); if (bx && bx.x >= 0 && bx.x + bx.width <= 1280 && bx.y >= 60 && bx.y + bx.height <= 460) return { el, bx }; } return null; };
   const visCities = () => page.locator(".cm-city:not(.cm-off)").count();
 
+  await page.evaluate(() => { CaseEngine.setScope(__desk.state(), null); __desk.map().home(); }); await page.waitForTimeout(250);
   // ---- map: wrapping, cities by zoom, capitals
   ok(await page.locator('.cm-country[data-iso="BR"]').count() === 3, "world drawn 3 times so it wraps without a seam");
   ok(await page.locator(".cm-underlay").count() === 3, "gap-hiding underlay present");

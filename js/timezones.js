@@ -27,11 +27,12 @@
   function clock(zone, now) {
     try {
       var d = new Date(now || Date.now());
-      var t = new Intl.DateTimeFormat("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit", hour12: false }).format(d);
+      var t24 = new Intl.DateTimeFormat("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit", hour12: false }).format(d);
+      var t = new Intl.DateTimeFormat("en-US", { timeZone: zone, hour: "numeric", minute: "2-digit", hour12: true }).format(d).replace(/\u202f/g, " ");
       var day = new Intl.DateTimeFormat("en-GB", { timeZone: zone, weekday: "short" }).format(d);
       var off = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "shortOffset" }).formatToParts(d).filter(function (p) { return p.type === "timeZoneName"; })[0];
-      return { zone: zone, text: t, day: day, offset: off ? off.value : "", isDay: Number(t.slice(0, 2)) >= 7 && Number(t.slice(0, 2)) < 19 };
-    } catch (e) { return { zone: zone, text: "--:--", day: "", offset: "", isDay: true }; }
+      return { zone: zone, text: t, day: day, offset: off ? off.value : "", isDay: Number(t24.slice(0, 2)) >= 7 && Number(t24.slice(0, 2)) < 19 };
+    } catch (e) { return { zone: zone, text: "-- --", day: "", offset: "", isDay: true }; }
   }
   function zoneLabel(zone) { return String(zone).split("/").pop().replace(/_/g, " "); }
   // Every clock a country has (one row per zone), for the Factbook.

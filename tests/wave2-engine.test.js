@@ -21,7 +21,7 @@ const facts = place => {
 };
 function seeded(seed) { let a = seed >>> 0; return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 
-const CE = CaseEngine, AR = AgentRoster, WE = WarrantEngine, WF = WorldFactbook;
+const CE = CaseEngine, AR = AgentRoster, WE = WarrantEngine, WF = WorldFactbook; CE.setStarterScope(null);
 const MIN = 60000, HR = 3600000;
 let T0 = 1_800_000_000_000;
 const mk = (seed, now, rank) => ({ now, rng: seeded(seed), rankLevel: rank || 1, roster, facts, timeScale: 1 });

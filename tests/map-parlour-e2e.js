@@ -18,6 +18,7 @@ const FAKE_REC = `delete window.SpeechRecognition; window.__recStarts = 0; windo
 
   // ---------- 1. zoom tiers: small cities only appear when zoomed in, and only then get SVG nodes
   let { ctx, page, errs } = await desk({ width: 1280, height: 800 });
+  await page.evaluate(() => { CaseEngine.setScope(__desk.state(), null); __desk.map().home(); }); await page.waitForTimeout(250);
   const count = () => page.evaluate(() => ({ dom: document.querySelectorAll(".cm-cities .cm-city").length / 3, shown: [...document.querySelectorAll(".cm-cities > g:nth-child(2) .cm-city:not(.cm-off)")].length }));
   const world = await count(); const rows = await page.evaluate(() => MapCities.rows().length);
   ok(rows >= 500 && world.shown <= 60, "world view shows only the big picture: " + world.shown + " of " + rows); ok(world.dom < rows * 0.6, "small cities have no nodes yet (lean on a tablet): " + world.dom + " nodes for " + rows + " cities");
@@ -51,6 +52,7 @@ const FAKE_REC = `delete window.SpeechRecognition; window.__recStarts = 0; windo
 
   // ---------- 4. Time Zones layer (large map)
   ({ ctx, page, errs } = await desk({ width: 1280, height: 800 }));
+  await page.evaluate(() => { CaseEngine.setScope(__desk.state(), null); __desk.map().home(); }); await page.waitForTimeout(250);
   const tzSel = ".cm-tz > g:nth-child(2)";
   ok(await page.locator(".cm-tzbtn").count() === 1 && (await page.locator(".cm-tzbtn").getAttribute("aria-pressed")) === "false", "a Time Zones button exists, off by default");
   const bb = await page.locator(".cm-tzbtn").boundingBox(); ok(bb.width >= 44 && bb.height >= 44, "button is 44px+: " + bb.width + "x" + bb.height);
@@ -66,7 +68,7 @@ const FAKE_REC = `delete window.SpeechRecognition; window.__recStarts = 0; windo
   ok(top2.n >= 2 && top2.maxTop < 40, "after zooming in the labels stay on the top edge: " + top2.n + " / " + top2.maxTop.toFixed(0));
   ok(await page.evaluate(() => { const l = document.querySelector(".cm-tz .cm-tzlbl text"); return getComputedStyle(l).pointerEvents === "none" && getComputedStyle(document.querySelector(".cm-tz")).pointerEvents === "none"; }), "the layer never takes a tap");
   await page.evaluate(() => __desk.map().home()); await page.waitForTimeout(100);
-  const clock = await page.evaluate(() => { const g = [...document.querySelectorAll(".cm-tz > g:nth-child(2) .cm-tzlbl")].find(x => x.querySelector("text").textContent === "UTC+0"); return g.querySelector(".cm-tzclock").textContent; }); const utc = await page.evaluate(() => { const d = new Date(); return ("0" + d.getUTCHours()).slice(-2) + ":" + ("0" + d.getUTCMinutes()).slice(-2); }); ok(/^\d\d:\d\d$/.test(clock) && Math.abs(parseInt(clock) - parseInt(utc)) <= 1, "each label shows the clock for that zone: " + clock + " vs " + utc);
+  const clock = await page.evaluate(() => { const g = [...document.querySelectorAll(".cm-tz > g:nth-child(2) .cm-tzlbl")].find(x => x.querySelector("text").textContent === "UTC+0"); return g.querySelector(".cm-tzclock").textContent; }); const utc = await page.evaluate(() => { const d = new Date(); return ("0" + d.getUTCHours()).slice(-2) + ":" + ("0" + d.getUTCMinutes()).slice(-2); }); const h12 = (parseInt(clock) % 12) + (/PM$/.test(clock) ? 12 : 0); ok(/^\d{1,2}:\d\d (AM|PM)$/.test(clock) && Math.min(Math.abs(h12 - parseInt(utc)), 24 - Math.abs(h12 - parseInt(utc))) <= 1, "each label shows the clock for that zone: " + clock + " vs " + utc);
   await page.locator(".cm-tzbtn").tap(); await page.waitForTimeout(100); ok(await page.evaluate(s => document.querySelector(s).children.length, tzSel) === 0 && (await page.locator(".cm-tzbtn").getAttribute("aria-pressed")) === "false", "turning it off clears the layer");
   ok(errs.length === 0, "no errors: " + errs.join("|")); await ctx.close();
   // time zone data missing: the layer still draws the plain hour bands

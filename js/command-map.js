@@ -245,7 +245,7 @@
 
     // ---- time zones layer (off by default): hour bands + lines, UTC labels along the top edge, odd offsets (+5:30, +5:45...) from data/timezones.json
     var tzOn = false, tzLabels = [], tzMinute = -1;
-    function tzClock(min) { var d = new Date(Date.now() + min * 60000); return ("0" + d.getUTCHours()).slice(-2) + ":" + ("0" + d.getUTCMinutes()).slice(-2); }
+    function tzClock(min) { var d = new Date(Date.now() + min * 60000), h = d.getUTCHours(); return (h % 12 || 12) + ":" + ("0" + d.getUTCMinutes()).slice(-2) + (h < 12 ? " AM" : " PM"); }
     function drawTz() {
       clear(gTz); tzLabels = []; if (!tzOn) return;
       var TZ = global.Timezones, odd = [];
@@ -371,6 +371,11 @@
       focusPlace: function (id) {
         var p = WF.findPlace(id); if (!p) return; var xy = G.project(p.lon, p.lat);
         var w = Math.max(minW, Math.min(view.w, 260)), h = w * (home.h / home.w);
+        setView({ x: xy[0] - w / 2, y: xy[1] - h / 2, w: w, h: h });
+      },
+      // Frame a region (e.g. the North America starter): centre lat/lon, `spanLon` degrees of longitude visible.
+      focusRegion: function (lat, lon, spanLon) {
+        var xy = G.project(lon, lat), w = Math.max(minW, Math.min(home.w, (spanLon || 110) * (home.w / 360))), h = w * (home.h / home.w);
         setView({ x: xy[0] - w / 2, y: xy[1] - h / 2, w: w, h: h });
       },
       view: function () { return Object.assign({}, view); },

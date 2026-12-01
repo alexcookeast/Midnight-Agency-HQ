@@ -14,11 +14,12 @@
   function localTime(tz, now) {
     try {
       var d = new Date(now || Date.now());
-      var t = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false }).format(d);
+      var t24 = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false }).format(d);
+      var t = new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit", hour12: true }).format(d).replace(/\u202f/g, " ");
       var day = new Intl.DateTimeFormat("en-GB", { timeZone: tz, weekday: "short" }).format(d);
-      var hour = Number(t.slice(0, 2));
+      var hour = Number(t24.slice(0, 2));
       return { text: t, day: day, isDay: hour >= 7 && hour < 19 };
-    } catch (e) { return { text: "--:--", day: "", isDay: true }; }
+    } catch (e) { return { text: "-- --", day: "", isDay: true }; }
   }
 
   // Offline fallback: a rough seasonal average from latitude and the month. Always labelled as an estimate.

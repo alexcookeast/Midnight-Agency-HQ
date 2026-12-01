@@ -438,6 +438,10 @@
       var byRegion = pool.filter(function (p) { return p.region === options.region; });
       if (byRegion.length) pool = byRegion;
     }
+    if (options.landmasses && options.landmasses.length) {
+      var byLands = pool.filter(function (p) { return options.landmasses.indexOf(p.landmass) !== -1; });
+      if (byLands.length) pool = byLands;
+    }
     if (options.landmass) {
       var byLand = pool.filter(function (p) { return p.landmass === options.landmass; });
       if (byLand.length) pool = byLand;

@@ -68,16 +68,35 @@
 
   // Deal a random starter crew: `count` agents from DIFFERENT continents, each stationed in a
   // random city of their home continent. places = WorldFactbook.PLACES.
-  function dealStarterCrew(places, rng, count) {
+  // opts.landmasses (optional): a regional start. The crew is then `count` start agents (home-region agent first),
+  // ALL stationed in that region's cities, instead of one per continent.
+  function dealStarterCrew(places, rng, count, opts) {
     var random = typeof rng === "function" ? rng : Math.random;
     var want = count || 3;
+    var lands = opts && opts.landmasses;
+    var crew = {};
+    if (lands && lands.length) {
+      var local = places.filter(function (p) { return lands.indexOf(p.landmass) !== -1; });
+      if (local.length) {
+        var homeRegion = local[0].region;
+        var starters = AGENTS.filter(function (a) { return a.unlock.start; });
+        var ordered = starters.filter(function (a) { return a.homeRegion === homeRegion; }).concat(shuffle(starters.filter(function (a) { return a.homeRegion !== homeRegion; }), random));
+        var used = {};
+        ordered.slice(0, want).forEach(function (def) {
+          var spots = local.filter(function (p) { return !used[p.id]; });
+          var station = (spots.length ? spots : local)[Math.floor(random() * (spots.length ? spots : local).length)];
+          used[station.id] = true;
+          crew[def.id] = newAgentState(def, station.id);
+        });
+        return crew;
+      }
+    }
     var regionsWithCities = {};
     places.forEach(function (p) { (regionsWithCities[p.region] = regionsWithCities[p.region] || []).push(p); });
 
-    var starters = AGENTS.filter(function (a) { return a.unlock.start && regionsWithCities[a.homeRegion]; });
-    var crew = {};
+    var allStarters = AGENTS.filter(function (a) { return a.unlock.start && regionsWithCities[a.homeRegion]; });
     var usedRegions = {};
-    shuffle(starters, random).forEach(function (def) {
+    shuffle(allStarters, random).forEach(function (def) {
       if (Object.keys(crew).length >= want || usedRegions[def.homeRegion]) return;
       var cities = regionsWithCities[def.homeRegion];
       var station = cities[Math.floor(random() * cities.length)];
@@ -97,9 +116,12 @@
     });
   }
 
-  function unlockAgent(def, places, rng) {
+  function unlockAgent(def, places, rng, opts) {
     var random = typeof rng === "function" ? rng : Math.random;
-    var local = places.filter(function (p) { return p.region === def.homeRegion; });
+    var lands = opts && opts.landmasses;
+    var local = lands && lands.length
+      ? places.filter(function (p) { return lands.indexOf(p.landmass) !== -1; })
+      : places.filter(function (p) { return p.region === def.homeRegion; });
     var pool = local.length ? local : places;
     return newAgentState(def, pool[Math.floor(random() * pool.length)].id);
   }
@@ -153,6 +175,51 @@
     return Math.round(km * 1.25 / 70 * 60 + 15);
   }
 
+  // ---- realistic flight hops (Wave 4) ----
+  // No single flight leg may exceed MAX_HOP_KM. Longer flights are routed through flight hubs
+  // (shortest path over hub-to-hub hops that each fit the cap), e.g. Anchorage -> Seattle -> ... -> Santiago.
+  var MAX_HOP_KM = 4500;
+
+  function hubGraphPath(a, b, WF) {
+    var nodes = [a, b];
+    ((WF.PLACES || []).concat(WF.extraPlaces ? WF.extraPlaces() : [])).forEach(function (p) {
+      if (p.isHub && p.modes && p.modes.indexOf("flight") !== -1 && p.id !== a.id && p.id !== b.id) nodes.push(p);
+    });
+    var n = nodes.length, dist = [], prev = [], done = [], i, j;
+    for (i = 0; i < n; i += 1) { dist.push(Infinity); prev.push(-1); done.push(false); }
+    dist[0] = 0;
+    for (var iter = 0; iter < n; iter += 1) {
+      var u = -1;
+      for (i = 0; i < n; i += 1) if (!done[i] && (u === -1 || dist[i] < dist[u])) u = i;
+      if (u === -1 || dist[u] === Infinity) break;
+      done[u] = true;
+      if (u === 1) break;
+      for (j = 0; j < n; j += 1) {
+        if (done[j] || j === u) continue;
+        var d = distanceKm(nodes[u], nodes[j]);
+        if (d > MAX_HOP_KM) continue;
+        var cost = dist[u] + d + 400; // small per-hop penalty: prefer fewer hops
+        if (cost < dist[j]) { dist[j] = cost; prev[j] = u; }
+      }
+    }
+    if (dist[1] === Infinity) return null;
+    var path = [], k = 1;
+    while (k !== -1) { path.unshift(nodes[k]); k = prev[k]; }
+    return path;
+  }
+
+  function splitLongFlights(legs, WF) {
+    var out = [];
+    legs.forEach(function (l) {
+      var a = WF.findPlace(l.fromId), b = WF.findPlace(l.toId);
+      if (l.kind !== "flight" || !a || !b || a.lat == null || b.lat == null || distanceKm(a, b) <= MAX_HOP_KM) { out.push(l); return; }
+      var path = hubGraphPath(a, b, WF);
+      if (!path || path.length < 3) { out.push(l); return; }
+      for (var i = 0; i < path.length - 1; i += 1) out.push({ fromId: path[i].id, toId: path[i + 1].id, kind: "flight", modeId: "flight" });
+    });
+    return out;
+  }
+
   // A trip is a list of legs [{fromId,toId,kind,minutes}]. Mission time keeps the tuned tier minutes
   // (travelMinutes) and splits them across legs in proportion to the real leg times; real time uses the real numbers.
   function planTrip(fromPlace, toPlace, timeMode) {
@@ -171,6 +238,7 @@
     } else {
       legs = [{ fromId: fromPlace.id, toId: toPlace.id, kind: fromPlace.landmass === toPlace.landmass ? "ground" : "flight" }];
     }
+    legs = splitLongFlights(legs, WF);
     var realMin = legs.map(function (l) {
       return realLegMinutes(WF.findPlace(l.fromId), WF.findPlace(l.toId), l.kind);
     });
@@ -218,6 +286,7 @@
     travelMinutes: travelMinutes,
     travelMs: travelMs,
     planTrip: planTrip,
+    MAX_HOP_KM: MAX_HOP_KM,
     distanceKm: distanceKm,
     interpolate: interpolate,
     realLegMinutes: realLegMinutes,

@@ -45,6 +45,7 @@ const NOREC = "delete window.SpeechRecognition; delete window.webkitSpeechRecogn
 
   // ---------- 3. deeper zoom, smaller island markers
   ({ ctx, page, errs } = await open({ passCode: "4321", onboarded: true, stars: 2 }, NOREC)); await page.waitForSelector(".cm-country"); await page.waitForFunction(() => document.querySelectorAll(".cm-city").length > 100);
+  await page.evaluate(() => { CaseEngine.setScope(__desk.state(), null); __desk.map().home(); }); await page.waitForTimeout(250);
   const vw = () => page.evaluate(() => { const s = document.querySelector("#map svg"); return s.viewBox.baseVal.width; });
   const w0 = await vw(); const ringAt = () => page.evaluate(() => { const g = document.querySelector(".cm-cities > g:nth-child(2)"), v = [...g.querySelectorAll(".cm-city.cm-isl")].filter(x => !x.classList.contains("cm-off"))[0]; return v ? { h: +v.querySelector(".cm-halo").getAttribute("r"), d: +v.querySelector(".cm-cdot").getAttribute("r"), tf: v.querySelector("g") ? v.querySelector("g").getAttribute("transform") : "" } : null; });
   await page.evaluate(() => { for (let i = 0; i < 4; i++) __desk.map().zoomBy(0.7); }); await page.waitForTimeout(300); const mid = await ringAt(), wm = await vw();

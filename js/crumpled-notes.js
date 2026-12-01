@@ -22,18 +22,29 @@
     return cands.sort(function (a, b) { return b.w.length - a.w.length || a.i - b.i; }).slice(0, 2).sort(function (a, b) { return a.i - b.i; }).map(function (x) { return x.w; });
   }
   function pad(n) { return ("0" + n).slice(-2); }
+  // Kid-friendly 12-hour clock ("2:35 PM"): a 24-hour string like 14:35 must never read like a regional clue.
+  function clock12(h, m) { var h12 = h % 12 || 12; return h12 + ":" + pad(m) + " " + (h < 12 ? "AM" : "PM"); }
+  // Two key words only stay together when they sit side by side in the clue; otherwise keep the longer one,
+  // so a note never mashes unrelated words into "bedtime helpers!!".
+  function coherentKeys(text, keys) {
+    if (keys.length < 2) return keys;
+    var words = String(text || "").replace(/[^A-Za-z' -]/g, " ").split(/\s+/).filter(Boolean).map(function (w) { return w.toLowerCase(); });
+    var i = words.indexOf(keys[0].toLowerCase()), j = words.indexOf(keys[1].toLowerCase());
+    if (i !== -1 && j !== -1 && Math.abs(j - i) <= 2) return keys;
+    return [keys[0].length >= keys[1].length ? keys[0] : keys[1]];
+  }
 
   // Found physical scraps, not a copy of the message: a stub, a schedule, a jotting, a reminder or a receipt that
   // happens to mention the clue word(s). Smudges only hit filler, never the key words.
   function generate(seedOrKey, text, opts) {
     var o = opts || {}, seed = typeof seedOrKey === "number" ? seedOrKey : hash(String(seedOrKey)), rng = mulberry(seed);
-    var keys = keywords(text), K1 = keys[0] || "something", K2 = keys[1] || "";
+    var keys = coherentKeys(text, keywords(text)), K1 = keys[0] || "something", K2 = keys[1] || "";
     var kind = o.kind || KINDS[Math.floor(rng() * KINDS.length)];
-    var t1 = pad(5 + Math.floor(rng() * 18)) + ":" + pad(Math.floor(rng() * 12) * 5), t2 = pad(5 + Math.floor(rng() * 18)) + ":" + pad(Math.floor(rng() * 12) * 5);
+    var t1 = clock12(5 + Math.floor(rng() * 18), Math.floor(rng() * 12) * 5), t2 = clock12(5 + Math.floor(rng() * 18), Math.floor(rng() * 12) * 5);
     var n = 1 + Math.floor(rng() * 14), L = "ABCDEF".charAt(Math.floor(rng() * 6)), filler = function () { return FILLER[Math.floor(rng() * FILLER.length)]; };
     var rows;                                   // each row: array of [text, isKey]
     if (kind === "ticket") rows = [[["ADMIT ONE", 0]], [[K1.toUpperCase(), 1]].concat(K2 ? [[K2.toUpperCase(), 1]] : []), [[t1, 0], ["GATE", 0], [String(n), 0]], [["SEAT", 0], [n + L, 0]]];
-    else if (kind === "schedule") rows = [[[t1, 0]].concat(filler().split(" ").map(function (w) { return [w, 0]; })), [[t2, 0], [K1, 1]].concat(K2 ? [[K2, 1]] : []), [[pad(Math.min(23, 5 + Math.floor(rng() * 18))) + ":30", 0]].concat(filler().split(" ").map(function (w) { return [w, 0]; }))];
+    else if (kind === "schedule") rows = [[[t1, 0]].concat(filler().split(" ").map(function (w) { return [w, 0]; })), [[t2, 0], [K1, 1]].concat(K2 ? [[K2, 1]] : []), [[clock12(Math.min(23, 5 + Math.floor(rng() * 18)), 30), 0]].concat(filler().split(" ").map(function (w) { return [w, 0]; }))];
     else if (kind === "reminder") rows = [[["remember:", 0]], [[K1, 1]].concat(K2 ? [[K2, 1]] : []).concat([["!!", 0]]), [["before", 0], [t1, 0]]];
     else if (kind === "receipt") rows = [[["QTY", 0], ["2", 0], [K1, 1]], K2 ? [["QTY", 0], ["1", 0], [K2, 1]] : [["thank", 0], ["you", 0]], [["TOTAL", 0], [(2 + Math.floor(rng() * 18)) + "." + pad(Math.floor(rng() * 100)), 0]], [["paid", 0], ["cash", 0]]];
     else rows = [[[K1 + "!!", 1]].concat(K2 ? [[K2, 1]] : []), [["ask", 0], ["about", 0], ["it", 0]]];
@@ -70,5 +81,5 @@
     box.appendChild(txt);
     return box;
   }
-  global.CrumpledNotes = { generate: generate, keywords: keywords, KINDS: KINDS, render: render, plain: plain, FLAVOUR: FLAVOUR, hash: hash };
+  global.CrumpledNotes = { generate: generate, keywords: keywords, KINDS: KINDS, render: render, plain: plain, FLAVOUR: FLAVOUR, hash: hash, clock12: clock12, coherentKeys: coherentKeys };
 })(typeof window !== "undefined" ? window : globalThis);

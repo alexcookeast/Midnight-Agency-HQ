@@ -153,6 +153,13 @@
     </section>
   </div>
 
+  <section class="panel" id="resetPanel" style="margin-top:16px">
+    <h2>Playtest: Reset Progress</h2>
+    <p class="hint-note">Clears cases, stars, rank, passport and onboarding on this device so the next run starts fresh in North America. Keeps the passcode, these GM settings and your characters.</p>
+    <button type="button" id="resetProgressBtn">Reset Progress</button>
+    <span id="resetProgressMsg" class="hint-note" role="status" aria-live="polite"></span>
+  </section>
+
   <section class="panel gm-secret" id="charGenPanel" style="margin-top:16px">
     <h2>Character Generator</h2>
     <div class="sub">Make suspects, agents, the Chief and contacts: portrait, traits, voice and phone-call dialogue. Saved in this browser the moment you change something; the game reads it from here. Use Export to back up or move to another device. Give a character the same id as an existing agent or suspect to replace them in the game; turn them off to get the built-in one back.</div>
@@ -304,7 +311,18 @@
 <script src="../js/sketch-overlay.js"></script>
 <script src="../js/comms-audio.js"></script>
 <script src="../js/character-store.js"></script>
+<script src="../js/progress-reset.js"></script>
 <script src="character-generator.js"></script>
 <script src="../js/offline.js"></script>
+<script>
+(function () {
+  var b = document.getElementById("resetProgressBtn"), m = document.getElementById("resetProgressMsg"), armed = false, t;
+  b.addEventListener("click", function () {
+    if (!armed) { armed = true; b.textContent = "Tap again to confirm"; clearTimeout(t); t = setTimeout(function () { armed = false; b.textContent = "Reset Progress"; }, 5000); return; }
+    armed = false; b.textContent = "Reset Progress";
+    var n = ProgressReset.reset(); m.textContent = " Done - progress cleared (" + n.length + " saved items). Open the player desk for a fresh start.";
+  });
+})();
+</script>
 </body>
 </html>

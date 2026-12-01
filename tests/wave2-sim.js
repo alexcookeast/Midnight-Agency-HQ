@@ -16,7 +16,7 @@ global.localStorage = {
 for (const f of ["ma-config", "world-factbook", "crime-generator", "suspect-generator", "agent-roster", "case-engine", "warrant-engine"]) {
   vm.runInThisContext(fs.readFileSync(`js/${f}.js`, "utf8"), { filename: f });
 }
-const CE = CaseEngine, WE = WarrantEngine, AR = AgentRoster, MA = MidnightAgencyConfig, WF = WorldFactbook;
+const CE = CaseEngine, WE = WarrantEngine, AR = AgentRoster, MA = MidnightAgencyConfig, WF = WorldFactbook; CE.setStarterScope(null);
 const sus = JSON.parse(fs.readFileSync("data/suspects.json"));
 const rings = JSON.parse(fs.readFileSync("data/crime-rings.json"));
 const roster = Object.assign({}, sus, { crimeRings: Object.assign({}, sus.crimeRings, rings.crimeRings) });
