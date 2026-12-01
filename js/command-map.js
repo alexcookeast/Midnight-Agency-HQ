@@ -30,7 +30,7 @@
     function mk(cls) { var g = s("g", { "class": cls }, svg); g.copies = OFFS.map(function (o) { return s("g", { transform: "translate(" + o + " 0)" }, g); }); return g; }
     function clear(layer) { layer.copies.forEach(function (c) { c.innerHTML = ""; }); }
     function mod(x) { return ((x % W) + W) % W; }
-    var gLand = mk("cm-land"), gTz = mk("cm-tz"), gTracks = mk("cm-tracks"), gCities = mk("cm-cities"), gPins = mk("cm-pins"), gPings = mk("cm-pings"), gAgents = mk("cm-agents");
+    var gLand = mk("cm-land"), gAdmin = mk("cm-admin"), gRivers = mk("cm-rivers"), gAdminLbl = mk("cm-adminlbl"), gTz = mk("cm-tz"), gTracks = mk("cm-tracks"), gCities = mk("cm-cities"), gPins = mk("cm-pins"), gPings = mk("cm-pings"), gAgents = mk("cm-agents");
     function nearestOff(x) { var cx = view.x + view.w / 2, best = 0, bd = Infinity; OFFS.forEach(function (o) { var d = Math.abs(x + o - cx); if (d < bd) { bd = d; best = o; } }); return best; }
 
     var zoomBox = document.createElement("div");
@@ -44,7 +44,8 @@
       var x = mod(v.x), y = Math.max(0, Math.min(360 - h, v.y));      // x wraps all the way round; y stays on the map
       view = { x: x, y: y, w: w, h: h };
       svg.setAttribute("viewBox", x + " " + y + " " + w + " " + h);
-      svg.setAttribute("class", k() > 0.55 ? "cm-far" : "");
+      // zoom classes drive which detail layers show: states/provinces and rivers fade in as you zoom, labels last
+      svg.setAttribute("class", (k() > 0.55 ? "cm-far" : "") + (view.w <= 420 ? " cm-z1" : "") + (view.w <= 260 ? " cm-z2" : "") + (view.w <= 130 ? " cm-z3" : ""));
       scalePins(); cityVisibility(); if (tzOn) placeTzLabels(); if (card) placeCard();
     }
     function zoomBy(f, cx, cy) {
@@ -127,6 +128,13 @@
         });
       });
       refreshSelection();
+    }
+    // ---- state/province borders, rivers and labels (never take a tap)
+    function drawOverlays(o) {
+      clear(gAdmin); clear(gRivers); clear(gAdminLbl); if (!o) return;
+      gAdmin.copies.forEach(function (copy) { if (o.admin) s("path", { d: o.admin, "class": "cm-admin1" }, copy); });
+      gRivers.copies.forEach(function (copy) { o.rivers.forEach(function (r) { var p = s("path", { d: r.d, "class": "cm-river" }, copy); p.setAttribute("data-river", r.name); }); });
+      gAdminLbl.copies.forEach(function (copy) { o.labels.forEach(function (l) { var t = s("text", { x: l.x, y: l.y, "class": "cm-admin1l", "text-anchor": "middle" }, copy); t.textContent = l.name; t.setAttribute("data-abbr", l.abbr); }); });
     }
     var hoverIso = null;
     svg.addEventListener("pointerover", function (e) {
@@ -378,6 +386,7 @@
         var xy = G.project(lon, lat), w = Math.max(minW, Math.min(home.w, (spanLon || 110) * (home.w / 360))), h = w * (home.h / home.w);
         setView({ x: xy[0] - w / 2, y: xy[1] - h / 2, w: w, h: h });
       },
+      setOverlays: drawOverlays,
       view: function () { return Object.assign({}, view); },
       setTimeZones: function (on) { tzOn = !!on; var b = zoomBox.querySelector(".cm-tzbtn"); if (b) { b.setAttribute("aria-pressed", tzOn ? "true" : "false"); b.className = "cm-tzbtn" + (tzOn ? " on" : ""); } host.classList.toggle("cm-tzon", tzOn); tzMinute = -1; drawTz(); },
       timeZonesOn: function () { return tzOn; }, redrawTimeZones: drawTz,

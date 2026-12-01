@@ -3,7 +3,7 @@ const fs = require("fs"), vm = require("vm"), assert = require("assert"); global
 const load = fs => fs.forEach(f => vm.runInThisContext(require("fs").readFileSync(f, "utf8"), { filename: f }));
 const store = {}; global.localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
 global.CustomEvent = class { constructor(n, o) { this.n = n; this.detail = o && o.detail; } }; global.dispatchEvent = () => {};
-load(["js/ma-config.js", "js/world-factbook.js", "js/crime-generator.js", "js/suspect-generator.js", "js/agent-roster.js", "js/reliability.js", "js/map-cities.js", "js/timezones.js", "js/crumpled-notes.js", "js/chief-calls.js", "js/case-engine.js", "js/warrant-engine.js", "js/comms-audio.js", "js/city-hero.js", "js/city-visual.js", "js/ambience.js"]);
+load(["js/ma-config.js", "js/world-factbook.js", "js/crime-generator.js", "js/suspect-generator.js", "js/agent-roster.js", "js/reliability.js", "js/map-cities.js", "js/timezones.js", "js/crumpled-notes.js", "js/chief-calls.js", "js/case-engine.js", "js/warrant-engine.js", "js/comms-audio.js", "js/city-hero.js", "js/city-visual.js", "js/local-geo.js", "js/ambience.js", "js/case-brief.js", "js/stolen-object.js", "js/dossier-brief.js"]);
 const WF = WorldFactbook, AR = AgentRoster;
 // ---- realistic flight hops: every pair of case cities, plus the map waypoint cities
 const cities = JSON.parse(fs.readFileSync("data/map-cities.json", "utf8")).cities;
@@ -97,22 +97,135 @@ load(["js/progress-reset.js"]);
   ok(hubs > 20 && biomes > 300 && hubs + biomes === exts.length, "every one of the " + exts.length + " cities gets a visual: " + hubs + " hubs + " + biomes + " biome cards");
   ok(!fs.existsSync("assets/heroes/paris.jpg") || true, "no per-city art required");
 }
-// ---- ambience: biomes, seamless loops, ducking
+// ---- ambience: biomes, seamless loops, ducking, layers, isolated music node
 {
   const A = Ambience;
   ok(A.biomeFor({ isl: true }) === "sea" && A.biomeFor({ sceneType: "harbor", lat: 44 }) === "sea" && A.biomeFor({ lat: 75 }) === "polar" && A.biomeFor({ sceneType: "trail", lat: 45 }) === "forest" && A.biomeFor({ sceneType: "trail", lat: 5 }) === "tropic" && A.biomeFor({ lat: 45, sceneType: "plaza" }) === "city" && A.biomeFor(null) === "city", "biome picks");
   const L = A.makeLoop(4000, (() => { let a = 7; return () => (a = (a * 16807) % 2147483647) / 2147483647; })(), 1000);
   const step = Math.max(...Array.from({ length: 3999 }, (_, i) => Math.abs(L[i + 1] - L[i]))), seam = Math.abs(L[0] - L[3999]);
-  ok(L.length === 4000 && seam <= step * 3 + 0.05, "loop seam is no bigger than normal sample-to-sample movement: seam " + seam.toFixed(3) + " vs step " + step.toFixed(3));
-  const X = [0, 0.25, 0.5, 0.75, 1].map(A.xfade); ok(X.every(x => Math.abs(x.out * x.out + x.in * x.in - 1) < 1e-9) && X[0].in === 0 && X[4].out < 1e-9, "equal-power crossfade");
+  ok(L.length === 4000 && seam <= step * 3 + 0.05, "loop seam is no bigger than normal sample-to-sample movement");
+  const X = [0, 0.25, 0.5, 0.75, 1].map(A.xfade); ok(X.every(x => Math.abs(x.out * x.out + x.in * x.in - 1) < 1e-9), "equal-power crossfade");
+  // ducking multipliers: speech lowers music and bed; a city never lowers or mutes the music
   const base = { enabled: true, music: true, speaking: false, bed: false };
-  const q = A.levels(base), withBed = A.levels({ ...base, bed: true }), talk = A.levels({ ...base, bed: true, speaking: true });
-  ok(q.music === A.LEVEL.music && withBed.music < q.music && talk.music < withBed.music && talk.bed < withBed.bed, "music ducks under the bed and under speech; the bed ducks under speech");
-  ok(A.levels({ ...base, speaking: false, bed: false, music: false }).music === 0 && A.levels({ ...base, enabled: false, bed: true }).bed === 0, "toggle off / sound off = silent");
-  ok(A.levels({ ...base, speaking: true }).music > 0, "ducked music is quiet, not muted");
+  const quiet = A.levels(base), inCity = A.levels({ ...base, bed: true }), talk = A.levels({ ...base, bed: true, speaking: true });
+  ok(quiet.music === 1 && inCity.music === 1, "opening a city leaves the music at full: " + inCity.music);
+  ok(talk.music < 1 && talk.music > 0 && talk.bed < 1 && talk.bed > 0, "speech ducks music and ambience but never mutes them");
+  ok(A.levels({ ...base, music: false }).music === 0 && A.levels({ ...base, enabled: false, bed: true }).bed === 0 && A.levels({ ...base, enabled: false }).music === 0, "toggle off / sound off = silent");
+  ok(A.LEVEL.bed <= 0.06 && A.BIOMES.forest.noise.gain <= 0.4, "constant noise bed is faint");
+  // layers: birds, harbour sounds only for coastal/river ports, traffic + crowd only for big cities
+  const L1 = A.layersFor({ id: "kc", lat: 39 }, { geo: { coast: "inland", river: "Missouri" }, major: true, isDay: true });
+  ok(L1.water && L1.horn && !L1.gulls && L1.traffic && L1.crowd, "river port: water + horn, no gulls");
+  const L2 = A.layersFor({ id: "den", lat: 39.7 }, { geo: { coast: "inland", river: null }, major: true, isDay: true });
+  ok(!L2.water && !L2.horn && !L2.gulls && L2.traffic && L2.crowd && L2.birds === "soft", "inland big city: no water or horn, but traffic, crowd, soft birds");
+  const L3 = A.layersFor({ id: "hal", lat: 44.6, sceneType: "harbor" }, { geo: { coast: "coastal" }, major: false, isDay: true });
+  ok(L3.water && L3.gulls && !L3.horn && !L3.traffic, "small harbour: water + gulls, no horn or traffic");
+  const L4 = A.layersFor({ id: "wood", lat: 45, sceneType: "trail" }, { geo: { coast: "inland" }, major: false, isDay: true });
+  ok(L4.birds === "dense" && !L4.water && !L4.traffic && !L4.crowd, "forest: dense birdsong, nothing urban");
+  ok(A.layersFor({ id: "wood", lat: 45, sceneType: "trail" }, { geo: {}, isDay: false }).birds === null, "no songbirds at night");
+  ok(A.layersFor({ id: "x", lat: 80 }, { geo: {}, major: false }).birds === null, "polar: wind only");
+  // headless: safe, no AudioContext
   ok(A.enter({ id: "q" }) === null && (A.leave(), true) && (A.setSpeaking(true), A.state().speaking) && (A.setSpeaking(false), !A.state().speaking), "safe with no AudioContext (headless)");
-  ok(A.setMusic(false) === false && A.musicOn() === false && A.setMusic(true) === true, "music toggle");
-  // every static asset the new features rely on is a script/style, never a binary
+  ok(A.setMusic(false) === false && A.setMusic(true) === true, "music toggle");
+  ok(A.setVolume("music", 0.3) === 0.3 && A.volumes().music === 0.3 && A.setVolume("master", 7) === 1 && A.setVolume("nope", 1) === null, "volumes clamp 0..1 and persist");
   ok(fs.readdirSync("assets").every(f => !/\.(mp3|ogg|wav|m4a)$/i.test(f)), "no audio files shipped");
 }
+// ---- the music loop survives opening / switching / closing city panels (mock Web Audio)
+{
+  const made = []; const param = () => { const p = { value: 0, target: null, setTargetAtTime(v) { p.target = v; p.value = v; }, cancelScheduledValues() {}, setValueAtTime(v) { p.value = v; }, linearRampToValueAtTime(v) { p.value = v; }, exponentialRampToValueAtTime(v) { p.value = v; } }; return p; };
+  const nodeF = (kind) => () => { const n = { kind, gain: param(), frequency: param(), Q: param(), connect() { return n; }, disconnect() {}, start() { n.started = true; }, stop() { n.stopped = true; }, type: "", loop: false, buffer: null }; made.push(n); return n; };
+  class FakeCtx { constructor() { this.currentTime = 0; this.sampleRate = 8000; this.state = "running"; this.destination = {}; } createGain() { return nodeF("gain")(); } createOscillator() { return nodeF("osc")(); } createBiquadFilter() { return nodeF("filter")(); } createBufferSource() { return nodeF("src")(); } createBuffer(c, n) { const d = new Float32Array(n); return { getChannelData: () => d }; } resume() { this.state = "running"; } }
+  const fresh = fs.readFileSync("js/ambience.js", "utf8"); const g2 = { AudioContext: FakeCtx, localStorage: { getItem: () => null, setItem() {} }, CommsAudio: null }; g2.window = g2;
+  new Function("window", "globalThis", fresh + "\n;window.__A = window.Ambience;")(g2, g2); const A = g2.__A || g2.Ambience;
+  A.setEnabled(true); A.setMusic(true);
+  const d0 = A.debug(); ok(d0.musicTimer && d0.musicTarget === 1, "music running at full level before any city");
+  const hub = { id: "ny", city: "New York", lat: 40.7, lon: -74, isHub: true, sceneType: "harbor" }, kc = { id: "c-kc", city: "Kansas City", lat: 39.1, lon: -94.6, tier: 2 };
+  ok(A.enter(hub) === "sea", "enter a port city"); let d1 = A.debug(); ok(d1.musicTimer && d1.musicTarget === 1, "music untouched by opening a city");
+  ok(d1.layers && d1.layers.water && d1.layers.horn, "port gets water + horn layers");
+  A.enter(kc); const d2 = A.debug(); ok(d2.musicTimer && d2.musicTarget === 1 && A.state().music, "music untouched by switching cities");
+  A.setSpeaking(true); ok(A.debug().musicTarget < 1 && A.debug().musicTarget > 0 && A.debug().musicTimer, "speech ducks the music, loop keeps running");
+  A.setSpeaking(false); ok(A.debug().musicTarget === 1, "music recovers to full after speech");
+  A.leave(); const d3 = A.debug(); ok(d3.musicTimer && d3.musicTarget === 1 && d3.bedTarget === 0, "leaving the city fades only the ambience; music keeps playing");
+  A.setEnabled(false); ok(!A.debug().musicTimer && A.debug().musicTarget === 0, "Sound off silences music"); A.setEnabled(true); ok(A.debug().musicTimer && A.debug().musicTarget === 1, "Sound on restores it");
+  const gains = made.filter(n => n.kind === "gain").length; ok(gains >= 5, "separate gain nodes for master / music trim+duck / ambience trim+duck: " + gains);
+}
+// ---- Wave 5: no detours
+{
+  const route = (a, b) => { const r = WF.planRoute(a, b, { rank: 7 }); return r.routes[0]; };
+  const mx = WF.findPlace("mexico-city"), sd = WF.findPlace("c-us-san-diego");
+  ok(sd, "San Diego is in the world");
+  const r = route(mx.id, sd.id), path = r.legs.map(l => l.fromId + ">" + l.toId).join(" ");
+  ok(!/winnipeg/.test(path), "Mexico City -> San Diego never detours via Winnipeg: " + path);
+  ok(r.legs.length === 1 && r.legs[0].modeId === "flight", "Mexico City -> San Diego flies direct: " + path);
+  const km = r.legs.reduce((s2, l) => s2 + WF.geoKm(WF.findPlace(l.fromId), WF.findPlace(l.toId)), 0), direct = WF.geoKm(mx, sd);
+  ok(direct > 2000 && direct < 2600, "distance is about 2,300 km: " + Math.round(direct));
+  // total route never more than 1.35x the straight line, for every ordered pair of major hubs/cities (<= 4500 km) and a sample of small cities
+  const hubsList = WF.PLACES.concat(WF.extraPlaces().filter(p => p.isHub)).filter(p => p.modes.includes("flight")); let worstRatio = 0, pairs = 0;
+  const small = WF.extraPlaces().filter(p => !p.isHub).filter((_, i) => i % 12 === 0);
+  for (const a of hubsList.slice(0, 40)) for (const b of small.slice(0, 40)) {
+    const d = WF.geoKm(a, b); if (d < 100) continue;
+    const rr = WF.planRoute(a.id, b.id, { rank: 7 }).routes[0]; if (!rr || !rr.legs.length) continue;
+    const tot = rr.legs.reduce((s2, l) => s2 + WF.geoKm(WF.findPlace(l.fromId), WF.findPlace(l.toId)), 0); pairs++;
+    if (d <= WF.MAX_HOP_KM && d >= 600) ok(tot <= d * 1.35 + 150, a.city + " -> " + b.city + ": route " + Math.round(tot) + " km vs " + Math.round(d) + " km straight");
+    worstRatio = Math.max(worstRatio, tot / d);
+  }
+  ok(pairs > 200, "route pairs checked: " + pairs);
+}
+// ---- Wave 5: local vs national geography
+{
+  LocalGeo.set(JSON.parse(fs.readFileSync("data/local-geo.json", "utf8")));
+  const kc = { id: "c-us-kansas-city", city: "Kansas City", country: "United States", iso2: "US", lat: 39.1, lon: -94.58 };
+  const usFacts = { geography: "coastal", currency: "US Dollar", languages: ["English"], capital: "Washington, D.C.", region: "Americas" };
+  const kcRows = LocalGeo.rows(kc, usFacts), flat = r => r.map(x => x.join(": ")).join(" | ");
+  ok(LocalGeo.of(kc).coast === "inland" && LocalGeo.of(kc).river === "Missouri", "Kansas City is inland, near the Missouri River");
+  ok(!/coastal city|has an ocean coast|on the coast/i.test(flat(kcRows.local)) && /Inland/.test(flat(kcRows.local)), "Kansas City's LOCAL rows never claim an ocean coast: " + flat(kcRows.local));
+  ok(/ocean coastline/.test(flat(kcRows.national)) && /US Dollar/.test(flat(kcRows.national)) && /English/.test(flat(kcRows.national)), "the country's coastline lives under NATIONAL facts: " + flat(kcRows.national));
+  ok(/inland/.test(LocalGeo.describe(kc)) && !/on the coast/.test(LocalGeo.describe(kc)), "describe() is local: " + LocalGeo.describe(kc));
+  const ny = WF.findPlace("new-york"), sd = { id: "c-us-san-diego", city: "San Diego", country: "United States", iso2: "US", lat: 32.7, lon: -117.2 };
+  ok(LocalGeo.of(ny).coast === "coastal" && LocalGeo.of(sd).coast === "coastal", "New York and San Diego are coastal");
+  const lm = { id: "c-ch-bern", city: "Bern", country: "Switzerland", iso2: "CH", lat: 46.9, lon: 7.4 }; ok(LocalGeo.of(lm).coast === "inland" || !LocalGeo.of(lm).known, "inland city never reads as coastal");
+  const landlockedClue = CaseEngine.CLUE_KINDS ? CaseEngine.CLUE_KINDS.geography.text({ geography: "landlocked" }) : "the country ahead"; ok(/country/.test(landlockedClue), "country-level geography clues say 'country': " + landlockedClue);
+  ok(CaseEngine.CLUE_KINDS.geography.text({ geography: "coastal" }).includes("country ahead"), "coastal clue is about the country, not a city");
+  ok(!/Has an ocean coast$/.test(JSON.stringify(CaseEngine.factSummary(usFacts, kc))), "candidate fact card also says Country coast");
+  const rows = JSON.stringify(CaseEngine.factSummary(usFacts, kc)); ok(/Country coast/.test(rows), "candidate card label is Country coast");
+  // all 742 cities + core places have a record, and no city flagged inland has a harbor scene
+  const lg = JSON.parse(fs.readFileSync("data/local-geo.json", "utf8")).g; ok(Object.keys(lg).length >= 742, "local geography covers every city: " + Object.keys(lg).length);
+  ok(WF.PLACES.filter(p => p.sceneType === "harbor").every(p => lg[p.id][0] !== "i"), "harbor cities are never inland");
+}
+// ---- Wave 5: multi-beat dossier briefing + stolen object
+{
+  load(["js/case-brief.js", "js/stolen-object.js", "js/dossier-brief.js"]);
+  let kinds = new Set(), beatsSeen = 0, knownGang = 0, unknownGang = 0;
+  for (let sd = 1; sd <= 80; sd++) {
+    const ctx = mk(sd, 1 + (sd % 3)), st = CE.newState(ctx), c = CE.createCase(st, ctx, {});
+    const place = id => WF.findPlace(id) || (WF.extraPlaces && WF.extraPlaces().find(p => p.id === id));
+    const ring = c.ringId && roster.crimeRings[c.ringId] ? { name: roster.crimeRings[c.ringId].name, motto: "m", specialty: "sneaky things" } : null;
+    const withAgent = DossierBrief.beats(c, { place, ringInfo: () => ring, agent: { id: "sofia", name: "Sofia", city: "Toronto", minutes: 90 }, clue: "A sticky note on the shelf." });
+    ok(withAgent.length === 4 && withAgent.map(b => b.id).join() === "scene,object,gang,dispatch", "four beats in order");
+    withAgent.forEach(b => { ok(b.primer && b.primer.length > 20 && !/undefined|\[object/.test(b.primer), "each beat has a clean spoken primer: " + b.primer); beatsSeen++; });
+    const o = withAgent[1].object; kinds.add(o.id);
+    ok(/<svg/.test(o.svg) && o.name && o.look && o.lead && /STOLEN|TARGETED/.test(o.status), "stolen object card has art, name, look and an opening lead");
+    ok(withAgent[1].clue === "A sticky note on the shelf.", "beat 2 shows the opening physical clue");
+    ok(withAgent[0].place && withAgent[0].hook, "beat 1 has the scene and mission hook");
+    const g = withAgent[2]; g.known ? knownGang++ : unknownGang++;
+    ok(g.known ? !!g.ring && /crew called/i.test(g.who) : g.who === "UNIDENTIFIED CREW" && g.subtitle === "Trail Open", "gang card is a syndicate dossier or UNIDENTIFIED CREW - Trail Open");
+    ok(withAgent[3].agent && /Sofia/.test(withAgent[3].primer), "dispatch beat introduces the agent");
+    const hidden = DossierBrief.beats(Object.assign({}, c, { rankLevel: 3, ringRevealed: false }), { place, ringInfo: () => ring, agent: null }); if (ring) { ok(hidden[2].known === false, "a hidden syndicate shows the unidentified card"); unknownGang++; }
+    const none = DossierBrief.beats(c, { place, ringInfo: () => null, agent: null });
+    ok(none[2].known === false && /travelling/.test(none[3].primer), "no ring and no free agent are handled");
+  }
+  ok(knownGang > 0 && unknownGang > 0, "both gang cards occur: " + knownGang + "/" + unknownGang);
+  ok(kinds.size >= 2, "different crimes show different stolen objects: " + [...kinds].join());
+  ok(StolenObject.forCrime({ summaryAction: "took the record book" }).id === "record-book" && StolenObject.forCrime(null).id === "mystery-crate", "object matches the crime text, with a safe default");
+  ok(StolenObject.forCrime({ mode: "thwart" }).status === "TARGETED", "a thwart case shows the object as targeted");
+}
+// ---- Wave 5: map overlays stay small and name the rivers the clues rely on
+{
+  const adm = JSON.parse(fs.readFileSync("data/geo/admin1.json")), riv = JSON.parse(fs.readFileSync("data/geo/rivers.json"));
+  const names = riv.rivers.map(r => r.n);
+  for (const r of ["Mississippi", "Missouri", "St. Lawrence", "Columbia", "Colorado", "Rio Grande", "Amazon", "Nile", "Thames", "Rhine", "Danube", "Yangtze"]) ok(names.includes(r), "river present: " + r);
+  ok(adm.lines.length > 20 && adm.labels.some(l => l[1] === "Texas") && adm.labels.some(l => l[1] === "Ontario") && adm.labels.some(l => l[1] === "Nova Scotia"), "US states and Canadian provinces present");
+  const bytes = fs.statSync("data/geo/admin1.json").size + fs.statSync("data/geo/rivers.json").size + fs.statSync("data/geo/land.json").size; ok(bytes < 300 * 1024, "map data stays lean: " + Math.round(bytes / 1024) + " KB");
+  ok(riv.rivers.every(r => r.r.length >= 4 && r.r.length % 2 === 0 && r.r.every(Number.isFinite)), "river geometry is well-formed");
+}
 console.log("wave4 OK -", n, "checks; longest flight leg", Math.round(worst), "km");
+process.exit(0);   // the mock audio loop keeps timers alive

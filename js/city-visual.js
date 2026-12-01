@@ -4,7 +4,7 @@
  *   biome - every other city of the 742: a regional "biome dossier" card (climate band + scene, no monument).
  * postcard() re-frames the same art as an "Intercepted Postcard" hint card (postmark, sector, stamp, clue text).
  * A bundled photo in assets/heroes/ (LocalNews manifest) still wins when one exists.
- * Recon motion (slow pan/zoom + scanlines) is CSS only; it is off under prefers-reduced-motion or the toggle. */
+ * Recon motion (slow pan/zoom + scanlines) is CSS only; it is off under prefers-reduced-motion or the Settings toggle. */
 (function (global) {
   "use strict";
   var MOTION_KEY = "ma_recon_motion";
@@ -45,10 +45,7 @@
     var tag = d.createElement("div"); tag.className = "cv-tag";
     tag.innerHTML = t === "hub" ? '<b>HUB</b> ' + esc(place.city) + " · " + esc(place.country) : '<b>BIOME DOSSIER</b> ' + esc(biomeLabel(place));
     var sec = d.createElement("div"); sec.className = "cv-sector"; sec.textContent = "SECTOR " + sector(place);
-    var tg = d.createElement("button"); tg.type = "button"; tg.className = "cv-motion"; tg.setAttribute("aria-label", "Toggle recon motion");
-    function paint() { tg.setAttribute("aria-pressed", motionOn() ? "true" : "false"); tg.textContent = motionOn() ? "Motion on" : "Motion off"; }
-    tg.addEventListener("click", function () { setMotion(!motionOn()); paint(); }); paint();
-    frame.appendChild(scan); box.appendChild(frame); box.appendChild(tag); box.appendChild(sec); box.appendChild(tg);
+    frame.appendChild(scan); box.appendChild(frame); box.appendChild(tag); box.appendChild(sec);
     applyMotion();
     if (opts.photo) { box.setAttribute("data-photo", "1"); }
     return box;

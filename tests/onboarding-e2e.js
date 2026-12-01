@@ -33,10 +33,12 @@ const U = "http://localhost:8127/", KEY = "midnight_agency_config_v1";
   await page.locator("#obWelcome [data-reply=yes]").tap();
   for (let i = 0; i < 4; i++) { await page.waitForSelector("#obTutorial"); ok(/of 5/.test(await page.locator("#obTutorial").innerText()), "tutorial slide " + (i + 1)); await page.locator("#obNext").tap(); }
   const lastTxt = await page.locator("#obTutorial").innerText(); ok(/Start my first mission/.test(lastTxt), "last slide starts the mission");
-  await page.locator("#obNext").tap(); await page.waitForSelector("#briefSheet");
-  const br = await page.locator("#briefSheet").innerText();
-  ok(/Who:/.test(br) && /What:/.test(br) && /Where:/.test(br) && /Contact first/.test(br) && /Send/.test(br), "first mission names who, what, where and who to call first");
-  await page.locator("#briefGo").tap(); ok(await page.locator("#briefSheet").count() === 0, "brief closes");
+  await page.locator("#obNext").tap(); await page.waitForSelector(".ds-card.ds-scene");
+  let br = await page.locator(".ds-card").innerText(); ok(/Where:/.test(br) && /What:/.test(br), "beat 1 names where and what");
+  await page.locator("#dsNext").tap(); await page.waitForSelector(".ds-card.ds-object"); br = await page.locator(".ds-card").innerText(); ok(/First lead:/.test(br), "beat 2 shows the stolen object and the first lead");
+  await page.locator("#dsNext").tap(); await page.waitForSelector(".ds-card.ds-gang"); await page.locator("#dsNext").tap(); await page.waitForSelector(".ds-card.ds-dispatch");
+  br = await page.locator(".ds-card").innerText(); ok(/Contact first/.test(br) && await page.locator("#dsDispatch").count() === 1, "beat 4 says who to contact first and offers the dispatch");
+  await page.locator("#dsClose, #briefGo").first().tap(); ok(await page.locator(".ds-card").count() === 0, "brief closes");
   ok(await page.locator(".card.brief").count() === 1, "brief also stays on the board");
   cfg = await page.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY); ok(cfg.player.onboarded === true, "onboarded flag saved");
   await page.reload(); await page.waitForTimeout(900); ok(await page.locator("#obRing").count() === 0, "no second welcome");

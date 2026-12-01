@@ -16,7 +16,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   // redirect stub keeps the query
   await page.goto(U + "case-desk.html?dev=1&speed=30"); await page.waitForTimeout(900);
   ok(page.url().includes("player-dashboard.html") && page.url().includes("speed=30") && page.url().includes("dev=1"), "case-desk redirects and keeps ?dev/?speed");
-  await page.waitForSelector(".cm-country"); await page.evaluate(() => MidnightAgencyConfig.writePlayer({ onboarded: true })); await page.click("text=Take a new case");
+  await page.waitForSelector(".cm-country"); await page.evaluate(() => MidnightAgencyConfig.writePlayer({ onboarded: true })); await page.click("text=Take a new case"); await page.waitForTimeout(150); await page.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; });
   ok(await page.locator(".cm-country").count() > 150 * 3 - 10 && await page.locator(".cm-pin").count() >= 21, "map has countries and pins");
   await page.click('.cm-zoom button[data-z="home"]');
   // tap target sizes
@@ -51,7 +51,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   await page.click("#commsBtn"); await page.waitForSelector(".drawer.open");
   for (const k of ["All", "Calls", "Emails", "Texts", "Voicemails"]) ok(await page.locator(".drawer .chipbtn", { hasText: new RegExp("^" + k) }).count() === 1, "folder " + k);
   for (const sel of [".drawer .chipbtn", ".drawer .mrow", ".drawer-h .btn", "#commsBtn", ".seg button"]) for (const el of await page.locator(sel).all()) { const bx = await el.boundingBox(); if (bx) ok(bx.height >= 44, sel + " tall enough: " + Math.round(bx.height)); }
-  await page.click(".drawer .mrow >> nth=-1"); await page.waitForSelector(".drawer-b .mute");
+  await page.click(".drawer .mrow >> nth=-1"); await page.waitForSelector(".drawer-b .cc");
   ok(await page.locator(".drawer-h >> text=Back").count() === 1, "detail view inside the drawer with a back button");
   await page.click(".drawer-h >> text=Back"); ok(await page.locator(".drawer .mrow").count() >= 1, "back to the list");
   await page.click(".drawer-h .btn >> nth=-1"); ok(await page.locator(".drawer.open").count() === 0, "drawer closes");

@@ -30,6 +30,24 @@
     });
   }
 
+  // State/province lines + rivers (data/geo/admin1.json, rivers.json). Optional: the map works without them.
+  var overlays = null;
+  function flatPath(a) { var d = ""; for (var i = 0; i < a.length; i += 2) { var p = project(a[i], a[i + 1]); d += (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); } return d; }
+  function loadOverlays(base) {
+    if (overlays) return Promise.resolve(overlays);
+    base = base || "data/geo/";
+    function get(f) { return fetch(base + f).then(function (r) { if (!r.ok) throw new Error(f + " " + r.status); return r.json(); }).catch(function () { return null; }); }
+    return Promise.all([get("admin1.json"), get("rivers.json")]).then(function (r) {
+      var a = r[0], v = r[1];
+      overlays = {
+        admin: a ? a.lines.map(flatPath).join("") : "",
+        labels: a ? (a.labels || []).map(function (l) { var p = project(l[2], l[3]); return { abbr: l[0], name: l[1], x: p[0], y: p[1] }; }) : [],
+        rivers: v ? v.rivers.map(function (x) { return { name: x.n, d: flatPath(x.r) }; }) : []
+      };
+      return overlays;
+    });
+  }
+
   // Great-circle polyline between two {lat,lon}, split wherever it wraps the antimeridian.
   function arcSegments(a, b, steps) {
     var AR = global.AgentRoster, n = steps || 24, segs = [[]], last = null;
@@ -44,5 +62,5 @@
     return segs.map(function (s) { return s.map(function (p, i) { return (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(""); }).join("");
   }
 
-  global.MapGeo = { W: W, H: H, project: project, unproject: unproject, load: load, getLand: function () { return land; }, arcSegments: arcSegments, segsToPath: segsToPath };
+  global.MapGeo = { W: W, H: H, project: project, unproject: unproject, load: load, loadOverlays: loadOverlays, getOverlays: function () { return overlays; }, getLand: function () { return land; }, arcSegments: arcSegments, segsToPath: segsToPath };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -143,6 +143,8 @@
     var C = global.AudioContext || global.webkitAudioContext; if (!C) return null;
     try { ac = new C(); } catch (e) { ac = null; } return ac;
   }
+  var sfxVol = 1;                                   // desk Settings: effects volume (chimes, squelch)
+  function setSfxVolume(v) { v = Number(v); sfxVol = isFinite(v) ? Math.max(0, Math.min(1, v)) : 1; return sfxVol; }
   function burst(ms, freq, gain) {
     var a = audio(); if (!a) return;
     try {
@@ -150,7 +152,7 @@
       var len = Math.max(1, Math.floor(a.sampleRate * ms / 1000)), buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
       for (var i = 0; i < len; i += 1) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
       var src = a.createBufferSource(), bp = a.createBiquadFilter(), g = a.createGain();
-      src.buffer = buf; bp.type = "bandpass"; bp.frequency.value = freq || 1800; bp.Q.value = 0.9; g.gain.value = gain || 0.25;
+      src.buffer = buf; bp.type = "bandpass"; bp.frequency.value = freq || 1800; bp.Q.value = 0.9; g.gain.value = (gain || 0.25) * sfxVol;
       src.connect(bp); bp.connect(g); g.connect(a.destination); src.start();
     } catch (e) {}
   }
@@ -257,7 +259,7 @@
       var notes = kind === "chief" ? [660, 880] : [880, 660, 880];
       notes.forEach(function (f, i) {
         var o = a.createOscillator(), g = a.createGain(), t = a.currentTime + i * 0.22;
-        o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+        o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, 0.18 * sfxVol), t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
         o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + 0.22);
       });
     } catch (e) {}
@@ -271,15 +273,18 @@
       var now = Date.now();
       if (kind === "tick") { if (now - lastTick < 90) return; lastTick = now; }
       if (a.state === "suspended" && a.resume) a.resume();
-      var spec = kind === "tick" ? [[1900, 0, 0.03, 0.04]] : kind === "click" ? [[760, 0, 0.06, 0.09], [1140, 0.03, 0.05, 0.05]] : [[988, 0, 0.14, 0.1], [1319, 0.13, 0.22, 0.1]];
+      var spec = kind === "tick" ? [[1900, 0, 0.03, 0.04]] : kind === "click" ? [[760, 0, 0.06, 0.09], [1140, 0.03, 0.05, 0.05]]
+        : kind === "text" ? [[1568, 0, 0.07, 0.09], [1568, 0.1, 0.07, 0.09], [2093, 0.2, 0.1, 0.08]]          // quick triple blip = SMS
+        : kind === "email" ? [[523, 0, 0.3, 0.08], [659, 0.12, 0.3, 0.07], [784, 0.24, 0.45, 0.07]]              // soft rising chord = mail
+        : [[988, 0, 0.14, 0.1], [1319, 0.13, 0.22, 0.1]];
       spec.forEach(function (n) {
         var o = a.createOscillator(), g = a.createGain(), t = a.currentTime + n[1];
-        o.type = kind === "notify" ? "sine" : "triangle"; o.frequency.value = n[0];
-        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(n[3], t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + n[2]);
+        o.type = kind === "notify" || kind === "email" ? "sine" : kind === "text" ? "square" : "triangle"; o.frequency.value = n[0];
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, n[3] * sfxVol), t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + n[2]);
         o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + n[2] + 0.02);
       });
     } catch (e) {}
   }
 
-  global.CommsAudio = { audioContext: audio, sfx: sfx, chime: chime, chunk: chunk, envelope: envelope, pickVoice: pickVoice, assignCast: assignCast, setCast: setCast, voiceFor: voiceFor, tuneFor: tuneFor, voiceScore: voiceScore, tune: tune, play: play, stop: stop, SLOT_MS: SLOT_MS, PAUSE_MS: PAUSE_MS };
+  global.CommsAudio = { setSfxVolume: setSfxVolume, audioContext: audio, sfx: sfx, chime: chime, chunk: chunk, envelope: envelope, pickVoice: pickVoice, assignCast: assignCast, setCast: setCast, voiceFor: voiceFor, tuneFor: tuneFor, voiceScore: voiceScore, tune: tune, play: play, stop: stop, SLOT_MS: SLOT_MS, PAUSE_MS: PAUSE_MS };
 })(typeof window !== "undefined" ? window : globalThis);

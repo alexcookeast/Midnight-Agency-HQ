@@ -1,29 +1,35 @@
-/* Midnight Agency - Location ambience + noir music with auto-ducking (Wave 4).
+/* Midnight Agency - Location ambience + noir music with auto-ducking (Wave 4, reworked in Wave 5).
  * 100% synthesised with Web Audio (no audio files): nothing to download or cache, works offline.
- *  - enter(place): a biome bed (sea / forest / city / desert / polar / tropic) fades in; a new city CROSSFADES from the old bed
- *    with equal-power gain ramps. Beds are looping noise buffers whose tail is baked into their head, so the loop point never clicks.
- *    Bird / insect / gull calls are scheduled on top where the biome has them.
- *  - leave(): fades the bed out cleanly.
- *  - Music: a toggleable generative noir loop (walking bass, brushed ticks, sparse minor-key stabs) scheduled ahead of the clock.
- *  - Ducking: any SpeechSynthesis utterance (agent calls, the Chief, field check-ins) drops the music and the bed smoothly and
- *    recovers afterwards; the bed also sits the music down a little while it plays.
+ *
+ * Graph (every stage is its own persistent GainNode, so one never mutes another):
+ *   music loop  -> musicTrim (user music volume) -> musicDuck (automatic ducking) -> master
+ *   city layers -> bedTrim   (ambience volume)   -> bedDuck   (automatic ducking) -> master
+ *   master (master volume) -> destination
+ * Opening, switching or closing a city panel only touches the city layers. The music scheduler is never stopped by a city
+ * change and its gain is only lowered for speech (ducking), then restored.
+ *
+ * City soundscape (quiet by design): a very soft noise bed; songbirds where the biome/daylight suits; lapping water + the odd boat
+ * horn ONLY for coastal or river ports; light traffic and a distant crowd murmur for big urban centres.
  * Respects the desk's Sound switch (setEnabled). Every entry point is safe with no AudioContext (headless). */
 (function (global) {
   "use strict";
-  var MUSIC_KEY = "ma_music";
-  // Levels (linear gain). Music is deliberately quiet.
-  var LEVEL = { music: 0.09, musicWithBed: 0.06, musicDucked: 0.018, bed: 0.16, bedDucked: 0.05 };
+  var MUSIC_KEY = "ma_music", VOL_KEY = "ma_volumes";
+  // Automatic ducking multipliers (1 = untouched).
+  var DUCK = { musicSpeech: 0.28, bedSpeech: 0.35, musicBed: 1 };
+  var DEFAULT_VOL = { master: 0.9, music: 0.55, ambience: 0.6 };
+  var LEVEL = { music: 0.12, bed: 0.05 };           // full-scale gains behind the trims (the bed is deliberately faint)
 
   // ---- pure helpers (unit-tested) -----------------------------------------------------------------
   function hash(s) { var h = 2166136261 >>> 0; s = String(s); for (var i = 0; i < s.length; i += 1) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
   function rngFrom(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  // Bed noise: how much low rumble / high hiss each biome has. Wind is only a real feature of polar and desert places.
   var BIOMES = {
-    sea:    { label: "Harbour", noise: { lp: 900, hp: 60, swell: 0.12 }, calls: "gull", every: [5, 11] },
-    forest: { label: "Forest", noise: { lp: 2400, hp: 300, swell: 0.07 }, calls: "bird", every: [1.2, 3.5] },
-    city:   { label: "City", noise: { lp: 700, hp: 50, swell: 0.03 }, calls: "none", every: [0, 0] },
-    desert: { label: "Desert wind", noise: { lp: 1600, hp: 200, swell: 0.18 }, calls: "none", every: [0, 0] },
-    polar:  { label: "Polar wind", noise: { lp: 1200, hp: 120, swell: 0.22 }, calls: "none", every: [0, 0] },
-    tropic: { label: "Tropics", noise: { lp: 3200, hp: 500, swell: 0.05 }, calls: "bird", every: [0.7, 2.2] }
+    sea:    { label: "Harbour",     noise: { lp: 600,  hp: 80,  swell: 0.10, gain: 0.5 } },
+    forest: { label: "Forest",      noise: { lp: 1400, hp: 250, swell: 0.05, gain: 0.35 } },
+    city:   { label: "City",        noise: { lp: 420,  hp: 60,  swell: 0.02, gain: 0.45 } },
+    desert: { label: "Desert wind", noise: { lp: 1100, hp: 200, swell: 0.14, gain: 0.55 } },
+    polar:  { label: "Polar wind",  noise: { lp: 900,  hp: 120, swell: 0.16, gain: 0.6 } },
+    tropic: { label: "Tropics",     noise: { lp: 2200, hp: 400, swell: 0.04, gain: 0.3 } }
   };
   function biomeFor(place) {
     if (!place) return "city";
@@ -35,126 +41,200 @@
     if (sc === "market" && lat < 36 && lat > 17) return "desert";
     return "city";
   }
+  // Which sound layers a place gets. coast/river come from LocalGeo (so Kansas City never gets gulls or a harbour horn).
+  // `major` = a big urban centre. isDay silences songbirds at night.
+  function layersFor(place, ctx) {
+    ctx = ctx || {}; var biome = biomeFor(place), geo = ctx.geo || {}, coastal = geo.coast === "coastal" || geo.coast === "island" || biome === "sea";
+    var river = !!geo.river, major = !!ctx.major, day = ctx.isDay !== false;
+    var wild = biome === "forest" || biome === "tropic";
+    return {
+      biome: biome,
+      birds: (wild || (biome === "city" && !!major) || (biome === "city" && !coastal)) && day && biome !== "polar" && biome !== "desert" ? (wild ? "dense" : "soft") : null,
+      gulls: coastal && day,
+      water: coastal || river,
+      horn: (coastal || river) && !!major,
+      traffic: major && biome !== "polar" && biome !== "desert" && biome !== "forest",
+      crowd: major && biome !== "forest"
+    };
+  }
   // A noise loop whose last `fade` samples are crossfaded (equal power) into its first `fade` samples, so
   // buffer[last] flows straight into buffer[0] with no click. Returns a Float32Array of length n (the loop).
   function makeLoop(n, rng, fade) {
     fade = Math.min(fade || Math.floor(n / 4), Math.floor(n / 2)); var total = n + fade, raw = new Float32Array(total), i;
-    var b0 = 0, b1 = 0, b2 = 0;                                  // pink-ish noise (Paul Kellet) - softer than white
+    var b0 = 0, b1 = 0, b2 = 0;
     for (i = 0; i < total; i += 1) { var w = rng() * 2 - 1; b0 = 0.99765 * b0 + w * 0.099046; b1 = 0.963 * b1 + w * 0.2965164; b2 = 0.57 * b2 + w * 1.0526913; raw[i] = (b0 + b1 + b2 + w * 0.1848) * 0.2; }
     var out = new Float32Array(n);
     for (i = 0; i < n; i += 1) out[i] = raw[i];
     for (i = 0; i < fade; i += 1) { var t = i / fade; out[i] = raw[i] * Math.sin(t * Math.PI / 2) + raw[n + i] * Math.cos(t * Math.PI / 2); }
     return out;
   }
-  // Target gains for the current situation. speaking -> everything ducks; a bed in progress sits the music down a bit.
+  // Target gains of the two DUCK stages. Music is only ever lowered for speech and never silenced by a city; the city bed is
+  // faint and also ducks for speech. Volumes (user trims) are separate nodes, so these are pure multipliers.
   function levels(st) {
-    var music = st.music && st.enabled ? (st.speaking ? LEVEL.musicDucked : st.bed ? LEVEL.musicWithBed : LEVEL.music) : 0;
-    var bed = st.bed && st.enabled ? (st.speaking ? LEVEL.bedDucked : LEVEL.bed) : 0;
-    return { music: music, bed: bed };
+    var on = st.enabled !== false;
+    return {
+      music: on && st.music ? (st.speaking ? DUCK.musicSpeech : DUCK.musicBed) : 0,
+      bed: on && st.bed ? (st.speaking ? DUCK.bedSpeech : 1) : 0
+    };
   }
-  // Equal-power crossfade gains at progress t in 0..1.
   function xfade(t) { t = Math.max(0, Math.min(1, t)); return { out: Math.cos(t * Math.PI / 2), "in": Math.sin(t * Math.PI / 2) }; }
-  // D-minor noir walk: bass notes (MIDI) for 8 bars of 4 beats; stabs on beats 1 and 3 of every other bar.
+  function clamp01(v, d) { v = Number(v); return isFinite(v) ? Math.max(0, Math.min(1, v)) : d; }
+  // D-minor noir walk: bass notes (MIDI), 4 beats a bar, stabs on beats 2 and 6 of each 8.
   var BASS = [38, 41, 45, 43, 38, 41, 45, 46, 43, 46, 50, 48, 43, 41, 40, 37, 38, 41, 45, 43, 36, 40, 43, 40, 38, 41, 40, 37, 38, 45, 41, 38];
   var STABS = [[62, 65, 69, 72], [58, 62, 65, 69], [60, 64, 67, 70], [62, 65, 69, 72]];
   function mtof(m) { return 440 * Math.pow(2, (m - 69) / 12); }
 
   // ---- audio graph -----------------------------------------------------------------------------------
-  var ctx = null, master = null, musicGain = null, bedBus = null, cur = null, prevLayers = [], timer = 0, musicTimer = 0, nextBeat = 0, beatIx = 0;
+  var ctx = null, master = null, musicTrim = null, musicDuck = null, bedTrim = null, bedDuck = null;
+  var cur = null, prevLayers = [], musicTimer = 0, nextBeat = 0, beatIx = 0;
+  var vol = readVol();
   var st = { enabled: true, music: readMusic(), speaking: false, bed: false };
-  var speakWatch = 0, patched = false, warned = false;
+  var speakWatch = 0, patched = false, lastTargets = { music: null, bed: null };
   function readMusic() { try { return global.localStorage.getItem(MUSIC_KEY) !== "off"; } catch (e) { return true; } }
+  function readVol() {
+    var v = { master: DEFAULT_VOL.master, music: DEFAULT_VOL.music, ambience: DEFAULT_VOL.ambience };
+    try { var j = JSON.parse(global.localStorage.getItem(VOL_KEY) || "null"); if (j) { v.master = clamp01(j.master, v.master); v.music = clamp01(j.music, v.music); v.ambience = clamp01(j.ambience, v.ambience); } } catch (e) {}
+    return v;
+  }
+  function saveVol() { try { global.localStorage.setItem(VOL_KEY, JSON.stringify(vol)); } catch (e) {} }
+  function node(g, v) { g.gain.value = v; return g; }
   function getCtx() {
     if (ctx) return ctx;
     try {
       var C = global.AudioContext || global.webkitAudioContext; if (!C) return null;
       ctx = (global.CommsAudio && global.CommsAudio.audioContext && global.CommsAudio.audioContext()) || new C();
       if (!ctx) return null;
-      master = ctx.createGain(); master.gain.value = 1; master.connect(ctx.destination);
-      musicGain = ctx.createGain(); musicGain.gain.value = 0; musicGain.connect(master);
-      bedBus = ctx.createGain(); bedBus.gain.value = 0; bedBus.connect(master);
+      master = node(ctx.createGain(), vol.master); master.connect(ctx.destination);
+      musicTrim = node(ctx.createGain(), vol.music); musicDuck = node(ctx.createGain(), 0); musicTrim.connect(musicDuck); musicDuck.connect(master);
+      bedTrim = node(ctx.createGain(), vol.ambience); bedDuck = node(ctx.createGain(), 0); bedTrim.connect(bedDuck); bedDuck.connect(master);
     } catch (e) { ctx = null; }
     return ctx;
   }
   function resume() { try { if (ctx && ctx.state === "suspended" && ctx.resume) ctx.resume(); } catch (e) {} }
   function ramp(param, v, tc) { try { param.cancelScheduledValues(ctx.currentTime); param.setTargetAtTime(v, ctx.currentTime, tc); } catch (e) {} }
+  // Duck quickly under speech, recover slowly afterwards. Never touches the music scheduler.
   function apply(tc) {
     if (!ctx) return; var L = levels(st);
-    ramp(musicGain.gain, L.music, tc || (st.speaking ? 0.12 : 0.6));        // duck quickly, recover slowly
-    ramp(bedBus.gain, L.bed, tc || (st.speaking ? 0.12 : 0.6));
+    lastTargets = { music: L.music, bed: L.bed };
+    ramp(musicDuck.gain, L.music, tc || (st.speaking ? 0.1 : 0.7));
+    ramp(bedDuck.gain, L.bed, tc || (st.speaking ? 0.1 : 0.9));
   }
 
-  function buildBed(name, place) {
-    var a = getCtx(); if (!a) return null; var def = BIOMES[name], r = rngFrom(hash((place && place.id) || name));
-    var n = Math.floor(a.sampleRate * 4), data = makeLoop(n, r, Math.floor(a.sampleRate * 1));
+  // ---- city layers -------------------------------------------------------------------------------------
+  function noiseSource(r, secs, lpHz, hpHz) {
+    var a = ctx, n = Math.floor(a.sampleRate * secs), data = makeLoop(n, r, Math.floor(a.sampleRate * 0.8));
     var buf = a.createBuffer(1, n, a.sampleRate); buf.getChannelData(0).set(data);
-    var src = a.createBufferSource(), lp = a.createBiquadFilter(), hp = a.createBiquadFilter(), g = a.createGain(), lfo = a.createOscillator(), lg = a.createGain();
-    src.buffer = buf; src.loop = true; lp.type = "lowpass"; lp.frequency.value = def.noise.lp; hp.type = "highpass"; hp.frequency.value = def.noise.hp;
-    g.gain.value = 0;                                                                  // layer gain: crossfade handle
-    lfo.frequency.value = 0.08 + r() * 0.1; lg.gain.value = def.noise.swell * 600;     // slow swell (waves / wind gusts)
-    lfo.connect(lg); lg.connect(lp.frequency);
-    src.connect(hp); hp.connect(lp); lp.connect(g); g.connect(bedBus);
-    src.start(); lfo.start();
-    return { name: name, g: g, stop: function () { try { src.stop(); lfo.stop(); } catch (e) {} try { g.disconnect(); } catch (e) {} }, calls: def.calls, every: def.every, rng: r };
+    var src = a.createBufferSource(), lp = a.createBiquadFilter(), hp = a.createBiquadFilter();
+    src.buffer = buf; src.loop = true; lp.type = "lowpass"; lp.frequency.value = lpHz; hp.type = "highpass"; hp.frequency.value = hpHz;
+    src.connect(hp); hp.connect(lp);
+    return { src: src, out: lp, lp: lp };
   }
-  function chirp(kind, r) {
-    var a = ctx; if (!a || st.speaking) return; var t = a.currentTime + 0.02;
+  // One city "layer set": a soft bed + optional water/traffic/crowd loops + scheduled birds, gulls, horns, passing cars.
+  function buildLayers(plan, place) {
+    var a = getCtx(); if (!a) return null; var def = BIOMES[plan.biome], r = rngFrom(hash((place && place.id) || plan.biome));
+    var out = a.createGain(); out.gain.value = 0; out.connect(bedTrim);
+    var stops = [], timers = [];
+    function add(g, nz, lfoHz, lfoDepth) {
+      nz.out.connect(g); g.connect(out); nz.src.start(); stops.push(function () { try { nz.src.stop(); } catch (e) {} });
+      if (lfoHz) { var l = a.createOscillator(), lg = a.createGain(); l.frequency.value = lfoHz; lg.gain.value = lfoDepth; l.connect(lg); lg.connect(g.gain); l.start(); stops.push(function () { try { l.stop(); } catch (e) {} }); }
+    }
+    // soft bed (the old "constant wind", now far fainter)
+    var bed = noiseSource(r, 4, def.noise.lp, def.noise.hp), bg = a.createGain(); bg.gain.value = def.noise.gain; add(bg, bed, 0.07 + r() * 0.08, def.noise.gain * def.noise.swell * 3);
+    if (plan.water) { var w = noiseSource(r, 5, 700, 120), wg = a.createGain(); wg.gain.value = 0.28; add(wg, w, 0.22 + r() * 0.1, 0.2); }          // lapping water: slow swell
+    if (plan.traffic) { var t = noiseSource(r, 6, 260, 40), tg = a.createGain(); tg.gain.value = 0.32; add(tg, t, 0.05, 0.08); }                       // distant road hum
+    if (plan.crowd) { var c = noiseSource(r, 5, 1500, 420), cg = a.createGain(); cg.gain.value = 0.1; add(cg, c, 0.9 + r() * 0.6, 0.06); }            // murmur: flutters
+    function every(lo, hi, fn) { (function next() { var id = setTimeout(function () { if (cur && cur.out === out) { fn(); next(); } }, (lo + r() * (hi - lo)) * 1000); timers.push(id); })(); }
+    if (plan.birds) every(plan.birds === "dense" ? 1.5 : 4, plan.birds === "dense" ? 4 : 11, function () { songbird(r, out, plan.birds === "dense"); });
+    if (plan.gulls) every(8, 18, function () { gull(r, out); });
+    if (plan.horn) every(28, 55, function () { horn(r, out); });
+    if (plan.traffic) every(6, 14, function () { carPass(r, out); });
+    return { name: plan.biome, plan: plan, out: out, g: out,
+      stop: function () { timers.forEach(clearTimeout); stops.forEach(function (f) { f(); }); try { out.disconnect(); } catch (e) {} } };
+  }
+  function env(g, t, a, peak, d) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
+  // Songbird: a short phrase of rising/falling whistles, with three "species" patterns for variety.
+  function songbird(r, dest, dense) {
+    if (!ctx || st.speaking) return;
     try {
-      var o = a.createOscillator(), g = a.createGain(), n = kind === "gull" ? 2 : 2 + Math.floor(r() * 3), f0 = kind === "gull" ? 900 + r() * 300 : 2200 + r() * 1800;
-      o.type = "sine"; o.connect(g); g.connect(bedBus); g.gain.setValueAtTime(0, t);
-      for (var i = 0; i < n; i += 1) {
-        var s0 = t + i * (kind === "gull" ? 0.28 : 0.09), f = f0 * (1 + (r() - 0.5) * 0.3);
-        o.frequency.setValueAtTime(f, s0); o.frequency.exponentialRampToValueAtTime(f * (kind === "gull" ? 0.7 : 1.35), s0 + (kind === "gull" ? 0.24 : 0.07));
-        g.gain.setValueAtTime(0.0001, s0); g.gain.linearRampToValueAtTime(kind === "gull" ? 0.5 : 0.35, s0 + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, s0 + (kind === "gull" ? 0.26 : 0.08));
+      var t0 = ctx.currentTime + 0.05, species = Math.floor(r() * 3), base = 2300 + r() * 1700, notes = species === 0 ? 4 : species === 1 ? 6 : 3;
+      var o = ctx.createOscillator(), g = ctx.createGain(), pan = ctx.createGain(); o.type = "sine"; o.connect(g); g.connect(pan); pan.gain.value = dense ? 0.5 : 0.32; pan.connect(dest);
+      g.gain.setValueAtTime(0, t0);
+      for (var i = 0; i < notes; i += 1) {
+        var s0 = t0 + i * (species === 1 ? 0.075 : 0.13), f = base * (species === 2 ? (i % 2 ? 0.85 : 1.1) : 1 + i * 0.07 * (species === 0 ? 1 : -1));
+        o.frequency.setValueAtTime(f, s0); o.frequency.exponentialRampToValueAtTime(f * (species === 0 ? 1.25 : 0.82), s0 + 0.06);
+        g.gain.setValueAtTime(0.0001, s0); g.gain.linearRampToValueAtTime(0.4, s0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, s0 + 0.07);
       }
-      o.start(t); o.stop(t + n * 0.3 + 0.1);
+      o.start(t0); o.stop(t0 + notes * 0.14 + 0.1);
     } catch (e) {}
   }
-  function scheduleCalls(layer) {
-    clearTimeout(timer);
-    if (!layer || layer.calls === "none") return;
-    (function next() {
-      var gap = layer.every[0] + layer.rng() * (layer.every[1] - layer.every[0]);
-      timer = setTimeout(function () { if (cur === layer) { chirp(layer.calls, layer.rng); next(); } }, gap * 1000);
-    })();
+  function gull(r, dest) {
+    if (!ctx || st.speaking) return;
+    try {
+      var t0 = ctx.currentTime + 0.05, o = ctx.createOscillator(), g = ctx.createGain(); o.type = "triangle"; o.connect(g); g.connect(dest);
+      var f0 = 850 + r() * 250; g.gain.setValueAtTime(0, t0);
+      for (var i = 0; i < 3; i += 1) { var s0 = t0 + i * 0.34; o.frequency.setValueAtTime(f0, s0); o.frequency.exponentialRampToValueAtTime(f0 * 0.68, s0 + 0.3); g.gain.setValueAtTime(0.0001, s0); g.gain.linearRampToValueAtTime(0.22, s0 + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, s0 + 0.32); }
+      o.start(t0); o.stop(t0 + 1.2);
+    } catch (e) {}
+  }
+  // Boat horn: two low sine/saw tones a fourth apart, long swell. Quiet and far away.
+  function horn(r, dest) {
+    if (!ctx || st.speaking) return;
+    try {
+      var t0 = ctx.currentTime + 0.05, f = 110 + r() * 30, lp = ctx.createBiquadFilter(), g = ctx.createGain(); lp.type = "lowpass"; lp.frequency.value = 600; lp.connect(g); g.connect(dest);
+      [f, f * 1.335].forEach(function (hz) { var o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = hz; o.connect(lp); o.start(t0); o.stop(t0 + 2.4); });
+      g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(0.16, t0 + 0.35); g.gain.setValueAtTime(0.16, t0 + 1.4); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 2.3);
+    } catch (e) {}
+  }
+  // A car passing: a band of noise that rises and falls with a gentle pan-like sweep.
+  function carPass(r, dest) {
+    if (!ctx || st.speaking) return;
+    try {
+      var t0 = ctx.currentTime + 0.05, nz = noiseSource(r, 2, 900, 120), g = ctx.createGain(); nz.out.connect(g); g.connect(dest);
+      nz.lp.frequency.setValueAtTime(350, t0); nz.lp.frequency.linearRampToValueAtTime(1100, t0 + 1.0); nz.lp.frequency.linearRampToValueAtTime(300, t0 + 2.2);
+      g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(0.22, t0 + 1.0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 2.3);
+      nz.src.start(t0); nz.src.stop(t0 + 2.4);
+    } catch (e) {}
   }
 
-  function enter(place) {
-    var a = getCtx(); if (!a) return null;
-    var name = biomeFor(place);
-    if (cur && cur.name === name && st.bed) return name;
+  // Enter a city: crossfade the city layers (equal-power-ish linear ramps) - the MUSIC is never touched.
+  function enter(place, opts) {
+    var a = getCtx(); if (!a) return null; opts = opts || {};
+    var geo = global.LocalGeo ? global.LocalGeo.of(place) : {};
+    var major = opts.major != null ? opts.major : !!(place && (place.isHub || place.capital || place.tier === 1 || (global.CityVisual && global.CityVisual.tier(place) === "hub")));
+    var plan = layersFor(place, { geo: geo, major: major, isDay: opts.isDay });
+    var key = (place && place.id) || plan.biome;
+    if (cur && cur.key === key && st.bed) return plan.biome;
     resume();
-    var layer = buildBed(name, place); if (!layer) return null;
-    var old = cur; cur = layer; st.bed = true;
-    var t = a.currentTime, fade = 1.6;
-    try { layer.g.gain.setValueAtTime(0, t); layer.g.gain.linearRampToValueAtTime(1, t + fade); } catch (e) {}   // new layer in...
-    if (old) { try { old.g.gain.cancelScheduledValues(t); old.g.gain.setValueAtTime(old.g.gain.value, t); old.g.gain.linearRampToValueAtTime(0, t + fade); } catch (e) {} prevLayers.push(old); setTimeout(function () { old.stop(); prevLayers = prevLayers.filter(function (x) { return x !== old; }); }, fade * 1000 + 200); }   // ...old layer out
-    apply(); scheduleCalls(layer);
-    return name;
+    var layer = buildLayers(plan, place); if (!layer) return null;
+    layer.key = key; var old = cur; cur = layer; st.bed = true;
+    var t = a.currentTime, fade = 1.8;
+    try { layer.out.gain.setValueAtTime(0, t); layer.out.gain.linearRampToValueAtTime(1, t + fade); } catch (e) {}
+    if (old) { try { old.out.gain.cancelScheduledValues(t); old.out.gain.setValueAtTime(old.out.gain.value, t); old.out.gain.linearRampToValueAtTime(0, t + fade); } catch (e) {} prevLayers.push(old); setTimeout(function () { old.stop(); prevLayers = prevLayers.filter(function (x) { return x !== old; }); }, fade * 1000 + 250); }
+    apply(); return plan.biome;
   }
   function leave() {
     if (!ctx || !cur) { st.bed = false; return; }
-    var old = cur; cur = null; st.bed = false; clearTimeout(timer);
-    try { var t = ctx.currentTime; old.g.gain.cancelScheduledValues(t); old.g.gain.setValueAtTime(old.g.gain.value, t); old.g.gain.linearRampToValueAtTime(0, t + 1.2); } catch (e) {}
+    var old = cur; cur = null; st.bed = false;
+    try { var t = ctx.currentTime; old.out.gain.cancelScheduledValues(t); old.out.gain.setValueAtTime(old.out.gain.value, t); old.out.gain.linearRampToValueAtTime(0, t + 1.2); } catch (e) {}
     setTimeout(function () { old.stop(); }, 1500);
     apply();
   }
 
   // ---- noir music --------------------------------------------------------------------------------------
   var BPM = 84, BEAT = 60 / BPM;
-  function note(freq, t, dur, type, vol, dest) {
-    var o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = freq; o.connect(g); g.connect(dest || musicGain);
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.start(t); o.stop(t + dur + 0.05);
+  function note(freq, t, dur, type, vol2) {
+    var o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = freq; o.connect(g); g.connect(musicTrim);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol2 * LEVEL.music / 0.12, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.start(t); o.stop(t + dur + 0.05);
   }
   function tick(t) {
     var len = Math.floor(ctx.sampleRate * 0.04), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
     for (var i = 0; i < len; i += 1) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
-    var s = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = buf; hp.type = "highpass"; hp.frequency.value = 5000; g.gain.value = 0.18;
-    s.connect(hp); hp.connect(g); g.connect(musicGain); s.start(t);
+    var s = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = buf; hp.type = "highpass"; hp.frequency.value = 5000; g.gain.value = 0.18 * LEVEL.music / 0.12;
+    s.connect(hp); hp.connect(g); g.connect(musicTrim); s.start(t);
   }
   function scheduleMusic() {
     if (!ctx || !st.music || !st.enabled) return;
-    var horizon = ctx.currentTime + 1.2;
+    var horizon = ctx.currentTime + 1.4;
     if (nextBeat < ctx.currentTime) nextBeat = ctx.currentTime + 0.05;
     while (nextBeat < horizon) {
       var b = beatIx % BASS.length, bar = Math.floor(beatIx / 4) % STABS.length;
@@ -165,9 +245,10 @@
     }
   }
   function startMusic() {
-    var a = getCtx(); if (!a || musicTimer) return;
-    resume(); nextBeat = a.currentTime + 0.1; scheduleMusic();
-    musicTimer = setInterval(scheduleMusic, 400); apply();
+    var a = getCtx(); if (!a) return;
+    resume();                                                       // a gesture may arrive after the loop was created: always try to wake the context
+    if (!musicTimer) { nextBeat = a.currentTime + 0.1; scheduleMusic(); musicTimer = setInterval(scheduleMusic, 400); }
+    apply();
   }
   function stopMusic() { clearInterval(musicTimer); musicTimer = 0; apply(); }
   function setMusic(on) {
@@ -175,14 +256,18 @@
     if (st.music && st.enabled) startMusic(); else stopMusic();
     return st.music;
   }
-  // The desk's Sound switch: off silences everything.
   function setEnabled(on) {
     st.enabled = !!on;
     if (!st.enabled) { stopMusic(); if (ctx) apply(0.1); } else if (st.music) startMusic(); else apply();
     return st.enabled;
   }
-  // First user gesture on the page: browsers only allow audio after a tap, so music begins here.
-  function unlock() { if (st.enabled && st.music) startMusic(); }
+  // Volumes: master / music / ambience, each 0..1, remembered. They set the trim nodes, so ducking keeps working on top.
+  function setVolume(which, v) {
+    if (!(which in vol)) return null; vol[which] = clamp01(v, vol[which]); saveVol();
+    if (ctx) { var node2 = which === "master" ? master : which === "music" ? musicTrim : bedTrim; try { node2.gain.cancelScheduledValues(ctx.currentTime); node2.gain.setTargetAtTime(vol[which], ctx.currentTime, 0.05); } catch (e) {} }
+    return vol[which];
+  }
+  function unlock() { if (st.enabled && st.music) startMusic(); else if (ctx) resume(); }
 
   // ---- auto-ducking: watch every SpeechSynthesis utterance ----------------------------------------------
   function setSpeaking(on) { clearTimeout(speakWatch); if (on === st.speaking) return; st.speaking = on; apply(); }
@@ -194,7 +279,7 @@
         active += 1; setSpeaking(true);
         var done = false, fin = function () { if (done) return; done = true; active = Math.max(0, active - 1); if (!active) setSpeaking(false); };
         if (u && u.addEventListener) { u.addEventListener("end", fin); u.addEventListener("error", fin); }
-        clearTimeout(speakWatch); speakWatch = setTimeout(function () { active = 0; setSpeaking(false); }, Math.min(30000, 2500 + String((u && u.text) || "").length * 90));   // some tablets never fire end
+        clearTimeout(speakWatch); speakWatch = setTimeout(function () { active = 0; setSpeaking(false); }, Math.min(30000, 2500 + String((u && u.text) || "").length * 90));
       } catch (e) {}
       return speak(u);
     };
@@ -207,8 +292,11 @@
   }
 
   global.Ambience = {
-    BIOMES: BIOMES, LEVEL: LEVEL, biomeFor: biomeFor, makeLoop: makeLoop, levels: levels, xfade: xfade, BASS: BASS,
+    BIOMES: BIOMES, DUCK: DUCK, LEVEL: LEVEL, DEFAULT_VOL: DEFAULT_VOL, biomeFor: biomeFor, layersFor: layersFor, makeLoop: makeLoop, levels: levels, xfade: xfade, BASS: BASS,
     init: init, enter: enter, leave: leave, setMusic: setMusic, musicOn: function () { return st.music; }, setEnabled: setEnabled, setSpeaking: setSpeaking,
-    state: function () { return { enabled: st.enabled, music: st.music, speaking: st.speaking, bed: st.bed, biome: cur ? cur.name : null }; }, hasAudio: function () { return !!getCtx(); }
+    setVolume: setVolume, volumes: function () { return { master: vol.master, music: vol.music, ambience: vol.ambience }; },
+    state: function () { return { enabled: st.enabled, music: st.music, speaking: st.speaking, bed: st.bed, biome: cur ? cur.name : null, musicRunning: !!musicTimer }; },
+    debug: function () { return { musicTarget: lastTargets.music, bedTarget: lastTargets.bed, musicTimer: !!musicTimer, layers: cur ? cur.plan : null }; },
+    hasAudio: function () { return !!getCtx(); }
   };
 })(typeof window !== "undefined" ? window : globalThis);

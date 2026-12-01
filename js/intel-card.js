@@ -78,7 +78,7 @@
     host.appendChild(clock); host.appendChild(sub); host.appendChild(wxBox); host.appendChild(days);
     if (opts.rows) {
       var intel = h("div", "ic-intel");
-      opts.rows(place).forEach(function (r) { var d = h("div", "ic-row"); d.appendChild(h("b", null, r[0] + ": ")); d.appendChild(document.createTextNode(r[1])); intel.appendChild(d); });
+      opts.rows(place).forEach(function (r) { if (r[0] === "§") { intel.appendChild(h("div", "ic-group", r[1])); return; } var d = h("div", "ic-row"); d.appendChild(h("b", null, r[0] + ": ")); d.appendChild(document.createTextNode(r[1])); intel.appendChild(d); });
       host.appendChild(intel);
     }
     if (opts.news) { var nb = h("div", "ic-news"); host.appendChild(nb); opts.news(place, nb); }

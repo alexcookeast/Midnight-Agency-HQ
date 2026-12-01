@@ -41,15 +41,15 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   ok((await page.evaluate(() => __sfx)).includes("click"), "tapping a city makes a click");
   ok(await page.locator(".cm-card >> text=Local time").count() === 1, "city card shows local time");
   await page.evaluate(() => { __sfx.length = 0; });
-  await page.click("text=Take a new case"); await page.waitForTimeout(300);
+  await page.click("text=Take a new case"); await page.waitForTimeout(150); await page.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; }); await page.waitForTimeout(300);
   await page.evaluate(() => { const st = __desk.state(), c = st.cases[0]; c.comms.push({ id: "t-notify-1", channel: "email", state: "new", at: Date.now(), from: { kind: "hq", id: "hq", name: "HQ" }, subject: "Test", body: "Test body" }); __desk.render(); });
-  ok((await page.evaluate(() => __sfx)).includes("notify"), "a new Comms message plays the notification sound");
+  ok((await page.evaluate(() => __sfx)).some(k => ["notify", "email", "text"].includes(k)), "a new Comms message plays a notification sound (emails and texts have their own cues)");
   await page.evaluate(() => { __sfx.length = 0; __desk.render(); });
   ok(!(await page.evaluate(() => __sfx)).includes("notify"), "no repeat ping for the same message");
-  await page.click("#soundBtn, button[aria-label=Sound]"); await page.evaluate(() => { __sfx.length = 0; });
+  await page.click("#settingsBtn"); await page.click("#setSound"); await page.click("#setClose"); await page.evaluate(() => { __sfx.length = 0; });
   await page.evaluate(() => { __desk.state().cases[0].comms.push({ id: "t-notify-2", channel: "text", state: "new", at: Date.now(), from: { kind: "hq", id: "hq", name: "HQ" }, subject: "Test", body: "x" }); __desk.render(); });
   ok((await page.evaluate(() => __sfx)).length === 0, "sound toggle silences every cue");
-  await page.click("button[aria-label=Sound]");
+  await page.click("#settingsBtn"); await page.click("#setSound"); await page.click("#setClose");
 
   // ---- stationed agents are tappable
   await page.evaluate(() => { __sfx.length = 0; });

@@ -118,7 +118,7 @@
     if (facts) {
       if (facts.currency) rows.push({ label: "Money", text: facts.currency });
       if (facts.languages && facts.languages.length) rows.push({ label: "Languages", text: facts.languages.slice(0, 3).join(", ") });
-      if (facts.geography) rows.push({ label: "Coast", text: facts.geography === "island" ? "An island nation" : facts.geography === "landlocked" ? "No ocean coast" : "Has an ocean coast" });
+      if (facts.geography) rows.push({ label: "Country coast", text: facts.geography === "island" ? "An island nation" : facts.geography === "landlocked" ? "Landlocked country - no ocean coast" : "The country has an ocean coastline" });
       if (facts.region) rows.push({ label: "Continent", text: facts.region });
       if (facts.flagSrc) rows.push({ label: "Flag", text: "Official flag", flagSrc: facts.flagSrc });
     }
@@ -137,9 +137,9 @@
     geography: {
       value: function (f) { return f.geography; },
       text: function (f) {
-        return f.geography === "island" ? "asked which ferry goes to the next island"
-          : f.geography === "landlocked" ? "grumbled that the sea is very far away"
-          : "asked a sailor about the sea breeze";
+        return f.geography === "island" ? "said the whole country ahead is made of islands"
+          : f.geography === "landlocked" ? "grumbled that the whole country ahead has no sea coast at all"
+          : "mentioned that the country ahead has a long ocean coastline";
       }
     },
     region: {
@@ -1006,6 +1006,7 @@
   }
 
   global.CaseEngine = {
+    CLUE_KINDS: CLUE_KINDS,
     SCOPES: SCOPES, STARTER_CREW: STARTER_CREW, WIDEN_AT: WIDEN_AT, scopeOf: scopeOf, setScope: setScope, setStarterScope: setStarterScope, widenScope: widenScope,
     firstPerson: firstPerson,
     bodyFor: bodyFor,

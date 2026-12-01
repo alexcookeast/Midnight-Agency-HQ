@@ -59,7 +59,7 @@ const FAKE = `window.SpeechRecognition = function () { var me = this; this.start
 
   // ---------- D. field check-in from the Agents tab (existing player), voice + tap, reward through the contract
   ({ page, errs, ctx } = await open({ passCode: "4321", onboarded: true, stars: 3, trust: 2 }, true));
-  await page.click("text=Take a new case"); await page.waitForSelector(".cm-country");
+  await page.click("text=Take a new case"); await page.waitForTimeout(150); await page.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; }); await page.waitForSelector(".cm-country");
   await page.locator('.seg button:has-text("Agents")').tap(); await page.waitForSelector("[data-call]");
   await big(page, "[data-call]");
   const feedBefore = await page.evaluate(() => window.__desk.state().cases.slice(-1)[0].board.length);
@@ -74,7 +74,7 @@ const FAKE = `window.SpeechRecognition = function () { var me = this; this.start
 
   // ---------- E. sketch overlays in the dossier + animation classes + reduced motion
   ({ page, errs, ctx } = await open({ passCode: "4321", onboarded: true, stars: 3, trust: 2 }, false));
-  await page.click("text=Take a new case"); await page.waitForSelector(".cm-country");
+  await page.click("text=Take a new case"); await page.waitForTimeout(150); await page.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; }); await page.waitForSelector(".cm-country");
   await page.locator('.seg button:has-text("Dossier")').tap(); await page.waitForSelector("#dossierSheet"); await page.locator("#dossierSheet [data-sus]").first().tap(); await page.waitForSelector("#dossierSheet .dossier .sk");
   ok(await page.locator("#dossierSheet .sk svg").count() >= 1, "dossier shows the composite sketch");
   ok(await page.locator("#dossierSheet .sk .sk-stamp").count() >= 1, "WANTED / IDENTIFIED stamp on the dossier sketch");
@@ -92,7 +92,7 @@ const FAKE = `window.SpeechRecognition = function () { var me = this; this.start
 
   // ---------- F. Flag Unblur reward hook + 44px targets on a real touch viewport
   ({ page, errs, ctx } = await open({ passCode: "4321", onboarded: true, stars: 0, trust: 2 }, false));
-  await page.click("text=Take a new case"); await page.waitForSelector(".cm-country");
+  await page.click("text=Take a new case"); await page.waitForTimeout(150); await page.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; }); await page.waitForSelector(".cm-country");
   const rig = () => page.evaluate(() => { const d = window.__desk; return { board: d.state().cases.slice(-1)[0].board.length, stars: MidnightAgencyConfig.read().player.stars, trust: MidnightAgencyConfig.read().player.trust, tip: !!d.state().cases.slice(-1)[0].labTipGiven }; });
   async function play(perfect) {
     await page.locator('.seg button:has-text("Labs")').tap(); await page.locator(".cand", { hasText: "Flag Unblur" }).locator("button").tap(); await page.waitForSelector("#ubCanvas");

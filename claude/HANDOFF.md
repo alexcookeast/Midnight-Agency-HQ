@@ -133,3 +133,11 @@ Browser checks done with Playwright at 1280x800: every page loads without errors
 - **Voices:** `CommsAudio.assignCast / setCast / voiceFor / tuneFor` - distinct voice per speaker; pitch/rate offsets only when voices run out; voice keyed by speaker, not message.
 - **Audio:** `js/ambience.js` - synthesized crossfading biome beds + noir music loop, auto-ducking under any speechSynthesis utterance; no audio files, manifest stays ~4.2 MB.
 - Tests: `tests/wave4.test.js`, `tests/wave4-e2e.js`.
+
+## Wave 5 (playtest of b119951)
+- **Routing:** `WorldFactbook.planRoute` flies direct when 600 ≤ dist ≤ 4500 km; otherwise picks the hub pair minimising total distance with forward progress (Mexico City → San Diego is direct, never via Winnipeg).
+- **Local vs national facts:** `js/local-geo.js` + `data/local-geo.json` (coast / river / climate per city); city panel shows "Local geography" separately from "National facts" (Kansas City is inland).
+- **Audio:** music loop has its own persistent gain chain (never muted by city selection); quieter wind, richer birds / harbour horns+water (ports only) / city murmur; ⚙ Settings modal holds master/music/ambience volumes, motion, reset.
+- **Briefing:** `js/dossier-brief.js` + `js/stolen-object.js` - 4 paced beats (scene, stolen object, gang or UNIDENTIFIED CREW, dispatch) with spoken primer + Replay/Mute/Next; "Dossier Brief" button in the case bar.
+- **Comms:** call / text / email each have their own layout and notification cue; Intercepted Postcards now live only under Comms → Evidence.
+- **Map overlays:** `data/geo/admin1.json` + `rivers.json` (+labels on zoom). The shipped set is hand-simplified (~9 KB, 37 rivers, US states + Canadian provinces). For full-accuracy Natural Earth lines run `node scripts/build-overlays.mjs --admin1 ne_10m_admin_1_states_provinces_lines.geojson --rivers ne_10m_rivers_lake_centerlines.geojson` (the build sandbox could not download them), then rebuild the manifest.

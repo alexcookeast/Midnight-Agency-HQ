@@ -500,6 +500,18 @@
     };
   }
 
+  // ---- route geometry (Wave 5) ----
+  var MAX_HOP_KM = 4500, MIN_FLIGHT_KM = 600;
+  function geoKm(a, b) {
+    if (!a || !b || a.lat == null || b.lat == null) return 0;
+    var R = Math.PI / 180, dLat = (b.lat - a.lat) * R, dLon = (b.lon - a.lon) * R;
+    var h = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(a.lat * R) * Math.cos(b.lat * R) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return 6371 * 2 * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+  function flightHubs() {
+    return PLACES.concat(extraPlaces()).filter(function (p) { return p.isHub && p.modes && p.modes.indexOf("flight") !== -1 && p.lat != null; });
+  }
+
   function planRoute(fromQuery, toQuery, options) {
     var opts = options || {};
     // opts.rank may be a numeric level (1-3) or a rank name ("Operative"); names go through the
@@ -553,17 +565,32 @@
       });
     }
 
-    var depHub = (fromPlace.isHub && fromPlace.modes.indexOf("flight") !== -1)
-      ? fromPlace
-      : PLACES.find(function (p) {
-          return p.landmass === fromPlace.landmass && p.isHub && p.modes.indexOf("flight") !== -1;
+    // Flight planning (Wave 5): never detour. A direct flight is offered whenever the great-circle distance is a
+    // realistic single hop (MIN_FLIGHT_KM..MAX_HOP_KM) and one end is a hub. Otherwise the departure/arrival hubs are the
+    // pair that minimises dist(from,depHub) + dist(depHub,arrHub) + dist(arrHub,to) - so a hub is only used when it is
+    // genuinely on the way (strict forward progress), instead of "the first hub on the landmass".
+    var directKm = geoKm(fromPlace, toPlace);
+    var hubs = flightHubs(), depHub = null, arrHub = null;
+    var canFly = function (p) { return p.isHub && p.modes.indexOf("flight") !== -1; };
+    if (directKm >= MIN_FLIGHT_KM && directKm <= MAX_HOP_KM && (canFly(fromPlace) || canFly(toPlace))) {
+      var dl = makeLeg(fromPlace, toPlace, "flight", rank);
+      routes.push({ id: "flight-direct", label: "Commercial Flight (Direct)", legs: [dl], totalHours: dl.hours, totalDurationMs: dl.durationMs,
+        totalCost: dl.cost, unlocked: dl.unlocked, requiresHubTransfer: false });
+    } else {
+      var bestTotal = Infinity;
+      var deps = (fromPlace.isHub && fromPlace.modes.indexOf("flight") !== -1) ? [fromPlace] : hubs;
+      var arrs = (toPlace.isHub && toPlace.modes.indexOf("flight") !== -1) ? [toPlace] : hubs;
+      deps.forEach(function (d) {
+        var dFrom = geoKm(fromPlace, d);
+        if (dFrom > directKm) return;                                   // the departure hub must not be farther away than the destination
+        arrs.forEach(function (a2) {
+          if (a2.id === d.id) return;
+          var dHub = geoKm(d, a2); if (dHub > MAX_HOP_KM) return;
+          var total = dFrom + dHub + geoKm(a2, toPlace);
+          if (total < bestTotal) { bestTotal = total; depHub = d; arrHub = a2; }
         });
-
-    var arrHub = (toPlace.isHub && toPlace.modes.indexOf("flight") !== -1)
-      ? toPlace
-      : PLACES.find(function (p) {
-          return p.landmass === toPlace.landmass && p.isHub && p.modes.indexOf("flight") !== -1;
-        });
+      });
+    }
 
     if (depHub && arrHub && depHub.id !== arrHub.id) {
       var legs = [];
@@ -634,6 +661,8 @@
     countryFileUrl: countryFileUrl,
     pickPlace: pickPlace,
     formatDurationMs: formatDurationMs,
-    planRoute: planRoute
+    planRoute: planRoute,
+    geoKm: geoKm,
+    MAX_HOP_KM: MAX_HOP_KM
   };
 })(typeof window !== "undefined" ? window : globalThis);

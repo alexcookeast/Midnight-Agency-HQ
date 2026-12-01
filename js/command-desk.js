@@ -89,7 +89,9 @@
       window.Timezones ? window.Timezones.load().catch(function () {}) : null,
       window.FactbookLinks ? window.FactbookLinks.load().catch(function () { return null; }) : null,
       window.MapCities ? window.MapCities.load().catch(function () { return []; }) : [],
-      MG.load("data/geo/land.json").catch(function () { return null; })
+      MG.load("data/geo/land.json").catch(function () { return null; }),
+      MG.loadOverlays ? MG.loadOverlays().catch(function () { return null; }) : null,
+      window.LocalGeo ? window.LocalGeo.load().catch(function () { return null; }) : null
     ]).then(function (r) {
       // every capital + major city becomes a place agents can be sent to (never a case scene)
       try {
@@ -143,6 +145,8 @@
     view.caseId = created.id; view.tab = "board"; view.selected = null;
     save(); render();
     if (map) map.focusPlace(created.route[0]);
+    var pp = MA.read().player || {};
+    if (window.DossierBrief && !(pp.stars > 0 || pp.solved > 0) && !view.firstBriefed) { view.firstBriefed = true; showBrief(created, "Your first mission"); }   // new players get the paced briefing automatically
   }
   function tripFor(agent, target) { return AR.planTrip(place(agent.stationPlaceId), target, MA.timeMode()); }
   function idleAgents() { return Object.keys(state.agents).map(function (k) { return state.agents[k]; }).filter(function (a) { return a.status !== "traveling"; }); }
@@ -187,6 +191,47 @@
 
   // ------------------------------------------------------------------ sheets
   function closeLayer() { $("layer").innerHTML = ""; }
+  // ⚙️ Settings: every audio / display control and Reset Progress live here, not in the header.
+  function applyAudioPrefs() {
+    if (!window.Ambience) return;
+    window.Ambience.setEnabled(soundOn);
+    var v = readVols(); window.Ambience.setVolume("master", v.master); window.Ambience.setVolume("music", v.music); window.Ambience.setVolume("ambience", v.ambience);
+    if (window.CommsAudio && window.CommsAudio.setSfxVolume) window.CommsAudio.setSfxVolume(v.ambience);
+  }
+  function readVols() { return window.Ambience ? window.Ambience.volumes() : { master: 0.9, music: 0.55, ambience: 0.6 }; }
+  function settingsSheet() {
+    var A = window.Ambience, CV = window.CityVisual;
+    function row(label, ctrl) { return el("div", { class: "set-row" }, [el("span", { class: "set-lbl" }, label), ctrl]); }
+    function slider(id, which, label) {
+      var cur = Math.round(readVols()[which] * 100), out = el("span", { class: "set-val" }, cur + "%");
+      var inp = el("input", { type: "range", id: id, min: "0", max: "100", step: "5", value: String(cur), "aria-label": label, class: "set-range" });
+      inp.addEventListener("input", function () { out.textContent = inp.value + "%"; A.setVolume(which, Number(inp.value) / 100); if (which === "ambience" && window.CommsAudio && window.CommsAudio.setSfxVolume) window.CommsAudio.setSfxVolume(Number(inp.value) / 100); });
+      return el("div", { class: "set-slider" }, [inp, out]);
+    }
+    function toggle(id, label, isOn, fn) {
+      var b = el("button", { class: "btn set-toggle", id: id, "aria-pressed": isOn() ? "true" : "false", on: { click: function () { fn(); b.setAttribute("aria-pressed", isOn() ? "true" : "false"); b.textContent = isOn() ? "On" : "Off"; } } }, isOn() ? "On" : "Off");
+      return row(label, b);
+    }
+    openLayer(el("div", { class: "sheet", id: "settingsSheet", role: "dialog", "aria-label": "Settings" }, [
+      el("h1", null, "⚙️ Settings"),
+      el("h2", { class: "set-h" }, "Sound"),
+      toggle("setSound", "Sound (voices, ambience, effects)", function () { return soundOn; }, function () {
+        soundOn = !soundOn; writeSound(soundOn);
+        if (!soundOn && window.speechSynthesis) window.speechSynthesis.cancel();
+        if (A) { A.setEnabled(soundOn); if (soundOn && view.mapPlace) A.enter(place(view.mapPlace)); else if (!soundOn) A.leave(); }
+        render();
+      }),
+      A ? row("Master volume", slider("volMaster", "master", "Master volume")) : null,
+      A ? toggle("setMusic", "Background music", function () { return A.musicOn(); }, function () { A.setMusic(!A.musicOn()); }) : null,
+      A ? row("Music volume", slider("volMusic", "music", "Music volume")) : null,
+      A ? row("Ambience & effects volume", slider("volAmb", "ambience", "Ambience and effects volume")) : null,
+      el("h2", { class: "set-h" }, "Display"),
+      CV ? toggle("setMotion", "Motion effects (recon pan, scanlines)", function () { return CV.motionOn(); }, function () { CV.setMotion(!CV.motionOn()); }) : null,
+      el("h2", { class: "set-h" }, "Game"),
+      row("Start over", el("button", { class: "btn pink", id: "setReset", on: { click: resetSheet } }, "↺ Reset Progress / New Game")),
+      el("div", { style: "margin-top:14px" }, el("button", { class: "btn", id: "setClose", style: "width:100%", on: { click: closeLayer } }, "Done"))
+    ]));
+  }
   // Reset Progress / New Game: simple two-step confirmation, then a clean reload into a fresh North America start.
   function resetSheet() {
     openLayer(el("div", { class: "sheet", id: "resetSheet", role: "dialog" }, [
@@ -415,15 +460,21 @@
         box.appendChild(el("div", { class: "ic-newshead" }, "Local news"));
         loadCountry(pl.iso2).catch(function () { return null; }).then(function (ct) {
           if (!box.isConnected) return;
-          window.LocalNews.build({ place: pl, country: ct, cases: state ? state.cases : [], activeCase: curCase() }).forEach(function (it) {
-            if ((it.kind === "trail" || it.kind === "trivia") && window.CityVisual) { box.appendChild(window.CityVisual.postcard(pl, it.text)); return; }
+          var lg = window.LocalGeo && window.LocalGeo.describe(pl);
+        if (lg) box.appendChild(el("div", { class: "ic-news-item ic-geo" }, [el("span", { class: "ic-news-ico" }, "🧭"), el("span", null, "Local geography: " + lg)]));
+        window.LocalNews.build({ place: pl, country: ct, cases: state ? state.cases : [], activeCase: curCase() }).forEach(function (it) {
             box.appendChild(el("div", { class: "ic-news-item ic-" + it.kind }, [el("span", { class: "ic-news-ico" }, it.icon), el("span", null, it.text)]));
           });
         });
       } : null,
       rows: function (pl) {
-        var f = CE.factSummary(countries[pl.iso2] || null, pl) || [];
-        return f.filter(function (r) { return !r.flagSrc; }).map(function (r) { return [r.label, r.text]; });
+        // Two groups: what is true of THIS city, and what is true of the whole COUNTRY (Kansas City is inland even though the USA has coasts).
+        var facts = countries[pl.iso2] || null;
+        if (!window.LocalGeo) return (CE.factSummary(facts, pl) || []).filter(function (r) { return !r.flagSrc; }).map(function (r) { return [r.label, r.text]; });
+        var g = window.LocalGeo.rows(pl, facts), out = [];
+        if (g.local.length) out.push(["§", "Local geography"]), g.local.forEach(function (r) { out.push(r); });
+        if (g.national.length) out.push(["§", "National facts"]), g.national.forEach(function (r) { out.push(r); });
+        return out;
       }
     });
   }
@@ -470,6 +521,7 @@
     });
     var land = MG.getLand();
     if (land) map.setLand(land);
+    if (MG.getOverlays && MG.getOverlays()) map.setOverlays(MG.getOverlays());
     else $("map").appendChild(el("div", { class: "mapnote" }, "Map shapes are missing, but the city pins still work."));
     map.drawPins();
     if (WF.extraPlaces) map.setCities(WF.extraPlaces().map(function (p) { return { id: p.id, n: p.city, la: p.lat, lo: p.lon, t: p.tier || 2, k: p.capital ? "cap" : "city", i: p.isl ? 1 : 0 }; }));
@@ -540,9 +592,8 @@
       el("button", { class: "btn" + (CE.unreadCounts(state).all ? " gold" : ""), id: "commsBtn", on: { click: function () { view.drawer ? closeDrawer() : openDrawer(); } } }, "📨 Comms" + (CE.unreadCounts(state).all ? " (" + CE.unreadCounts(state).all + ")" : "")),
       el("button", { class: "btn", on: { click: function () { openFactbook(null); } } }, "📖 Factbook"),
       el("button", { class: "btn", on: { click: passport } }, "Passport " + state.passport.length),
-      el("button", { class: "btn", id: "resetBtn", "aria-label": "Reset progress, start a new game", on: { click: resetSheet } }, "↺ New game"),
-      el("button", { class: "btn", "aria-label": "Sound", on: { click: function () { soundOn = !soundOn; writeSound(soundOn); if (!soundOn && window.speechSynthesis) window.speechSynthesis.cancel(); if (window.Ambience) { window.Ambience.setEnabled(soundOn); if (soundOn && intelKey !== "none" && view.mapPlace) window.Ambience.enter(place(view.mapPlace)); else if (!soundOn) window.Ambience.leave(); } renderBar(); } } }, soundOn ? "🔊" : "🔇"),
-      window.Ambience ? el("button", { class: "btn", id: "musicBtn", "aria-label": "Background music", "aria-pressed": window.Ambience.musicOn() ? "true" : "false", on: { click: function () { window.Ambience.setMusic(!window.Ambience.musicOn()); renderBar(); } } }, window.Ambience.musicOn() ? "🎷 Music on" : "🎷 Music off") : null
+      curCase() ? el("button", { class: "btn gold", id: "dossierBtn", "aria-label": "Open the case dossier brief", on: { click: function () { showBrief(curCase(), "Dossier brief"); } } }, "📁 Dossier Brief") : null,
+      el("button", { class: "btn", id: "settingsBtn", "aria-label": "Settings", on: { click: settingsSheet } }, "⚙️")
     ].forEach(function (n) { if (n) bar.appendChild(n); });
   }
 
@@ -583,7 +634,7 @@
     return el("div", { class: "colfill" }, [tabs, el("div", { class: "scroll", style: "flex:1" }, body)]);
   }
   // ------------------------------------------------------------------ comms inbox
-  var CH_LABEL = { all: "All", call: "Calls", email: "Emails", text: "Texts", voicemail: "Voicemails" };
+  var CH_LABEL = { all: "All", call: "Calls", email: "Emails", text: "Texts", voicemail: "Voicemails", evidence: "Evidence" };
   var CH_ICON = { call: "📞", email: "✉️", text: "💬", voicemail: "📼" };
   var REL_LABEL = { confirmed: "Confirmed", witness: "Witness", rumour: "Rumour" };
   function ago(at) { var m = Math.max(0, Math.round((Date.now() - at) / 60000)); return m < 1 ? "now" : m < 60 ? m + " min" : Math.round(m / 60) + " h"; }
@@ -607,15 +658,30 @@
     var chips = el("div", { class: "row", style: "margin-bottom:8px" }, Object.keys(CH_LABEL).map(function (k) {
       return el("button", { class: "chipbtn" + (view.chan === k ? " on" : ""), on: { click: function () { view.chan = k; renderDrawer(); } } }, [CH_LABEL[k], counts[k] ? el("span", { class: "badge-n" }, counts[k]) : null]);
     }));
+    if (view.chan === "evidence") return [chips, evidenceFeed()];
     var list = all.filter(function (m) { return view.chan === "all" || m.channel === view.chan; });
     var rows = list.slice(0, 40).map(function (m) {
-      return el("button", { class: "mrow" + (m.state === "new" ? " unread" : ""), on: { click: function () { markRead(m); view.openMsg = m.id; renderDrawer(); renderBar(); } } }, [
+      return el("button", { class: "mrow ch-" + m.channel + (m.state === "new" ? " unread" : ""), on: { click: function () { markRead(m); view.openMsg = m.id; renderDrawer(); renderBar(); } } }, [
         el("span", { class: "mico" }, CH_ICON[m.channel]),
         el("span", { class: "mbody" }, [el("b", null, who(m) + " · " + m.subject), el("span", { class: "mute" }, snippet(m.body))]),
         el("span", { class: "mmeta" }, [ago(m.at), m.reliability && m.reliability !== "confirmed" ? el("span", { class: "rel rel-" + m.reliability }, REL_LABEL[m.reliability]) : null])
       ]);
     });
     return [chips, rows.length ? rows : el("div", { class: "mute", style: "padding:10px" }, all.length ? "Nothing in this folder." : "No messages yet. Reports from your agents and the Chief land here.")];
+  }
+  // Evidence dossier: the Intercepted Postcards live HERE (not in the city tabs) - one per stop the agents have reached on the active case.
+  function evidenceFeed() {
+    var box = el("div", { class: "evidence", id: "evidenceFeed" }), c = curCase();
+    if (!c || !window.CityVisual || !window.LocalNews) { box.appendChild(el("div", { class: "mute", style: "padding:10px" }, "No evidence yet. Postcards and field finds from your agents are filed here.")); return box; }
+    var stops = CE.currentRouteIds(c).map(place).filter(Boolean), made = 0;
+    stops.forEach(function (pl) {
+      var slot = el("div", { class: "ev-slot" }); box.appendChild(slot);
+      loadCountry(pl.iso2).catch(function () { return null; }).then(function (ct) {
+        window.LocalNews.build({ place: pl, country: ct, cases: state.cases, activeCase: c }).filter(function (it) { return it.kind === "trail" || it.kind === "trivia"; }).slice(0, 1).forEach(function (it) { made += 1; slot.appendChild(window.CityVisual.postcard(pl, it.text)); });
+        if (!made && !box.querySelector(".cv-postcard") && slot === box.lastChild) box.appendChild(el("div", { class: "mute", style: "padding:10px" }, "No postcards intercepted yet."));
+      });
+    });
+    return box;
   }
   function markRead(m) { if (m.state === "new") { m.state = "read"; save(); } }
   function commDetail(m) {
@@ -624,7 +690,7 @@
     var canvas = voice ? el("canvas", { class: "wave", "aria-label": "Call waveform" }) : null;
     var playing = false, btn = null;
     function setBtn() { if (btn) btn.textContent = playing ? "■ Stop" : "▶ " + (m.channel === "voicemail" ? "Play voicemail" : "Play call"); }
-    function start() {
+    var start = function () {
       playing = true; setBtn();
       var prefer = m.from.id === "chief" ? window.ChiefCalls.CHIEF.prefer : (AR.byId(m.from.id) || {}).prefer;
       CA.play(Object.assign({}, m, { voiceSeed: m.from && m.from.id }), {
@@ -632,24 +698,56 @@
         onChunk: function (i) { var all = transcript.querySelectorAll(".tchunk"); for (var k = 0; k < all.length; k += 1) all[k].className = "tchunk" + (k < i ? " said" : k === i ? " now" : ""); },
         onEnd: function () { playing = false; setBtn(); var all = transcript.querySelectorAll(".tchunk"); for (var k = 0; k < all.length; k += 1) all[k].className = "tchunk said"; }
       });
-    }
+    };
     if (voice) btn = el("button", { class: "btn pink", style: "margin:8px 0;width:100%", on: { click: function () { if (playing) { CA.stop(); playing = false; setBtn(); } else start(); } } });
     setBtn();
-    if (voice && view.autoplay === m.id) { view.autoplay = null; setTimeout(start, 30); }
-    return [
-      el("div", { class: "mute" }, CH_ICON[m.channel] + " " + CH_LABEL[m.channel].replace(/s$/, "") + " · " + ago(m.at) + " ago"),
-      el("h1", { style: "margin:2px 0" }, cid.anonymous ? "🕶️ Unknown caller" : who(m)),
-      cid.anonymous ? el("div", { class: "pill hold", style: "display:inline-block;margin:4px 0" }, "Anonymous tip") : (cid.number ? el("div", { class: "mute" }, cid.number) : null),
-      el("div", { class: "mute" }, m.subject),
-      m.reliability && m.reliability !== "confirmed" ? el("div", { class: "row", style: "margin:6px 0" }, [el("span", { class: "rel rel-" + m.reliability }, REL_LABEL[m.reliability] + " source"), m.hint ? el("span", { class: "hintline" }, m.hint) : null]) : null,
-      voice ? [btn, canvas, transcript] : el("p", { class: "mbodytxt" + (m.channel === "email" ? " email" : " chat") }, m.body),
-      m.visual && m.visual.kind === "note" ? el("div", { class: "notewrap" }, [el("div", { class: "mute" }, "Found with it:"), CN.render(m.visual.note)]) : null
-    ];
+    if (voice && view.autoplay === m.id) { view.autoplay = null; setTimeout(function () { start(); }, 30); }
+    var kase = state.cases.filter(function (c) { return (c.comms || []).indexOf(m) !== -1; })[0] || curCase();
+    var relLine = m.reliability && m.reliability !== "confirmed" ? el("div", { class: "row", style: "margin:6px 0" }, [el("span", { class: "rel rel-" + m.reliability }, REL_LABEL[m.reliability] + " source"), m.hint ? el("span", { class: "hintline" }, m.hint) : null]) : null;
+    var evidence = m.visual && m.visual.kind === "note" ? el("div", { class: "notewrap" }, [el("div", { class: "mute" }, "Found with it:"), CN.render(m.visual.note)]) : null;
+    var stamp = ago(m.at) + " ago", whenTxt = new Date(m.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
+    if (voice) {
+      // PHONE: live call card - avatar, connect indicator, call timer, waveform, spoken transcript
+      var timer = el("span", { class: "cc-timer", "aria-label": "Call timer" }, "0:00"), status = el("span", { class: "cc-status" + (m.channel === "voicemail" ? " vm" : "") }, m.channel === "voicemail" ? "● Voicemail" : "● Ready to connect"), tick = 0, t0 = 0;
+      var baseStart = start;
+      start = function () { baseStart(); t0 = Date.now(); status.textContent = m.channel === "voicemail" ? "● Playing" : "● Connected"; status.classList.add("live"); clearInterval(tick); tick = setInterval(function () { var sec = Math.floor((Date.now() - t0) / 1000); timer.textContent = Math.floor(sec / 60) + ":" + ("0" + (sec % 60)).slice(-2); if (!playing || !document.body.contains(timer)) { clearInterval(tick); status.textContent = "● Call ended"; status.classList.remove("live"); } }, 500); };
+      return el("div", { class: "cc cc-call" }, [
+        el("div", { class: "cc-callhead" }, [
+          el("div", { class: "cc-avatar" + (cid.anonymous ? " anon" : ""), "aria-hidden": "true" }, cid.anonymous ? "🕶️" : String(who(m)).charAt(0)),
+          el("div", { class: "cc-who" }, [el("div", { class: "cc-name" }, cid.anonymous ? "Unknown caller" : who(m)), cid.anonymous ? el("div", { class: "pill hold", style: "display:inline-block" }, "Anonymous tip") : el("div", { class: "mute" }, cid.number || (m.channel === "voicemail" ? "Voicemail" : "Secure line")), el("div", { class: "mute" }, m.subject)]),
+          el("div", { class: "cc-side" }, [status, timer])
+        ]),
+        relLine, btn, canvas, transcript, evidence
+      ]);
+    }
+    if (m.channel === "text") {
+      // TEXT: compact encrypted-chat bubble with sender tag, timestamp, quick-action chips
+      return el("div", { class: "cc cc-text" }, [
+        el("div", { class: "cc-chathead" }, [el("span", { class: "cc-lock" }, "🔒 ENCRYPTED CHAT"), el("span", { class: "mute" }, who(m))]),
+        relLine,
+        el("div", { class: "sms-row" }, [el("div", { class: "sms-avatar", "aria-hidden": "true" }, String(who(m)).charAt(0)), el("div", { class: "sms-bubble" }, [el("div", { class: "sms-tag" }, who(m)), el("div", { class: "sms-body" }, m.body), el("div", { class: "sms-time" }, whenTxt + " · " + stamp)])]),
+        el("div", { class: "sms-chips" }, [
+          kase ? el("button", { class: "chipbtn", on: { click: function () { showBrief(kase, "Dossier brief"); } } }, "📋 Dossier brief") : null,
+          kase ? el("button", { class: "chipbtn", on: { click: function () { var pid = kase.route[Math.max(0, Math.min(kase.route.length - 1, kase.progress + 1))]; if (map && map.selectPlace) map.selectPlace(pid); closeLayer(); } } }, "🗺 Show on map") : null
+        ]),
+        evidence
+      ]);
+    }
+    // EMAIL: structured agency dispatch - FROM / TO / SUBJECT / CLASSIFICATION header, bordered memo body, evidence attachments
+    var cls = cid.anonymous ? "ANONYMOUS - UNVERIFIED" : (m.reliability && m.reliability !== "confirmed" ? "UNVERIFIED - HANDLE WITH CARE" : "CONFIDENTIAL");
+    function hrow(k, v) { return el("div", { class: "em-row" }, [el("span", { class: "em-k" }, k), el("span", { class: "em-v" }, v)]); }
+    return el("div", { class: "cc cc-email" }, [
+      el("div", { class: "em-banner" }, "MIDNIGHT AGENCY · DISPATCH"),
+      el("div", { class: "em-head" }, [hrow("FROM", cid.anonymous ? "Unknown sender" : who(m)), hrow("TO", "HQ Analyst"), hrow("SUBJECT", m.subject), hrow("CLASSIFICATION", cls), hrow("DATE", whenTxt)]),
+      relLine,
+      el("div", { class: "em-memo", id: "emailMemo" }, m.body),
+      evidence ? el("div", { class: "em-attach" }, [el("div", { class: "em-attach-h" }, "📎 Evidence attached"), evidence]) : null
+    ]);
   }
   var ringEl = null;
   function checkIncoming(first) {
     CE.allComms(state).forEach(function (m) {
-      if (m.channel !== "call" && m.state === "new" && !view.ringed[m.id]) { view.ringed[m.id] = true; if (!first) sfx("notify"); return; }
+      if (m.channel !== "call" && m.state === "new" && !view.ringed[m.id]) { view.ringed[m.id] = true; if (!first) sfx(m.channel === "text" ? "text" : m.channel === "email" ? "email" : "notify"); return; }
       if (m.channel !== "call" || m.state !== "new" || view.ringed[m.id]) return;
       view.ringed[m.id] = true;
       if (first) return;                                  // calls already waiting at start-up just sit in the inbox
@@ -870,7 +968,10 @@
   function chiefSpeak(text) {
     if (!soundOn || !window.speechSynthesis) return;
     try {
-      var u = new SpeechSynthesisUtterance(text); u.pitch = 0.95; u.rate = 0.97; u.lang = "en-US";
+      var u = new SpeechSynthesisUtterance(text), CA2 = window.CommsAudio, plan = CA2 && CA2.voiceFor ? CA2.voiceFor("chief", window.speechSynthesis.getVoices() || [], ["daniel", "david", "mark", "guy"], null) : null;
+      var t = plan && CA2.tuneFor ? CA2.tuneFor({ pitch: 0.95, rate: 0.97 }, plan) : { pitch: 0.95, rate: 0.97 };
+      if (plan && plan.voice) u.voice = plan.voice;
+      u.pitch = t.pitch; u.rate = t.rate; u.lang = (plan && plan.voice && plan.voice.lang) || "en-US";
       window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);
     } catch (e) {}
   }
@@ -891,17 +992,79 @@
       el("button", { class: "btn", id: "briefAgain", style: "margin-top:8px", on: { click: function () { showBrief(c, "Mission brief"); } } }, "Read the full brief")
     ]);
   }
-  function showBrief(c, title) {
-    var b = briefFor(c);
-    openLayer(el("div", { class: "sheet", id: "briefSheet" }, [
-      el("h1", null, title || "New mission"),
-      el("div", { class: "mute" }, b.headline),
-      el("div", { style: "margin-top:10px" }, [el("b", null, "Who: "), b.who]), el("div", null, [el("b", null, "What: "), b.what]),
-      el("div", null, [el("b", null, "Where: "), b.where]),
-      el("div", { class: "card", style: "margin-top:10px" }, [el("b", null, "Contact first"), el("div", null, b.contact.text)]),
-      el("h2", { style: "margin-top:12px" }, "Your plan"), b.steps.map(function (t, i) { return el("div", null, (i + 1) + ". " + t); }),
-      el("button", { class: "btn pink", id: "briefGo", style: "margin-top:12px", on: { click: function () { closeLayer(); if (map) map.focusPlace(c.route[0]); } } }, "Got it, to the map")
+  // ---- paced visual dossier briefing: scene -> stolen object -> gang -> dispatch, each with a spoken primer ----
+  var primerMuted = (function () { try { return localStorage.getItem("ma_primer_mute") === "on"; } catch (e) { return false; } })();
+  function dossierBeats(c) {
+    var b = briefFor(c), rid = c.ringId, r = roster && roster.crimeRings && rid ? roster.crimeRings[rid] : null;
+    return window.DossierBrief.beats(c, {
+      place: place,
+      ringInfo: function () { return r ? { name: r.name, motto: r.motto, specialty: r.specialty } : null; },
+      agent: b.contact && b.contact.agentId ? { id: b.contact.agentId, name: b.contact.name, city: b.contact.city, minutes: b.contact.minutes } : null
+    });
+  }
+  function dossierCard(beat, c) {
+    var card = el("div", { class: "ds-card ds-" + beat.id });
+    if (beat.id === "scene") {
+      var pl = beat.place, t = IC.localTime(pl.tz), wx = el("span", { class: "ds-wx" }, "Checking the weather...");
+      if (window.CityVisual) card.appendChild(window.CityVisual.hero(pl, { isDay: t.isDay }));
+      card.appendChild(el("h2", { class: "ds-h" }, pl.city + ", " + pl.country));
+      card.appendChild(el("div", { class: "ds-meta" }, [el("span", null, "🕒 " + t.text + (t.isDay ? " · daytime" : " · night")), wx]));
+      card.appendChild(el("div", null, [el("b", null, "Where: "), pl.city + ", " + pl.country + " (" + beat.siteName + ")"]));
+      card.appendChild(el("div", { class: "ds-hook" }, [el("b", null, "What: "), beat.hook]));
+      IC.fetchWeather(pl).then(function (w) { var cu = w.current, d = IC.wx(cu.code); wx.textContent = (w.estimate ? "≈ " : "") + cu.temp + "°C" + (w.estimate ? "" : " · " + d[0]); }).catch(function () { wx.textContent = ""; });
+    } else if (beat.id === "object") {
+      var o = beat.object;
+      card.appendChild(el("div", { class: "ds-obj" }, [el("div", { class: "ds-art", id: "dsObjectArt", "aria-hidden": "false" }), el("div", { class: "ds-stamp" }, o.status)]));
+      card.querySelector(".ds-art").innerHTML = o.svg;
+      card.appendChild(el("h2", { class: "ds-h", id: "dsObjectName" }, o.name));
+      card.appendChild(el("div", null, [el("b", null, "Looks like: "), o.look]));
+      card.appendChild(el("div", { class: "ds-lead" }, [el("b", null, "First lead: "), beat.clue]));
+    } else if (beat.id === "gang") {
+      card.appendChild(el("div", { class: "ds-gang " + (beat.known ? "known" : "unknown") }, [
+        el("div", { class: "ds-stamp" }, beat.known ? "KNOWN SYNDICATE" : "TRAIL OPEN"),
+        el("div", { class: "ds-crest", "aria-hidden": "true" }, beat.known ? "🕶️" : "❓"),
+        el("h2", { class: "ds-h", id: "dsGangName" }, beat.known ? beat.ring.name : "UNIDENTIFIED CREW"),
+        beat.known ? el("div", { class: "ds-motto" }, "“" + (beat.ring.motto || "") + "”") : el("div", { class: "ds-motto" }, "Nobody has claimed this one. Follow the clues and the crew will show itself."),
+        beat.known && beat.ring.specialty ? el("div", null, [el("b", null, "Known for: "), beat.ring.specialty]) : null
+      ]));
+    } else {
+      var ag = beat.agent, d = ag && AR.byId(ag.id);
+      card.appendChild(ag ? el("div", { class: "ds-agent" }, [
+        el("div", { class: "ds-avatar", "aria-hidden": "true" }, ag.name.charAt(0)),
+        el("div", null, [el("h2", { class: "ds-h" }, ag.name), el("div", null, "Based in " + ag.city), el("div", { class: "mute" }, "About " + window.CaseBrief.dur(ag.minutes) + " from " + beat.target.city)])
+      ]) : el("div", { class: "ds-agent" }, "All your agents are travelling. Wait for one to land."));
+      card.appendChild(el("div", { class: "card", style: "margin-top:10px" }, [el("b", null, "Contact first"), el("div", null, ag ? ag.name + " is your closest agent. Tap Dispatch to choose who flies to " + beat.target.city + "." : "Wait for an agent to land, then send them.")]));
+    }
+    return card;
+  }
+  function showBrief(c, title, startAt) {
+    var beats = dossierBeats(c), ix = Math.max(0, Math.min(beats.length - 1, startAt || 0)), body = el("div", null), dots = el("div", { class: "ds-dots", role: "tablist" });
+    function speakBeat() { if (soundOn && !primerMuted) chiefSpeak(beats[ix].primer); }
+    function stopSpeech() { if (window.speechSynthesis) try { window.speechSynthesis.cancel(); } catch (e) {} }
+    function close() { stopSpeech(); closeLayer(); }
+    function draw(say) {
+      var beat = beats[ix], last = ix === beats.length - 1;
+      body.innerHTML = ""; dots.innerHTML = "";
+      beats.forEach(function (b, i) { dots.appendChild(el("button", { class: "ds-dot" + (i === ix ? " on" : ""), "aria-label": "Step " + (i + 1) + ": " + b.title, "aria-selected": i === ix ? "true" : "false", on: { click: function () { ix = i; draw(true); } } }, String(i + 1))); });
+      body.appendChild(el("div", { class: "ds-step mute" }, "Step " + (ix + 1) + " of " + beats.length + " · " + beat.title));
+      body.appendChild(dossierCard(beat, c));
+      body.appendChild(el("div", { class: "ds-primer" }, "🎙️ " + beat.primer));
+      body.appendChild(el("div", { class: "ds-ctl" }, [
+        el("button", { class: "btn", id: "dsBack", disabled: ix === 0, on: { click: function () { ix = Math.max(0, ix - 1); draw(true); } } }, "◀ Back"),
+        el("button", { class: "btn", id: "dsReplay", on: { click: function () { primerMuted ? (primerMuted = false, savePrimerMute(), draw(false), speakBeat()) : speakBeat(); } } }, "🔁 Replay"),
+        el("button", { class: "btn", id: "dsMute", "aria-pressed": primerMuted ? "true" : "false", on: { click: function () { primerMuted = !primerMuted; savePrimerMute(); if (primerMuted) stopSpeech(); else speakBeat(); draw(false); } } }, primerMuted ? "🔇 Voice off" : "🔊 Voice on"),
+        last ? el("button", { class: "btn pink", id: "dsDispatch", disabled: !beat.agent, on: { click: function () { close(); send(c.id, beat.placeId); } } }, "🚀 Dispatch")
+             : el("button", { class: "btn pink", id: "dsNext", on: { click: function () { ix += 1; draw(true); } } }, "Next ▶")
+      ]));
+      if (last) body.appendChild(el("button", { class: "btn gold", id: "briefGo", style: "width:100%;margin-top:8px", on: { click: function () { close(); if (map) map.focusPlace(c.route[0]); } } }, "Got it, to the map"));
+      if (say) speakBeat();
+    }
+    function savePrimerMute() { try { localStorage.setItem("ma_primer_mute", primerMuted ? "on" : "off"); } catch (e) {} }
+    openLayer(el("div", { class: "sheet dossier", id: "briefSheet", role: "dialog", "aria-label": "Case dossier" }, [
+      el("div", { class: "ds-top" }, [el("h1", null, title || "New mission"), el("button", { class: "btn", id: "dsClose", "aria-label": "Close briefing", on: { click: close } }, "✕")]),
+      dots, body
     ]));
+    draw(true);
   }
   function startOnboarding(force) {
     var pl = OB.plan(MA.read());
@@ -1003,7 +1166,7 @@
     initMap();
     state = CE.load(ctx());
     CE.syncRoster(state, ctx());
-    if (window.Ambience) { window.Ambience.init(); window.Ambience.setEnabled(soundOn); document.addEventListener("visibilitychange", function () { if (document.hidden) window.Ambience.leave(); else if (soundOn && view.mapPlace) window.Ambience.enter(place(view.mapPlace)); }); }
+    if (window.Ambience) { window.Ambience.init(); applyAudioPrefs(); document.addEventListener("visibilitychange", function () { if (document.hidden) window.Ambience.leave(); else if (soundOn && view.mapPlace) window.Ambience.enter(place(view.mapPlace)); }); }
     syncCast();
     if (window.speechSynthesis && "onvoiceschanged" in window.speechSynthesis) window.speechSynthesis.addEventListener("voiceschanged", syncCast);
     checkIncoming(true);

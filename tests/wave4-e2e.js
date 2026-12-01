@@ -22,9 +22,9 @@ const U = "http://localhost:8131/", KEY = "midnight_agency_config_v1";
   ok(await page.locator("#commsBtn").innerText().then(t => !/[1-9]/.test(t)), "no wall of unread messages before the briefing");
   // ---- reset control: two steps, wipes progress, restarts clean
   await page.evaluate(() => { MidnightAgencyConfig.writePlayer({ onboarded: true, stars: 3 }); });
-  await page.locator("#resetBtn").tap(); ok(await page.locator("#resetSheet").count() === 1, "reset asks first");
+  await page.locator("#settingsBtn").tap(); await page.locator("#setReset").tap(); ok(await page.locator("#resetSheet").count() === 1, "reset asks first");
   await page.locator("#resetNo").tap(); ok(await page.locator("#resetSheet").count() === 0 && (await page.evaluate(() => MidnightAgencyConfig.read().player.stars)) === 3, "Keep playing changes nothing");
-  await page.locator("#resetBtn").tap(); await Promise.all([page.waitForNavigation(), page.locator("#resetYes").tap()]); await page.waitForFunction(() => window.__desk && __desk.state());
+  await page.locator("#settingsBtn").tap(); await page.locator("#setReset").tap(); await Promise.all([page.waitForNavigation(), page.locator("#resetYes").tap()]); await page.waitForFunction(() => window.__desk && __desk.state());
   const after = await page.evaluate(() => ({ stars: MidnightAgencyConfig.read().player.stars || 0, onboarded: !!MidnightAgencyConfig.read().player.onboarded, ring: !!document.querySelector("#obRing"), gate: !!localStorage.getItem("midnight_agency_gate_v1") || !!MidnightAgencyConfig.read().player.passCode }));
   ok(after.stars === 0 && !after.onboarded && after.ring, "after reset: stars 0, not onboarded, the Chief rings again");
   ok(errs.length === 0, "no page errors: " + errs.join("; ")); await ctx.close();
@@ -39,16 +39,58 @@ const U = "http://localhost:8131/", KEY = "midnight_agency_config_v1";
   ok(/BIOME DOSSIER/.test(await page.locator("#intel .cv-tag").innerText()), "small city: biome dossier fallback card");
   ok(await page.locator("#intel .cv-sector").innerText().then(t => /^SECTOR [NS]\d+ [EW]\d+$/.test(t)), "sector stamp from real coordinates");
   const box = await page.locator("#intel .cv-hero").boundingBox(); ok(box.width > 200 && box.height > 90, "hero is prominent (" + Math.round(box.width) + "x" + Math.round(box.height) + ")");
-  const mb = await page.locator(".cv-motion").boundingBox(); ok(mb.height >= 44 && mb.width >= 44, "motion toggle is a 44px target");
-  const anim = () => page.evaluate(() => getComputedStyle(document.querySelector(".cv-art svg")).animationName);
+    const anim = () => page.evaluate(() => getComputedStyle(document.querySelector(".cv-art svg")).animationName);
   ok(await anim() === "cv-pan", "recon motion runs by default");
-  await page.locator(".cv-motion").tap(); ok(await anim() === "none", "toggle stops the motion");
-  await page.locator(".cv-motion").tap(); ok(await anim() === "cv-pan", "toggle starts it again");
   const pc = await page.evaluate(() => { const hub = WorldFactbook.PLACES[0]; const c = CityVisual.postcard(hub, "Test clue text"); document.body.appendChild(c); return { cls: c.className, msg: c.querySelector(".cv-pc-msg").textContent, mark: c.querySelector(".cv-postmark").textContent, imgs: c.querySelectorAll("img").length }; });
   ok(pc.cls === "cv-postcard" && pc.msg === "Test clue text" && /INTERCEPTED/.test(pc.mark) && pc.imgs === 0, "postcard is CSS/SVG only (no image files)");
-  ok(await page.locator("#musicBtn").count() === 1 && (await page.locator("#musicBtn").boundingBox()).height >= 44, "music toggle in the header, 44px tall");
-  const m1 = await page.locator("#musicBtn").innerText(); await page.locator("#musicBtn").tap(); ok((await page.locator("#musicBtn").innerText()) !== m1, "music toggle flips");
+  ok(await page.locator("#musicBtn, #resetBtn").count() === 0 && await page.locator("#settingsBtn").count() === 1, "header holds one gear, not the music/reset buttons");
+  await page.locator("#settingsBtn").tap(); await page.waitForSelector("#settingsSheet");
+  for (const id of ["setSound", "setMusic", "setMotion", "setReset", "volMaster", "volMusic", "volAmb"]) { const bb = await page.locator("#" + id).boundingBox(); ok(bb && bb.height >= 44, "settings control #" + id + " is a 44px target"); }
+  const m1 = await page.locator("#setMusic").innerText(); await page.locator("#setMusic").tap(); ok((await page.locator("#setMusic").innerText()) !== m1, "music toggle flips in Settings");
+  await page.locator("#setMusic").tap();
+  await page.locator("#volMusic").fill("30"); ok(await page.evaluate(() => Math.abs(Ambience.volumes().music - 0.3) < 0.001), "music volume slider sets the music volume");
+  await page.locator("#volMaster").fill("60"); ok(await page.evaluate(() => Math.abs(Ambience.volumes().master - 0.6) < 0.001), "master volume slider works");
+  await page.locator("#setMotion").tap(); ok(await anim() === "none", "Motion FX toggle in Settings stops recon motion"); await page.locator("#setMotion").tap();
+  await page.locator("#setClose").tap();
   const duck = await page.evaluate(() => { Ambience.setSpeaking(true); const a = Ambience.state().speaking; Ambience.setSpeaking(false); return a && !Ambience.state().speaking; }); ok(duck, "speaking state ducks and recovers");
+  ok(errs.length === 0, "no page errors: " + errs.join("; ")); await ctx.close();
+
+  // ---- Wave 5: briefing beats, comms channels, postcards only in Evidence, overlays on the map
+  ({ page, errs, ctx } = await open({ onboarded: true, stars: 2 }));
+  ok(await page.locator(".cm-admin1").count() >= 3 && await page.locator(".cm-river").count() >= 3 * 30, "state/province lines and rivers are drawn (wrapped 3x)");
+  ok(await page.evaluate(() => ["cm-admin", "cm-rivers", "cm-adminlbl"].every(c => getComputedStyle(document.querySelector("." + c)).pointerEvents === "none")), "overlays never take a tap");
+  await page.evaluate(() => { const st = __desk.state(); if (!st.cases.length) document.querySelector(".btn.gold:not(#commsBtn)").click(); });
+  await page.waitForFunction(() => __desk.state().cases.length > 0 || document.querySelector("#dsNext, .ds-card"), null, { timeout: 8000 }).catch(() => {});
+  if (!(await page.evaluate(() => __desk.state().cases.length))) { await page.evaluate(() => { const D = __desk, st = D.state(), ctx = D.ctx(); CaseEngine.createCase(st, ctx, {}); D.render(); }); }
+  await page.evaluate(() => { const c = __desk.state().cases[0]; __desk.showBrief(c, "Dossier brief"); });
+  await page.waitForSelector(".ds-card");
+  const seen = [];
+  for (let i = 0; i < 4; i++) { seen.push(await page.evaluate(() => document.querySelector(".ds-card").className.replace("ds-card ", ""))); if (i < 3) await page.locator("#dsNext").tap(); }
+  ok(seen.join() === "ds-scene,ds-object,ds-gang,ds-dispatch", "the brief is paced over four cards: " + seen.join());
+  await page.locator("#dsBack").tap(); await page.locator("#dsBack").tap(); await page.waitForSelector(".ds-object");
+  ok(await page.locator("#dsObjectArt svg").count() === 1 && (await page.locator("#dsObjectName").innerText()).length > 2, "stolen object has its own illustration and name");
+  for (const id of ["dsReplay", "dsMute", "dsNext"]) { const bb = await page.locator("#" + id).boundingBox(); ok(bb && bb.height >= 44, id + " is a 44px target"); }
+  await page.locator("#dsMute").tap(); ok(await page.locator("#dsMute").getAttribute("aria-pressed") === "true", "primer can be muted"); await page.locator("#dsMute").tap();
+  await page.evaluate(() => { window.CommsAudio && CommsAudio.stop(); document.querySelector(".layer, .scrim, #layer") && document.querySelector(".layer, .scrim, #layer").remove(); });
+  await page.evaluate(() => { __desk.state().cases[0].comms = []; document.querySelectorAll("[id^=ds]").forEach(() => {}); });
+  ok(await page.locator("#dossierBtn").count() === 1, "a Dossier Brief button sits in the case bar");
+  const now = Date.now();
+  await page.evaluate(t => { const c = __desk.state().cases[0], f = { id: "chief", name: "The Chief", kind: "chief" };
+    c.comms.push({ id: "w5-call", channel: "call", state: "read", at: t, from: f, subject: "Call", body: "Hello agent.", transcript: ["Hello agent."], callerId: { label: "The Chief", number: "555-0101" } },
+      { id: "w5-text", channel: "text", state: "read", at: t, from: { id: "sofia", name: "Sofia", kind: "agent" }, subject: "Update", body: "Landed. Checking the market now." },
+      { id: "w5-mail", channel: "email", state: "read", at: t, from: f, subject: "Case file", body: "Details inside.", reliability: "confirmed" }); __desk.render(); }, now);
+  await page.evaluate(() => { CaseEngine.allComms(__desk.state()); __desk.openDrawer("w5-call"); });
+  ok(await page.locator(".cc-call .cc-avatar").count() === 1 && await page.locator(".cc-call .cc-timer").count() === 1 && await page.locator(".cc-call .cc-status").count() === 1 && await page.locator(".cc-call canvas.wave").count() === 1 && await page.locator(".cc-call .transcript").count() === 1, "phone call: avatar, connect status, timer, waveform, transcript");
+  await page.evaluate(() => { CommsAudio.stop(); __desk.openDrawer("w5-text"); });
+  ok(await page.locator(".cc-text .sms-bubble .sms-tag").count() === 1 && await page.locator(".cc-text .sms-time").count() === 1 && await page.locator(".cc-text .sms-chips .chipbtn").count() >= 1, "text: chat bubble with sender tag, timestamp, quick-action chips");
+  await page.evaluate(() => __desk.openDrawer("w5-mail"));
+  const labels = await page.locator(".cc-email .em-k").allInnerTexts(); ok(["FROM", "TO", "SUBJECT", "CLASSIFICATION"].every(l => labels.includes(l)) && await page.locator(".cc-email .em-memo").count() === 1, "email: FROM / TO / SUBJECT / CLASSIFICATION header and a bordered memo: " + labels.join());
+  ok(await page.locator(".cc-email, .cc-text, .cc-call").count() === 1, "each channel renders its own layout");
+  await page.evaluate(() => { __desk.openDrawer(); });
+  await page.waitForSelector(".chipbtn"); await page.locator(".chipbtn", { hasText: "Evidence" }).tap(); await page.waitForSelector("#evidenceFeed .cv-postcard", { timeout: 6000 });
+  ok(await page.locator("#evidenceFeed .cv-postcard").count() >= 1 && await page.locator(".cv-pc-label").first().innerText().then(t => /postcard/i.test(t)), "Intercepted Postcards appear in the Comms / Evidence feed");
+  await page.evaluate(() => { const c = __desk.state().cases[0]; __desk.map().selectPlace(c.route[0]); }); await page.waitForSelector("#intel .cv-hero");
+  await page.waitForTimeout(500); ok(await page.locator("#intel .cv-postcard").count() === 0, "no postcard hints inside the city info tabs");
   ok(errs.length === 0, "no page errors: " + errs.join("; ")); await ctx.close();
 
   // ---- reduced motion is respected

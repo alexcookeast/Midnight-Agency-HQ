@@ -230,3 +230,48 @@ h1, h2 { margin:0 0 6px; } h2 { font-size:17px; } h1 { font-size:22px; }
 @keyframes cv-sweep { from { top:-30%; } to { top:110%; } }
 html.cv-still .cv-art svg, html.cv-still .cv-photo, html.cv-still .cv-scan::after { animation:none; }
 @media (prefers-reduced-motion: reduce) { .cv-art svg, .cv-photo, .cv-scan::after { animation:none !important; } .cv-motion { display:none; } }
+
+/* ---- Wave 5: state/province borders, rivers, labels (fade in with zoom; never take a tap) ---- */
+.cm-admin, .cm-rivers, .cm-adminlbl, .cm-admin *, .cm-rivers *, .cm-adminlbl * { pointer-events:none; }
+.cm-admin1 { fill:none; stroke:#6E6DB8; stroke-width:.5; stroke-opacity:0; stroke-dasharray:3 2; vector-effect:non-scaling-stroke; transition:stroke-opacity .25s; }
+.cm-river { fill:none; stroke:#5B9BD5; stroke-width:1.1; stroke-opacity:0; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke; transition:stroke-opacity .25s; }
+.cm-adminlbl text, .cm-admin1l { font:600 3.2px "Trebuchet MS",system-ui,sans-serif; fill:#C9C7F2; opacity:0; paint-order:stroke; stroke:#14102B; stroke-width:.8px; letter-spacing:.04em; text-transform:uppercase; transition:opacity .25s; }
+svg.cm-z1 .cm-river { stroke-opacity:.6; } svg.cm-z1 .cm-admin1 { stroke-opacity:.45; }
+svg.cm-z2 .cm-river { stroke-opacity:.8; } svg.cm-z2 .cm-admin1 { stroke-opacity:.65; }
+svg.cm-z3 .cm-admin1l { opacity:.8; }
+@media (prefers-contrast: more) { svg.cm-z1 .cm-admin1 { stroke-opacity:.8; } }
+.ic-group { margin:8px 0 2px; font:800 11px/1.2 system-ui,sans-serif; letter-spacing:.12em; text-transform:uppercase; color:var(--gold,#ffd166); border-bottom:1px solid var(--line,#3a3470); padding-bottom:2px; }
+
+/* ---- Wave 5: Settings sheet ---- */
+#settingsSheet { max-width:560px; }
+.set-h { margin:14px 0 4px; font:800 12px/1.2 system-ui,sans-serif; letter-spacing:.12em; text-transform:uppercase; color:var(--gold,#ffd166); }
+.set-row { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:52px; border-bottom:1px solid var(--line,#3a3470); }
+.set-lbl { font-size:16px; flex:1; } .set-toggle { min-width:84px; min-height:44px; } .set-toggle[aria-pressed="true"] { background:var(--gold,#ffd166); color:#1d1740; }
+.set-slider { display:flex; align-items:center; gap:10px; min-width:230px; } .set-val { min-width:42px; text-align:right; font:700 14px ui-monospace,Menlo,monospace; }
+.set-range { flex:1; height:44px; accent-color:var(--gold,#ffd166); }
+
+/* ---- Wave 5: comms channels look unmistakably different ---- */
+.mrow .mico { width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:var(--card2); }
+.cc { border-radius:14px; padding:12px; margin-bottom:8px; }
+/* phone */
+.cc-call { background:linear-gradient(160deg,#1a2a55,#241a4d); border:1px solid #4b5fa8; }
+.cc-callhead { display:flex; gap:12px; align-items:center; }
+.cc-avatar { width:56px; height:56px; border-radius:50%; background:#ff5fa8; color:#fff; font:800 26px/56px system-ui,sans-serif; text-align:center; flex:none; box-shadow:0 0 0 4px rgba(255,95,168,.25); }
+.cc-avatar.anon { background:#333; }
+.cc-who { flex:1; min-width:0; } .cc-name { font:800 20px/1.2 system-ui,sans-serif; }
+.cc-side { text-align:right; } .cc-timer { display:block; font:700 22px ui-monospace,Menlo,monospace; }
+.cc-status { font:700 12px system-ui,sans-serif; color:#ffd166; letter-spacing:.04em; } .cc-status.live { color:#7fe3c4; animation:cc-blink 1.4s ease-in-out infinite; } .cc-status.vm { color:#c8b6ff; }
+@keyframes cc-blink { 50% { opacity:.45; } } @media (prefers-reduced-motion: reduce) { .cc-status.live { animation:none; } }
+/* text */
+.cc-text { background:#0f1a30; border:1px solid #2b3f6e; }
+.cc-chathead { display:flex; justify-content:space-between; font:700 11px system-ui,sans-serif; letter-spacing:.08em; margin-bottom:8px; } .cc-lock { color:#7fe3c4; }
+.sms-row { display:flex; gap:8px; align-items:flex-end; } .sms-avatar { width:34px; height:34px; border-radius:50%; background:#3d63d6; text-align:center; font:700 16px/34px system-ui,sans-serif; flex:none; }
+.sms-bubble { background:#2b3f6e; border-radius:18px 18px 18px 4px; padding:8px 14px; max-width:86%; } .sms-tag { font:700 11px system-ui,sans-serif; color:#9fc0ff; } .sms-body { font-size:17px; line-height:1.4; margin:2px 0; } .sms-time { font-size:11px; opacity:.7; }
+.sms-chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+/* email */
+.cc-email { background:#f4efe2; color:#2a2a2a; border:2px solid #7d6a3b; border-radius:4px; padding:0; overflow:hidden; }
+.em-banner { background:#7d1f1f; color:#fff; font:800 12px system-ui,sans-serif; letter-spacing:.16em; padding:6px 12px; }
+.em-head { padding:8px 12px; border-bottom:2px double #7d6a3b; } .em-row { display:flex; gap:10px; font:14px/1.5 ui-monospace,Menlo,monospace; } .em-k { width:120px; flex:none; font-weight:800; color:#7d1f1f; }
+.em-memo { margin:10px 12px; padding:10px 12px; border:1px solid #7d6a3b; background:#fffdf6; white-space:pre-line; font:16px/1.5 Georgia,serif; }
+.em-attach { margin:0 12px 12px; padding:8px; border:1px dashed #7d6a3b; } .em-attach-h { font:700 12px system-ui,sans-serif; letter-spacing:.06em; margin-bottom:6px; }
+.cc-email .rel, .cc-email .hintline { color:#2a2a2a; }
