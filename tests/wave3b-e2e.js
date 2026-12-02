@@ -66,7 +66,7 @@ const FAKE = `window.SpeechRecognition = function () { var me = this; this.start
   await page.locator("[data-call]").first().tap(); await page.waitForSelector("#callAnswer"); ok(true, "agent check-in rings first");
   await big(page, "#callAnswer"); await page.locator("#callAnswer").tap(); await page.waitForSelector("#callReplies .callreply");
   ok(/Where should I look first/.test(await page.locator("#callCap").innerText()), "agent asks where to look");
-  const labels = await page.locator("#callReplies .callreply").allInnerTexts(); ok(labels.length === 4, "three places + goodbye: " + labels.join("|"));
+  const labels = await page.locator("#callReplies .callreply").allInnerTexts(); ok(labels.length === 5 && labels.includes("Plot a route"), "three places + Plot a route + goodbye: " + labels.join("|"));
   await page.evaluate(() => { window.__says = "check the market"; }); await page.locator("#callMic").tap();
   await page.waitForFunction(() => /Good call|quiet corner/.test(document.querySelector("#callCap").textContent), null, { timeout: 15000 }); ok(true, "voice picks a place");
   await page.locator('#callReplies .callreply').first().tap(); await page.waitForFunction(() => !document.querySelector("#callVeil"), null, { timeout: 30000 }); ok(true, "call ends by itself after the sign-off");

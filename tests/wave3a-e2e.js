@@ -57,7 +57,8 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   const ap = await page.evaluate(() => { for (const el of document.querySelectorAll(".cm-agent")) { const r = el.getBoundingClientRect(); const x = r.x + r.width / 2, y = r.y + r.height / 2; if (x < 20 || x > 830 || y < 80 || y > 440) continue; const t = document.elementFromPoint(x, y); if (t && t.closest && t.closest(".cm-agent")) return { x, y }; } return null; });
   ok(!!ap, "an agent marker is tappable on the home view");
   await page.mouse.click(ap.x, ap.y); await page.waitForTimeout(250);
-  ok((await page.evaluate(() => __sfx)).includes("click") && (await page.locator(".toast, #toast, .sheet").count()) >= 1, "tapping an agent responds (orders or where they are)");
+  ok((await page.evaluate(() => __sfx)).includes("click") && (await page.locator(".toast, #toast, .sheet").count()) >= 1, "tapping an agent responds (orders, or the agent sheet with Plot Route)");
+  await page.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; });
 
   // ---- capture loop through the real buttons: dossier pop-up -> warrant -> arrest -> summary
   const setup = await page.evaluate(() => {

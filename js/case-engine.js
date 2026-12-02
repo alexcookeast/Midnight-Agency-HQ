@@ -659,6 +659,14 @@
     var to = placeById(req.toPlaceId);
     if (!to) return { ok: false, reason: "no-place" };
 
+    // A plotted itinerary (TransitNetwork plan) replaces the automatic route: scheduled legs, layovers and any Charter Tokens.
+    var plan = req.itinerary || null, TN = global.TransitNetwork, MAC = global.MidnightAgencyConfig, spent = 0;
+    if (plan) {
+      if (!TN || !plan.legs || !plan.legs.length || plan.startId !== a.stationPlaceId || plan.atId !== to.id) return { ok: false, reason: "bad-itinerary" };
+      spent = TN.summary(plan).charters;
+      if (spent && (!MAC || !MAC.spendCharter || !MAC.spendCharter(spent))) return { ok: false, reason: "no-tokens" };
+    }
+
     // leaving without orders drops this agent's check-in hold
     releasePing(c, a.id, ctx);
     if (a.assignment && a.assignment.caseId) {
@@ -669,13 +677,20 @@
     var from = placeById(a.stationPlaceId);
     // multi-leg trip: dev speed (?speed=N) divides travel time; ctx.timeMode 'real' uses true travel times
     var speed = Math.max(1, Number(ctx.travelScale || ctx.timeScale) || 1);
-    var trip = global.AgentRoster.planTrip(from, to, ctx.timeMode);
+    var trip = plan ? { legs: [], mode: ctx.timeMode === "real" ? "real" : "mission" } : global.AgentRoster.planTrip(from, to, ctx.timeMode);
     var t = ctx.now, legs = [];
     trip.legs.forEach(function (l) {
       var dur = Math.max(500, Math.round(l.minutes * 60000 / speed));
       legs.push({ fromPlaceId: l.fromId, toPlaceId: l.toId, kind: l.kind, modeId: l.modeId, departureTime: t, arrivalTime: t + dur });
       t += dur;
     });
+    if (plan) {
+      plan.legs.forEach(function (l) {
+        var dep = ctx.now + Math.round(TN.worldToMs(l.departMin - plan.startMin, ctx.timeMode, speed)), arr = Math.max(dep + 500, ctx.now + Math.round(TN.worldToMs(l.arriveMin - plan.startMin, ctx.timeMode, speed)));
+        legs.push({ fromPlaceId: l.fromId, toPlaceId: l.toId, kind: l.mode === "flight" || l.mode === "charter" ? "flight" : l.mode === "rail" ? "rail" : "ground", modeId: l.mode, charter: !!l.charter, departureTime: dep, arrivalTime: arr });
+        t = arr;
+      });
+    }
     var ms = Math.max(1000, t - ctx.now);
     if (!legs.length) { ms = Math.max(1000, Math.round(global.AgentRoster.travelMs(from, to) / speed)); }
     a.status = "traveling";
@@ -687,9 +702,10 @@
       arrivalTime: ctx.now + ms,
       arrived: false,
       legs: legs,
-      timeMode: trip.mode
+      timeMode: trip.mode,
+      itinerary: plan ? TN.summary(plan) : null
     };
-    return { ok: true, arrivalTime: a.assignment.arrivalTime, minutes: Math.round(ms / 60000), legs: legs, timeMode: trip.mode };
+    return { ok: true, arrivalTime: a.assignment.arrivalTime, minutes: Math.round(ms / 60000), legs: legs, timeMode: trip.mode, chartersSpent: spent, itinerary: a.assignment.itinerary };
   }
 
   function releasePing(c, agentId, ctx) {

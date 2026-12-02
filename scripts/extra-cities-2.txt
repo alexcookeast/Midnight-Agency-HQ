@@ -478,3 +478,4 @@ TG|Kara|9.55|1.19|4
 BJ|Cotonou|6.37|2.39|3
 CF|Bambari|5.77|20.67|4
 LK|Kandy|7.29|80.64|4
+CA|Digby|44.62|-65.76|4

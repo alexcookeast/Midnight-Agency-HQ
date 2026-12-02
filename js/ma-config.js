@@ -141,7 +141,7 @@
   function defaultConfig() {
     return {
       gm: { userName: 'GM', passCode: 'MIDNIGHT-GM', clearanceKey: 'MIDNIGHT-GM' },
-      player: { rank: 'Recruit', userName: '', passCode: '', realName: '', onboarded: false, stars: 0, solved: 0, trust: 5 },
+      player: { rank: 'Recruit', userName: '', passCode: '', realName: '', onboarded: false, stars: 0, solved: 0, trust: 5, charterTokens: 1 },
       passcodeToppings: ['pickles', 'olives', 'mushrooms'],
       secretPhrase: 'pickles, olives, and mushrooms',
       gateUrl: GATE_URL,
@@ -195,6 +195,8 @@
     cfg.player.solved = Math.max(0, Math.floor(Number(cfg.player.solved) || 0));
     cfg.timeMode = cfg.timeMode === 'real' ? 'real' : 'mission';
     cfg.player.trust = Math.round(clampNumber(cfg.player.trust, 0, 5, 5)); // agency trust, 0-5 dots
+    // Agency Charter tokens: a fresh (or older) profile starts with 1; rank-ups add more (see write()).
+    cfg.player.charterTokens = Math.max(0, Math.min(99, Math.floor(clampNumber(cfg.player.charterTokens, 0, 99, 1))));
     cfg.player.rank = rankFromProgress(cfg.player.stars, cfg.player.solved); // cache always matches stars
     return cfg;
   }
@@ -220,6 +222,11 @@
       npcs: Object.assign({}, cur.npcs, p.npcs)
     });
     next = normalize(next);
+    // Earned on rank-up: +1 Charter Token per rank level gained, whatever caused it (stars, solved cases, mini-games).
+    var gained = rankByName(next.player.rank).level - rankByName(cur.player.rank).level;
+    if (gained > 0 && !(p.player && typeof p.player.charterTokens !== 'undefined')) {
+      next.player.charterTokens = Math.min(99, (Number(next.player.charterTokens) || 0) + gained);
+    }
     try {
       global.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     } catch (e) {}
@@ -243,6 +250,17 @@
     var cur = read();
     var next = Math.max(0, (Number(cur.player.stars) || 0) + (Number(n) || 0));
     return write({ player: { stars: next } });
+  }
+
+  // Agency Charter tokens (commandeer a direct charter flight while plotting a route).
+  function charterTokens(cfg) { return Math.max(0, Number((cfg || read()).player.charterTokens) || 0); }
+  function grantCharter(n) { return write({ player: { charterTokens: charterTokens() + Math.max(0, Math.floor(Number(n) || 0)) } }); }
+  // Spends n tokens; returns false (and changes nothing) when the player cannot afford it.
+  function spendCharter(n) {
+    var cost = Math.max(0, Math.floor(Number(n) || 0)), have = charterTokens();
+    if (cost > have) return false;
+    if (cost) write({ player: { charterTokens: have - cost } });
+    return true;
   }
 
   // Called once per solved case (WarrantEngine.completeCase).
@@ -347,6 +365,9 @@
     writePlayer: writePlayer,
     addStars: addStars,
     addTrust: addTrust,
+    charterTokens: charterTokens,
+    grantCharter: grantCharter,
+    spendCharter: spendCharter,
     markGatePassed: markGatePassed,
     clearGate: clearGate,
     isGatePassed: isGatePassed,

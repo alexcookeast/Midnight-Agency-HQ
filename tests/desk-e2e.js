@@ -34,8 +34,13 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   const d = (await onScreen('.cm-pin[data-place="london"] .cm-dot')).bx; await page.mouse.click(d.x + 6, d.y + 6);
   await page.waitForSelector(".cm-card"); ok((await page.locator(".ic-city").textContent()) === "London", "city tap fills the intel card");
   ok(/Offline estimate|°C/.test(await page.locator(".ic-wx").textContent()), "forecast panel shows data or a labelled offline estimate");
-  await page.click(".cm-card >> text=Send agent"); await page.waitForSelector(".focusbtn"); ok(await page.locator(".focusbtn").count() >= 1, "agent chooser lists routes");
-  await page.locator(".focusbtn").first().click(); await page.waitForTimeout(1500);
+  ok(await page.locator(".cm-card button", { hasText: /send/i }).count() === 0, "a plain city panel has no blind Send agent button");
+  ok(await page.locator(".cm-card #depBoard .db-row").count() >= 1, "the city panel shows its departure board instead");
+  // dispatch now starts from the agent: Agents roster -> Plot Route -> tap a lit node -> End Route Here
+  await page.click(".seg button[data-tab=agents]"); await page.waitForSelector(".agent button[data-plot]");
+  await page.locator(".agent button[data-plot]").first().click(); await page.waitForSelector("#routeBar"); await page.waitForSelector(".cm-plotnode.cm-pn-opt");
+  const pn = (await onScreen(".cm-plotnode.cm-pn-opt .cm-pdot")).bx; await page.mouse.click(pn.x + pn.width / 2, pn.y + pn.height / 2);
+  await page.waitForSelector("#nodeHud"); await page.click("#nhEnd"); await page.waitForTimeout(1500);
   ok(await page.locator(".cm-agent.cm-traveling").count() >= 1 || await page.locator(".cm-agent.cm-onScene").count() >= 1, "agent marker travels or has arrived");
   // GM real-time toggle changes the quoted trip time
   const mission = await page.evaluate(() => { const D = window.__desk, c = D.ctx(); const AR = window.AgentRoster, WF = window.WorldFactbook; return AR.planTrip(WF.findPlace("tokyo"), WF.findPlace("london"), "mission").totalMinutes; });

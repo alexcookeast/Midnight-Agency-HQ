@@ -18,7 +18,7 @@
     var home = { x: 0, y: 12, w: 720, h: 290 };          // default crop: skips most of Antarctica
     var view = { x: home.x, y: home.y, w: home.w, h: home.h };
     var minW = 22, state = { selectedIso: null, selectedPlace: null, agents: [], pings: [], caseRoute: [] };
-    var markers = {}, card = null;
+    var markers = {}, card = null, viewHook = null, plotMode = false, plotNodes = {}, plotState = null, plotHandlers = null;
 
     host.classList.add("cmap");
     host.innerHTML = "";
@@ -30,7 +30,7 @@
     function mk(cls) { var g = s("g", { "class": cls }, svg); g.copies = OFFS.map(function (o) { return s("g", { transform: "translate(" + o + " 0)" }, g); }); return g; }
     function clear(layer) { layer.copies.forEach(function (c) { c.innerHTML = ""; }); }
     function mod(x) { return ((x % W) + W) % W; }
-    var gLand = mk("cm-land"), gAdmin = mk("cm-admin"), gRivers = mk("cm-rivers"), gAdminLbl = mk("cm-adminlbl"), gTz = mk("cm-tz"), gTracks = mk("cm-tracks"), gCities = mk("cm-cities"), gPins = mk("cm-pins"), gPings = mk("cm-pings"), gAgents = mk("cm-agents");
+    var gLand = mk("cm-land"), gAdmin = mk("cm-admin"), gRivers = mk("cm-rivers"), gAdminLbl = mk("cm-adminlbl"), gTz = mk("cm-tz"), gTracks = mk("cm-tracks"), gCities = mk("cm-cities"), gPins = mk("cm-pins"), gPings = mk("cm-pings"), gPlot = mk("cm-plot"), gAgents = mk("cm-agents");
     function nearestOff(x) { var cx = view.x + view.w / 2, best = 0, bd = Infinity; OFFS.forEach(function (o) { var d = Math.abs(x + o - cx); if (d < bd) { bd = d; best = o; } }); return best; }
 
     var zoomBox = document.createElement("div");
@@ -46,7 +46,7 @@
       svg.setAttribute("viewBox", x + " " + y + " " + w + " " + h);
       // zoom classes drive which detail layers show: states/provinces and rivers fade in as you zoom, labels last
       svg.setAttribute("class", (k() > 0.55 ? "cm-far" : "") + (view.w <= 420 ? " cm-z1" : "") + (view.w <= 260 ? " cm-z2" : "") + (view.w <= 130 ? " cm-z3" : ""));
-      scalePins(); cityVisibility(); if (tzOn) placeTzLabels(); if (card) placeCard();
+      scalePins(); cityVisibility(); if (tzOn) placeTzLabels(); if (card) placeCard(); if (viewHook) { try { viewHook(); } catch (e) {} }
     }
     function zoomBy(f, cx, cy) {
       var px = cx == null ? view.x + view.w / 2 : cx, py = cy == null ? view.y + view.h / 2 : cy;
@@ -105,6 +105,11 @@
 
     function activate(t, e) {
       var n = t;
+      if (plotMode) {          // Route Plotting Mode: only lit nodes respond; any other tap just closes the HUD
+        while (n && n !== svg) { var pid = n.getAttribute && n.getAttribute("data-plot"); if (pid) { if (plotHandlers && plotHandlers.onNode) plotHandlers.onNode(pid, { tap: true }); return; } n = n.parentNode; }
+        if (plotHandlers && plotHandlers.onBlank) plotHandlers.onBlank();
+        return;
+      }
       while (n && n !== svg) {
         if (n.getAttribute && n.getAttribute("data-agent") && opts.onAgent) { closeCard(); opts.onAgent(n.getAttribute("data-agent")); return; }
         if (n.getAttribute && n.getAttribute("data-place")) { api.selectPlace(n.getAttribute("data-place")); return; }
@@ -138,6 +143,9 @@
     }
     var hoverIso = null;
     svg.addEventListener("pointerover", function (e) {
+      if (plotMode && e.pointerType !== "touch" && plotHandlers && plotHandlers.onNode) {
+        for (var q = e.target; q && q !== svg; q = q.parentNode) { var pid = q.getAttribute && q.getAttribute("data-plot"); if (pid) { plotHandlers.onNode(pid, { hover: true }); return; } }
+      }
       if (e.pointerType === "touch" || !opts.onHover) return;
       var t = e.target, iso = t && t.getAttribute && t.getAttribute("data-iso");
       if (iso && iso !== hoverIso) { hoverIso = iso; opts.onHover("country", iso); } else if (!iso) hoverIso = null;
@@ -187,6 +195,7 @@
         c.inners.forEach(function (n) { n.setAttribute("transform", tf); });
         if (c.isl) { c.halos.forEach(function (h) { h.setAttribute("r", (6 * fi).toFixed(2)); }); c.dots.forEach(function (d) { d.el.setAttribute("r", (d.r * fd).toFixed(2)); }); }
       });
+      Object.keys(plotNodes).forEach(function (id) { plotNodes[id].inners.forEach(function (n) { n.setAttribute("transform", tf); }); });
       Object.keys(markers).forEach(function (id) { markers[id].inners.forEach(function (n) { n.setAttribute("transform", tf); }); });
       gPings.setAttribute("data-k", kk.toFixed(2));
     }
@@ -342,6 +351,32 @@
       });
     }
 
+    // ---- Route Plotting Mode: lit connection nodes, candidate lines, the locked path (never drawn outside the mode)
+    function drawPlot() {
+      clear(gPlot); plotNodes = {}; if (!plotMode || !plotState) return;
+      var ps = plotState, cur = WF.findPlace(ps.cursorId), dash = {};
+      function arc(fp, tp, cls) { var d = G.segsToPath(G.arcSegments(fp, tp, 24)); gPlot.copies.forEach(function (copy) { s("path", { d: d, "class": cls }, copy); }); }
+      (ps.path || []).forEach(function (l) { var fp = WF.findPlace(l.fromId), tp = WF.findPlace(l.toId); if (fp && tp) arc(fp, tp, "cm-plot-lock cm-pl-" + (l.charter ? "charter" : l.mode)); });
+      (ps.nodes || []).forEach(function (n) { var tp = WF.findPlace(n.id); if (cur && tp) arc(cur, tp, "cm-plot-opt" + (n.id === ps.activeId ? " on" : "")); });
+      var all = (ps.nodes || []).map(function (n) { return { id: n.id, mode: n.mode, kind: "opt" }; });
+      (ps.path || []).forEach(function (l) { all.push({ id: l.toId, mode: l.mode, kind: "done" }); });
+      all.push({ id: ps.originId, kind: "origin" });
+      all.forEach(function (n) {
+        var p = WF.findPlace(n.id); if (!p || plotNodes[n.id]) return;
+        var xy = G.project(p.lon, p.lat), gs = [], inners = [];
+        gPlot.copies.forEach(function (copy) {
+          var g = s("g", { "class": "cm-plotnode cm-pn-" + n.kind + (n.id === ps.activeId ? " on" : ""), transform: "translate(" + xy[0] + " " + xy[1] + ")" }, copy);
+          if (n.kind === "opt") g.setAttribute("data-plot", n.id);
+          var inner = s("g", {}, g);
+          if (n.kind === "opt") s("circle", { r: 22, "class": "cm-hit" }, inner);
+          s("circle", { r: n.kind === "opt" ? 7 : 5, "class": "cm-pdot" }, inner);
+          var t = s("text", { y: -12, "text-anchor": "middle", "class": "cm-plbl" }, inner); t.textContent = p.city;
+          gs.push(g); inners.push(inner);
+        });
+        plotNodes[n.id] = { gs: gs, inners: inners, xy: xy };
+      });
+      scalePins();
+    }
     // ---- inline card anchored to a pin
     function placeCard() {
       var node = state.selectedPlace && (pinNodes[state.selectedPlace] || cityIndex[state.selectedPlace]);
@@ -385,6 +420,31 @@
       focusRegion: function (lat, lon, spanLon) {
         var xy = G.project(lon, lat), w = Math.max(minW, Math.min(home.w, (spanLon || 110) * (home.w / 360))), h = w * (home.h / home.w);
         setView({ x: xy[0] - w / 2, y: xy[1] - h / 2, w: w, h: h });
+      },
+      // Route Plotting Mode (see route-plotter.js)
+      setPlot: function (ps) {
+        if (!ps) { plotMode = false; plotState = null; plotHandlers = null; host.classList.remove("cm-plotting"); drawPlot(); return; }
+        if (!plotMode) { closeCard(); plotMode = true; host.classList.add("cm-plotting"); }
+        if (ps.keep) { plotState = Object.assign({}, plotState, { activeId: ps.activeId }); } else plotState = ps;
+        drawPlot();
+      },
+      setPlotHandlers: function (h) { plotHandlers = h; },
+      plotting: function () { return plotMode; },
+      onView: function (fn) { viewHook = fn; },
+      // pixel position of a place inside the map host (nearest world copy), or null
+      screenPos: function (id) { var p = WF.findPlace(id); if (!p) return null; var xy = G.project(p.lon, p.lat), px = toPx(xy[0] + nearestOff(xy[0]), xy[1]); return { x: px[0], y: px[1] }; },
+      // frame a list of places (skips when they span more than half the globe: the world view already shows them)
+      fitPlaces: function (ids, inset) {
+        var xs = [], ys = [];
+        ids.forEach(function (id) { var p = WF.findPlace(id); if (p) { var xy = G.project(p.lon, p.lat); xs.push(xy[0]); ys.push(xy[1]); } });
+        if (!xs.length) return;
+        var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs), minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
+        var top = Math.max(0, Math.min(0.6, (inset || 0) / Math.max(200, host.clientHeight || 600)));   // keep the nodes clear of the route bar along the top
+        if (maxX - minX > W / 2) { setView(home); return; }
+        var w = Math.max(minW, Math.min(home.w, (maxX - minX) * 1.5 + 40)), hgt = w * (home.h / home.w);
+        if (maxY - minY > hgt * 0.8) { w = Math.min(home.w, (maxY - minY) * 1.3 * (home.w / home.h)); hgt = w * (home.h / home.w); }
+        var h2 = hgt / (1 - top), w2 = h2 * (home.w / home.h), cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+        setView({ x: cx - w2 / 2, y: cy - h2 * (1 + top) / 2, w: w2, h: h2 });
       },
       setOverlays: drawOverlays,
       view: function () { return Object.assign({}, view); },
