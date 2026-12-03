@@ -32,7 +32,7 @@ const U = "http://localhost:8131/", KEY = "midnight_agency_config_v1";
   // ---- city panel: hero in the panel, two tiers, postcards, motion toggle
   ({ page, errs, ctx } = await open({ onboarded: true, stars: 2 }));
   await page.evaluate(() => { const hub = WorldFactbook.PLACES.find(p => p.city === "New York"); __desk.map().selectPlace(hub.id); });
-  await page.waitForSelector("#intel .cv-hero");
+  await page.evaluate(() => document.getElementById("intel").classList.add("open")); await page.waitForSelector("#intel .cv-hero");
   ok(await page.locator("#intel .cv-hero.cv-hub svg").count() === 1 && /HUB/.test(await page.locator("#intel .cv-tag").innerText()), "famous city: hub hero with landmark inside the panel");
   const small = await page.evaluate(() => { const r = MapCities.rows().find(c => c.t === 4); const p = WorldFactbook.findPlace(r.id) || (WorldFactbook.extraPlaces().find(p => p.id === r.id)); return p && p.id; });
   await page.evaluate(id => __desk.map().selectPlace(id), small); await page.waitForFunction(() => document.querySelector("#intel .cv-hero.cv-biome"));
@@ -89,13 +89,13 @@ const U = "http://localhost:8131/", KEY = "midnight_agency_config_v1";
   await page.evaluate(() => { __desk.openDrawer(); });
   await page.waitForSelector(".chipbtn"); await page.locator(".chipbtn", { hasText: "Evidence" }).tap(); await page.waitForSelector("#evidenceFeed .cv-postcard", { timeout: 6000 });
   ok(await page.locator("#evidenceFeed .cv-postcard").count() >= 1 && await page.locator(".cv-pc-label").first().innerText().then(t => /postcard/i.test(t)), "Intercepted Postcards appear in the Comms / Evidence feed");
-  await page.evaluate(() => { const c = __desk.state().cases[0]; __desk.map().selectPlace(c.route[0]); }); await page.waitForSelector("#intel .cv-hero");
+  await page.evaluate(() => { const c = __desk.state().cases[0]; __desk.map().selectPlace(c.route[0]); }); await page.evaluate(() => document.getElementById("intel").classList.add("open")); await page.waitForSelector("#intel .cv-hero");
   await page.waitForTimeout(500); ok(await page.locator("#intel .cv-postcard").count() === 0, "no postcard hints inside the city info tabs");
   ok(errs.length === 0, "no page errors: " + errs.join("; ")); await ctx.close();
 
   // ---- reduced motion is respected
   ({ page, errs, ctx } = await open({ onboarded: true, stars: 2 }, { reducedMotion: "reduce" }));
-  await page.evaluate(() => __desk.map().selectPlace(WorldFactbook.PLACES[0].id)); await page.waitForSelector("#intel .cv-hero");
+  await page.evaluate(() => __desk.map().selectPlace(WorldFactbook.PLACES[0].id)); await page.evaluate(() => document.getElementById("intel").classList.add("open")); await page.waitForSelector("#intel .cv-hero");
   ok(await page.evaluate(() => getComputedStyle(document.querySelector(".cv-art svg")).animationName) === "none", "prefers-reduced-motion turns recon motion off");
   await ctx.close(); await b.close(); srv.close(); console.log("wave4 e2e: " + n + " checks OK");
 })().catch(e => { console.error(e); process.exit(1); });

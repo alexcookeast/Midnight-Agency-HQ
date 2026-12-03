@@ -45,6 +45,15 @@
     }
   };
 
+  // "the suspect " + traitSay(key, clue): grammar for every suspect-trait sentence ("is quite short", "has a full beard")
+  function traitSay(key, clue) {
+    clue = String(clue || "").trim(); if (!clue) return "has a secret";
+    if (key === "height") return /height$/.test(clue) ? "is of " + clue : "is " + clue;
+    if (key === "weight") return /weight$/.test(clue) ? "is of " + clue : "is " + clue;
+    if (key === "build") return "is " + clue;
+    if (key === "complexion" || key === "facialHair") return "has " + (/^(no|a|an|the)\s/i.test(clue) ? "" : "a ") + clue;
+    return "has " + clue;
+  }
   var TRAIT_KEYS = ["hairColor", "hairStyle", "build", "height", "complexion", "eyeColor", "facialHair"];
   var TRAIT_LABELS = {
     hairColor: "Hair colour", hairStyle: "Hair style", build: "Build", height: "Height",
@@ -125,6 +134,8 @@
     return rows;
   }
 
+  function regionName(r) { r = String(r || ""); return r === "Americas" ? "the Americas" : r; }
+  function joinAnd(list) { return list.length < 3 ? list.join(" and ") : list.slice(0, -1).join(", ") + ", and " + list[list.length - 1]; }
   var CLUE_KINDS = {
     currency: {
       value: function (f) { return f.currencyCode; },
@@ -144,7 +155,7 @@
     },
     region: {
       value: function (f) { return f.region; },
-      text: function (f) { return "was overheard saying the next stop is somewhere in " + f.region; }
+      text: function (f) { return "were overheard saying the next stop is somewhere in " + regionName(f.region); }
     },
     flag: {
       value: function (f) { return f.flag; },
@@ -208,7 +219,7 @@
   }
 
   function clueSentence(stop) {
-    return "Someone who met the suspect says they " + stop.parts.map(function (p) { return p.text; }).join(" and ") + ".";
+    return "Someone who met the suspect says they " + joinAnd(stop.parts.map(function (p) { return p.text; })) + ".";
   }
 
   // ------------------------------------------------------------------ suspects and traits
@@ -477,17 +488,17 @@
     var open = st.open[Math.floor(side() * st.open.length)], close = st.close[Math.floor(side() * st.close.length)];
     var first = def ? def.name.split(" ")[0] : "HQ";
     if (board.chief) return board.text;
-    if (board.anonymous) return "Psst. You did not hear this from me. " + lowerFirst(board.text.replace(/^An anonymous tip came in from [^:]+: /, "")).replace(/^the suspect has/, "The one you want has") + " Be careful out there.";
+    if (board.anonymous) return "Psst. You did not hear this from me. " + lowerFirst(board.text.replace(/^An anonymous tip came in from [^:]+: /, "")).replace(/^the suspect (has|is)/, "The one you want $1") + " Be careful out there.";
     if (def && channel === "text") {
       if (board.type === "trail") return open + " Just got to " + say.city + ". " + say.clue + " " + close;
-      if (board.type === "suspect") return open + " Asked around in " + say.city + ". Word is the suspect has " + say.clue + ". " + close;
+      if (board.type === "suspect") return open + " Asked around in " + say.city + ". Word is the suspect " + traitSay(say.key, say.clue) + ". " + close;
       if (board.type === "located") return open + " I think they're hiding right here in " + say.city + "! Should I stay put? " + close;
       if (board.type === "deadend") return open + " " + firstPerson(board.text, def).replace(/^I reached/, "Made it to").replace(/ and /, " but ") + " " + close;
       if (say.nothing) return open + " Looked around " + say.city + " and found nothing new yet. Ask me again? " + close;
       return open + " " + firstPerson(board.text, def) + " " + close;
     }
     if (def && channel === "voicemail") {
-      var core = board.type === "trail" ? say.clue : board.type === "suspect" ? "Word is the suspect has " + say.clue + "." : firstPerson(board.text, def);
+      var core = board.type === "trail" ? say.clue : board.type === "suspect" ? "Word is the suspect " + traitSay(say.key, say.clue) + "." : firstPerson(board.text, def);
       return "Hi boss, it's " + first + ". Sorry I missed you. I made it to " + (say.city || "the next stop") + ". " + core + " Talk soon.";
     }
     if (def && channel === "call") return first + " here! Big news. " + firstPerson(board.text.replace(/^LUCKY BREAK! /, ""), def);
@@ -637,7 +648,7 @@
     });
     Object.keys(c.uncovered).forEach(function (k) {
       var rep = makeReport(c, ctx, k, { confirmed: true });
-      addBoard(c, ctx, { type: "suspect", text: "Ring intel: the suspect has " + rep.clueText + ".", traitKey: k, reportId: rep.id });
+      addBoard(c, ctx, { type: "suspect", text: "Ring intel: the suspect " + traitSay(k, rep.clueText) + ".", traitKey: k, reportId: rep.id });
     });
 
     state.cases.push(c);
@@ -762,7 +773,7 @@
     }
     if (!fresh) {
       var key = uncoverTrait(c, ctx, false);
-      if (key) { var hrep = makeReport(c, ctx, key, { confirmed: true }); fresh = addBoard(c, ctx, { type: "suspect", traitKey: key, reportId: hrep.id, text: "HQ intercept: the suspect has " + hrep.clueText + "." }); }
+      if (key) { var hrep = makeReport(c, ctx, key, { confirmed: true }); fresh = addBoard(c, ctx, { type: "suspect", traitKey: key, reportId: hrep.id, text: "HQ intercept: the suspect " + traitSay(key, hrep.clueText) + "." }); }
     }
     events.push({ type: "escalated", caseId: c.id, text: "HQ intercept on \"" + c.title + "\": the suspect moved on, but a fresh clue came in." });
   }
@@ -786,7 +797,7 @@
     }
     if (!fresh) {
       var key = uncoverTrait(c, ctx, false);
-      if (key) { var rep = makeReport(c, ctx, key, { confirmed: true }); fresh = addBoard(c, ctx, { type: "suspect", traitKey: key, reportId: rep.id, text: "Lab tip: the suspect has " + rep.clueText + "." }); }
+      if (key) { var rep = makeReport(c, ctx, key, { confirmed: true }); fresh = addBoard(c, ctx, { type: "suspect", traitKey: key, reportId: rep.id, text: "Lab tip: the suspect " + traitSay(key, rep.clueText) + "." }); }
     }
     return fresh || null;
   }
@@ -956,7 +967,7 @@
           var lrep = makeReport(c, ctx, lkey, { confirmed: true });
           entries.push(addBoard(c, ctx, {
             type: "lucky", special: true, agentId: a.id, traitKey: lkey, reportId: lrep.id,
-            text: "LUCKY BREAK! " + def.name + " spotted the one detail that matters: the suspect has " + lrep.clueText + "!"
+            text: "LUCKY BREAK! " + def.name + " spotted the one detail that matters: the suspect " + traitSay(lkey, lrep.clueText) + "!"
           }));
         } else {
           lucky = false;
@@ -981,10 +992,10 @@
         var tipRoll = sideRng(hashStr(c.id + ":tip:" + idx + ":" + c.reports.length))();
         if (focus.id === "locals" && tipRoll < 0.25) {
           var trep = makeReport(c, ctx, key, { tag: "rumour" });
-          entries.push(addBoard(c, ctx, { type: "suspect", anonymous: true, traitKey: key, reportId: trep.id, text: "An anonymous tip came in from " + place.city + ": the suspect has " + trep.clueText + "." }));
+          entries.push(addBoard(c, ctx, { type: "suspect", anonymous: true, traitKey: key, reportId: trep.id, text: "An anonymous tip came in from " + place.city + ": the suspect " + traitSay(key, trep.clueText) + "." }));
         } else {
           var rep = makeReport(c, ctx, key, { focus: focus.id });
-          entries.push(addBoard(c, ctx, { type: "suspect", agentId: a.id, traitKey: key, reportId: rep.id, focus: focus.id, long: longTrip, say: { city: place.city, clue: rep.clueText }, text: def.name + " asked around in " + place.city + ": the suspect has " + rep.clueText + "." }));
+          entries.push(addBoard(c, ctx, { type: "suspect", agentId: a.id, traitKey: key, reportId: rep.id, focus: focus.id, long: longTrip, say: { city: place.city, clue: rep.clueText, key: key }, text: def.name + " asked around in " + place.city + ": the suspect " + traitSay(key, rep.clueText) + "." }));
         }
       }
     }
@@ -1024,7 +1035,7 @@
   }
 
   global.CaseEngine = {
-    CLUE_KINDS: CLUE_KINDS, clueValue: clueValue,
+    CLUE_KINDS: CLUE_KINDS, clueValue: clueValue, traitSay: traitSay, regionName: regionName, joinAnd: joinAnd,
     SCOPES: SCOPES, STARTER_CREW: STARTER_CREW, WIDEN_AT: WIDEN_AT, scopeOf: scopeOf, setScope: setScope, setStarterScope: setStarterScope, widenScope: widenScope,
     firstPerson: firstPerson,
     bodyFor: bodyFor,

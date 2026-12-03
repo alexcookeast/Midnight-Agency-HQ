@@ -17,7 +17,7 @@
     if (part.key === "currency") return "Which country uses the " + (part.text || "").replace(/^.* with /, "") + "?";
     if (part.key === "language") return "Which country speaks " + (part.text || "").replace(/^.* in /, "") + "?";
     if (part.key === "geography") return v === "island" ? "Which country is made of islands?" : v === "landlocked" ? "Which country has no sea coast at all?" : "Which country has a long ocean coastline?";
-    if (part.key === "region") return "Which of these is somewhere in " + v + "?";
+    if (part.key === "region") return "Which of these is somewhere in " + (global.CaseEngine && global.CaseEngine.regionName ? global.CaseEngine.regionName(v) : v) + "?";
     if (part.key === "flag") return "Which country has the flag in the picture?";
     return "Which country fits this clue?";
   }

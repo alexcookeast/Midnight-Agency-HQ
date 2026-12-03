@@ -30,12 +30,9 @@ const hit = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + 
   await page.evaluate(() => { const m = __desk.map(); m.home(); }); await page.waitForTimeout(400);
   const world = await labelState(); ok(world.vis.length === 0, "no state names on the world view: " + world.vis.length);
   // ---- quiz: wrong tap -> friendly retry, hint -> nudge, right tap -> rules countries out
-  await page.evaluate(() => { const s = __desk.state(), c = Object.values(s.cases).find(x => !x.solved && !x.over) || Object.values(s.cases)[0]; c.progress = 0; c.lead = 1; c.stops[1].delivered = true; for (const p of c.stops[1].parts) p.quizForce = true; __desk.render(); });
-  await page.waitForTimeout(200);
-  await page.waitForSelector(".quiz .q-opt", { timeout: 4000 }).catch(() => {});
-  const nQ = await page.locator(".quiz:not(.bonus) .q-opt").count();
-  if (nQ === 0) { await page.evaluate(() => { const s = __desk.state(), c = Object.values(s.cases)[0]; c.lead = 1; c.stops[1].delivered = true; __desk.render(); }); }
-  ok((await page.locator(".quiz:not(.bonus):not(.done)").count()) >= 1 || (await page.locator(".quiz.done").count()) >= 1, "a clue question is shown on the board");
+  await page.evaluate(() => { const s = __desk.state(), c = s.cases[0]; c.progress = 0; Object.keys(c.stops).forEach(k => { c.stops[k].delivered = true; }); window.__setLead = i => { c.lead = i; __desk.render(); }; });
+  for (const i of await page.evaluate(() => Object.keys(__desk.state().cases[0].stops).map(Number).filter(n => n > 0))) { await page.evaluate(k => window.__setLead(k), i); if (await page.locator(".quiz:not(.bonus):not(.done)").count()) break; }
+  ok((await page.locator(".quiz:not(.bonus):not(.done)").count()) >= 1, "a clue question is shown on the board");
   const q0 = page.locator(".quiz:not(.bonus):not(.done)").first(); const qk = await q0.getAttribute("data-qk");
   const info = await page.evaluate(k => { const s = __desk.state(), c = Object.values(s.cases)[0]; const QZ = ClueQuiz, deps = { place: id => WorldFactbook.findPlace(id), factsOf: () => null }; return null; }, qk);
   const opts = await q0.locator(".q-opt").evaluateAll(els => els.map(e => e.dataset.pid)); ok(opts.length >= 2, "the question has answer buttons: " + opts.length);

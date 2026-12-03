@@ -566,6 +566,7 @@
         tier ? el("span", { class: "tier-chip", id: "tierChip" }, "Tier " + tier + " · " + TN.TIER_NAME[tier]) : null
       ]),
       boardNode(p),
+      el("button", { class: "btn detailbtn", id: "detailBtn", "aria-expanded": view.intelOpen ? "true" : "false", on: { click: function () { view.intelOpen = !view.intelOpen; var i = $("intel"); if (i) i.classList.toggle("open", !!view.intelOpen); this.setAttribute("aria-expanded", view.intelOpen ? "true" : "false"); } } }, "ⓘ City details"),
       el("div", { class: "cc-hint mute" }, "To send someone, ask an agent to plot a route."),
       el("div", { class: "cc-btns" }, [
         el("button", { class: "btn", on: { click: function () { openFactbook(p.iso2); } } }, "📖 Factbook"),
@@ -636,6 +637,7 @@
       var waiting = c.pings.map(function (id) { return state.agents[id]; }).filter(function (a) { return a && a.status === "onScene" && !view.dismissed[a.id]; })[0];
       if (waiting && !document.querySelector(".veil")) focusSheet(c, waiting);
     }
+    var ie = $("intel"); if (ie) ie.classList.toggle("open", !!view.intelOpen);
     if (!view.mapPlace && c) { var sp = place(c.route[Math.max(0, c.progress)]); if (sp) setIntel(sp); }
     if (!view.mapPlace && !c) setIntel(null);
     pushMap();
@@ -670,21 +672,46 @@
     var ms = cr.remainingMs - Math.max(0, Date.now() - c.lastTickAt) * SPEED;
     return el("span", { class: "pill" + (ms < 3 * 3600000 ? " warn" : ""), "data-pace": c.id }, "Suspect moves on in " + mmss(ms));
   }
+  // ---- mission strip: one big "What next?" action, the newest report, and the history one tap away (no tall log)
+  var ENTRY_LABEL = { brief: "Case file", scene: "Scene report", trail: "Trail clue", suspect: "Suspect clue", hq: "HQ", deadend: "Dead end", located: "Suspect located", lucky: "Lucky break" };
+  function entryNode(c, b) {
+    var a = b.agentId ? AR.byId(b.agentId) : null;
+    var stop = b.type === "trail" && b.stopIdx != null ? c.stops[b.stopIdx] : null;
+    var flags = stop ? stop.parts.filter(function (x) { return x.flagSrc; }) : [];
+    return el("div", { class: "entry " + b.type }, [el("div", { class: "meta" }, (a ? a.badge + " " + a.name + " · " : "") + (ENTRY_LABEL[b.type] || "Report")), b.text,
+      flags.map(function (x) { return el("img", { class: "flagimg", src: x.flagSrc, alt: "A flag from the clue" }); })]);
+  }
+  // What should the player do right now? Returns { kind, text, btn, run, tone }.
+  function nextAction(c) {
+    var QZ = window.ClueQuiz, cand = CE.currentCandidates(c), agents = Object.keys(state.agents).map(function (k) { return state.agents[k]; });
+    var waiting = agents.filter(function (a) { return a.status === "onScene" && a.assignment && a.assignment.caseId === c.id; })[0];
+    var idle = idleAgents(), trav = agents.filter(function (a) { return a.status === "traveling"; });
+    var pendingQ = cand && QZ ? QZ.list(c, CE, quizDeps()).filter(function (q) { return !q.direct && !q.state.done; }).length : 0;
+    var left = cand ? cand.candidateIds.filter(function (id) { return !c.ruledOut[id]; }) : [];
+    if (waiting) { var wd = AR.byId(waiting.id); return { kind: "orders", tone: "go", text: wd.name + " is ready in " + cityName(waiting.stationPlaceId) + ". What should they do?", btn: "Give orders", run: function () { delete view.dismissed[waiting.id]; focusSheet(c, waiting); } }; }
+    if (pendingQ) return { kind: "clue", tone: "think", text: "Answer the clue question to rule countries out.", btn: "Show the clue", run: function () { view.tab = "board"; render(); var q = document.querySelector(".quiz:not(.done)"); if (q && q.scrollIntoView) q.scrollIntoView({ block: "center" }); } };
+    if (c.progress < 0 || (cand && left.length === 1) || (!cand && idle.length)) {
+      var tgt = c.progress < 0 ? place(c.route[0]) : left.length === 1 ? place(left[0]) : null, who = idle[0], wn = who ? AR.byId(who.id).name : "";
+      if (who) return { kind: "plot", tone: "go", text: tgt ? "Send " + wn + " to " + tgt.city + "." : "Pick an agent and plot a route.", btn: "Plot route", run: function () { startPlot(who.id, tgt ? tgt.id : null); } };
+    }
+    if (trav.length && !idle.length) { var t0 = trav.slice().sort(function (x, y) { return (x.assignment.arrivalTime || 0) - (y.assignment.arrivalTime || 0); })[0], eta = Math.max(0, (t0.assignment.arrivalTime || 0) - Date.now()); return { kind: "wait", tone: "wait", text: AR.byId(t0.id).name + " arrives in " + Math.max(1, Math.ceil(eta / 1000)) + " s. Try a quick practice question!", btn: null }; }
+    if (cand && left.length > 1) return { kind: "narrow", tone: "think", text: left.length + " countries left. Use a Fact card, then Rule Out the ones that do not fit.", btn: null };
+    if (idle.length) return { kind: "plot", tone: "go", text: "Ask an agent to look around again.", btn: "Plot route", run: function () { startPlot(idle[0].id, null); } };
+    return { kind: "wait", tone: "wait", text: "Hang tight. Your agents are on it.", btn: null };
+  }
   function renderLeft(c) {
-    var feed = el("div", { class: "feedlist" }, c.board.slice().reverse().map(function (b) {
-      var a = b.agentId ? AR.byId(b.agentId) : null;
-      var label = { brief: "Case file", scene: "Scene report", trail: "Trail clue", suspect: "Suspect clue", hq: "HQ", deadend: "Dead end", located: "Suspect located", lucky: "Lucky break" }[b.type] || "Report";
-      var stop = b.type === "trail" && b.stopIdx != null ? c.stops[b.stopIdx] : null;
-      var flags = stop ? stop.parts.filter(function (x) { return x.flagSrc; }) : [];
-      return el("div", { class: "entry " + b.type }, [el("div", { class: "meta" }, (a ? a.badge + " " + a.name + " · " : "") + label), b.text,
-        flags.map(function (x) { return el("img", { class: "flagimg", src: x.flagSrc, alt: "A flag from the clue" }); })]);
-    }));
-    return el("div", { class: "colfill" }, [
-      el("div", { class: "card" }, [
-        el("h2", null, (c.isLeaderCase ? "★ BIG CASE · " : "") + c.title),
-        el("div", { class: "pace" }, [paceChip(c), c.extensions ? el("span", { class: "pill" }, "Trail extended " + c.extensions + "×") : null])
+    var na = nextAction(c), latest = c.board.length ? c.board[c.board.length - 1] : null;
+    return el("div", { class: "strip" }, [
+      el("div", { class: "strip-top" }, [el("div", { class: "strip-title" }, (c.isLeaderCase ? "★ " : "") + c.title), paceChip(c)]),
+      el("div", { class: "nextbar " + na.tone, id: "nextBar", "data-next": na.kind }, [
+        el("div", { class: "nx-t" }, [el("div", { class: "nx-h" }, "What next?"), el("div", { class: "nx-s" }, na.text)]),
+        na.btn ? el("button", { class: "btn pink big", id: "nextBtn", on: { click: na.run } }, na.btn + " ▶") : null
       ]),
-      el("div", { class: "scroll", style: "flex:1" }, feed)
+      latest ? el("div", { class: "latest" }, [entryNode(c, latest), el("button", { class: "btn", id: "histBtn", on: { click: function () { view.history = !view.history; render(); } } }, "History (" + c.board.length + ")")]) : null,
+      view.history ? el("div", { class: "histpop", id: "histPop", role: "dialog", "aria-label": "Case history" }, [
+        el("div", { class: "histhead" }, [el("b", null, "Case history"), el("button", { class: "btn", on: { click: function () { view.history = false; render(); } } }, "Close")]),
+        el("div", { class: "scroll histlist" }, c.board.slice().reverse().map(function (b) { return entryNode(c, b); }))
+      ]) : null
     ]);
   }
   function renderSide(c) {
@@ -904,27 +931,43 @@
     if (cand) {
       var QZ = window.ClueQuiz, quizzes = QZ ? QZ.list(c, CE, quizDeps()) : [], byKey = {};
       quizzes.forEach(function (q) { byKey[q.key] = q; });
-      out.push(el("div", { class: "card", style: "margin-bottom:8px" }, [
-        el("h2", null, cand.revealed ? "Lucky break: the next stop is known!" : "Where did the suspect go next?"),
-        cand.parts.map(function (p) {
-          var q = byKey[p.key];
-          if (q && !q.direct) return quizBlock(c, q);
-          return [el("div", { class: "mute" }, "• Someone says they " + p.text), p.flagSrc ? el("img", { class: "flagimg", src: p.flagSrc, alt: "A flag from the clue" }) : null];
-        }),
-        el("div", { class: "mute", style: "margin-top:6px" }, quizzes.some(function (q) { return !q.direct; }) ? "Answer the questions to rule countries out. Fact cards help!" : "Use Fact on each card, Rule Out the ones that don't fit, then pick an agent and plot a route.")
-      ]));
-      cand.candidateIds.forEach(function (pid) {
-        var p = place(pid), outd = !!c.ruledOut[pid], showFacts = view.facts[c.id + pid];
-        out.push(el("div", { class: "cand" + (outd ? " out" : "") }, [
-          el("div", { class: "nm", on: { click: function () { if (map) { map.focusPlace(pid); map.selectPlace(pid); } } } }, p.city + ", " + p.country),
-          el("div", { class: "acts" }, [
-            el("button", { class: "btn", on: { click: function () { view.facts[c.id + pid] = !showFacts; render(); } } }, "Fact"),
-            el("button", { class: "btn", on: { click: function () { CE.toggleRuledOut(c, pid); save(); render(); } } }, outd ? "Undo" : "Rule Out"),
-            el("button", { class: "btn pink", disabled: outd, on: { click: function () { send(c.id, pid); } } }, "Plot route")
-          ]),
-          showFacts ? el("div", { class: "facts" }, CE.factSummary(countries[p.iso2] || null, p).map(function (r) { return el("div", null, [el("b", null, r.label + ": "), r.flagSrc ? el("img", { class: "flagimg", src: r.flagSrc, alt: "Flag of " + p.country }) : r.text]); })) : null
-        ]));
+      var qOnly = quizzes.filter(function (q) { return !q.direct; }), nextQ = qOnly.filter(function (q) { return !q.state.done; })[0];
+      var dots = qOnly.length > 1 ? el("div", { class: "qdots", "aria-label": "Clue questions" }, qOnly.map(function (q) { return el("i", { class: q.state.done ? "on" : (q === nextQ ? "cur" : "") }); })) : null;
+      // one focused clue at a time: the next unanswered question, then any plain clues, then the solved ones as a single line
+      var focus = [];
+      cand.parts.forEach(function (p) {
+        var q = byKey[p.key];
+        if (q && !q.direct) { if (q === nextQ || q.state.done) focus.push({ q: q, node: quizBlock(c, q) }); return; }
+        focus.push({ node: el("div", { class: "direct" }, [el("div", null, "💬 Someone says they " + p.text + "."), p.flagSrc ? el("img", { class: "flagimg", src: p.flagSrc, alt: "A flag from the clue" }) : null]) });
       });
+      var solved = focus.filter(function (f) { return f.q && f.q.state.done; }), live = focus.filter(function (f) { return !(f.q && f.q.state.done); });
+      out.push(el("div", { class: "card focuscard", id: "focusCard" }, [
+        el("div", { class: "fc-head" }, [el("h2", null, cand.revealed ? "Lucky break: the next stop is known!" : "Where did the suspect go next?"), dots]),
+        live.map(function (f) { return f.node; }),
+        solved.map(function (f) { return f.node; }),
+        el("div", { class: "mute fc-tip" }, nextQ ? "Tap the answer. A wrong guess is fine, try again!" : qOnly.length ? "All questions done! Check the countries below." : "Tap a country below, check its Fact card, and Rule Out the ones that do not fit.")
+      ]));
+      var open = view.selCand && cand.candidateIds.indexOf(view.selCand) !== -1 ? view.selCand : null;
+      var left = cand.candidateIds.filter(function (id) { return !c.ruledOut[id]; }).length;
+      out.push(el("div", { class: "card candcard" }, [
+        el("div", { class: "fc-head" }, [el("h2", null, "Suspect countries"), el("span", { class: "pill" }, left + " left")]),
+        el("div", { class: "chips" }, cand.candidateIds.map(function (pid) {
+          var p = place(pid), outd = !!c.ruledOut[pid];
+          return el("button", { class: "cchip" + (outd ? " out" : "") + (open === pid ? " sel" : ""), "data-pid": pid, "aria-pressed": open === pid ? "true" : "false", on: { click: function () { view.selCand = open === pid ? null : pid; if (map) { map.focusPlace(pid); map.selectPlace(pid); } render(); } } }, (outd ? "✕ " : "") + p.city);
+        })),
+        open ? (function () {
+          var p = place(open), outd = !!c.ruledOut[open], showFacts = view.facts[c.id + open];
+          return el("div", { class: "cand open" + (outd ? " out" : "") }, [
+            el("div", { class: "nm" }, p.city + ", " + p.country),
+            el("div", { class: "acts" }, [
+              el("button", { class: "btn", on: { click: function () { view.facts[c.id + open] = !showFacts; render(); } } }, "Fact"),
+              el("button", { class: "btn", on: { click: function () { CE.toggleRuledOut(c, open); save(); render(); } } }, outd ? "Undo" : "Rule Out"),
+              el("button", { class: "btn pink", disabled: outd, on: { click: function () { send(c.id, open); } } }, "Plot route")
+            ]),
+            showFacts ? el("div", { class: "facts" }, CE.factSummary(countries[p.iso2] || null, p).map(function (r) { return el("div", null, [el("b", null, r.label + ": "), r.flagSrc ? el("img", { class: "flagimg", src: r.flagSrc, alt: "Flag of " + p.country }) : null, r.text]); })) : null
+          ]);
+        })() : el("div", { class: "mute fc-tip" }, "Tap a country for Fact, Rule Out and Plot route.")
+      ]));
     } else if (!atScene) {
       var last = place(c.route[Math.max(0, c.progress)]);
       var final = c.progress === CE.finalIdx(c);
@@ -967,11 +1010,12 @@
         ])
       ]);
     });
-    AR.AGENTS.filter(function (d) { return !state.agents[d.id]; }).forEach(function (d) {
-      var rk = d.unlock.rank && MA.RANKS[d.unlock.rank - 1];
-      var why = d.unlock.solved ? "Joins after " + d.unlock.solved + " solved cases" : rk ? "Joins at " + rk.name + " rank" : "Joins when a base opens in " + d.homeRegion;
-      out.push(el("div", { class: "agent locked" }, [el("div", { class: "badge" }, "❔"), el("div", null, [el("div", { style: "font-weight:800" }, "Locked agent"), el("div", { class: "mute" }, why)]), null]));
-    });
+    var lockedAgents = AR.AGENTS.filter(function (d) { return !state.agents[d.id]; });
+    if (lockedAgents.length) {
+      var d0 = lockedAgents[0], rk0 = d0.unlock.rank && MA.RANKS[d0.unlock.rank - 1];
+      var why0 = d0.unlock.solved ? "Next agent joins after " + d0.unlock.solved + " solved cases." : rk0 ? "Next agent joins at " + rk0.name + " rank." : "Next agent joins when a base opens in " + d0.homeRegion + ".";
+      out.push(el("div", { class: "agent locked", id: "lockedAgents" }, [el("div", { class: "badge" }, "❔"), el("div", null, [el("div", { style: "font-weight:800" }, lockedAgents.length + " more agent" + (lockedAgents.length === 1 ? "" : "s") + " to meet"), el("div", { class: "mute" }, why0)]), null]));
+    }
     return out;
   }
 

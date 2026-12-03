@@ -305,7 +305,7 @@
       placeTzLabels();
     }
     function placeTzLabels() {
-      var kk = Math.max(0.05, k()), y = view.y + 7 * kk;
+      var kk = Math.max(0.05, k()), r = svg.getBoundingClientRect(), sc = Math.min(r.width / view.w, r.height / view.h) || 1, gap = Math.max(0, (r.height - view.h * sc) / 2) / sc, y = view.y - gap + 7 * kk;   // sit on the visible top edge even when the map is letterboxed
       tzLabels.forEach(function (l) { l.g.setAttribute("transform", "translate(" + l.x.toFixed(1) + " " + (y + l.row * 15 * kk).toFixed(1) + ") scale(" + kk.toFixed(3) + ")"); });
     }
     function tickTz() { if (!tzOn) return; var m = Math.floor(Date.now() / 60000); if (m === tzMinute) return; tzMinute = m; tzLabels.forEach(function (l) { l.clock.textContent = tzClock(l.min); }); }

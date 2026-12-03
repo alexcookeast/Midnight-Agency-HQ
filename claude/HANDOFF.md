@@ -166,3 +166,21 @@ Browser checks done with Playwright at 1280x800: every page loads without errors
 - ~75% of clue parts (deterministic hash) become multiple-choice deductions; the rest stay direct. Wrong answers get a friendly retry (no penalty); a right answer rules out non-matching countries (never the truth). "Need a Hint?" gives escalating nudges (never reveals/removes the right answer). A "While you wait" practice question shows when all agents are travelling.
 
 **Tests**: `tests/wave7.test.js`, `tests/wave7-e2e.js`; `desk-e2e`/`wave3a-e2e` adjusted. Manifest rebuilt. Overlay path (`scripts/build-overlays.mjs`, `data/geo/*`) untouched: `node scripts/build-overlays.mjs --admin1 <geojson> --rivers <geojson>` then `node scripts/build-sw-manifest.mjs`.
+
+## Wave 8 — Streamlined hierarchy, focused deduction, copy integrity
+
+**Layout (`css/command-desk.css`, `js/command-desk.js`)**
+- Grid is now `map | side` over `feed | side`: the map takes ~65% of the width and most of the height. The big city-intel panel (`#intel`) is tucked away; open it with "ⓘ City details" on the map's city card (`view.intelOpen`, slides in from the right).
+- Left-bottom is a **mission strip**: case title + suspect clock pill, one **"What next?"** bar (`nextAction(c)` → `#nextBar[data-next]` = orders | clue | plot | wait | narrow, with a single big pink button `#nextBtn`), the newest report, and **History (N)** (`#histBtn` → `#histPop`). No tall log.
+- Right side is the Carmen-style deduction card: `#focusCard` shows ONE open quiz at a time (dots show progress, solved ones collapse to a line, "Need a Hint?" + friendly retry unchanged). Candidate countries are compact chips (`.cchip`); tapping one shows Fact / Rule Out / Plot route for just that country.
+- Agents tab: locked agents collapse into one "N more agents to meet" row. Incoming-call toast moved onto the map (top-left), under modals (z-index 15), so it never covers the top-bar buttons. Case tab title clips later (max 360px).
+- Slim dark scrollbars everywhere (`scrollbar-width: thin` + `::-webkit-scrollbar` for Edge/Silk).
+- tz labels now sit on the visible top edge when the map is letterboxed (`placeTzLabels`).
+
+**Copy**
+- `CE.traitSay(key, clue)` builds suspect-trait sentences ("the suspect is quite short", "is of medium height", "has a full beard") — fixes "the suspect has quite short!". Used by board text, ring/HQ/lab tips, lucky break, anonymous tips and spoken text/voicemail/call bodies.
+- "they was overheard" → "were overheard"; "somewhere in Americas" → "the Americas" (`CE.regionName`, also in quiz questions); 3+ clue parts join with commas (`CE.joinAnd`).
+
+**Pacing** unchanged from Wave 7 (trips `MISSION_COMPRESS` 6000, suspect clock `CRIME_COMPRESS` 240, same-city = 0 s).
+
+**Tests**: `tests/wave8.test.js` (copy scan of ~40 seeded cases through every channel + quiz questions/hints + grammar table + agent perk lines), `tests/wave8-e2e.js` (1280×800 and 1024×600: layout, What-next, one open clue, chips, history, details toggle, scrollbars, agents, toast, waiting state). Adjusted `wave4-e2e` (opens the details panel first).
