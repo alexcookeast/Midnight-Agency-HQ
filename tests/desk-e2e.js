@@ -40,7 +40,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   await page.click(".seg button[data-tab=agents]"); await page.waitForSelector(".agent button[data-plot]");
   await page.locator(".agent button[data-plot]").first().click(); await page.waitForSelector("#routeBar"); await page.waitForSelector(".cm-plotnode.cm-pn-opt");
   const pn = (await onScreen(".cm-plotnode.cm-pn-opt .cm-pdot")).bx; await page.mouse.click(pn.x + pn.width / 2, pn.y + pn.height / 2);
-  await page.waitForSelector("#nodeHud"); await page.click("#nhEnd"); await page.waitForTimeout(1500);
+  await page.waitForSelector("#nodeHud"); await page.click("#nhEnd"); await page.waitForTimeout(400);
   ok(await page.locator(".cm-agent.cm-traveling").count() >= 1 || await page.locator(".cm-agent.cm-onScene").count() >= 1, "agent marker travels or has arrived");
   // GM real-time toggle changes the quoted trip time
   const mission = await page.evaluate(() => { const D = window.__desk, c = D.ctx(); const AR = window.AgentRoster, WF = window.WorldFactbook; return AR.planTrip(WF.findPlace("tokyo"), WF.findPlace("london"), "mission").totalMinutes; });

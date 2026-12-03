@@ -691,8 +691,10 @@
         t = arr;
       });
     }
-    var ms = Math.max(1000, t - ctx.now);
+    var ms = Math.max(1000, t - ctx.now), instant = false;
     if (!legs.length) { ms = Math.max(1000, Math.round(global.AgentRoster.travelMs(from, to) / speed)); }
+    // Already in that city: there is nothing to travel, so the agent is on scene right away (no phantom timer).
+    if (!plan && from.id === to.id) { legs = []; ms = 0; instant = true; }
     a.status = "traveling";
     a.assignment = {
       caseId: c.id,
@@ -705,7 +707,7 @@
       timeMode: trip.mode,
       itinerary: plan ? TN.summary(plan) : null
     };
-    return { ok: true, arrivalTime: a.assignment.arrivalTime, minutes: Math.round(ms / 60000), legs: legs, timeMode: trip.mode, chartersSpent: spent, itinerary: a.assignment.itinerary };
+    return { ok: true, arrivalTime: a.assignment.arrivalTime, ms: ms, instant: instant, minutes: Math.round(ms / 60000), legs: legs, timeMode: trip.mode, chartersSpent: spent, itinerary: a.assignment.itinerary };
   }
 
   function releasePing(c, agentId, ctx) {
@@ -1022,7 +1024,7 @@
   }
 
   global.CaseEngine = {
-    CLUE_KINDS: CLUE_KINDS,
+    CLUE_KINDS: CLUE_KINDS, clueValue: clueValue,
     SCOPES: SCOPES, STARTER_CREW: STARTER_CREW, WIDEN_AT: WIDEN_AT, scopeOf: scopeOf, setScope: setScope, setStarterScope: setStarterScope, widenScope: widenScope,
     firstPerson: firstPerson,
     bodyFor: bodyFor,

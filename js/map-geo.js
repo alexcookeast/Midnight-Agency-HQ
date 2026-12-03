@@ -41,11 +41,32 @@
       var a = r[0], v = r[1];
       overlays = {
         admin: a ? a.lines.map(flatPath).join("") : "",
-        labels: a ? (a.labels || []).map(function (l) { var p = project(l[2], l[3]); return { abbr: l[0], name: l[1], x: p[0], y: p[1] }; }) : [],
+        labels: a ? labelPriority((a.labels || []).map(function (l) { var p = project(l[2], l[3]); return { abbr: l[0], name: l[1], x: p[0], y: p[1] }; })) : [],
         rivers: v ? v.rivers.map(function (x) { return { name: x.n, d: flatPath(x.r) }; }) : []
       };
       return overlays;
     });
+  }
+
+  // ---- state / province label culling (pure, so it can be tested)
+  // Labels are small watermark text. Isolated (big) states get priority; dense clusters only appear when zoomed in close.
+  // viewW = map units across the screen (720 = whole world). Returns the share of labels allowed at that zoom.
+  function labelShare(viewW) { return viewW > 300 ? 0 : viewW > 160 ? 0.45 : 1; }
+  function labelPriority(labels) {
+    labels.forEach(function (a, i) { var best = Infinity; labels.forEach(function (b, j) { if (i !== j) { var d = Math.hypot(a.x - b.x, a.y - b.y); if (d < best) best = d; } }); a.pri = best; });
+    return labels;
+  }
+  function overlaps(a, b) { return Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.y - b.y) < (a.h + b.h) / 2; }
+  // items: [{id,x,y,w,h,pri}] boxes centred on x,y; avoid: boxes of city dots / labels / pins. Returns ids that may show.
+  function cullLabels(items, avoid, share) {
+    var sorted = items.slice().sort(function (a, b) { return b.pri - a.pri || (a.id < b.id ? -1 : 1); }), allow = Math.ceil(sorted.length * share), keep = [], shown = {};
+    for (var i = 0; i < sorted.length && keep.length < allow; i += 1) {
+      var it = sorted[i], hit = false, j;
+      for (j = 0; j < avoid.length && !hit; j += 1) if (overlaps(it, avoid[j])) hit = true;
+      for (j = 0; j < keep.length && !hit; j += 1) if (overlaps(it, keep[j])) hit = true;
+      if (!hit) { keep.push(it); shown[it.id] = 1; }
+    }
+    return shown;
   }
 
   // Great-circle polyline between two {lat,lon}, split wherever it wraps the antimeridian.
@@ -62,5 +83,5 @@
     return segs.map(function (s) { return s.map(function (p, i) { return (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(""); }).join("");
   }
 
-  global.MapGeo = { W: W, H: H, project: project, unproject: unproject, load: load, loadOverlays: loadOverlays, getOverlays: function () { return overlays; }, getLand: function () { return land; }, arcSegments: arcSegments, segsToPath: segsToPath };
+  global.MapGeo = { W: W, H: H, project: project, unproject: unproject, load: load, loadOverlays: loadOverlays, getOverlays: function () { return overlays; }, getLand: function () { return land; }, arcSegments: arcSegments, labelShare: labelShare, cullLabels: cullLabels, segsToPath: segsToPath };
 })(typeof window !== "undefined" ? window : globalThis);

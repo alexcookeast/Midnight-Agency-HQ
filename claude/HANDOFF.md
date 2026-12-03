@@ -150,3 +150,19 @@ Browser checks done with Playwright at 1280x800: every page loads without errors
 - **Route plotting:** `js/route-plotter.js` (`RoutePlotter.start`) + `CommandMap.setPlot/setPlotHandlers/fitPlaces/screenPos/onView`. Lit nodes = onward connections of the cursor; tap or hover opens `#nodeHud` (departures, layover, Charter toggle, "End Route Here", branching rows); double-tap commits; `#routeBar` shows the chain, travel + layover totals and arrival. Icons are inline SVG with `currentColor` (`RoutePlotter.icon`), no emoji.
 - **Tests:** `tests/transit.test.js` (tiers, caps, connectivity, timetables, layovers, charter, tokens, itinerary dispatch), `tests/transit-e2e.js` (no Send on city panel, dispatch from text/call/token/roster, HUD, branching, charter, double-tap). Updated: `desk-e2e` (roster route plotter), `wave3a-e2e`, `wave3b-e2e` (extra "Plot a route" reply).
 - **Caveat:** the old travel-time quote in the agent chooser still uses `AgentRoster.planTrip` (an estimate); the plotted itinerary is what is actually flown.
+
+## Wave 7 — Visual cleanup, strategic-race pacing, interactive clue quizzes
+
+**Map & cards**
+- State/province names are muted watermarks (~10px, 50% opacity). `MapGeo.labelShare(viewW)` gates them by zoom (none on the world/continent view, a share at mid zoom, all when close) and `MapGeo.cullLabels(items, avoid, share)` drops any label overlapping another label or a city dot/label/pin (isolated states win via `labelPriority`). Applied by `CommandMap.applyAdminLabels` from `applyCityVisibility`.
+- City card is compact (80px hero, one meta row, grid-based departure board `.db-row/.db-t/.db-time/.db-more`) so "Quebec City"/"Philadelphia" no longer overprint.
+
+**Pacing**
+- Trips: `TransitNetwork.MISSION_COMPRESS = 6000` (1 world minute = 10 ms; 14 h flight ≈ 8 s, random remote-to-remote trip median ≈ 1 min). Real-time mode stays 1:1; `?speed=N` divides further.
+- Suspect escape clock: `TransitNetwork.CRIME_COMPRESS = 240` (the 12 h clock ≈ 3 real minutes) via `ctx.timeScale` in command-desk (mission mode, SPEED 1 only). Dev `?speed=N` keeps 1:1 so e2e clocks do not expire.
+- Same-city dispatch is instant (`dispatchAgent` returns `ms:0, instant:true`, arrives next tick). Charter Tokens and layovers unchanged.
+
+**Quizzes** (`js/clue-quiz.js`)
+- ~75% of clue parts (deterministic hash) become multiple-choice deductions; the rest stay direct. Wrong answers get a friendly retry (no penalty); a right answer rules out non-matching countries (never the truth). "Need a Hint?" gives escalating nudges (never reveals/removes the right answer). A "While you wait" practice question shows when all agents are travelling.
+
+**Tests**: `tests/wave7.test.js`, `tests/wave7-e2e.js`; `desk-e2e`/`wave3a-e2e` adjusted. Manifest rebuilt. Overlay path (`scripts/build-overlays.mjs`, `data/geo/*`) untouched: `node scripts/build-overlays.mjs --admin1 <geojson> --rivers <geojson>` then `node scripts/build-sw-manifest.mjs`.

@@ -235,10 +235,10 @@ html.cv-still .cv-art svg, html.cv-still .cv-photo, html.cv-still .cv-scan::afte
 .cm-admin, .cm-rivers, .cm-adminlbl, .cm-admin *, .cm-rivers *, .cm-adminlbl * { pointer-events:none; }
 .cm-admin1 { fill:none; stroke:#6E6DB8; stroke-width:.5; stroke-opacity:0; stroke-dasharray:3 2; vector-effect:non-scaling-stroke; transition:stroke-opacity .25s; }
 .cm-river { fill:none; stroke:#5B9BD5; stroke-width:1.1; stroke-opacity:0; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke; transition:stroke-opacity .25s; }
-.cm-adminlbl text, .cm-admin1l { font:600 3.2px "Trebuchet MS",system-ui,sans-serif; fill:#C9C7F2; opacity:0; paint-order:stroke; stroke:#14102B; stroke-width:.8px; letter-spacing:.04em; text-transform:uppercase; transition:opacity .25s; }
+.cm-adminlbl text, .cm-admin1l { font-family:"Trebuchet MS",system-ui,sans-serif; font-weight:600; fill:#9C9AD0; opacity:0; paint-order:stroke; stroke:#14102B; stroke-linejoin:round; letter-spacing:.06em; text-transform:uppercase; transition:opacity .2s; pointer-events:none; }
+.cm-admin1l.on { opacity:.5; }
 svg.cm-z1 .cm-river { stroke-opacity:.6; } svg.cm-z1 .cm-admin1 { stroke-opacity:.45; }
 svg.cm-z2 .cm-river { stroke-opacity:.8; } svg.cm-z2 .cm-admin1 { stroke-opacity:.65; }
-svg.cm-z3 .cm-admin1l { opacity:.8; }
 @media (prefers-contrast: more) { svg.cm-z1 .cm-admin1 { stroke-opacity:.8; } }
 .ic-group { margin:8px 0 2px; font:800 11px/1.2 system-ui,sans-serif; letter-spacing:.12em; text-transform:uppercase; color:var(--gold,#ffd166); border-bottom:1px solid var(--line,#3a3470); padding-bottom:2px; }
 
@@ -301,7 +301,21 @@ svg.cm-z3 .cm-admin1l { opacity:.8; }
 .nh-rowwrap { display:flex; gap:6px; margin-top:4px; } .nh-row { flex:1; min-height:44px; text-align:left; padding:6px 10px; border-radius:12px; border:1px solid var(--line); background:var(--card2); color:inherit; font:inherit; display:flex; flex-direction:column; gap:2px; }
 .nh-rc { min-width:44px; min-height:44px; border-radius:12px; border:1px solid var(--pink); background:transparent; color:var(--pink); font-weight:800; font-size:11px; } .nh-rc:disabled { opacity:.35; }
 .nh-x { position:absolute; top:6px; right:6px; width:44px; height:44px; border-radius:12px; border:1px solid var(--line); background:var(--card2); color:var(--ink); font-size:22px; }
-.dep-board { margin-top:6px; font-size:12px; max-height:150px; overflow:auto; } .db-h { font-weight:800; color:var(--mute); text-transform:uppercase; font-size:11px; letter-spacing:.05em; }
-.db-row { display:flex; gap:8px; align-items:center; padding:3px 0; border-top:1px solid var(--line); } .db-t { flex:1; font-weight:700; } .db-time { font-variant-numeric:tabular-nums; white-space:nowrap; color:var(--mute); }
+.dep-board { margin-top:6px; font-size:12px; } .db-h { font-weight:800; color:var(--mute); text-transform:uppercase; font-size:11px; letter-spacing:.05em; }
+.db-row { display:grid; grid-template-columns:22px minmax(0,1fr) auto; gap:8px; align-items:center; min-height:28px; padding:2px 0; border-top:1px solid var(--line); }
+.db-row .tx-ico { width:20px; height:20px; display:block; } .db-t { min-width:0; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .db-time { font-variant-numeric:tabular-nums; white-space:nowrap; color:var(--mute); font-size:11px; }
+.db-more { margin-top:2px; font-size:11px; }
+.cm-card .cc-hero { border-radius:10px; overflow:hidden; } .cm-card .cc-hero svg { display:block; max-width:100%; height:auto; }
+.cm-card .cc-title { font-size:16px; margin-top:6px; } .cm-card .cc-meta { display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:12px; margin-top:2px; }
+.cm-card .cc-hint { font-size:11px; margin-top:6px; } .cm-card .cc-btns { display:flex; gap:8px; margin-top:8px; } .cm-card .cc-btns .btn { min-height:44px; }
 .tier-chip { display:inline-block; padding:1px 8px; border-radius:999px; background:var(--card2); font-size:11px; font-weight:800; color:var(--gold); }
 @media (prefers-reduced-motion: reduce) { .node-hud, .route-bar { transition:none; animation:none; } }
+
+/* ---- Wave 7: clue quizzes ---- */
+.quiz { margin:8px 0; padding:10px; border-radius:14px; background:var(--card2); border:1px solid var(--line); }
+.quiz.done { color:var(--mint); font-weight:700; padding:6px 10px; } .quiz .q-q { font-weight:800; font-size:15px; margin-bottom:6px; }
+.q-opts { display:flex; flex-wrap:wrap; gap:8px; } .q-opt { flex:1 1 140px; min-height:48px; font-weight:800; }
+.q-opt.tried { opacity:.4; text-decoration:line-through; } .q-opt.gone { opacity:.25; }
+.q-msg { min-height:18px; margin-top:6px; color:var(--gold); font-weight:700; font-size:13px; }
+.q-hint { min-height:44px; margin-top:4px; }
+.quiz.bonus { border-color:var(--mint); }

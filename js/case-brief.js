@@ -3,7 +3,7 @@
    deps: place(id) -> {city,country}, ringName(ringId), agents [{id,name,stationPlaceId,status}], minutes(agent, placeId) -> number */
 (function (global) {
   "use strict";
-  function dur(min) { return min >= 90 ? Math.floor(min / 60) + " hours " + Math.round(min % 60) + " min" : Math.max(1, Math.round(min)) + " minutes"; }
+  function dur(min) { if (min <= 0) return "no time"; if (min < 1.5) return Math.max(5, Math.round(min * 60 / 5) * 5) + " seconds"; return min >= 90 ? Math.floor(min / 60) + " hours " + Math.round(min % 60) + " min" : Math.max(1, Math.round(min)) + " minutes"; }
   function lc(s) { return String(s || "").charAt(0).toLowerCase() + String(s || "").slice(1); }
 
   function build(c, deps) {

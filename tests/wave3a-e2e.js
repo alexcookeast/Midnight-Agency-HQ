@@ -39,7 +39,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   ok((await page.evaluate(() => __sfx)).includes("tick"), "hovering a country makes a tick");
   const pin = await onScreen('.cm-pin[data-place="london"] .cm-dot'); await page.mouse.click(pin.bx.x + 4, pin.bx.y + 4); await page.waitForSelector(".cm-card");
   ok((await page.evaluate(() => __sfx)).includes("click"), "tapping a city makes a click");
-  ok(await page.locator(".cm-card >> text=Local time").count() === 1, "city card shows local time");
+  ok(/\d{1,2}:\d{2}/.test(await page.locator(".cm-card .cc-meta").first().innerText()), "city card shows local time");
   await page.evaluate(() => { __sfx.length = 0; });
   await page.click("text=Take a new case"); await page.waitForTimeout(150); await page.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; }); await page.waitForTimeout(300);
   await page.evaluate(() => { const st = __desk.state(), c = st.cases[0]; c.comms.push({ id: "t-notify-1", channel: "email", state: "new", at: Date.now(), from: { kind: "hq", id: "hq", name: "HQ" }, subject: "Test", body: "Test body" }); __desk.render(); });

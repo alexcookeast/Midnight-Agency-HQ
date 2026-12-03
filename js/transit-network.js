@@ -19,7 +19,8 @@
   var MINDEG = { 1: 3, 2: 4, 3: 2, 4: 1 };       // fewest (so nothing is a dead end)
   var TARGET = { 1: 6, 2: 5, 3: 3, 4: 2 };       // what the fill-in pass aims for
   var TIER_NAME = { 1: "Mega-hub", 2: "Regional hub", 3: "Feeder", 4: "Outpost" };
-  var MISSION_COMPRESS = 6;                       // mission mode plays world minutes 6x faster
+  var MISSION_COMPRESS = 6000;                    // trip pacing: 1 world minute = 10 ms (a 14 h flight is ~8 s, a 2-day layover ~29 s); real-time mode is 1:1
+  var CRIME_COMPRESS = 240;                       // suspect escape clock: the 12 h clock lasts ~3 real minutes in mission mode
   var MODES = ["flight", "rail", "bus", "ferry"];
   var MODE_LABEL = { flight: "Flight", rail: "Train", bus: "Bus", ferry: "Ferry", charter: "Charter flight" };
 
@@ -273,6 +274,7 @@
   function clock12(abs) { var m = ((Math.round(abs) % 1440) + 1440) % 1440, h = Math.floor(m / 60); return (h % 12 || 12) + ":" + ("0" + (m % 60)).slice(-2) + " " + (h < 12 ? "AM" : "PM"); }
   function dayOffset(abs, startAbs) { return Math.floor(abs / 1440) - Math.floor(startAbs / 1440); }
   function clockDay(abs, startAbs) { var d = dayOffset(abs, startAbs); return clock12(abs) + (d > 0 ? " (+" + d + (d === 1 ? " day)" : " days)") : ""); }
+  function clockShort(abs, startAbs) { var d = dayOffset(abs, startAbs); return clock12(abs) + (d > 0 ? " +" + d : ""); }
   function fmtDur(min) { var m = Math.max(0, Math.round(min)), h = Math.floor(m / 60); return h ? h + "h" + (m % 60 ? " " + ("0" + (m % 60)).slice(-2) + "m" : "") : m + "m"; }
   // world minutes -> real milliseconds of play (mission mode is faster; ?speed=N divides further)
   function worldToMs(worldMin, timeMode, speed) { return worldMin * 60000 / ((timeMode === "real" ? 1 : MISSION_COMPRESS) * Math.max(1, Number(speed) || 1)); }
@@ -329,10 +331,10 @@
   }
 
   global.TransitNetwork = {
-    CAP: CAP, MINDEG: MINDEG, TIER_NAME: TIER_NAME, MODES: MODES, MODE_LABEL: MODE_LABEL, MISSION_COMPRESS: MISSION_COMPRESS,
+    CAP: CAP, MINDEG: MINDEG, TIER_NAME: TIER_NAME, MODES: MODES, MODE_LABEL: MODE_LABEL, MISSION_COMPRESS: MISSION_COMPRESS, CRIME_COMPRESS: CRIME_COMPRESS,
     setRows: setRows, ensure: ensure, tierOf: tierOf, connections: connections, reachableFrom: reachableFrom, isConnected: isConnected, stats: stats,
     nodeIds: function () { return ensure().ids.slice(); },
-    nowMin: nowMin, clock12: clock12, clockDay: clockDay, dayOffset: dayOffset, fmtDur: fmtDur, worldToMs: worldToMs,
+    nowMin: nowMin, clock12: clock12, clockDay: clockDay, clockShort: clockShort, dayOffset: dayOffset, fmtDur: fmtDur, worldToMs: worldToMs,
     departureAtOrAfter: departureAtOrAfter, durationFor: durationFor,
     newPlan: newPlan, addLeg: addLeg, options: options, summary: summary, fastestPlan: fastestPlan, board: board
   };

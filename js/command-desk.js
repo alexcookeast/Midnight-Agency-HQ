@@ -43,7 +43,9 @@
   function ctx() {
     return {
       now: Date.now(), rng: Math.random, rankLevel: MA.rankLevel(MA.read()), roster: roster,
-      timeScale: SPEED, travelScale: SPEED, timeMode: MA.timeMode(),
+      // Race pacing: in mission mode the suspect's clock runs as fast as the world-clock travel is compressed, so a route
+      // choice really costs clock. (?speed=N dev mode and real-time mode keep the old 1:1 clock.)
+      timeScale: SPEED * (SPEED === 1 && MA.timeMode() !== "real" && window.TransitNetwork ? window.TransitNetwork.CRIME_COMPRESS : 1), travelScale: SPEED, timeMode: MA.timeMode(),
       facts: function (p) { return countries[p.iso2] || null; }
     };
   }
@@ -55,7 +57,7 @@
     var s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
     return h ? h + "h " + m + "m" : m + "m " + ("0" + (s % 60)).slice(-2) + "s";
   }
-  function dur(min) { return min >= 90 ? Math.floor(min / 60) + "h " + ("0" + Math.round(min % 60)).slice(-2) + "m" : Math.max(1, Math.round(min)) + " min"; }
+  function dur(min) { if (min <= 0) return "no time"; if (min < 1.5) return Math.max(5, Math.round(min * 60 / 5) * 5) + " sec"; return min >= 90 ? Math.floor(min / 60) + "h " + ("0" + Math.round(min % 60)).slice(-2) + "m" : Math.max(1, Math.round(min)) + " min"; }
 
   function speak(agentId, text) {
     if (!soundOn || !window.speechSynthesis) return;
@@ -150,7 +152,13 @@
     var pp = MA.read().player || {};
     if (window.DossierBrief && !(pp.stars > 0 || pp.solved > 0) && !view.firstBriefed) { view.firstBriefed = true; showBrief(created, "Your first mission"); }   // new players get the paced briefing automatically
   }
-  function tripFor(agent, target) { return AR.planTrip(place(agent.stationPlaceId), target, MA.timeMode()); }
+  // Estimate for the chooser / brief: the fastest scheduled chain in race time (minutes before the ?speed divider).
+  function tripFor(agent, target) {
+    var from = place(agent.stationPlaceId), t = AR.planTrip(from, target, MA.timeMode()), TN = window.TransitNetwork;
+    if (from && target && from.id === target.id) return { legs: [], totalMinutes: 0, mode: t.mode };
+    if (TN) { try { var p = TN.fastestPlan(from.id, target.id, TN.nowMin()); if (p) return { legs: t.legs, totalMinutes: TN.worldToMs(TN.summary(p).totalMin, MA.timeMode(), 1) / 60000, mode: t.mode }; } catch (e) {} }
+    return t;
+  }
   function idleAgents() { return Object.keys(state.agents).map(function (k) { return state.agents[k]; }).filter(function (a) { return a.status !== "traveling"; }); }
   function fastest(target) {
     var idle = idleAgents();
@@ -169,7 +177,16 @@
     if (!c) { toast("Take a case first, then plot a route."); return; }
     var target = place(placeId), idle = fastest(target);
     if (!idle.length) { toast("All your agents are busy travelling."); return; }
-    chooseAgent(idle, target, function (agent) { startPlot(agent.id, placeId); });
+    chooseAgent(idle, target, function (agent) {
+      if (agent.stationPlaceId === placeId) { dispatchHere(c, agent); return; }      // already there: no route to plot, no waiting
+      startPlot(agent.id, placeId);
+    });
+  }
+  // Agent is already in the destination city: resolve at once.
+  function dispatchHere(c, agent) {
+    var r = CE.dispatchAgent(state, ctx(), { caseId: c.id, agentId: agent.id, toPlaceId: agent.stationPlaceId });
+    if (!r.ok) { toast("Could not send " + AR.byId(agent.id).name + "."); return; }
+    save(); runTick(true); render(); toast(AR.byId(agent.id).name.split(" ")[0] + " is already here. Take a look around!");
   }
   function startPlot(agentId, targetId) {
     var c = curCase(), a = state && state.agents[agentId], d = AR.byId(agentId);
@@ -189,7 +206,7 @@
         var r = CE.dispatchAgent(state, ctx(), { caseId: c.id, agentId: agentId, toPlaceId: plan.atId, itinerary: plan });
         if (!r.ok) { toast(r.reason === "no-tokens" ? "Not enough Charter tokens for that route." : "Could not send " + d.name + "."); render(); return; }
         save();
-        toast(d.name.split(" ")[0] + " is heading to " + cityName(plan.atId) + " (about " + dur(r.minutes) + (r.chartersSpent ? ", charter used" : "") + ").");
+        toast(d.name.split(" ")[0] + " is heading to " + cityName(plan.atId) + " (about " + dur(r.ms / 60000) + (r.chartersSpent ? ", charter used" : "") + ").");
         render();
       }
     });
@@ -294,7 +311,7 @@
         var d = AR.byId(a.id), trip = tripFor(a, target), mins = trip.totalMinutes / SPEED;
         return el("button", { class: "focusbtn", on: { click: function () { done(a); } } }, [
           el("b", null, d.badge + " " + d.name),
-          el("div", { class: "mute" }, "about " + dur(mins) + (trip.legs.length > 1 ? " · " + trip.legs.length + " legs" : "")),
+          el("div", { class: "mute" }, (mins <= 0 ? "already here" : "about " + dur(mins)) + (trip.legs.length > 1 ? " · " + trip.legs.length + " legs" : "")),
           el("div", { class: "mute" }, legsText(trip))
         ]);
       }),
@@ -518,7 +535,7 @@
   function heroFor(p, h) {
     if (!window.CityHero || !p) return null;
     var box = el("div", { class: "cc-hero", "aria-hidden": "false" });
-    try { var t = IC.localTime(p.tz); box.innerHTML = window.CityHero.svg(p, { isDay: t.isDay, w: 360, h: h || 110 }); } catch (e) { return null; }
+    try { var t = IC.localTime(p.tz); box.innerHTML = window.CityHero.svg(p, { isDay: t.isDay, w: h && h < 100 ? 266 : 360, h: h || 110 }); } catch (e) { return null; }
     return box;
   }
   // Tapping a city only INSPECTS it: intel, local time and its departure board. Dispatch always starts from an agent (call, text, roster, map token).
@@ -526,27 +543,31 @@
     var TN = window.TransitNetwork, RP = window.RoutePlotter; if (!TN || !RP || p.lat == null) return null;
     var start = TN.nowMin(), rows = [];
     try { rows = TN.board(p.id, start); } catch (e) { return null; }
-    var tier = TN.tierOf(p.id);
-    return el("div", { class: "dep-board", id: "depBoard", "data-tier": String(tier) }, [
-      el("div", { class: "db-h" }, "Departures"),
-      rows.slice(0, 8).map(function (r) {
-        var row = el("div", { class: "db-row", "data-mode": r.mode });
-        row.appendChild(RP.modeTag(r.mode)); row.appendChild(el("span", { class: "db-t" }, cityName(r.toId)));
-        row.appendChild(el("span", { class: "db-time" }, TN.clock12(r.departMin) + " → " + TN.clockDay(r.arriveMin, start)));
+    var shown = rows.slice(0, 4);
+    return el("div", { class: "dep-board", id: "depBoard", "data-tier": String(TN.tierOf(p.id)) }, [
+      el("div", { class: "db-h" }, "Next departures"),
+      shown.map(function (r) {
+        var row = el("div", { class: "db-row", "data-mode": r.mode, title: RP.label(r.mode) + " to " + cityName(r.toId) });
+        var ic = el("span", { class: "db-i", "aria-label": RP.label(r.mode) }); ic.innerHTML = RP.icon(r.mode); row.appendChild(ic);
+        row.appendChild(el("span", { class: "db-t" }, cityName(r.toId)));
+        row.appendChild(el("span", { class: "db-time" }, TN.clockShort(r.departMin, start) + " · " + TN.fmtDur(r.durMin)));
         return row;
-      })
+      }),
+      rows.length > shown.length ? el("div", { class: "db-more mute" }, "+" + (rows.length - shown.length) + " more in Route Plotting") : null
     ]);
   }
   function pinCard(p) {
     var t = IC.localTime(p.tz), TN = window.TransitNetwork, tier = TN && p.lat != null ? TN.tierOf(p.id) : 0;
     return el("div", null, [
-      heroFor(p),
+      heroFor(p, 80),
       el("div", { class: "cc-title" }, p.city + ", " + p.country),
-      el("div", { class: "mute" }, "Local time " + t.text + (t.isDay ? " ☀️" : " 🌙")),
-      tier ? el("div", { style: "margin-top:4px" }, el("span", { class: "tier-chip", id: "tierChip" }, "Tier " + tier + " · " + TN.TIER_NAME[tier])) : null,
+      el("div", { class: "cc-meta mute" }, [
+        el("span", null, t.text + (t.isDay ? " ☀️" : " 🌙")),
+        tier ? el("span", { class: "tier-chip", id: "tierChip" }, "Tier " + tier + " · " + TN.TIER_NAME[tier]) : null
+      ]),
       boardNode(p),
-      el("div", { class: "mute", style: "margin-top:6px" }, "To send someone here, ask an agent to plot a route."),
-      el("div", { class: "row", style: "margin-top:8px" }, [
+      el("div", { class: "cc-hint mute" }, "To send someone, ask an agent to plot a route."),
+      el("div", { class: "cc-btns" }, [
         el("button", { class: "btn", on: { click: function () { openFactbook(p.iso2); } } }, "📖 Factbook"),
         el("button", { class: "btn", "aria-label": "Close", on: { click: function () { map.closeCard(); } } }, "✕")
       ])
@@ -826,6 +847,48 @@
     return out;
   }
 
+  // ---- clue quizzes (see js/clue-quiz.js)
+  function quizDeps() { return { place: place, factsOf: function (p) { return countries[p.iso2] || null; } }; }
+  function quizMsg(c, qk, text) { view.quizMsg = view.quizMsg || {}; view.quizMsg[c.id + qk] = text; }
+  function quizBlock(c, q) {
+    var st = q.state, msg = (view.quizMsg || {})[c.id + q.qk];
+    if (st.done) {
+      var ans = q.options.filter(function (o) { return o.pid === st.answer; })[0];
+      return el("div", { class: "quiz done", "data-qk": q.qk }, "✔ " + q.question + " → " + (ans ? ans.label : "solved"));
+    }
+    return el("div", { class: "quiz", "data-qk": q.qk }, [
+      el("div", { class: "q-q" }, q.question),
+      q.flagSrc ? el("img", { class: "flagimg", src: q.flagSrc, alt: "A flag from the clue" }) : null,
+      el("div", { class: "q-opts" }, q.options.map(function (o) {
+        var gone = st.elim.indexOf(o.pid) !== -1, tried = st.tried.indexOf(o.pid) !== -1;
+        return el("button", { class: "btn q-opt" + (gone ? " gone" : "") + (tried ? " tried" : ""), "data-pid": o.pid, disabled: gone || tried ? "" : null,
+          on: { click: function () {
+            var r = window.ClueQuiz.answer(c, CE, quizDeps(), q.qk, o.pid);
+            if (r.correct) { quizMsg(c, q.qk, ""); sfx("click"); save(); render(); toast("✨ " + r.message + (window.ClueQuiz.allDone(c, CE, quizDeps()) ? " All clue questions solved! Plot a route to the country that's left." : "")); }
+            else { quizMsg(c, q.qk, r.message); render(); }
+          } } }, o.label);
+      })),
+      el("div", { class: "q-msg", "aria-live": "polite" }, msg || ""),
+      el("button", { class: "btn q-hint", "data-hint": q.qk, on: { click: function () { var h = window.ClueQuiz.hint(c, CE, quizDeps(), q.qk); if (h) { quizMsg(c, q.qk, "💡 " + h.text); save(); render(); } } } }, "Need a Hint?")
+    ]);
+  }
+  // While every agent is travelling and nothing is left to deduce, a quick practice question keeps the desk busy.
+  function bonusBlock(c) {
+    var QZ = window.ClueQuiz; if (!QZ) return null;
+    view.bonus = view.bonus || {};
+    var b = view.bonus[c.id + ":" + (c.bonusN || 0)] || (view.bonus[c.id + ":" + (c.bonusN || 0)] = QZ.bonus(c, quizDeps(), WF.PLACES)); if (!b) return null;
+    var msg = (view.quizMsg || {})["bonus" + c.id];
+    return el("div", { class: "card quiz bonus", id: "bonusQuiz" }, [
+      el("h2", null, "While you wait"), el("div", { class: "q-q" }, b.question),
+      el("div", { class: "q-opts" }, b.options.map(function (o) {
+        return el("button", { class: "btn q-opt", "data-pid": o.pid, on: { click: function () {
+          if (o.pid === b.correctId) { QZ.bonusDone(c); view.quizMsg["bonus" + c.id] = ""; save(); render(); toast("✨ Yes! " + o.label + "!"); }
+          else { view.quizMsg["bonus" + c.id] = "Not quite. Have another go!"; render(); }
+        } } }, o.label);
+      })),
+      el("div", { class: "q-msg", "aria-live": "polite" }, msg || "")
+    ]);
+  }
   function renderBoard(c) {
     var out = [];
     var cand = CE.currentCandidates(c);
@@ -839,10 +902,16 @@
       ]));
     }
     if (cand) {
+      var QZ = window.ClueQuiz, quizzes = QZ ? QZ.list(c, CE, quizDeps()) : [], byKey = {};
+      quizzes.forEach(function (q) { byKey[q.key] = q; });
       out.push(el("div", { class: "card", style: "margin-bottom:8px" }, [
         el("h2", null, cand.revealed ? "Lucky break: the next stop is known!" : "Where did the suspect go next?"),
-        cand.parts.map(function (p) { return [el("div", { class: "mute" }, "• Someone says they " + p.text), p.flagSrc ? el("img", { class: "flagimg", src: p.flagSrc, alt: "A flag from the clue" }) : null]; }),
-        el("div", { class: "mute", style: "margin-top:6px" }, "Use Fact on each card, Rule Out the ones that don't fit, then pick an agent and plot a route.")
+        cand.parts.map(function (p) {
+          var q = byKey[p.key];
+          if (q && !q.direct) return quizBlock(c, q);
+          return [el("div", { class: "mute" }, "• Someone says they " + p.text), p.flagSrc ? el("img", { class: "flagimg", src: p.flagSrc, alt: "A flag from the clue" }) : null];
+        }),
+        el("div", { class: "mute", style: "margin-top:6px" }, quizzes.some(function (q) { return !q.direct; }) ? "Answer the questions to rule countries out. Fact cards help!" : "Use Fact on each card, Rule Out the ones that don't fit, then pick an agent and plot a route.")
       ]));
       cand.candidateIds.forEach(function (pid) {
         var p = place(pid), outd = !!c.ruledOut[pid], showFacts = view.facts[c.id + pid];
@@ -871,6 +940,8 @@
         el("div", { class: "acts" }, [el("button", { class: "btn", on: { click: function () { send(c.id, again.id); } } }, "Plot route")])
       ]));
     }
+    var idleNow = idleAgents().length > 0, QZb = window.ClueQuiz, pending = cand && QZb ? QZb.list(c, CE, quizDeps()).some(function (q) { return !q.direct && !q.state.done; }) : false;
+    if (!idleNow && !pending) { var bb = bonusBlock(c); if (bb) out.push(bb); }
     return out;
   }
 

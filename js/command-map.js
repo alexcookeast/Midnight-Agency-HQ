@@ -139,7 +139,21 @@
       clear(gAdmin); clear(gRivers); clear(gAdminLbl); if (!o) return;
       gAdmin.copies.forEach(function (copy) { if (o.admin) s("path", { d: o.admin, "class": "cm-admin1" }, copy); });
       gRivers.copies.forEach(function (copy) { o.rivers.forEach(function (r) { var p = s("path", { d: r.d, "class": "cm-river" }, copy); p.setAttribute("data-river", r.name); }); });
-      gAdminLbl.copies.forEach(function (copy) { o.labels.forEach(function (l) { var t = s("text", { x: l.x, y: l.y, "class": "cm-admin1l", "text-anchor": "middle" }, copy); t.textContent = l.name; t.setAttribute("data-abbr", l.abbr); }); });
+      adminLbls = o.labels.map(function (l) { return { id: l.abbr, name: l.name, x: l.x, y: l.y, pri: l.pri, els: [] }; });
+      gAdminLbl.copies.forEach(function (copy) { adminLbls.forEach(function (l) { var t = s("text", { x: l.x, y: l.y, "class": "cm-admin1l", "text-anchor": "middle" }, copy); t.textContent = l.name; t.setAttribute("data-abbr", l.id); l.els.push(t); }); });
+      cityVisibility();
+    }
+    // State / province names: small muted watermark (about 10px on screen), only when zoomed in, never over a city or pin or each other.
+    function applyAdminLabels(avoidBoxes) {
+      if (!adminLbls.length) return;
+      var upx = view.w / Math.max(300, host.clientWidth || 800), fs = 10 * upx, share = global.MapGeo.labelShare(view.w), items = [];
+      adminLbls.forEach(function (l) {
+        var off = nearestOff(l.x); l.off = off;
+        var w = l.name.length * fs * 0.62 + fs * 0.6, h = fs * 1.25;
+        if (share > 0 && l.x + off > view.x - w && l.x + off < view.x + view.w + w && l.y > view.y - h && l.y < view.y + view.h + h) items.push({ id: l.id, x: l.x + off, y: l.y, w: w, h: h, pri: l.pri });
+      });
+      var shown = share > 0 ? global.MapGeo.cullLabels(items, avoidBoxes, share) : {};
+      adminLbls.forEach(function (l) { l.els.forEach(function (t) { t.style.fontSize = fs.toFixed(2) + "px"; t.style.strokeWidth = (fs * 0.22).toFixed(2); t.setAttribute("class", "cm-admin1l" + (shown[l.id] ? " on" : "")); }); });
     }
     var hoverIso = null;
     svg.addEventListener("pointerover", function (e) {
@@ -209,7 +223,7 @@
     }
 
     // ---- cities: every capital + major cities. Tier 1 shows on the whole-world view, more appear as you zoom in.
-    var cityNodes = [], cityIndex = {}, cityRaf = 0, cityRows = [];
+    var cityNodes = [], cityIndex = {}, cityRaf = 0, cityRows = [], adminLbls = [];
     // Rows are kept as data; only the tiers needed for the current zoom get SVG nodes (a few hundred small cities would slow a tablet).
     function drawCities(rows) {
       clear(gCities); cityNodes = []; cityIndex = {}; cityRows = (rows || []).slice().sort(function (a, b) { return (a.t || 2) - (b.t || 2); });
@@ -258,6 +272,11 @@
         if (ok) placed.push([c.xy[0], c.xy[1] - 6 * kk, w, h]);
         c.labels.forEach(function (t) { t.setAttribute("class", "cm-clbl" + (ok ? "" : " cm-nolbl")); });
       });
+      // boxes the state names must stay clear of: every visible city dot + its label, every case pin
+      var upx = view.w / Math.max(300, host.clientWidth || 800), avoid = [];
+      cityNodes.forEach(function (c) { if (c.hidden) return; var off = nearestOff(c.xy[0]); avoid.push({ x: c.xy[0] + off, y: c.xy[1], w: 16 * upx, h: 16 * upx }); if (c.labels[0] && !/cm-nolbl/.test(c.labels[0].getAttribute("class") || "")) avoid.push({ x: c.xy[0] + off, y: c.xy[1] - 6 * kk, w: c.w * kk, h: 8 * kk }); });
+      Object.keys(pinNodes).forEach(function (id) { var xy = pinNodes[id].xy; if (xy) avoid.push({ x: xy[0] + nearestOff(xy[0]), y: xy[1], w: 40 * upx, h: 30 * upx }); });
+      applyAdminLabels(avoid);
     }
 
     // ---- time zones layer (off by default): hour bands + lines, UTC labels along the top edge, odd offsets (+5:30, +5:45...) from data/timezones.json
