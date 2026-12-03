@@ -214,7 +214,7 @@ h1, h2 { margin:0 0 6px; } h2 { font-size:17px; } h1 { font-size:22px; }
 /* ---- Wave 4: city hero (two tiers), recon motion, intercepted postcards ---- */
 .cv-hero { position:relative; margin:6px 0 10px; border-radius:12px; overflow:hidden; border:1px solid var(--line); background:#1d1740; }
 .cv-art { position:relative; overflow:hidden; line-height:0; min-height:120px; }
-.cv-art svg, .cv-photo { display:block; width:100%; height:auto; max-height:190px; object-fit:cover; transform-origin:60% 60%; animation:cv-pan 22s ease-in-out infinite alternate; }
+.cv-art svg, .cv-art .photo, .cv-photo { display:block; width:100%; height:auto; max-height:190px; object-fit:cover; transform-origin:60% 60%; animation:cv-pan 22s ease-in-out infinite alternate; }
 .cv-scan { position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0 1px, transparent 1px 3px); mix-blend-mode:multiply; }
 .cv-scan::after { content:""; position:absolute; left:0; right:0; height:28%; top:-30%; background:linear-gradient(180deg, transparent, rgba(160,255,220,.10), transparent); animation:cv-sweep 7s linear infinite; }
 .cv-tag { position:absolute; left:8px; bottom:8px; max-width:70%; padding:4px 10px; border-radius:999px; background:rgba(10,8,30,.72); color:#fff; font:600 12px/1.3 system-ui,sans-serif; letter-spacing:.03em; }
@@ -231,8 +231,8 @@ h1, h2 { margin:0 0 6px; } h2 { font-size:17px; } h1 { font-size:22px; }
 .cv-postmark span { font:700 8px/1.1 ui-monospace,Menlo,monospace; letter-spacing:.06em; } .cv-postmark b { font:800 20px/1 system-ui,sans-serif; }
 @keyframes cv-pan { from { transform:scale(1) translateX(0); } to { transform:scale(1.09) translateX(-2.5%); } }
 @keyframes cv-sweep { from { top:-30%; } to { top:110%; } }
-html.cv-still .cv-art svg, html.cv-still .cv-photo, html.cv-still .cv-scan::after { animation:none; }
-@media (prefers-reduced-motion: reduce) { .cv-art svg, .cv-photo, .cv-scan::after { animation:none !important; } .cv-motion { display:none; } }
+html.cv-still .cv-art svg, html.cv-still .cv-art .photo, html.cv-still .cv-photo, html.cv-still .cv-scan::after { animation:none; }
+@media (prefers-reduced-motion: reduce) { .cv-art svg, .cv-art .photo, .cv-photo, .cv-scan::after { animation:none !important; } .cv-motion { display:none; } }
 
 /* ---- Wave 5: state/province borders, rivers, labels (fade in with zoom; never take a tap) ---- */
 .cm-admin, .cm-rivers, .cm-adminlbl, .cm-admin *, .cm-rivers *, .cm-adminlbl * { pointer-events:none; }
@@ -346,3 +346,19 @@ svg.cm-z2 .cm-river { stroke-opacity:.8; } svg.cm-z2 .cm-admin1 { stroke-opacity
 .cand.open { margin-top:4px; }
 .detailbtn { align-self:flex-start; min-height:44px; margin:2px 0 6px; font-size:13px; }
 .quiz .q-opts { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .quiz .q-opt { min-height:52px; white-space:normal; line-height:1.15; }
+
+/* ---- Wave 9: lakes and the Seaway are water, not land */
+.cm-lake { fill:var(--sea); stroke:#6C86C9; stroke-width:.9; stroke-opacity:.8; stroke-linejoin:round; vector-effect:non-scaling-stroke; pointer-events:none; }
+.cm-chshore { fill:none; stroke:#6C86C9; stroke-opacity:.75; stroke-linecap:round; stroke-linejoin:round; pointer-events:none; }
+.cm-channel { fill:none; stroke:var(--sea); stroke-linecap:round; stroke-linejoin:round; pointer-events:none; }
+
+/* ---- Wave 9: real photos with a clean placeholder until a file is dropped in (assets/treasures, assets/cities) */
+.img-slot { position:relative; overflow:hidden; border-radius:14px; background:var(--card2); }
+.img-slot .photo { display:block; width:100%; height:100%; object-fit:cover; }
+.ph { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; width:100%; height:100%; min-height:72px; padding:8px; text-align:center; background:linear-gradient(160deg,#3a2f78,#241b4d); }
+.ph.ph-city.day { background:linear-gradient(180deg,#4d6fb8 0%,#8fb4e0 100%); color:#10204a; } .ph.ph-city.night { background:linear-gradient(180deg,#0f1233 0%,#2b2a6b 100%); }
+.ph-ico { font-size:30px; line-height:1; } .ph-name { font-weight:900; font-size:17px; line-height:1.15; } .ph-note { font-size:11px; opacity:.75; letter-spacing:.04em; }
+.ph-flag img { border-radius:3px; box-shadow:0 0 0 1px rgba(255,255,255,.35); }
+.ds-art { min-height:120px; } .ds-art .ph { min-height:120px; }
+.cc-hero { height:84px; line-height:normal; } .cc-hero .ph { min-height:0; } .cv-art { height:132px; line-height:normal; } .cv-art .ph { min-height:0; }
+.cv-art .photo { max-height:none; height:100%; }

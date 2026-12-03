@@ -203,7 +203,7 @@ load(["js/progress-reset.js"]);
     ok(withAgent.length === 4 && withAgent.map(b => b.id).join() === "scene,object,gang,dispatch", "four beats in order");
     withAgent.forEach(b => { ok(b.primer && b.primer.length > 20 && !/undefined|\[object/.test(b.primer), "each beat has a clean spoken primer: " + b.primer); beatsSeen++; });
     const o = withAgent[1].object; kinds.add(o.id);
-    ok(/<svg/.test(o.svg) && o.name && o.look && o.lead && /STOLEN|TARGETED/.test(o.status), "stolen object card has art, name, look and an opening lead");
+    ok(/^assets\/treasures\/[a-z-]+\.jpg$/.test(o.image) && !o.svg && o.name && o.look && o.lead && /STOLEN|TARGETED/.test(o.status), "stolen object card has an image path (no inline art), name, look and an opening lead");
     ok(withAgent[1].clue === "A sticky note on the shelf.", "beat 2 shows the opening physical clue");
     ok(withAgent[0].place && withAgent[0].hook, "beat 1 has the scene and mission hook");
     const g = withAgent[2]; g.known ? knownGang++ : unknownGang++;

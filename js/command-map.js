@@ -30,7 +30,7 @@
     function mk(cls) { var g = s("g", { "class": cls }, svg); g.copies = OFFS.map(function (o) { return s("g", { transform: "translate(" + o + " 0)" }, g); }); return g; }
     function clear(layer) { layer.copies.forEach(function (c) { c.innerHTML = ""; }); }
     function mod(x) { return ((x % W) + W) % W; }
-    var gLand = mk("cm-land"), gAdmin = mk("cm-admin"), gRivers = mk("cm-rivers"), gAdminLbl = mk("cm-adminlbl"), gTz = mk("cm-tz"), gTracks = mk("cm-tracks"), gCities = mk("cm-cities"), gPins = mk("cm-pins"), gPings = mk("cm-pings"), gPlot = mk("cm-plot"), gAgents = mk("cm-agents");
+    var gLand = mk("cm-land"), gAdmin = mk("cm-admin"), gLakes = mk("cm-lakes"), gRivers = mk("cm-rivers"), gAdminLbl = mk("cm-adminlbl"), gTz = mk("cm-tz"), gTracks = mk("cm-tracks"), gCities = mk("cm-cities"), gPins = mk("cm-pins"), gPings = mk("cm-pings"), gPlot = mk("cm-plot"), gAgents = mk("cm-agents");
     function nearestOff(x) { var cx = view.x + view.w / 2, best = 0, bd = Infinity; OFFS.forEach(function (o) { var d = Math.abs(x + o - cx); if (d < bd) { bd = d; best = o; } }); return best; }
 
     var zoomBox = document.createElement("div");
@@ -136,7 +136,9 @@
     }
     // ---- state/province borders, rivers and labels (never take a tap)
     function drawOverlays(o) {
-      clear(gAdmin); clear(gRivers); clear(gAdminLbl); if (!o) return;
+      clear(gAdmin); clear(gLakes); clear(gRivers); clear(gAdminLbl); if (!o) return;
+      // water over the land fill: shoreline first, then the water itself, so the lakes and the Seaway read as water with a clear edge
+      gLakes.copies.forEach(function (copy) { (o.channels || []).forEach(function (c) { var k = c.w * 2; s("path", { d: c.d, "class": "cm-chshore", "stroke-width": (k + 0.16).toFixed(2) }, copy); }); (o.lakes || []).forEach(function (l) { var p = s("path", { d: l.d, "class": "cm-lake" }, copy); p.setAttribute("data-lake", l.name); }); (o.channels || []).forEach(function (c) { var q = s("path", { d: c.d, "class": "cm-channel", "stroke-width": (c.w * 2).toFixed(2) }, copy); q.setAttribute("data-lake", c.name); }); });
       gAdmin.copies.forEach(function (copy) { if (o.admin) s("path", { d: o.admin, "class": "cm-admin1" }, copy); });
       gRivers.copies.forEach(function (copy) { o.rivers.forEach(function (r) { var p = s("path", { d: r.d, "class": "cm-river" }, copy); p.setAttribute("data-river", r.name); }); });
       adminLbls = o.labels.map(function (l) { return { id: l.abbr, name: l.name, x: l.x, y: l.y, pri: l.pri, els: [] }; });

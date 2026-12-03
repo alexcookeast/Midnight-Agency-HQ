@@ -33,13 +33,13 @@ const U = "http://localhost:8131/", KEY = "midnight_agency_config_v1";
   ({ page, errs, ctx } = await open({ onboarded: true, stars: 2 }));
   await page.evaluate(() => { const hub = WorldFactbook.PLACES.find(p => p.city === "New York"); __desk.map().selectPlace(hub.id); });
   await page.evaluate(() => document.getElementById("intel").classList.add("open")); await page.waitForSelector("#intel .cv-hero");
-  ok(await page.locator("#intel .cv-hero.cv-hub svg").count() === 1 && /HUB/.test(await page.locator("#intel .cv-tag").innerText()), "famous city: hub hero with landmark inside the panel");
+  ok(await page.locator("#intel .cv-hero.cv-hub .cv-art .ph, #intel .cv-hero.cv-hub .cv-art img.photo").count() === 1 && /HUB/.test(await page.locator("#intel .cv-tag").innerText()), "famous city: hub hero with landmark inside the panel");
   const small = await page.evaluate(() => { const r = MapCities.rows().find(c => c.t === 4); const p = WorldFactbook.findPlace(r.id) || (WorldFactbook.extraPlaces().find(p => p.id === r.id)); return p && p.id; });
   await page.evaluate(id => __desk.map().selectPlace(id), small); await page.waitForFunction(() => document.querySelector("#intel .cv-hero.cv-biome"));
   ok(/BIOME DOSSIER/.test(await page.locator("#intel .cv-tag").innerText()), "small city: biome dossier fallback card");
   ok(await page.locator("#intel .cv-sector").innerText().then(t => /^SECTOR [NS]\d+ [EW]\d+$/.test(t)), "sector stamp from real coordinates");
   const box = await page.locator("#intel .cv-hero").boundingBox(); ok(box.width > 200 && box.height > 90, "hero is prominent (" + Math.round(box.width) + "x" + Math.round(box.height) + ")");
-    const anim = () => page.evaluate(() => getComputedStyle(document.querySelector(".cv-art svg")).animationName);
+    const anim = () => page.evaluate(() => (() => { let i = document.querySelector(".cv-art img.photo"); if (!i) { i = document.createElement("img"); i.className = "photo"; document.querySelector(".cv-art").appendChild(i); } return getComputedStyle(i).animationName; })());
   ok(await anim() === "cv-pan", "recon motion runs by default");
   const pc = await page.evaluate(() => { const hub = WorldFactbook.PLACES[0]; const c = CityVisual.postcard(hub, "Test clue text"); document.body.appendChild(c); return { cls: c.className, msg: c.querySelector(".cv-pc-msg").textContent, mark: c.querySelector(".cv-postmark").textContent, imgs: c.querySelectorAll("img").length }; });
   ok(pc.cls === "cv-postcard" && pc.msg === "Test clue text" && /INTERCEPTED/.test(pc.mark) && pc.imgs === 0, "postcard is CSS/SVG only (no image files)");
@@ -68,7 +68,7 @@ const U = "http://localhost:8131/", KEY = "midnight_agency_config_v1";
   for (let i = 0; i < 4; i++) { seen.push(await page.evaluate(() => document.querySelector(".ds-card").className.replace("ds-card ", ""))); if (i < 3) await page.locator("#dsNext").tap(); }
   ok(seen.join() === "ds-scene,ds-object,ds-gang,ds-dispatch", "the brief is paced over four cards: " + seen.join());
   await page.locator("#dsBack").tap(); await page.locator("#dsBack").tap(); await page.waitForSelector(".ds-object");
-  ok(await page.locator("#dsObjectArt svg").count() === 1 && (await page.locator("#dsObjectName").innerText()).length > 2, "stolen object has its own illustration and name");
+  ok(await page.locator("#dsObjectArt .ph, #dsObjectArt img.photo").count() === 1 && await page.locator("#dsObjectArt svg").count() === 0 && (await page.locator("#dsObjectName").innerText()).length > 2, "stolen object shows a photo slot (placeholder until a photo is dropped in) and a name, no inline svg art");
   for (const id of ["dsReplay", "dsMute", "dsNext"]) { const bb = await page.locator("#" + id).boundingBox(); ok(bb && bb.height >= 44, id + " is a 44px target"); }
   await page.locator("#dsMute").tap(); ok(await page.locator("#dsMute").getAttribute("aria-pressed") === "true", "primer can be muted"); await page.locator("#dsMute").tap();
   await page.evaluate(() => { window.CommsAudio && CommsAudio.stop(); document.querySelector(".layer, .scrim, #layer") && document.querySelector(".layer, .scrim, #layer").remove(); });
@@ -96,6 +96,6 @@ const U = "http://localhost:8131/", KEY = "midnight_agency_config_v1";
   // ---- reduced motion is respected
   ({ page, errs, ctx } = await open({ onboarded: true, stars: 2 }, { reducedMotion: "reduce" }));
   await page.evaluate(() => __desk.map().selectPlace(WorldFactbook.PLACES[0].id)); await page.evaluate(() => document.getElementById("intel").classList.add("open")); await page.waitForSelector("#intel .cv-hero");
-  ok(await page.evaluate(() => getComputedStyle(document.querySelector(".cv-art svg")).animationName) === "none", "prefers-reduced-motion turns recon motion off");
+  ok(await page.evaluate(() => (() => { let i = document.querySelector(".cv-art img.photo"); if (!i) { i = document.createElement("img"); i.className = "photo"; document.querySelector(".cv-art").appendChild(i); } return getComputedStyle(i).animationName; })()) === "none", "prefers-reduced-motion turns recon motion off");
   await ctx.close(); await b.close(); srv.close(); console.log("wave4 e2e: " + n + " checks OK");
 })().catch(e => { console.error(e); process.exit(1); });

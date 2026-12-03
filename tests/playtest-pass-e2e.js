@@ -56,8 +56,8 @@ const NOREC = "delete window.SpeechRecognition; delete window.webkitSpeechRecogn
   const tap = await page.evaluate(() => { const hit = [...document.querySelectorAll(".cm-cities > g:nth-child(2) .cm-city:not(.cm-off) .cm-hit")][0]; if (!hit) return null; return +hit.getAttribute("r"); }); ok(tap === null || tap >= 14, "the tap area stays big while the drawn marker shrinks: " + tap);
   await page.evaluate(() => __desk.map().home()); await page.waitForTimeout(300); ok(Math.abs((await vw()) - w0) < 1, "Home still resets the view");
   // ---------- 4. city hero on the place card
-  await page.evaluate(() => { const p = WorldFactbook.findPlace("london"); __desk.map().focusPlace(p.id); __desk.map().selectPlace(p.id); }); await page.waitForSelector(".cc-hero svg.city-hero");
-  const hero = await page.locator(".cc-hero").innerHTML(); ok(/London/.test(hero) && hero.length < 9000 && !/NaN/.test(hero), "the place card shows a small drawn picture of the city (" + hero.length + " bytes)");
+  await page.evaluate(() => { const p = WorldFactbook.findPlace("london"); __desk.map().focusPlace(p.id); __desk.map().selectPlace(p.id); }); await page.waitForSelector(".cc-hero .ph-city, .cc-hero img.photo");
+  const hero = await page.locator(".cc-hero").innerHTML(); ok(/London/.test(hero) && hero.length < 9000 && !/NaN/.test(hero), "the place card shows a city picture slot (photo or clean placeholder) (" + hero.length + " bytes)");
   const hb = await page.locator(".cc-hero").boundingBox(); ok(hb.height > 40 && hb.height <= 125, "hero height is modest: " + Math.round(hb.height));
   ok(errs.length === 0, "no errors: " + errs.join("|")); await ctx.close();
   await b.close(); srv.close(); console.log("playtest-pass e2e: " + n + " checks passed");

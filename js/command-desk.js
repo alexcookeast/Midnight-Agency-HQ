@@ -533,9 +533,10 @@
   }
   // A small drawn picture of the city (day or night where it is now). Never blocks the card if the picture code is missing.
   function heroFor(p, h) {
-    if (!window.CityHero || !p) return null;
-    var box = el("div", { class: "cc-hero", "aria-hidden": "false" });
-    try { var t = IC.localTime(p.tz); box.innerHTML = window.CityHero.svg(p, { isDay: t.isDay, w: h && h < 100 ? 266 : 360, h: h || 110 }); } catch (e) { return null; }
+    if (!window.ImageAssets || !p) return null;
+    var box = el("div", { class: "cc-hero", "aria-hidden": "false" }), day = true;
+    try { day = IC.localTime(p.tz).isDay; } catch (e) {}
+    window.ImageAssets.mountCity(box, p, { isDay: day });
     return box;
   }
   // Tapping a city only INSPECTS it: intel, local time and its departure board. Dispatch always starts from an agent (call, text, roster, map token).
@@ -691,7 +692,7 @@
     if (waiting) { var wd = AR.byId(waiting.id); return { kind: "orders", tone: "go", text: wd.name + " is ready in " + cityName(waiting.stationPlaceId) + ". What should they do?", btn: "Give orders", run: function () { delete view.dismissed[waiting.id]; focusSheet(c, waiting); } }; }
     if (pendingQ) return { kind: "clue", tone: "think", text: "Answer the clue question to rule countries out.", btn: "Show the clue", run: function () { view.tab = "board"; render(); var q = document.querySelector(".quiz:not(.done)"); if (q && q.scrollIntoView) q.scrollIntoView({ block: "center" }); } };
     if (c.progress < 0 || (cand && left.length === 1) || (!cand && idle.length)) {
-      var tgt = c.progress < 0 ? place(c.route[0]) : left.length === 1 ? place(left[0]) : null, who = idle[0], wn = who ? AR.byId(who.id).name : "";
+      var tgt = c.progress < 0 ? place(c.route[0]) : left.length === 1 ? place(left[0]) : null, who = tgt ? fastest(tgt)[0] : idle[0], wn = who ? AR.byId(who.id).name : "";
       if (who) return { kind: "plot", tone: "go", text: tgt ? "Send " + wn + " to " + tgt.city + "." : "Pick an agent and plot a route.", btn: "Plot route", run: function () { startPlot(who.id, tgt ? tgt.id : null); } };
     }
     if (trav.length && !idle.length) { var t0 = trav.slice().sort(function (x, y) { return (x.assignment.arrivalTime || 0) - (y.assignment.arrivalTime || 0); })[0], eta = Math.max(0, (t0.assignment.arrivalTime || 0) - Date.now()); return { kind: "wait", tone: "wait", text: AR.byId(t0.id).name + " arrives in " + Math.max(1, Math.ceil(eta / 1000)) + " s. Try a quick practice question!", btn: null }; }
@@ -1150,7 +1151,7 @@
     var b = briefFor(c);
     return el("div", { class: "card brief", style: "margin-bottom:8px" }, [
       el("h2", null, "Mission brief"),
-      el("div", null, [el("b", null, "Call first: "), b.contact.text]),
+      el("div", null, [el("b", null, "Start here: "), b.contact.text]),
       el("button", { class: "btn", id: "briefAgain", style: "margin-top:8px", on: { click: function () { showBrief(c, "Mission brief"); } } }, "Read the full brief")
     ]);
   }
@@ -1177,9 +1178,11 @@
     } else if (beat.id === "object") {
       var o = beat.object;
       card.appendChild(el("div", { class: "ds-obj" }, [el("div", { class: "ds-art", id: "dsObjectArt", "aria-hidden": "false" }), el("div", { class: "ds-stamp" }, o.status)]));
-      card.querySelector(".ds-art").innerHTML = o.svg;
+      if (window.ImageAssets) window.ImageAssets.mountTreasure(card.querySelector(".ds-art"), o); else card.querySelector(".ds-art").textContent = o.name;
       card.appendChild(el("h2", { class: "ds-h", id: "dsObjectName" }, o.name));
+      if (o.venue) card.appendChild(el("div", null, [el("b", null, "Kept at: "), o.venue]));
       card.appendChild(el("div", null, [el("b", null, "Looks like: "), o.look]));
+      if (o.fun) card.appendChild(el("div", { class: "mute" }, "Fun fact: " + o.fun));
       card.appendChild(el("div", { class: "ds-lead" }, [el("b", null, "First lead: "), beat.clue]));
     } else if (beat.id === "gang") {
       card.appendChild(el("div", { class: "ds-gang " + (beat.known ? "known" : "unknown") }, [
@@ -1195,7 +1198,7 @@
         el("div", { class: "ds-avatar", "aria-hidden": "true" }, ag.name.charAt(0)),
         el("div", null, [el("h2", { class: "ds-h" }, ag.name), el("div", null, "Based in " + ag.city), el("div", { class: "mute" }, "About " + window.CaseBrief.dur(ag.minutes) + " from " + beat.target.city)])
       ]) : el("div", { class: "ds-agent" }, "All your agents are travelling. Wait for one to land."));
-      card.appendChild(el("div", { class: "card", style: "margin-top:10px" }, [el("b", null, "Contact first"), el("div", null, ag ? ag.name + " is your closest agent. Tap Dispatch to choose who flies to " + beat.target.city + "." : "Wait for an agent to land, then send them.")]));
+      card.appendChild(el("div", { class: "card", style: "margin-top:10px" }, [el("b", null, "Contact first"), el("div", null, ag ? "Start with " + ag.name + ", your closest agent. Press Plot route to send them to " + beat.target.city + "." : "Wait for an agent to land, then send them.")]));
     }
     return card;
   }

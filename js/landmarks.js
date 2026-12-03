@@ -1,0 +1,66 @@
+/* Midnight Agency - landmark / "famous for" clues (Wave 9). Kid-friendly sights, foods, animals and traditions per country.
+ * Replaces blunt continent giveaways: a clue says "looking forward to seeing the Golden Gate Bridge" and the player uses the World Factbook
+ * "Famous for" line plus "Need a Hint?" to work out the country.
+ * Entry: [iso2, kind, name, predicate?]   kind "L" = landmark/sight ("were looking forward to seeing <name>"), "F" = famous-for (explicit predicate).
+ * Landmarks.forCountry(iso2) -> [{ iso2, kind, name, say, ask }];  Landmarks.pick(iso2, rng, city) -> one entry (prefers the clue city). */
+(function (global) {
+  "use strict";
+  var DATA = [
+    ["US", "L", "the Golden Gate Bridge", null, "San Francisco"], ["US", "L", "the Statue of Liberty", null, "New York City"], ["US", "F", "the Grand Canyon", "wanted a photo at the Grand Canyon"],
+    ["CA", "L", "the CN Tower", null, "Toronto"], ["CA", "F", "maple syrup", "were hunting for maple syrup pancakes"], ["CA", "F", "Niagara Falls", "wanted to ride a boat under the roaring waterfalls of Niagara"],
+    ["MX", "L", "the pyramid of Chichen Itza"], ["MX", "F", "tacos", "were craving a crunchy taco"],
+    ["BR", "L", "the Christ the Redeemer statue", null, "Rio de Janeiro"], ["BR", "F", "carnival parades", "packed a feathered costume for a big carnival parade"],
+    ["AR", "F", "the tango", "were practising tango steps"], ["AR", "L", "Iguazu Falls"],
+    ["PE", "L", "Machu Picchu"], ["PE", "F", "llamas", "joked about hugging a fuzzy llama"],
+    ["CL", "L", "the giant stone moai statues of Easter Island"], ["CO", "F", "coffee farms", "wanted to sip coffee fresh from the farm"],
+    ["CU", "F", "colourful vintage cars", "were hoping for a ride in a shiny old-fashioned car"],
+    ["FR", "L", "the Eiffel Tower", null, "Paris"], ["FR", "F", "croissants", "were hungry for a buttery croissant"],
+    ["GB", "L", "Big Ben", null, "London"], ["GB", "F", "red double-decker buses", "wanted a seat on the top deck of a red double-decker bus"],
+    ["IE", "L", "the Cliffs of Moher"], ["IE", "F", "shamrocks", "wore a green shamrock on their jacket"],
+    ["ES", "L", "the Sagrada Familia church", null, "Barcelona"], ["ES", "F", "paella", "were hungry for a big pan of paella"],
+    ["PT", "F", "custard tarts called pasteis de nata", "were hungry for a custard tart called a pastel de nata"], ["PT", "F", "yellow trams", "wanted a ride on a rattling yellow tram", "Lisbon"],
+    ["IT", "L", "the Colosseum", null, "Rome"], ["IT", "F", "gelato", "were dreaming of a scoop of gelato"], ["IT", "L", "the Leaning Tower of Pisa"],
+    ["DE", "L", "the Brandenburg Gate", null, "Berlin"], ["DE", "F", "soft pretzels", "were munching a giant soft pretzel"],
+    ["NL", "F", "windmills and tulip fields", "wanted to see windmills and fields of tulips"], ["BE", "F", "waffles and chocolate", "were hunting for warm waffles and chocolate"],
+    ["CH", "L", "the Matterhorn mountain"], ["CH", "F", "cheese fondue", "were hungry for melted cheese fondue"],
+    ["AT", "F", "classical music by Mozart", "hummed a tune by Mozart"], ["GR", "L", "the Parthenon", null, "Athens"],
+    ["TR", "L", "the Hagia Sophia", null, "Istanbul"], ["TR", "F", "hot air balloons over Cappadocia", "wanted to float in a hot air balloon over the rocky valleys"],
+    ["EG", "L", "the Pyramids of Giza"], ["EG", "F", "camel rides", "were looking forward to a camel ride"],
+    ["MA", "F", "busy souk markets", "wanted to wander a maze of spice market stalls"], ["KE", "F", "safaris with lions and zebras", "were packing binoculars for a safari with lions and zebras"],
+    ["TZ", "L", "the snowy peak of Mount Kilimanjaro"], ["ZA", "L", "Table Mountain", null, "Cape Town"],
+    ["IN", "L", "the Taj Mahal", null, "Agra"], ["IN", "F", "colourful Holi festivals", "were saving a bag of bright powder for a colour festival"],
+    ["CN", "L", "the Great Wall"], ["CN", "F", "giant pandas", "begged to visit the giant pandas"],
+    ["JP", "L", "Mount Fuji"], ["JP", "F", "sushi", "were hungry for fresh sushi"], ["KR", "F", "spicy kimchi", "were hungry for spicy kimchi"],
+    ["TH", "F", "elephants", "wanted to meet the gentle elephants"], ["VN", "L", "Ha Long Bay's rocky islands"], ["VN", "F", "pho noodle soup", "were slurping a bowl of pho noodle soup"],
+    ["ID", "F", "Komodo dragons", "hoped to spot a Komodo dragon"], ["PH", "L", "the Chocolate Hills"], ["MY", "L", "the Petronas Twin Towers", null, "Kuala Lumpur"],
+    ["SG", "L", "the Merlion statue"], ["AU", "L", "the Sydney Opera House", null, "Sydney"], ["AU", "F", "kangaroos", "hoped to see a kangaroo hop by"],
+    ["NZ", "F", "kiwi birds", "wanted to spot a fuzzy kiwi bird"], ["RU", "L", "the colourful domes of Saint Basil's Cathedral", null, "Moscow"], ["RU", "F", "nesting matryoshka dolls", "were collecting wooden nesting dolls"],
+    ["PL", "F", "pierogi dumplings", "were hungry for pierogi dumplings"], ["CZ", "L", "Prague Castle", null, "Prague"], ["HU", "F", "goulash soup", "were hungry for a bowl of goulash soup"],
+    ["SE", "F", "meatballs and lingonberry jam", "were craving meatballs with lingonberry jam"], ["NO", "F", "deep fjords and the northern lights", "wanted to see the northern lights over a fjord"],
+    ["FI", "F", "saunas and Santa Claus", "were hoping to visit Santa Claus after a hot sauna"], ["IS", "F", "geysers and hot springs", "wanted to watch a geyser shoot hot water into the air"],
+    ["DK", "F", "LEGO bricks", "wanted to build with LEGO bricks"], ["JO", "L", "the rose-red rock city of Petra"], ["AE", "L", "the Burj Khalifa tower", null, "Dubai"],
+    ["IL", "F", "floating in the Dead Sea", "wanted to float in the salty Dead Sea"], ["NP", "L", "Mount Everest, the tallest mountain on Earth"], ["LK", "F", "tea plantations and elephants", "were hunting for fresh tea from the tea hills"],
+    ["BD", "F", "Bengal tigers in the mangroves", "hoped to spot a tiger from a boat in the mangroves"], ["IR", "L", "the ancient ruins of Persepolis"], ["PK", "F", "colourful painted trucks", "admired a truck painted with bright patterns"],
+    ["GH", "F", "kente cloth", "wanted to buy bright woven kente cloth"], ["SN", "F", "drumming and djembe music", "were tapping out a rhythm on a djembe drum"], ["ET", "F", "coffee ceremonies", "were invited to a traditional coffee ceremony"],
+    ["JM", "F", "reggae music", "were humming a reggae tune"], ["CR", "F", "sloths in the rainforest", "hoped to spot a sleepy sloth"], ["EC", "F", "giant tortoises on the Galapagos Islands", "wanted to see giant tortoises"],
+    ["HR", "F", "walled seaside towns on the Adriatic", "wanted to walk along old city walls by the sea"], ["MG", "F", "lemurs", "hoped to see a ring-tailed lemur"], ["MN", "F", "nomads who live in round felt tents", "were curious about living in a round felt tent"]
+  ];
+  var ENTRIES = DATA.map(function (d, i) {
+    var kind = d[1], name = d[2];
+    return { id: "lm" + i, iso2: d[0], kind: kind, name: name, city: d[4] || null,
+      say: d[3] || ("looking forward to seeing " + name),
+      pred: kind === "L" ? "were looking forward to seeing " + name : d[3],
+      ask: kind === "L" ? "Which country is home to " + name + "?" : "Which country is famous for " + name + "?" };
+  });
+  var BY = {}; ENTRIES.forEach(function (e) { (BY[e.iso2] = BY[e.iso2] || []).push(e); });
+  function forCountry(iso2) { return BY[String(iso2 || "").toUpperCase()] || []; }
+  function pick(iso2, rng, city) {
+    var list = forCountry(iso2); if (!list.length) return null;
+    var here = city ? list.filter(function (e) { return e.city === city; }) : [];
+    var pool = here.length ? here : list;
+    return pool[Math.floor((rng ? rng() : Math.random()) * pool.length) % pool.length];
+  }
+  // "Famous for" line on the Fact card: short names only, never a full clue sentence.
+  function summary(iso2) { var l = forCountry(iso2); return l.length ? l.map(function (e) { return e.name; }).join("; ") : ""; }
+  global.Landmarks = { ENTRIES: ENTRIES, forCountry: forCountry, pick: pick, summary: summary, countries: function () { return Object.keys(BY); } };
+})(typeof window !== "undefined" ? window : globalThis);

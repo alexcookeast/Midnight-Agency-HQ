@@ -8,7 +8,7 @@
 (function (global) {
   "use strict";
   function dur(m) { return global.CaseBrief ? global.CaseBrief.dur(m) : Math.round(m) + " minutes"; }
-  function sentence(s) { s = String(s || "").trim(); return s && !/[.!?]$/.test(s) ? s + "." : s; }
+  function sentence(s) { s = String(s || "").trim().replace(/\.\.(?!\.)/g, "."); return s && !/[.!?]$/.test(s) ? s + "." : s; }
   function beats(c, deps) {
     var crime = c.crime || {}, t = crime.target || {}, scene = deps.place(c.route[0]) || { city: t.city, country: t.country };
     var obj = global.StolenObject ? global.StolenObject.forCrime(crime) : { name: "Something valuable", noun: "something valuable", look: "", lead: "", status: "STOLEN", svg: "" };
@@ -21,14 +21,14 @@
       { id: "scene", title: "The crime scene", place: scene, placeId: c.route[0], hook: hook, siteName: t.name || "a secret spot",
         primer: "Agent, listen up. Trouble in " + scene.city + ", " + scene.country + ". " + sentence(hook) },
       { id: "object", title: obj.status === "STOLEN" ? "The stolen object" : "The target", object: obj, clue: clue,
-        primer: "Here is what is at stake: " + obj.noun + ". It has " + (obj.look || "a very distinct look") + ". Your first lead: " + sentence(clue) },
+        primer: "Here is what is at stake: " + obj.noun + (obj.venue ? ", kept at " + obj.venue : "") + ". It has " + (obj.look || "a very distinct look") + ". Your first lead: " + sentence(clue) },
       known
         ? { id: "gang", title: "Known syndicate", known: true, ring: ring, who: "A crew called " + ring.name,
             primer: "We think this is the work of " + ring.name + ". " + (ring.specialty ? "They are known for " + String(ring.specialty).charAt(0).toLowerCase() + String(ring.specialty).slice(1) + ". " : "") + "Stay sharp." }
         : { id: "gang", title: "Unidentified crew", known: false, ring: null, who: "UNIDENTIFIED CREW", subtitle: "Trail Open",
             primer: "We do not know who is behind this yet. The crew is unidentified, so the trail is wide open. Follow the clues." },
       { id: "dispatch", title: "Dispatch an agent", agent: who, target: scene, placeId: c.route[0],
-        primer: who ? who.name + " is your closest agent, based in " + who.city + ", about " + dur(who.minutes) + " from " + scene.city + ". Send them in when you are ready."
+        primer: who ? "Send " + who.name + " to " + scene.city + ". " + who.name + " is your closest agent, based in " + who.city + ", about " + dur(who.minutes) + " away. Press Plot route when you are ready."
                     : "All your agents are travelling. Wait for one to land, then send them in." }
     ];
   }

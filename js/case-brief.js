@@ -21,10 +21,10 @@
     var where = (scene.city || "?") + ", " + (scene.country || "") + ".";
     var contact = best ? {
       agentId: best.agentId, name: best.name, city: best.city, minutes: best.minutes,
-      text: best.name + " is your closest agent, based in " + best.city + ", about " + dur(best.minutes) + " from " + scene.city + "."
+      text: "Send " + best.name + " to " + scene.city + ". " + best.name + " is your closest agent, based in " + best.city + ", about " + dur(best.minutes) + " away."
     } : { text: "All your agents are busy travelling. Wait for one to land, then send them." };
     var steps = [
-      "Call " + (best ? best.name : "an agent") + " first: tap " + scene.city + " on the map, then Send.",
+      "Start with " + (best ? best.name : "an agent") + ": press the pink Plot route button under What next? and send them to " + scene.city + ".",
       "When your agent lands, give orders. The case clock pauses while you decide.",
       "Read the clues, use Fact and Rule Out on the Country board, and follow the trail city by city."
     ];

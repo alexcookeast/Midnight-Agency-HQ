@@ -37,12 +37,14 @@
     if (overlays) return Promise.resolve(overlays);
     base = base || "data/geo/";
     function get(f) { return fetch(base + f).then(function (r) { if (!r.ok) throw new Error(f + " " + r.status); return r.json(); }).catch(function () { return null; }); }
-    return Promise.all([get("admin1.json"), get("rivers.json")]).then(function (r) {
-      var a = r[0], v = r[1];
+    return Promise.all([get("admin1.json"), get("rivers.json"), get("lakes.json")]).then(function (r) {
+      var a = r[0], v = r[1], w = r[2];
       overlays = {
         admin: a ? a.lines.map(flatPath).join("") : "",
         labels: a ? labelPriority((a.labels || []).map(function (l) { var p = project(l[2], l[3]); return { abbr: l[0], name: l[1], x: p[0], y: p[1] }; })) : [],
-        rivers: v ? v.rivers.map(function (x) { return { name: x.n, d: flatPath(x.r) }; }) : []
+        rivers: v ? v.rivers.map(function (x) { return { name: x.n, d: flatPath(x.r) }; }) : [],
+        lakes: w ? (w.lakes || []).map(function (x) { return { name: x.n, d: flatPath(x.r) + "Z" }; }) : [],
+        channels: w ? (w.channels || []).map(function (x) { return { name: x.n, w: x.w, d: flatPath(x.r) }; }) : []
       };
       return overlays;
     });

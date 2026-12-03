@@ -102,6 +102,7 @@
     var cur = culture.currency || {};
     return {
       iso2: c.iso2 || (place && place.iso2) || null,
+      landmarks: global.Landmarks ? global.Landmarks.forCountry(c.iso2 || (place && place.iso2)) : [],
       currency: cur.name || null,
       currencyCode: cur.code || null,
       language: (culture.languages && culture.languages[0]) || null,
@@ -128,6 +129,7 @@
       if (facts.currency) rows.push({ label: "Money", text: facts.currency });
       if (facts.languages && facts.languages.length) rows.push({ label: "Languages", text: facts.languages.slice(0, 3).join(", ") });
       if (facts.geography) rows.push({ label: "Country coast", text: facts.geography === "island" ? "An island nation" : facts.geography === "landlocked" ? "Landlocked country - no ocean coast" : "The country has an ocean coastline" });
+      if (facts.landmarks && facts.landmarks.length) rows.push({ label: "Famous for", text: facts.landmarks.map(function (e) { return e.name; }).join("; ") });
       if (facts.region) rows.push({ label: "Continent", text: facts.region });
       if (facts.flagSrc) rows.push({ label: "Flag", text: "Official flag", flagSrc: facts.flagSrc });
     }
@@ -157,6 +159,12 @@
       value: function (f) { return f.region; },
       text: function (f) { return "were overheard saying the next stop is somewhere in " + regionName(f.region); }
     },
+    // Carmen-style clue: a sight, food, animal or tradition. The value is the country (so Fact -> "Famous for" lets you check it); the words come from the picked entry.
+    landmark: {
+      value: function (f) { return f.landmarks && f.landmarks.length ? f.iso2 : null; },
+      text: function (f) { var l = global.Landmarks ? global.Landmarks.forCountry(f.iso2) : []; return l.length ? "were overheard saying they " + l[0].pred : "were looking for a famous sight"; },
+      entry: function (f, rng, place) { return global.Landmarks ? global.Landmarks.pick(f.iso2, rng, place && place.city) : null; }
+    },
     flag: {
       value: function (f) { return f.flag; },
       text: function () { return "dropped a ticket stub showing the flag in the picture"; }
@@ -177,7 +185,7 @@
     var rank = rankKey(ctx);
     var truth = placeById(c.route[idx]);
     var truthFacts = factsOf(ctx, truth);
-    var keys = Object.keys(CLUE_KINDS).filter(function (k) { return clueValue(k, truthFacts); });
+    var keys = Object.keys(CLUE_KINDS).filter(function (k) { return k !== "region" && clueValue(k, truthFacts); });   // "region" (a continent giveaway) is legacy: old saves still read it, new cases never use it
     var wantParts = Math.min(keys.length, extraPartCount || RULES.cluePartsByRank[rank]);
 
     var pool = global.WorldFactbook.PLACES.filter(function (p) {
@@ -191,6 +199,7 @@
     var best = null;
     for (var attempt = 0; attempt < 14; attempt += 1) {
       var chosen = shuffle(keys, rng).slice(0, wantParts);
+      if (keys.indexOf("landmark") !== -1 && chosen.indexOf("landmark") === -1 && chosen.length && rng() < 0.7) chosen[chosen.length - 1] = "landmark";   // landmark / culture clues are the main flavour
       var eligible = pool.filter(function (p) {
         var pf = factsOf(ctx, p);
         return chosen.some(function (k) { return clueValue(k, pf) !== clueValue(k, truthFacts); });
@@ -203,7 +212,8 @@
     var decoys = shuffle(eligibleDecoys, rng).slice(0, RULES.decoysByRank[rank]);
 
     var parts = chosenKeys.map(function (k) {
-      var part = { key: k, value: clueValue(k, truthFacts), text: CLUE_KINDS[k].text(truthFacts) };
+      var part = { key: k, value: clueValue(k, truthFacts), text: CLUE_KINDS[k].text(truthFacts, rng, truth) };
+      if (k === "landmark") { var ent = CLUE_KINDS.landmark.entry(truthFacts, rng, truth); if (ent) { part.text = "were overheard saying they " + ent.pred; part.say = ent.name; part.ask = ent.ask; } }
       if (k === "flag") part.flagSrc = truthFacts.flagSrc;
       return part;
     });
@@ -444,8 +454,10 @@
     return route;
   }
 
+  // "Washington D.C." + "." must not become "D.C.."
+  function tidy(t) { return typeof t === "string" ? t.replace(/\.\.(?!\.)/g, ".").replace(/ {2,}/g, " ") : t; }
   function addBoard(c, ctx, entry) {
-    var e = Object.assign({ id: uid("b", rngOf(ctx)), at: ctx.now }, entry);
+    var e = Object.assign({ id: uid("b", rngOf(ctx)), at: ctx.now }, entry); e.text = tidy(e.text);
     c.board.push(e);
     addComm(c, ctx, e);          // the inbox is the same events, as emails / texts / calls / voicemails
     return e;
@@ -528,7 +540,7 @@
     var callerId = chief ? { label: "The Chief", sub: "HQ line", anonymous: false, number: "555-0100" }
       : anon ? { label: "Unknown caller", sub: "Anonymous tip", anonymous: true, number: null }
       : def ? { label: def.name, sub: "Field agent", anonymous: false, number: phoneNumber(def.id) } : { label: "HQ", sub: "Midnight Agency", anonymous: false, number: "555-0100" };
-    var body = bodyFor(channel, board, def, side, c);
+    var body = tidy(bodyFor(channel, board, def, side, c));
     var m = {
       id: "m-" + c.id + "-" + (c.commSeq = (c.commSeq || 0) + 1), boardId: board.id, caseId: c.id, at: ctx.now, channel: channel, from: from, callerId: callerId,
       subject: chief ? "Message from the Chief" : anon ? "Anonymous tip" : (SUBJECT_BY_TYPE[board.type] || "Report"),
@@ -585,6 +597,13 @@
       caseNumber: state.caseCounter + 1
     });
 
+    // A real national treasure decides the crime scene: the Mona Lisa means Paris, the Liberty Bell means Philadelphia.
+    var lands0 = scopeLands(state), treasure = global.Treasures ? global.Treasures.pick(rng, function (pid) { var pl = placeById(pid); return !!pl && (!lands0 || lands0.indexOf(pl.landmass) !== -1); }) : null;
+    if (treasure) {
+      var tp = placeById(treasure.placeId);
+      Object.assign(crime.target, { placeId: tp.id, city: tp.city, country: tp.country, region: tp.region, landmass: tp.landmass, isHub: !!tp.isHub, modes: (tp.modes || []).slice(), map: tp.map ? { x: tp.map.x, y: tp.map.y } : crime.target.map, placeNote: tp.note || "", name: treasure.venue });
+      crime.treasure = treasure.id; crime.typeLabel = "Treasure Heist"; crime.summaryAction = "is about to steal " + treasure.noun;
+    }
     var scene = placeById(crime.target.placeId || crime.target.city) || global.WorldFactbook.pickPlace({}, rng);
     var lands = scopeLands(state);
     if (lands && lands.indexOf(scene.landmass) === -1) {      // keep a regional case inside its region
@@ -1035,10 +1054,10 @@
   }
 
   global.CaseEngine = {
-    CLUE_KINDS: CLUE_KINDS, clueValue: clueValue, traitSay: traitSay, regionName: regionName, joinAnd: joinAnd,
+    CLUE_KINDS: CLUE_KINDS, clueValue: clueValue, traitSay: traitSay, tidy: tidy, regionName: regionName, joinAnd: joinAnd,
     SCOPES: SCOPES, STARTER_CREW: STARTER_CREW, WIDEN_AT: WIDEN_AT, scopeOf: scopeOf, setScope: setScope, setStarterScope: setStarterScope, widenScope: widenScope,
     firstPerson: firstPerson,
-    bodyFor: bodyFor,
+    bodyFor: function () { return tidy(bodyFor.apply(this, arguments)); },
     STORAGE_KEY: STORAGE_KEY,
     RULES: RULES,
     TRAIT_KEYS: TRAIT_KEYS,

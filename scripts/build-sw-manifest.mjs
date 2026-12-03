@@ -4,9 +4,11 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { execFileSync } from "node:child_process";
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PAGES = ["index.html", "midnight-agency-passcode.html", "player-dashboard.html", "case-desk.html", "hq-classic.html", "tablet-test.html"];
 const DIRS = ["css", "js", "data", "assets", "gm-suite"];                       // everything inside these folders ships
+try { execFileSync(process.execPath, [path.join(path.dirname(fileURLToPath(import.meta.url)), "build-asset-index.mjs")], { cwd: path.join(path.dirname(fileURLToPath(import.meta.url)), ".."), stdio: "ignore" }); } catch (e) {}   // refresh assets/*/index.json first so dropped-in photos are listed
 const SKIP = /(^|\/)(\.|_)|\.md$|\.map$|\.DS_Store$/;                            // dotfiles, _template files, notes
 async function walk(dir, out) {
   for (const e of await fs.readdir(path.join(root, dir), { withFileTypes: true })) {

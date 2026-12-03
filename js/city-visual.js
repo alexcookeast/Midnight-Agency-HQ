@@ -40,7 +40,7 @@
   function hero(place, opts) {
     opts = opts || {}; var t = tier(place), d = global.document;
     var box = d.createElement("div"); box.className = "cv-hero cv-" + t; box.setAttribute("data-tier", t);
-    var frame = d.createElement("div"); frame.className = "cv-art"; frame.innerHTML = art(place, opts);
+    var frame = d.createElement("div"); frame.className = "cv-art"; if (global.ImageAssets) global.ImageAssets.mountCity(frame, place, { isDay: !(opts && opts.isDay === false) }); else frame.innerHTML = art(place, opts);
     var scan = d.createElement("div"); scan.className = "cv-scan"; scan.setAttribute("aria-hidden", "true");
     var tag = d.createElement("div"); tag.className = "cv-tag";
     tag.innerHTML = t === "hub" ? '<b>HUB</b> ' + esc(place.city) + " · " + esc(place.country) : '<b>BIOME DOSSIER</b> ' + esc(biomeLabel(place));
