@@ -41,6 +41,11 @@
   var NOVELTY = /\b(albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|ralph|kathy|grandma|grandpa|rocko|shelley|flo|eddy|reed|sandy)\b/i;
   var ROBOTIC = /espeak|festival|flite|pico|mbrola|microsoft (david|zira|mark|hazel|george|susan|james|richard|linda|catherine) (desktop|mobile)?\b(?!.*(online|natural))/i;
   var GOOD_APPLE = /\b(samantha|daniel|karen|moira|tessa|serena|ava|allison|susan|oliver|stephanie|nicky|evan|zoe)\b/i;
+  // Which gender does this installed voice sound like? "f", "m" or null (unknown). Names are the only hint the speech API gives us.
+  var FEMALE_V = /\b(zira|hazel|susan|samantha|victoria|karen|moira|tessa|fiona|allison|ava|emma|joanna|salli|kendra|kimberly|ivy|amy|aria|jenny|libby|sonia|michelle|ana|clara|natasha|catherine|heather|linda|sara|nicole|olivia|serena|veena|kate|female|woman|girl)\b|#female_|-sfg\b|en-us-x-(tpf|sfg|iob)/i;
+  var MALE_V = /\b(david|mark|guy|ryan|daniel|alex|fred|tom|oliver|george|james|matthew|joey|justin|brian|arthur|aaron|christopher|eric|roger|russell|thomas|rishi|male|man|boy)\b|#male_|-iom\b|en-us-x-(iol|tpd)/i;
+  function genderOf(v) { var n = String((v && v.name) || ""); if (FEMALE_V.test(n)) return "f"; if (MALE_V.test(n)) return "m"; return null; }
+  function genderAdj(v, gender) { if (!gender) return 0; var g = genderOf(v); return !g ? 0 : g === gender ? 40 : -60; }
   // A number for how natural a voice is likely to sound (higher is better). Pure, so it can be tested.
   function voiceScore(v, lang) {
     var n = String((v && v.name) || ""), l = String((v && v.lang) || "").toLowerCase().replace("_", "-"), sc = 0, want = String(lang || "en-US").toLowerCase();
@@ -60,14 +65,14 @@
   function seedOf(x) { var h = 7, t = String(x == null ? "" : x); for (var i = 0; i < t.length; i += 1) h = (h * 31 + t.charCodeAt(i)) >>> 0; return h; }
   // lang (optional, e.g. "fr-CA"): voices matching it win; with none installed, fall back to English, then to anything.
   // prefer: a gentle nudge by name. seed (optional, e.g. the caller id): picks among the equally good top voices so speakers differ.
-  function pickVoice(voices, prefer, lang, seed) {
+  function pickVoice(voices, prefer, lang, seed, gender) {
     var primary = String(lang || "en").split("-")[0].toLowerCase();
     var want = (voices || []).filter(function (v) { return (v.lang || "").toLowerCase().replace("_", "-").indexOf(primary) === 0; });
     var en = (voices || []).filter(function (v) { return /^en/i.test(v.lang || ""); });
     var pool = want.length ? want : en.length ? en : (voices || []);
     if (!pool.length) return null;
     var scored = pool.map(function (v, i) {
-      var sc = voiceScore(v, lang), nm = (v.name || "").toLowerCase();
+      var sc = voiceScore(v, lang) + genderAdj(v, gender), nm = (v.name || "").toLowerCase();
       for (var j = 0; j < (prefer || []).length; j += 1) if (nm.indexOf(prefer[j]) !== -1) { sc += 8; break; }
       if (v["default"]) sc += 2;
       return { v: v, sc: sc, i: i };
@@ -109,24 +114,25 @@
       if (!ranked.length) { out[m.id] = { voice: null, pitchShift: 0, rateShift: 0, shared: false }; return; }
       var best = null, bestSc = -Infinity;
       good.forEach(function (x) {
-        var nm = String(x.v.name || "").toLowerCase(), u = uses[x.i] || 0, sc = x.sc - u * 1000;     // unused voices always beat used ones
+        var nm = String(x.v.name || "").toLowerCase(), u = uses[x.i] || 0, sc = x.sc - u * 1000 + genderAdj(x.v, m.gender);     // unused voices always beat used ones; a voice that sounds like the character wins
         for (var j = 0; j < (m.prefer || []).length; j += 1) if (nm.indexOf(m.prefer[j]) !== -1) { sc += 8; break; }
         if (sc > bestSc) { bestSc = sc; best = x; }
       });
       var k = uses[best.i] || 0; uses[best.i] = k + 1;
-      out[m.id] = { voice: best.v, pitchShift: PITCH_SHIFTS[Math.min(k, PITCH_SHIFTS.length - 1)], rateShift: RATE_SHIFTS[Math.min(k, RATE_SHIFTS.length - 1)], shared: k > 0 };
+      var gv = genderOf(best.v), mismatch = m.gender && gv && gv !== m.gender, nudge = m.gender && !gv ? (m.gender === "f" ? 0.1 : -0.1) : 0;   // unknown voice: lean the pitch toward the character
+      out[m.id] = { voice: best.v, pitchShift: PITCH_SHIFTS[Math.min(k, PITCH_SHIFTS.length - 1)] + nudge + (mismatch ? (m.gender === "f" ? 0.12 : -0.12) : 0), rateShift: RATE_SHIFTS[Math.min(k, RATE_SHIFTS.length - 1)], shared: k > 0, gender: m.gender || null, voiceGender: gv };
     });
     return out;
   }
-  function setCast(list) { castList = (list || []).map(function (m) { return { id: m.id, prefer: m.prefer || [] }; }); castCache = null; }
+  function setCast(list) { castList = (list || []).map(function (m) { return { id: m.id, prefer: m.prefer || [], gender: m.gender || null }; }); castCache = null; }
   function castVoices() { try { return (global.speechSynthesis && global.speechSynthesis.getVoices && global.speechSynthesis.getVoices()) || []; } catch (e) { return []; } }
   // The voice for one speaker: from the cast plan when they are in it, otherwise the old seeded pick.
-  function voiceFor(id, voices, prefer, lang) {
+  function voiceFor(id, voices, prefer, lang, gender) {
     voices = voices || castVoices();
     var inCast = castList.some(function (m) { return String(m.id) === String(id); });
     if (!inCast) {
-      var v = pickVoice(voices, prefer, lang, id);
-      return { voice: v, pitchShift: 0, rateShift: 0, shared: false };
+      var v = pickVoice(voices, prefer, lang, id, gender);
+      return { voice: v, pitchShift: gender && !genderOf(v) ? (gender === "f" ? 0.1 : -0.1) : 0, rateShift: 0, shared: false };
     }
     if (!castCache || castCache.n !== voices.length) castCache = { n: voices.length, map: assignCast(voices, castList, lang) };
     return castCache.map[id] || { voice: null, pitchShift: 0, rateShift: 0, shared: false };
@@ -205,10 +211,10 @@
     stop(); ui = ui || {};
     var me = ++session, text = (item.transcript && item.transcript.join(" ")) || item.body || "";
     var env = envelope(text, global.CrumpledNotes ? global.CrumpledNotes.hash(String(item.id || "x")) : 7, item.voice && item.voice.rate);
-    var synth = global.speechSynthesis, voices = synth && synth.getVoices ? synth.getVoices() : [], voice = pickVoice(voices, ui.prefer, item.voice && item.voice.lang);
+    var synth = global.speechSynthesis, voices = synth && synth.getVoices ? synth.getVoices() : [], voice = pickVoice(voices, ui.prefer, item.voice && item.voice.lang, null, item.voice && item.voice.gender);
     var start = performance.now(), idx = -1, live = ui.mode === "live", speaking = false, spkAt = 0, hist = [], lastSample = 0;
     var seed = item.voiceSeed != null ? item.voiceSeed : (item.from && item.from.id != null ? item.from.id : item.id);   // one voice per SPEAKER, not per message
-    var plan = voiceFor(seed, voices, ui.prefer, item.voice && item.voice.lang);
+    var plan = voiceFor(seed, voices, ui.prefer, item.voice && item.voice.lang, item.voice && item.voice.gender);
     voice = plan.voice || voice; var tuned = tuneFor(item.voice, plan);
     burst(110, 2200, 0.28); startBed();
     function ampNow() {
@@ -275,16 +281,17 @@
       if (a.state === "suspended" && a.resume) a.resume();
       var spec = kind === "tick" ? [[1900, 0, 0.03, 0.04]] : kind === "click" ? [[760, 0, 0.06, 0.09], [1140, 0.03, 0.05, 0.05]]
         : kind === "text" ? [[1568, 0, 0.07, 0.09], [1568, 0.1, 0.07, 0.09], [2093, 0.2, 0.1, 0.08]]          // quick triple blip = SMS
+        : kind === "typing" ? [[440, 0, 0.05, 0.035], [494, 0.16, 0.05, 0.035], [554, 0.32, 0.06, 0.035]]                // three soft bubble pops while a text is being typed
         : kind === "email" ? [[523, 0, 0.3, 0.08], [659, 0.12, 0.3, 0.07], [784, 0.24, 0.45, 0.07]]              // soft rising chord = mail
         : [[988, 0, 0.14, 0.1], [1319, 0.13, 0.22, 0.1]];
       spec.forEach(function (n) {
         var o = a.createOscillator(), g = a.createGain(), t = a.currentTime + n[1];
-        o.type = kind === "notify" || kind === "email" ? "sine" : kind === "text" ? "square" : "triangle"; o.frequency.value = n[0];
+        o.type = kind === "notify" || kind === "email" || kind === "typing" ? "sine" : kind === "text" ? "square" : "triangle"; o.frequency.value = n[0];
         g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, n[3] * sfxVol), t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + n[2]);
         o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + n[2] + 0.02);
       });
     } catch (e) {}
   }
 
-  global.CommsAudio = { setSfxVolume: setSfxVolume, audioContext: audio, sfx: sfx, chime: chime, chunk: chunk, envelope: envelope, pickVoice: pickVoice, assignCast: assignCast, setCast: setCast, voiceFor: voiceFor, tuneFor: tuneFor, voiceScore: voiceScore, tune: tune, play: play, stop: stop, SLOT_MS: SLOT_MS, PAUSE_MS: PAUSE_MS };
+  global.CommsAudio = { setSfxVolume: setSfxVolume, audioContext: audio, sfx: sfx, chime: chime, chunk: chunk, envelope: envelope, pickVoice: pickVoice, genderOf: genderOf, assignCast: assignCast, setCast: setCast, voiceFor: voiceFor, tuneFor: tuneFor, voiceScore: voiceScore, tune: tune, play: play, stop: stop, SLOT_MS: SLOT_MS, PAUSE_MS: PAUSE_MS };
 })(typeof window !== "undefined" ? window : globalThis);

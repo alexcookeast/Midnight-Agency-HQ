@@ -6,7 +6,7 @@
 (function (global) {
   "use strict";
   var VOICES = {
-    chief: { pitch: 0.9, rate: 0.95, tone: "calm", ring: "chief" },
+    chief: { pitch: 0.9, rate: 0.95, gender: "m", tone: "calm", ring: "chief" },
     agent: { pitch: 1.1, rate: 1.05, tone: "brisk", ring: "agent" },
     scout: { pitch: 1.25, rate: 1.1, tone: "bright", ring: "agent" }
   };

@@ -35,7 +35,7 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}✈⛴\u{1F680}-\u{1F6FF}️]/u;
   await page.click("#chipPlot"); await page.waitForSelector("#routeBar"); ok(await page.locator(".drawer.open").count() === 0, "the comms drawer gets out of the way");
   await page.click("#rbCancel"); ok(await page.locator("#routeBar").count() === 0 && await page.locator(".cm-plotnode").count() === 0, "cancelling leaves Route Plotting Mode");
   // ---- entry 2: a phone call with the agent
-  await page.evaluate(aid => __desk.agentCheckin(aid), agents[0]); await page.waitForSelector("#callAnswer"); await page.click("#callAnswer"); await page.waitForSelector("#ckRoute");
+  await page.evaluate(aid => __desk.agentCheckin(aid), agents[0]); await page.waitForSelector("#ckRoute");
   await page.click("#ckRoute"); await page.waitForSelector("#routeBar", { timeout: 20000 }); ok(true, "an agent call can end in Plot a route");
   await page.click("#rbCancel");
   // ---- entry 3: the map token
@@ -62,7 +62,7 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}✈⛴\u{1F680}-\u{1F6FF}️]/u;
   await page.locator("#nhList .nh-row").first().click(); await page.waitForTimeout(100);
   const p2 = await page.evaluate(() => { const p = __desk.plotter().plan(); return { legs: p.legs.length, at: p.atId, sum: document.getElementById("rbSum").textContent, chain: document.querySelector(".rb-chain").innerText }; });
   ok(p2.legs === 2 && p2.at === nextTo, "clicking a branching connection locks both legs and moves the cursor on");
-  ok(/Travel .* Layover .* Total .* Arrive \d{1,2}:\d{2} (AM|PM)/.test(p2.sum), "route bar shows cumulative travel + layover: " + p2.sum);
+  ok(/Trip .* Wait .* Total .* Arrive \d{1,2}:\d{2} (AM|PM)/.test(p2.sum), "route bar shows cumulative travel + layover: " + p2.sum);
   ok(p2.chain.includes(toName) && await page.locator(".rb-leg svg.tx-ico").count() === 2, "route bar chains the stops with SVG leg icons");
   ok(await page.locator(".cm-plot-lock").count() >= 2 && await page.locator("#nodeHud").count() === 0, "path drawn on the map and the HUD closed");
   // a third hop, then commit up to the node with End Route Here

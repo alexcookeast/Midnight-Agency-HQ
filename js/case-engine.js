@@ -291,6 +291,20 @@
 
   // One trait claim from a source. Wrong claims only happen from Junior Analyst up, only for shaky sources
   // (Reliability.WRONG_RATE), and show a different value that a lineup member really has. Uses its own RNG stream.
+  // WHY we know it: a concrete observation (by trait and kind of source) plus how far to trust it, in kid words.
+  var PROV_OBS = {
+    lab: { hairColor: "a hair strand on the vault latch", hairStyle: "a cut hair clipping in the lobby bin", build: "a coat sleeve snagged on the door", height: "the smudge marks on the vault door", complexion: "a skin-tone match on a glove print", eyeColor: "a close-up lobby camera still", facialHair: "a whisker sample on the counter" },
+    cam: { hairColor: "a lobby camera frame", hairStyle: "a lobby camera frame", build: "a lobby camera frame at the door", height: "a camera frame beside the door marks", complexion: "a lobby camera frame", eyeColor: "a close-up camera still", facialHair: "a lobby camera frame" },
+    witness: { hairColor: "a witness who saw them up close", hairStyle: "a witness at the counter", build: "a witness who saw them walk away", height: "a witness who stood next to them", complexion: "a witness who saw their face", eyeColor: "a witness who looked them in the eye", facialHair: "a witness at the counter" },
+    tip: {}
+  };
+  var PROV_TRUST = { confirmed: "Confirmed evidence, safe to trust.", witness: "A witness saw only part of it, so double-check it.", rumour: "Just a rumour, so don't trust it alone." };
+  function provenance(key, kindOfSource, tag, rng) {
+    var grp = PROV_OBS[kindOfSource] || PROV_OBS.cam, obs = grp[key] || "what the field team saw";
+    var how = kindOfSource === "tip" ? "from an unverified phone tip" : kindOfSource === "lab" ? "from " + obs + " (lab match)" : "from " + obs;
+    return { how: how, trust: PROV_TRUST[tag] || PROV_TRUST.confirmed };
+  }
+  function provLine(rep) { return rep && rep.how ? " (" + rep.how + ". " + rep.trust + ")" : ""; }
   function makeReport(c, ctx, key, o) {
     o = o || {}; c.reports = c.reports || [];
     var RL = global.Reliability, level = Math.max(1, Math.floor(Number(ctx.rankLevel) || 1)), truth = c.suspect.traits[key];
@@ -305,6 +319,7 @@
     }
     var shown = !!RL && level >= RL.MIN_LEVEL;
     var rep = { id: "r" + (c.reports.length + 1), traitKey: key, category: claim.category, clueText: claim.clueText, tag: tag, hint: shown ? roll.hint : null, shown: shown, truth: !wrong, at: ctx.now };
+    var pv = provenance(key, o.src || (tag === "confirmed" ? "cam" : tag === "rumour" ? "tip" : "witness"), tag, side); rep.how = pv.how; rep.trust = pv.trust;
     c.reports.push(rep);
     return rep;
   }
@@ -503,14 +518,14 @@
     if (board.anonymous) return "Psst. You did not hear this from me. " + lowerFirst(board.text.replace(/^An anonymous tip came in from [^:]+: /, "")).replace(/^the suspect (has|is)/, "The one you want $1") + " Be careful out there.";
     if (def && channel === "text") {
       if (board.type === "trail") return open + " Just got to " + say.city + ". " + say.clue + " " + close;
-      if (board.type === "suspect") return open + " Asked around in " + say.city + ". Word is the suspect " + traitSay(say.key, say.clue) + ". " + close;
+      if (board.type === "suspect") return open + " Asked around in " + say.city + ". Word is the suspect " + traitSay(say.key, say.clue) + ". " + (say.prov ? say.prov + " " : "") + close;
       if (board.type === "located") return open + " I think they're hiding right here in " + say.city + "! Should I stay put? " + close;
       if (board.type === "deadend") return open + " " + firstPerson(board.text, def).replace(/^I reached/, "Made it to").replace(/ and /, " but ") + " " + close;
       if (say.nothing) return open + " Looked around " + say.city + " and found nothing new yet. Ask me again? " + close;
       return open + " " + firstPerson(board.text, def) + " " + close;
     }
     if (def && channel === "voicemail") {
-      var core = board.type === "trail" ? say.clue : board.type === "suspect" ? "Word is the suspect " + traitSay(say.key, say.clue) + "." : firstPerson(board.text, def);
+      var core = board.type === "trail" ? say.clue : board.type === "suspect" ? "Word is the suspect " + traitSay(say.key, say.clue) + "." + (say.prov ? " " + say.prov : "") : firstPerson(board.text, def);
       return "Hi boss, it's " + first + ". Sorry I missed you. I made it to " + (say.city || "the next stop") + ". " + core + " Talk soon.";
     }
     if (def && channel === "call") return first + " here! Big news. " + firstPerson(board.text.replace(/^LUCKY BREAK! /, ""), def);
@@ -536,7 +551,7 @@
     if (channel === "text" && !def) channel = "email";                       // texts only come from known contacts
     var CC = global.ChiefCalls, side = sideRng(hashStr(String(board.id || c.id) + ":voice"));
     var from = chief ? { kind: "hq", id: "chief", name: "The Chief" } : anon ? { kind: "informant", name: "Anonymous tip" } : def ? { kind: "agent", id: def.id, name: def.name, badge: def.badge } : { kind: "hq", name: "HQ" };
-    var voice = chief && CC ? CC.CHIEF.voice : anon ? { pitch: 0.7, rate: 0.88 } : def ? { pitch: def.voice.pitch, rate: def.voice.rate } : { pitch: 1, rate: 1 };
+    var voice = chief && CC ? CC.CHIEF.voice : anon ? { pitch: 0.7, rate: 0.88 } : def ? { pitch: def.voice.pitch, rate: def.voice.rate, gender: def.gender || def.voice.gender } : { pitch: 1, rate: 1 };
     var callerId = chief ? { label: "The Chief", sub: "HQ line", anonymous: false, number: "555-0100" }
       : anon ? { label: "Unknown caller", sub: "Anonymous tip", anonymous: true, number: null }
       : def ? { label: def.name, sub: "Field agent", anonymous: false, number: phoneNumber(def.id) } : { label: "HQ", sub: "Midnight Agency", anonymous: false, number: "555-0100" };
@@ -544,7 +559,7 @@
     var m = {
       id: "m-" + c.id + "-" + (c.commSeq = (c.commSeq || 0) + 1), boardId: board.id, caseId: c.id, at: ctx.now, channel: channel, from: from, callerId: callerId,
       subject: chief ? "Message from the Chief" : anon ? "Anonymous tip" : (SUBJECT_BY_TYPE[board.type] || "Report"),
-      body: body, voice: voice, state: "new", lock: null,
+      body: body, voice: voice, state: "new", shown: channel === "text" ? false : true, lock: null,
       clueRef: { type: board.type === "trail" ? "trail" : board.traitKey ? "suspect" : "flavor", stopIdx: board.stopIdx, traitKey: board.traitKey },
       reliability: null, hint: null, visual: null
     };
@@ -567,11 +582,20 @@
     return m;
   }
 
-  function allComms(state) {
+  // Dismissed (archived) messages stay in the save but drop out of every list and unread count; allComms(state, true) returns them too.
+  function allComms(state, withDismissed) {
     var out = [];
-    state.cases.forEach(function (c) { (c.comms || []).forEach(function (m) { out.push(m); }); });
+    state.cases.forEach(function (c) { (c.comms || []).forEach(function (m) { if (withDismissed || !m.dismissed) out.push(m); }); });
     return out.sort(function (a, b) { return b.at - a.at; });
   }
+  // Emails and texts are threads: one chain per case + sender, so a whole back-and-forth is one row you can clear in one tap.
+  function chainKey(m) { return (m.channel === "text" ? "t:" : "e:") + (m.caseId || "") + ":" + ((m.from && (m.from.id || m.from.kind)) || "hq"); }
+  function chains(state, channel) {
+    var map = {}, order = [];
+    allComms(state).filter(function (m) { return m.channel === channel; }).forEach(function (m) { var k = chainKey(m); if (!map[k]) { map[k] = { key: k, channel: channel, from: m.from, caseId: m.caseId, msgs: [] }; order.push(k); } map[k].msgs.push(m); });
+    return order.map(function (k) { var ch = map[k]; ch.msgs.sort(function (a, b) { return a.at - b.at; }); ch.latest = ch.msgs[ch.msgs.length - 1]; ch.unread = ch.msgs.filter(function (x) { return x.state === "new"; }).length; return ch; });
+  }
+  function dismissChain(state, key) { var n = 0; allComms(state).forEach(function (m) { if ((m.channel === "email" || m.channel === "text") && chainKey(m) === key) { m.dismissed = true; m.state = m.state === "new" ? "read" : m.state; n += 1; } }); return n; }
   function unreadCounts(state) {
     var n = { all: 0, call: 0, email: 0, text: 0, voicemail: 0 };
     allComms(state).forEach(function (m) { if (m.state === "new") { n.all += 1; n[m.channel] += 1; } });
@@ -666,8 +690,8 @@
       if (cl.tag !== "escalated" && cl.tag !== "cold") addBoard(c, ctx, { type: "scene", text: cl.text });
     });
     Object.keys(c.uncovered).forEach(function (k) {
-      var rep = makeReport(c, ctx, k, { confirmed: true });
-      addBoard(c, ctx, { type: "suspect", text: "Ring intel: the suspect " + traitSay(k, rep.clueText) + ".", traitKey: k, reportId: rep.id });
+      var rep = makeReport(c, ctx, k, { confirmed: true, src: "cam" });
+      addBoard(c, ctx, { type: "suspect", text: "Ring intel: the suspect " + traitSay(k, rep.clueText) + "." + provLine(rep), traitKey: k, reportId: rep.id });
     });
 
     state.cases.push(c);
@@ -792,7 +816,7 @@
     }
     if (!fresh) {
       var key = uncoverTrait(c, ctx, false);
-      if (key) { var hrep = makeReport(c, ctx, key, { confirmed: true }); fresh = addBoard(c, ctx, { type: "suspect", traitKey: key, reportId: hrep.id, text: "HQ intercept: the suspect " + traitSay(key, hrep.clueText) + "." }); }
+      if (key) { var hrep = makeReport(c, ctx, key, { confirmed: true, src: "cam" }); fresh = addBoard(c, ctx, { type: "suspect", traitKey: key, reportId: hrep.id, text: "HQ intercept: the suspect " + traitSay(key, hrep.clueText) + "." + provLine(hrep) }); }
     }
     events.push({ type: "escalated", caseId: c.id, text: "HQ intercept on \"" + c.title + "\": the suspect moved on, but a fresh clue came in." });
   }
@@ -816,7 +840,7 @@
     }
     if (!fresh) {
       var key = uncoverTrait(c, ctx, false);
-      if (key) { var rep = makeReport(c, ctx, key, { confirmed: true }); fresh = addBoard(c, ctx, { type: "suspect", traitKey: key, reportId: rep.id, text: "Lab tip: the suspect " + traitSay(key, rep.clueText) + "." }); }
+      if (key) { var rep = makeReport(c, ctx, key, { confirmed: true, src: "lab" }); fresh = addBoard(c, ctx, { type: "suspect", traitKey: key, reportId: rep.id, text: "Lab tip: the suspect " + traitSay(key, rep.clueText) + "." + provLine(rep) }); }
     }
     return fresh || null;
   }
@@ -983,10 +1007,10 @@
         var lkey = uncoverTrait(c, ctx, true);
         if (lkey) {
           wantSuspect = false;
-          var lrep = makeReport(c, ctx, lkey, { confirmed: true });
+          var lrep = makeReport(c, ctx, lkey, { confirmed: true, src: "witness" });
           entries.push(addBoard(c, ctx, {
             type: "lucky", special: true, agentId: a.id, traitKey: lkey, reportId: lrep.id,
-            text: "LUCKY BREAK! " + def.name + " spotted the one detail that matters: the suspect " + traitSay(lkey, lrep.clueText) + "!"
+            text: "LUCKY BREAK! " + def.name + " spotted the one detail that matters: the suspect " + traitSay(lkey, lrep.clueText) + "!" + provLine(lrep)
           }));
         } else {
           lucky = false;
@@ -1011,10 +1035,10 @@
         var tipRoll = sideRng(hashStr(c.id + ":tip:" + idx + ":" + c.reports.length))();
         if (focus.id === "locals" && tipRoll < 0.25) {
           var trep = makeReport(c, ctx, key, { tag: "rumour" });
-          entries.push(addBoard(c, ctx, { type: "suspect", anonymous: true, traitKey: key, reportId: trep.id, text: "An anonymous tip came in from " + place.city + ": the suspect " + traitSay(key, trep.clueText) + "." }));
+          entries.push(addBoard(c, ctx, { type: "suspect", anonymous: true, traitKey: key, reportId: trep.id, text: "An anonymous tip came in from " + place.city + ": the suspect " + traitSay(key, trep.clueText) + "." + provLine(trep) }));
         } else {
           var rep = makeReport(c, ctx, key, { focus: focus.id });
-          entries.push(addBoard(c, ctx, { type: "suspect", agentId: a.id, traitKey: key, reportId: rep.id, focus: focus.id, long: longTrip, say: { city: place.city, clue: rep.clueText, key: key }, text: def.name + " asked around in " + place.city + ": the suspect " + traitSay(key, rep.clueText) + "." }));
+          entries.push(addBoard(c, ctx, { type: "suspect", agentId: a.id, traitKey: key, reportId: rep.id, focus: focus.id, long: longTrip, say: { city: place.city, clue: rep.clueText, key: key, prov: rep.how ? "That is " + rep.how + ". " + rep.trust : "" }, text: def.name + " asked around in " + place.city + ": the suspect " + traitSay(key, rep.clueText) + "." + provLine(rep) }));
         }
       }
     }
@@ -1054,7 +1078,7 @@
   }
 
   global.CaseEngine = {
-    CLUE_KINDS: CLUE_KINDS, clueValue: clueValue, traitSay: traitSay, tidy: tidy, regionName: regionName, joinAnd: joinAnd,
+    CLUE_KINDS: CLUE_KINDS, clueValue: clueValue, traitSay: traitSay, provenance: provenance, provLine: provLine, chainKey: chainKey, chains: chains, dismissChain: dismissChain, tidy: tidy, regionName: regionName, joinAnd: joinAnd,
     SCOPES: SCOPES, STARTER_CREW: STARTER_CREW, WIDEN_AT: WIDEN_AT, scopeOf: scopeOf, setScope: setScope, setStarterScope: setStarterScope, widenScope: widenScope,
     firstPerson: firstPerson,
     bodyFor: function () { return tidy(bodyFor.apply(this, arguments)); },

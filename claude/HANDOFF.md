@@ -199,3 +199,12 @@ Browser checks done with Playwright at 1280x800: every page loads without errors
 
 **Also fixed**: "Washington D.C.." double periods (`CE.tidy` on board text and message bodies).
 **Tests**: `tests/wave9.test.js` (lake geometry vs real city coordinates, `--lakes` ingest in a temp dir, image-asset rules), `tests/wave9-e2e.js` (water layers, brief = What next, photo drop-in simulation, landmark question + Famous for), `tests/wave8.test.js` extended (treasure catalog, landmark data and generated clues, no continent giveaways). Adjusted `wave4`, `wave4-e2e`, `playtest-pass-e2e`.
+
+## Wave 10 (gameplay feel, deduction, comms, voices, images, music, map)
+- **Choices:** the What-next bar shows 2–3 big buttons in the flow (give orders: Ask around/…; clue: "Need a hint?"; plot: "Send <agent>"). Trip labels are race-pace (`TN.raceTime`: "8 sec", never "+1 day"/hours); node HUD shows plain 12-hour clock times.
+- **Provenance:** every suspect trait clue has `rep.how` (strand on the vault latch, lobby camera frame, witness, lab match, unverified tip) + `rep.trust` (confirmed / partial witness / rumour), appended to board text, calls/texts and shown in the Dossier; each pinned trait also says how many suspects it rules out (`whyLine`).
+- **Comms:** emails and texts are chains (`CE.chains`, `dismissChain`, `m.dismissed`; nothing deleted). New texts (`shown:false`) show an animated `...` bubble + soft "typing" sfx, then reveal; timers cleared on close/re-render; reduced motion/mute respected. User-started check-ins connect straight to the call view (`ring:false`); agents have `gender` (Sofia = female voice/pitch), Chief male.
+- **Images:** placeholders are monogram badges (no emoji/flags/SVG). **Real photos still need to be dropped in** `assets/treasures/` and `assets/cities/` (then `node scripts/build-sw-manifest.mjs`); they could not be downloaded in the build sandbox.
+- **Music:** 124 BPM synth loop (kick/clap/hats/bass/lead); optional bundled tracks in `assets/audio/` (listed by `index.json`); top-bar 🎵 toggle (tap = audio unlock).
+- **Map:** Chesapeake/Delmarva coast spike removed from `land.json`. Note: committed Natural Earth `admin1.json` has no border lines (labels only), and river/lake names changed; tests adjusted.
+- Tests: `tests/wave10.test.js`, `tests/wave10-e2e.js` (port 8140).

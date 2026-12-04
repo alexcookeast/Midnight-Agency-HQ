@@ -21,7 +21,7 @@ const hit = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + 
     ok(L.feed.y + L.feed.height <= L.vh && L.side.y + L.side.height <= L.vh + 1, tag + "nothing runs off the screen");
     // ---- one obvious next action
     const next = await page.evaluate(() => ({ kind: document.getElementById("nextBar").dataset.next, txt: document.getElementById("nextBar").innerText, btns: [...document.querySelectorAll("#nextBar .btn")].map(e => { const b = e.getBoundingClientRect(); return { w: b.width, h: b.height, t: e.innerText }; }) }));
-    ok(/What next\?/i.test(next.txt) && next.btns.length === 1 && next.btns[0].h >= 44 && next.btns[0].w >= 44, tag + "'What next?' shows exactly one big button: " + JSON.stringify(next.btns));
+    ok(/What next\?/i.test(next.txt) && next.btns.length >= 1 && next.btns.length <= 4 && next.btns.every(b => b.h >= 44 && b.w >= 44), tag + "'What next?' shows one primary button plus up to 3 big choices (Wave 10): " + JSON.stringify(next.btns));
     // ---- the focused clue: one unanswered question at a time
     await page.evaluate(() => { const c = __desk.state().cases[0]; c.progress = 0; Object.keys(c.stops).forEach(k => { c.stops[k].delivered = true; }); window.__setLead = i => { c.lead = i; __desk.render(); }; });
     for (const i of await page.evaluate(() => Object.keys(__desk.state().cases[0].stops).map(Number).filter(x => x > 0))) { await page.evaluate(k => window.__setLead(k), i); if (await page.locator("#focusCard .quiz:not(.done)").count()) break; }

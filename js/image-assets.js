@@ -38,15 +38,17 @@
     });
     return box;
   }
+  // Clean, consistent placeholder: a monogram badge (initials), the name and a note. No emoji, no flags, no drawn art.
+  function mono(name) { var w = String(name || "?").replace(/[^A-Za-z0-9 ]/g, " ").trim().split(/\s+/).filter(Boolean); return ((w[0] || "?").charAt(0) + (w.length > 1 ? w[w.length - 1].charAt(0) : "")).toUpperCase(); }
   function placeholder(name, icon, note) {
-    return '<div class="ph" role="img" aria-label="' + esc(name) + '"><span class="ph-ico" aria-hidden="true">' + (icon || "🖼️") + '</span><span class="ph-name">' + esc(name) + '</span><span class="ph-note">' + esc(note || "Photo coming soon") + '</span></div>';
+    return '<div class="ph" role="img" aria-label="' + esc(name) + '"><span class="ph-mono" aria-hidden="true">' + esc(mono(name)) + '</span><span class="ph-name">' + esc(name) + '</span><span class="ph-note">' + esc(note || "Photo coming soon") + '</span></div>';
   }
-  // City placeholder: sky tint for day/night where it is now, the city name and its flag. Plain markup, no drawn scenery.
+  // City placeholder: day/night tint where it is now, a monogram, the city and country names.
   function cityPlaceholder(place, opts) {
-    place = place || {}; var day = !(opts && opts.isDay === false), iso = String(place.iso2 || "").toLowerCase();
-    return '<div class="ph ph-city ' + (day ? "day" : "night") + '" role="img" aria-label="' + esc(place.city || "City") + '"><span class="ph-flag">' + (/^[a-z]{2}$/.test(iso) ? '<img src="assets/flags/' + iso + '.svg" alt="" width="34" height="23">' : "") + '</span><span class="ph-name">' + esc(place.city || "Somewhere") + '</span><span class="ph-note">' + esc(place.country || "") + '</span></div>';
+    place = place || {}; var day = !(opts && opts.isDay === false);
+    return '<div class="ph ph-city ' + (day ? "day" : "night") + '" role="img" aria-label="' + esc(place.city || "City") + '"><span class="ph-mono" aria-hidden="true">' + esc(mono(place.city || "Somewhere")) + '</span><span class="ph-name">' + esc(place.city || "Somewhere") + '</span><span class="ph-note">' + esc(place.country || "") + '</span></div>';
   }
-  function treasurePlaceholder(t) { return placeholder(t && t.name || "Mystery treasure", "🏺", t && t.venue ? "From " + t.venue : "Photo coming soon"); }
+  function treasurePlaceholder(t) { return placeholder(t && t.name || "Mystery treasure", null, t && t.venue ? "From " + t.venue : "Photo coming soon"); }
   global.ImageAssets = {
     mount: mount, placeholder: placeholder, cityPlaceholder: cityPlaceholder, treasurePlaceholder: treasurePlaceholder, candidates: candidates, esc: esc,
     mountCity: function (box, place, opts) { return mount(box, { dir: "assets/cities", id: place && place.id, alt: (place && place.city) || "", fallback: function () { return cityPlaceholder(place, opts); } }); },

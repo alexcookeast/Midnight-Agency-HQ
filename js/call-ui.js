@@ -44,12 +44,12 @@
       var av = avatar(true), wave = h("canvas", { class: "callwave", width: "420", height: "60" });
       veil.innerHTML = "";
       var sheet = h("div", { class: "sheet callsheet", id: o.sheetId || "callSheet" }, [
-        h("div", { class: "row", style: "gap:14px;align-items:center" }, [av, h("div", null, [h("div", { class: "mute" }, "📞 On the line"), h("h1", { style: "margin:0" }, caller.name)])]),
+        h("div", { class: "row", style: "gap:14px;align-items:center" }, [av, h("div", null, [h("div", { class: "mute" }, o.outgoing ? "📞 You called · connected" : "📞 On the line"), h("h1", { style: "margin:0" }, caller.name)])]),
         wave, cap, h("div", { id: "callReplies" })]);
       veil.appendChild(sheet); showReplies();   // answers are tappable straight away; a child never has to wait out the speech
       var ended = function () { if (closed) return; if (av.setSpeaking) av.setSpeaking(false); if (s.ended) setTimeout(finish, 500); };   // last line done: hang up by itself
       var guard = setTimeout(ended, 600 + text.length * 90);                                   // never hang if audio does not call back
-      if (sound && CA) { try { CA.play({ id: o.script.id + ":" + s.at, body: text, voice: caller.voice, voiceSeed: caller.characterId || caller.portrait || caller.name }, { canvas: wave, mode: "live", onEnd: function () { clearTimeout(guard); ended(); } }); } catch (e) { clearTimeout(guard); ended(); } }
+      if (sound && CA) { try { CA.play({ id: o.script.id + ":" + s.at, body: text, voice: Object.assign({}, caller.voice, o.gender ? { gender: o.gender } : {}), voiceSeed: o.voiceId || caller.voiceId || caller.characterId || caller.portrait || caller.name }, { canvas: wave, mode: "live", onEnd: function () { clearTimeout(guard); ended(); } }); } catch (e) { clearTimeout(guard); ended(); } }
       else { clearTimeout(guard); setTimeout(ended, 250); }
     }
     function showReplies() {

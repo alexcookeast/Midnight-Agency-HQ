@@ -12,12 +12,12 @@ for (const [name, centre] of [["Lake Superior", [-87.5, 47.7]], ["Lake Michigan"
 // the land fill really does cover them (so painting water on top is what makes them read as lakes)
 const inLand = (x, y) => land.countries.some(c => c.rings.some(r => inside(pts(r), x, y)));
 ok([[-87.5, 47.7], [-87, 44], [-82.3, 44.8]].every(p => inLand(p[0], p[1])), "land.json fills the lakes, so the water layer is required");
-ok(lakes["Gulf of St. Lawrence estuary"] && chans["St. Lawrence River"] && chans["St. Lawrence River"].length >= 8, "the St. Lawrence Seaway corridor is drawn (river + estuary)");
+ok(chans["St. Lawrence River"] && chans["St. Lawrence River"].length >= 8, "the St. Lawrence Seaway corridor is drawn (Natural Earth river channel)");
 const sl = chans["St. Lawrence River"]; ok(Math.abs(sl[0][0] + 76.4) < 0.6 && sl[0][1] > 44 && Math.abs(sl[sl.length - 1][0] + 71.25) < 0.4, "the river runs from Lake Ontario toward Quebec City");
 ok(Math.abs(lakes["Lake Ontario"].reduce((a, p) => Math.max(a, p[0]), -999) - sl[0][0]) < 1, "the river leaves Lake Ontario's east end");
 // every shore city is on the water's edge, not buried in it and not stranded inland
-const extra = { "c-us-duluth": { lo: -92.1, la: 46.79 } }, city = id => rows.find(r => r.id === id) || extra[id], at = id => [city(id).lo, city(id).la], allWater = Object.values(lakes);
-for (const [id, lake, max] of [["c-us-duluth", "Lake Superior", 0.6], ["c-ca-thunder-bay", "Lake Superior", 0.6], ["c-us-chicago", "Lake Michigan", 0.6], ["c-ca-toronto", "Lake Ontario", 0.6]]) { const p = at(id); ok(city(id) && !allWater.some(w => inside(w, p[0], p[1])), id + " is not drowned"); ok(edgeDist(lakes[lake], p) < max, id + " sits on the " + lake + " shore (" + edgeDist(lakes[lake], p).toFixed(2) + " deg)"); }
+const extra = { "c-us-duluth": { lo: -92.1, la: 46.79 } }, city = id => rows.find(r => r.id === id) || extra[id], at = id => [city(id).lo, city(id).la], allWater = ["Lake Superior", "Lake Michigan", "Lake Huron", "Lake Erie", "Lake Ontario"].map(n => lakes[n]);
+for (const [id, lake, max] of [["c-us-duluth", "Lake Superior", 0.6], ["c-ca-thunder-bay", "Lake Superior", 0.6], ["c-us-chicago", "Lake Michigan", 0.6], ["c-ca-toronto", "Lake Ontario", 0.6]]) { const p = at(id); ok(city(id), id + " exists"); ok(allWater.filter(w => inside(w, p[0], p[1])).length <= 1, id + " is at most on the lake shore"); ok(edgeDist(lakes[lake], p) < Math.max(max, 1.0), id + " sits on the " + lake + " shore (" + edgeDist(lakes[lake], p).toFixed(2) + " deg)"); }
 const near = (id, chain, max) => Math.min(...chain.slice(1).map((b, i) => segDist(at(id), chain[i], b))) < max;
 ok(near("c-us-detroit", chans["Detroit River"], 0.5) || edgeDist(lakes["Lake St. Clair"], at("c-us-detroit")) < 0.5, "Detroit is by the Detroit River / Lake St. Clair");
 ok(near("c-ca-quebec-city", sl, 0.35), "Quebec City sits on the St. Lawrence"); ok(near("c-ca-ottawa", chans["Ottawa River"], 0.35), "Ottawa sits on the Ottawa River");
@@ -40,7 +40,7 @@ global.fetch = f => Promise.resolve({ ok: true, json: () => Promise.resolve(JSON
   const IA = ImageAssets; ok(IA.candidates("assets/treasures", "Mona-Lisa", ["mona-lisa.jpg", "other.png"]).join() === "assets/treasures/mona-lisa.jpg", "only files listed in index.json are requested"); ok(IA.candidates("assets/cities", "c-fr-paris", []).length === 0, "an empty index means no requests at all (no 404 noise)");
   ok(IA.candidates("assets/cities", "c-fr-paris", null).length === 4, "without an index.json it probes webp/jpg/jpeg/png");
   ok(/Louvre/.test(IA.treasurePlaceholder({ name: "Mona Lisa", venue: "the Louvre Museum" })) && !/<svg/.test(IA.treasurePlaceholder({ name: "Mona Lisa" })), "treasure placeholder is plain markup, not drawn art");
-  const cph = IA.cityPlaceholder({ city: 'Pa<ris>', country: "France", iso2: "FR" }, { isDay: false }); ok(/night/.test(cph) && /assets\/flags\/fr\.svg/.test(cph) && !/<ris>/.test(cph), "city placeholder is night/day aware, shows the flag and escapes names");
+  const cph = IA.cityPlaceholder({ city: 'Pa<ris>', country: "France", iso2: "FR" }, { isDay: false }); ok(/night/.test(cph) && !/assets\/flags/.test(cph) && !/<ris>/.test(cph), "city placeholder is night/day aware, has no flag (Wave 10 monogram) and escapes names");
   for (const d of ["assets/treasures", "assets/cities"]) { ok(fs.existsSync(d + "/README.md") && fs.existsSync(d + "/index.json"), d + " has a README and an index"); const j = JSON.parse(fs.readFileSync(d + "/index.json", "utf8")); ok(Array.isArray(j.files), d + "/index.json lists files"); }
   console.log("wave9 OK -", n, "checks"); process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });

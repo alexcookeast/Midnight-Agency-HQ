@@ -50,7 +50,7 @@ const U = "http://localhost:8134/", KEY = "midnight_agency_config_v1";
   { const { c, p, errs } = await mk({ width: 1280, height: 800 }, { passCode: "4321", onboarded: true, stars: 3 });
     await p.goto(U + "player-dashboard.html?dev=1&speed=30"); await p.waitForSelector(".cm-country"); await p.evaluate(() => MidnightAgencyConfig.writePlayer({ onboarded: true })); await p.click("text=Take a new case"); await p.waitForTimeout(150); await p.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; }); await p.waitForSelector(".cm-country");
     await p.locator('.seg button:has-text("Agents")').tap(); await p.waitForSelector("[data-call]"); const name = await p.locator("[data-call]").first().getAttribute("aria-label");
-    await p.locator("[data-call]").first().tap(); await p.locator("#callAnswer").tap(); await p.waitForSelector("#callReplies .callreply");
+    await p.locator("[data-call]").first().tap(); await p.waitForSelector("#callReplies .callreply");
     const ag = await p.evaluate(() => { const sk = document.querySelector(".callveil .sk"); return [...sk.querySelectorAll("[data-layer]")].map(x => x.getAttribute("data-layer")); });
     ok(ag.some(x => x.startsWith("head-")) && ag.some(x => x.startsWith("hair-")), "agent has a stable composite face: " + ag.join(","));
     // dossier lineup + selected suspect still use the sketch system (recipe from traits)

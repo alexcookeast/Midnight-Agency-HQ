@@ -362,3 +362,18 @@ svg.cm-z2 .cm-river { stroke-opacity:.8; } svg.cm-z2 .cm-admin1 { stroke-opacity
 .ds-art { min-height:120px; } .ds-art .ph { min-height:120px; }
 .cc-hero { height:84px; line-height:normal; } .cc-hero .ph { min-height:0; } .cv-art { height:132px; line-height:normal; } .cv-art .ph { min-height:0; }
 .cv-art .photo { max-height:none; height:100%; }
+
+/* Wave 10: comms chains + typing indicator */
+.chainrow { display:flex; gap:6px; align-items:stretch; margin-bottom:6px; } .chainrow .mrow { margin-bottom:0; flex:1; } .chainrow .dismiss { min-width:64px; min-height:56px; }
+.chain-h { display:flex; align-items:center; gap:10px; margin-bottom:10px; } .chain-h .btn { margin-left:auto; min-height:44px; }
+.thread { display:flex; flex-direction:column; gap:10px; }
+.sms-bubble.dots { display:flex; gap:6px; align-items:center; min-height:40px; padding:10px 16px; }
+.sms-bubble.dots .dot { width:10px; height:10px; border-radius:50%; background:#9fc0ff; display:inline-block; animation:dotFloat 1s ease-in-out infinite; }
+.sms-bubble.dots .dot:nth-child(2) { animation-delay:.15s; } .sms-bubble.dots .dot:nth-child(3) { animation-delay:.3s; }
+@keyframes dotFloat { 0%,100% { transform:translateY(0) scale(.7); opacity:.6; } 50% { transform:translateY(-6px) scale(1.2); opacity:1; } }
+@media (prefers-reduced-motion: reduce) { .sms-bubble.dots .dot { animation:none; opacity:.85; } }
+.prov { display:block; font-size:13px; opacity:.85; margin-top:4px; line-height:1.35; }
+.choices { display:flex; gap:10px; margin:8px 0; } .choice { flex:1; min-height:56px; font-size:17px; font-weight:800; white-space:normal; line-height:1.15; border:2px solid var(--pink); }
+.ph-mono { width:44px; height:44px; border-radius:50%; display:flex; align-items:center; justify-content:center; font:900 18px/1 system-ui,sans-serif; letter-spacing:.04em; background:rgba(255,255,255,.14); border:2px solid rgba(255,255,255,.35); margin-bottom:4px; }
+.choices { margin:4px 0 0; gap:8px; } .choice { min-height:46px; font-size:16px; padding:4px 8px; }
+.nextbar .choices { margin:0; flex:0 1 auto; } .nextbar .choice { flex:0 1 auto; min-width:84px; min-height:48px; }

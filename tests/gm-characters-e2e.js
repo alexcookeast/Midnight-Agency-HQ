@@ -106,7 +106,7 @@ const U = "http://localhost:8135/", KEY = "midnight_agency_config_v1", CK = "mid
   ({ ctx, page, errs } = await open({ passCode: "4321", onboarded: true, stars: 3, trust: 2 }, agent));
   await page.click("text=Take a new case"); await page.waitForSelector(".cm-country"); await page.locator('.seg button:has-text("Agents")').tap(); await page.waitForSelector("[data-call]");
   const feed0 = await page.evaluate(() => window.__desk.state().cases.slice(-1)[0].board.length);
-  await page.locator("[data-call]").first().tap(); await page.waitForSelector("#callAnswer"); await page.locator("#callAnswer").tap(); await page.waitForSelector("#callReplies .callreply");
+  await page.locator("[data-call]").first().tap(); ok(await page.locator("#callAnswer").count() === 0, "user-started calls never show Incoming call / Answer"); await page.waitForSelector("#callReplies .callreply");
   ok(/in .+\. Where to, ?(recruit|.+)\?/.test(await page.locator("#callCap").innerText()) && /Zed Quill/.test(await page.locator("#callVeil").innerText()), "agent call uses the stored agent's words and name");
   await page.locator("#callReplies .callreply").first().tap(); await page.waitForFunction(() => !document.querySelector("#callVeil"), null, { timeout: 30000 });
   const after = await page.evaluate(([k, fk]) => ({ cfg: JSON.parse(localStorage.getItem(k)), f: JSON.parse(localStorage.getItem(fk)), feed: window.__desk.state().cases.slice(-1)[0].board.length }), [KEY, FK]);

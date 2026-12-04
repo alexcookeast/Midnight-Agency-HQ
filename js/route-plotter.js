@@ -33,6 +33,7 @@
 
   // start({ map, host, agent:{id,name,badge}, fromId, caseId, tokens(), startMin, onCommit(plan), onCancel(), cityName(id) })
   function start(o) {
+    function rt(min) { return TN.raceTime(min, o.timeMode, o.travelScale); }
     var map = o.map, host = o.host || map.host, from = o.fromId, startMin = o.startMin != null ? o.startMin : TN.nowMin();
     var name = o.cityName || function (id) { var p = global.WorldFactbook.findPlace(id); return p ? p.city : id; };
     var plan = TN.newPlan(from, startMin), preview = null, previewCharter = false, lastTap = { id: null, at: 0 }, closed = false;
@@ -53,7 +54,7 @@
       ]));
       bar.appendChild(h("div", { class: "rb-chain" }, stops));
       bar.appendChild(h("div", { class: "rb-sum", id: "rbSum" }, plan.legs.length
-        ? "Travel " + TN.fmtDur(sm.travelMin) + " · Layover " + TN.fmtDur(sm.layoverMin + sm.departureWaitMin) + " · Total " + TN.fmtDur(sm.totalMin) + " · Arrive " + TN.clockDay(sm.arriveMin, plan.startMin)
+        ? "Trip " + rt(sm.travelMin) + " · Wait " + rt(sm.layoverMin + sm.departureWaitMin) + " · Total " + rt(sm.totalMin) + " · Arrive " + TN.clock12(sm.arriveMin)
         : "Tap a lit city to see its departures. You can chain several legs."));
       if (plan.legs.length && sm.layoverMin + sm.departureWaitMin > 0) bar.appendChild(h("div", { class: "rb-note mute" }, "Waiting time counts against the suspect's clock."));
       bar.appendChild(h("div", { class: "rb-ctl" }, [
@@ -89,7 +90,7 @@
       var top = Math.max(60, Math.min(hhh - ht - 8, pt.y - ht / 2));
       hud.style.left = Math.max(8, left) + "px"; hud.style.top = top + "px";
     }
-    function fmtLeg(l) { return TN.clockDay(l.departMin, plan.startMin) + " → " + TN.clockDay(l.arriveMin, plan.startMin) + " · " + TN.fmtDur(l.durMin); }
+    function fmtLeg(l) { return TN.clock12(l.departMin) + " → " + TN.clock12(l.arriveMin) + " · " + rt(l.durMin); }
     function openHud(id) {
       var base = plan, toLeg = TN.options(base).filter(function (x) { return x.toId === id; })[0];
       if (!toLeg) return;
@@ -101,7 +102,7 @@
       hud = h("div", { class: "node-hud", id: "nodeHud", role: "dialog", "aria-label": "Departures from " + name(id) });
       hud.appendChild(h("div", { class: "nh-head" }, [h("b", { class: "nh-name" }, name(id)), h("span", { class: "mute" }, "Tier " + TN.tierOf(id) + " · " + TN.TIER_NAME[TN.tierOf(id)])]));
       hud.appendChild(h("div", { class: "nh-arrive", id: "nhArrive" }, [modeTag(leg.mode), h("span", null, " " + fmtLeg(leg)),
-        leg.waitMin > 0 ? h("div", { class: "nh-wait", id: "nhWait" }, "Layover: wait " + TN.fmtDur(leg.waitMin) + " for this departure") : h("div", { class: "nh-wait ok" }, leg.charter ? "Charter: leaves right now, no layover" : "No layover: leaves right away")]));
+        leg.waitMin > 0 ? h("div", { class: "nh-wait", id: "nhWait" }, "Wait " + rt(leg.waitMin) + " for this departure") : h("div", { class: "nh-wait ok" }, leg.charter ? "Charter: leaves right now, no layover" : "No layover: leaves right away")]));
       var chBtn = h("button", { class: "btn nh-charter" + (previewCharter ? " on" : ""), id: "nhCharter", "aria-pressed": previewCharter ? "true" : "false", disabled: (previewCharter || tokensFree() > 0) ? null : "",
         on: { click: function () { previewCharter = !previewCharter; openHud(id); } } }, previewCharter ? "Charter on (1 token)" : "Charter flight (1 token)");
       hud.appendChild(chBtn);
@@ -114,7 +115,7 @@
         list.appendChild(h("div", { class: "nh-rowwrap" }, [
           h("button", { class: "nh-row", "data-to": op.toId, on: { click: function () { lock(id, op.toId, false); } } }, [
             h("span", { class: "nh-rt" }, [modeTag(op.mode), h("b", null, " " + name(op.toId))]),
-            h("span", { class: "nh-rd mute" }, fmtLeg(l) + (l.waitMin > 0 ? " · wait " + TN.fmtDur(l.waitMin) : ""))
+            h("span", { class: "nh-rd mute" }, fmtLeg(l) + (l.waitMin > 0 ? " · wait " + rt(l.waitMin) : ""))
           ]),
           h("button", { class: "nh-rc", "data-charter-to": op.toId, "aria-label": "Charter to " + name(op.toId), disabled: tokensLeft() > 0 ? null : "", on: { click: function () { lock(id, op.toId, true); } } }, "Charter")
         ]));

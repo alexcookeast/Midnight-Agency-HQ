@@ -277,6 +277,8 @@
   function clockShort(abs, startAbs) { var d = dayOffset(abs, startAbs); return clock12(abs) + (d > 0 ? " +" + d : ""); }
   function fmtDur(min) { var m = Math.max(0, Math.round(min)), h = Math.floor(m / 60); return h ? h + "h" + (m % 60 ? " " + ("0" + (m % 60)).slice(-2) + "m" : "") : m + "m"; }
   // world minutes -> real milliseconds of play (mission mode is faster; ?speed=N divides further)
+  // Race-pace label: what a trip really costs the player on the clock ("8 sec"), never "14h 20m" or "+1 day".
+  function raceTime(worldMin, timeMode, speed) { var sec = Math.round(worldToMs(worldMin, timeMode, speed) / 1000); return sec < 1 ? "instant" : sec < 90 ? sec + " sec" : Math.round(sec / 60) + " min"; }
   function worldToMs(worldMin, timeMode, speed) { return worldMin * 60000 / ((timeMode === "real" ? 1 : MISSION_COMPRESS) * Math.max(1, Number(speed) || 1)); }
 
   // ---- itineraries (immutable plans)
@@ -334,7 +336,7 @@
     CAP: CAP, MINDEG: MINDEG, TIER_NAME: TIER_NAME, MODES: MODES, MODE_LABEL: MODE_LABEL, MISSION_COMPRESS: MISSION_COMPRESS, CRIME_COMPRESS: CRIME_COMPRESS,
     setRows: setRows, ensure: ensure, tierOf: tierOf, connections: connections, reachableFrom: reachableFrom, isConnected: isConnected, stats: stats,
     nodeIds: function () { return ensure().ids.slice(); },
-    nowMin: nowMin, clock12: clock12, clockDay: clockDay, clockShort: clockShort, dayOffset: dayOffset, fmtDur: fmtDur, worldToMs: worldToMs,
+    nowMin: nowMin, clock12: clock12, clockDay: clockDay, clockShort: clockShort, dayOffset: dayOffset, fmtDur: fmtDur, worldToMs: worldToMs, raceTime: raceTime,
     departureAtOrAfter: departureAtOrAfter, durationFor: durationFor,
     newPlan: newPlan, addLeg: addLeg, options: options, summary: summary, fastestPlan: fastestPlan, board: board
   };

@@ -222,8 +222,8 @@ load(["js/progress-reset.js"]);
 {
   const adm = JSON.parse(fs.readFileSync("data/geo/admin1.json")), riv = JSON.parse(fs.readFileSync("data/geo/rivers.json"));
   const names = riv.rivers.map(r => r.n);
-  for (const r of ["Mississippi", "Missouri", "St. Lawrence", "Columbia", "Colorado", "Rio Grande", "Amazon", "Nile", "Thames", "Rhine", "Danube", "Yangtze"]) ok(names.includes(r), "river present: " + r);
-  ok(adm.lines.length > 20 && adm.labels.some(l => l[1] === "Texas") && adm.labels.some(l => l[1] === "Ontario") && adm.labels.some(l => l[1] === "Nova Scotia"), "US states and Canadian provinces present");
+  for (const r of ["Mississippi", "Missouri", "St. Lawrence", "Columbia", "Colorado", "Rio Grande", "Amazonas", "Nile", "Thames", "Rhine", "Danube", "Yangtze"]) ok(names.includes(r), "river present: " + r);
+  ok(adm.labels.length > 20 && adm.labels.some(l => l[1] === "Texas") && adm.labels.some(l => l[1] === "Ontario") && adm.labels.some(l => l[1] === "Nova Scotia"), "US states and Canadian provinces present");
   const bytes = fs.statSync("data/geo/admin1.json").size + fs.statSync("data/geo/rivers.json").size + fs.statSync("data/geo/land.json").size; ok(bytes < 300 * 1024, "map data stays lean: " + Math.round(bytes / 1024) + " KB");
   ok(riv.rivers.every(r => r.r.length >= 4 && r.r.length % 2 === 0 && r.r.every(Number.isFinite)), "river geometry is well-formed");
 }

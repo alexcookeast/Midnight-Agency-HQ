@@ -220,37 +220,66 @@
     apply();
   }
 
-  // ---- noir music --------------------------------------------------------------------------------------
-  var BPM = 84, BEAT = 60 / BPM;
-  function note(freq, t, dur, type, vol2) {
-    var o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = freq; o.connect(g); g.connect(musicTrim);
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol2 * LEVEL.music / 0.12, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.start(t); o.stop(t + dur + 0.05);
+  // ---- upbeat spy-adventure music (Wave 10) ----------------------------------------------------------------
+  // 124 BPM, eighth-note grid, 4 bars (Am - F - C - G): four-on-the-floor kick, clap on 2 and 4, off-beat hats, octave-pulse bass,
+  // syncopated chord plucks and a catchy square-wave lead. Everything is synthesised, so it works offline with no files.
+  var BPM = 124, BEAT = 60 / BPM, STEP = BEAT / 2;
+  var ROOTS = [45, 41, 48, 43], CHORDS = [[69, 72, 76], [65, 69, 72], [67, 72, 76], [67, 71, 74]];
+  var LEAD = [[76, 0, 79, 81, 0, 79, 76, 72], [77, 0, 81, 84, 0, 81, 77, 72], [79, 0, 76, 79, 84, 0, 79, 76], [79, 0, 74, 79, 83, 0, 86, 83]];
+  var PULSE = [0, 0, 12, 0, 0, 12, 7, 12];                         // bass: root, root, octave, root, root, octave, fifth, octave
+  function note(freq, t, dur, type, vol2, dest) {
+    var o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = freq; o.connect(g); g.connect(dest || musicTrim);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol2 * LEVEL.music / 0.12, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.start(t); o.stop(t + dur + 0.05);
   }
-  function tick(t) {
-    var len = Math.floor(ctx.sampleRate * 0.04), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
-    for (var i = 0; i < len; i += 1) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
-    var s = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = buf; hp.type = "highpass"; hp.frequency.value = 5000; g.gain.value = 0.18 * LEVEL.music / 0.12;
-    s.connect(hp); hp.connect(g); g.connect(musicTrim); s.start(t);
+  function burst(t, secs, type, hz, vol2) {
+    var len = Math.floor(ctx.sampleRate * secs), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+    for (var i = 0; i < len; i += 1) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
+    var src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = buf; f.type = type; f.frequency.value = hz; g.gain.value = vol2 * LEVEL.music / 0.12;
+    src.connect(f); f.connect(g); g.connect(musicTrim); src.start(t);
   }
+  function kick(t) {
+    var o = ctx.createOscillator(), g = ctx.createGain(); o.type = "sine"; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.12);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(1.0 * LEVEL.music / 0.12, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2); o.connect(g); g.connect(musicTrim); o.start(t); o.stop(t + 0.25);
+  }
+  function tick(t) { burst(t, 0.04, "highpass", 6500, 0.16); }
+  function clap(t) { burst(t, 0.12, "bandpass", 1800, 0.35); }
   function scheduleMusic() {
-    if (!ctx || !st.music || !st.enabled) return;
+    if (!ctx || !st.music || !st.enabled || tracks.on) return;
     var horizon = ctx.currentTime + 1.4;
     if (nextBeat < ctx.currentTime) nextBeat = ctx.currentTime + 0.05;
     while (nextBeat < horizon) {
-      var b = beatIx % BASS.length, bar = Math.floor(beatIx / 4) % STABS.length;
-      note(mtof(BASS[b]), nextBeat, BEAT * 0.9, "triangle", 0.9);
-      if (beatIx % 2 === 1) tick(nextBeat);
-      if (beatIx % 8 === 2 || beatIx % 8 === 6) STABS[bar].forEach(function (m, i) { note(mtof(m), nextBeat + i * 0.012, BEAT * 1.6, "sine", 0.16); });
-      nextBeat += BEAT; beatIx += 1;
+      var stp = beatIx % 8, bar = Math.floor(beatIx / 8) % 4, t = nextBeat;
+      if (stp % 2 === 0) kick(t);
+      if (stp === 2 || stp === 6) clap(t);
+      if (stp % 2 === 1) tick(t);
+      note(mtof(ROOTS[bar] - 12 + PULSE[stp]), t, STEP * 0.85, "triangle", 0.8);
+      if (stp === 0 || stp === 3 || stp === 5 || stp === 7) CHORDS[bar].forEach(function (m, i) { note(mtof(m), t + i * 0.008, STEP * 1.4, "square", 0.07); });
+      var ld = LEAD[bar][stp]; if (ld) note(mtof(ld), t, STEP * 1.5, "square", 0.1);
+      nextBeat += STEP; beatIx += 1;
     }
+  }
+  // Optional bundled tracks: list files in assets/audio/index.json (node scripts/build-asset-index.mjs) and they replace the synth loop.
+  var tracks = { on: false, list: null, loading: false, el: null, ix: 0 };
+  function loadTracks(done) {
+    if (tracks.list) return done(); if (tracks.loading || !global.fetch) return done(); tracks.loading = true;
+    global.fetch("assets/audio/index.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : { files: [] }; }).catch(function () { return { files: [] }; }).then(function (j) { tracks.list = (j && j.files) || []; tracks.loading = false; done(); });
+  }
+  function playTrack() {
+    if (!tracks.list || !tracks.list.length || !ctx) return false;
+    try {
+      if (!tracks.el) { tracks.el = new Audio(); tracks.el.crossOrigin = "anonymous"; var srcN = ctx.createMediaElementSource(tracks.el); srcN.connect(musicTrim); tracks.el.addEventListener("ended", function () { tracks.ix = (tracks.ix + 1) % tracks.list.length; if (tracks.on && st.music && st.enabled) { tracks.el.src = "assets/audio/" + tracks.list[tracks.ix]; tracks.el.play().catch(function () {}); } }); }
+      tracks.el.src = "assets/audio/" + tracks.list[tracks.ix]; tracks.on = true; var pr = tracks.el.play(); if (pr && pr.catch) pr.catch(function () { tracks.on = false; });
+      return true;
+    } catch (e) { tracks.on = false; return false; }
   }
   function startMusic() {
     var a = getCtx(); if (!a) return;
     resume();                                                       // a gesture may arrive after the loop was created: always try to wake the context
-    if (!musicTimer) { nextBeat = a.currentTime + 0.1; scheduleMusic(); musicTimer = setInterval(scheduleMusic, 400); }
+    if (!musicTimer) { nextBeat = a.currentTime + 0.1; scheduleMusic(); musicTimer = setInterval(scheduleMusic, 400); loadTracks(function () { if (musicTimer && !tracks.on) playTrack(); }); }
+    else if (tracks.el && tracks.on) { try { tracks.el.play().catch(function () {}); } catch (e) {} }
     apply();
   }
-  function stopMusic() { clearInterval(musicTimer); musicTimer = 0; apply(); }
+  function stopMusic() { clearInterval(musicTimer); musicTimer = 0; if (tracks.el) { try { tracks.el.pause(); } catch (e) {} } tracks.on = false; apply(); }
   function setMusic(on) {
     st.music = !!on; try { global.localStorage.setItem(MUSIC_KEY, st.music ? "on" : "off"); } catch (e) {}
     if (st.music && st.enabled) startMusic(); else stopMusic();
@@ -292,10 +321,10 @@
   }
 
   global.Ambience = {
-    BIOMES: BIOMES, DUCK: DUCK, LEVEL: LEVEL, DEFAULT_VOL: DEFAULT_VOL, biomeFor: biomeFor, layersFor: layersFor, makeLoop: makeLoop, levels: levels, xfade: xfade, BASS: BASS,
-    init: init, enter: enter, leave: leave, setMusic: setMusic, musicOn: function () { return st.music; }, setEnabled: setEnabled, setSpeaking: setSpeaking,
+    BIOMES: BIOMES, DUCK: DUCK, LEVEL: LEVEL, DEFAULT_VOL: DEFAULT_VOL, biomeFor: biomeFor, layersFor: layersFor, makeLoop: makeLoop, levels: levels, xfade: xfade, BASS: ROOTS, BPM: BPM,
+    init: init, unlock: unlock, enter: enter, leave: leave, setMusic: setMusic, musicOn: function () { return st.music; }, setEnabled: setEnabled, setSpeaking: setSpeaking,
     setVolume: setVolume, volumes: function () { return { master: vol.master, music: vol.music, ambience: vol.ambience }; },
-    state: function () { return { enabled: st.enabled, music: st.music, speaking: st.speaking, bed: st.bed, biome: cur ? cur.name : null, musicRunning: !!musicTimer }; },
+    state: function () { return { enabled: st.enabled, music: st.music, speaking: st.speaking, bed: st.bed, biome: cur ? cur.name : null, musicRunning: !!musicTimer, bundled: tracks.on }; },
     debug: function () { return { musicTarget: lastTargets.music, bedTarget: lastTargets.bed, musicTimer: !!musicTimer, layers: cur ? cur.plan : null }; },
     hasAudio: function () { return !!getCtx(); }
   };

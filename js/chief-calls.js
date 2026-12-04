@@ -6,7 +6,7 @@
    always arrive at wrap-up, which is also "right away" because that is when they happen. */
 (function (global) {
   "use strict";
-  var CHIEF = { id: "chief", name: "The Chief", voice: { pitch: 0.95, rate: 0.97 }, foley: "chime", prefer: ["ryan", "guy", "daniel", "arthur", "david", "uk english"] };
+  var CHIEF = { id: "chief", name: "The Chief", voice: { pitch: 0.95, rate: 0.97, gender: "m" }, foley: "chime", prefer: ["ryan", "guy", "daniel", "arthur", "david", "uk english"] };
   var MID = {
     firstTrail: { once: true, line: "First lead on the board. Good. Keep your agents moving." },
     lucky: { line: "I heard about that break. Lucky, maybe. Sharp agents make their own luck." },

@@ -63,8 +63,8 @@ const FAKE = `window.SpeechRecognition = function () { var me = this; this.start
   await page.locator('.seg button:has-text("Agents")').tap(); await page.waitForSelector("[data-call]");
   await big(page, "[data-call]");
   const feedBefore = await page.evaluate(() => window.__desk.state().cases.slice(-1)[0].board.length);
-  await page.locator("[data-call]").first().tap(); await page.waitForSelector("#callAnswer"); ok(true, "agent check-in rings first");
-  await big(page, "#callAnswer"); await page.locator("#callAnswer").tap(); await page.waitForSelector("#callReplies .callreply");
+  await page.locator("[data-call]").first().tap(); await page.waitForSelector("#callReplies .callreply"); ok(await page.locator("#callAnswer").count() === 0, "user-started check-in connects directly (no Incoming call)");
+
   ok(/Where should I look first/.test(await page.locator("#callCap").innerText()), "agent asks where to look");
   const labels = await page.locator("#callReplies .callreply").allInnerTexts(); ok(labels.length === 5 && labels.includes("Plot a route"), "three places + Plot a route + goodbye: " + labels.join("|"));
   await page.evaluate(() => { window.__says = "check the market"; }); await page.locator("#callMic").tap();
