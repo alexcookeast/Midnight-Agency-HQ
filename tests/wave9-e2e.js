@@ -26,7 +26,8 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     ok(await page.locator("#dsObjectArt .ph").count() === 1 && await page.locator("#dsObjectArt svg").count() === 0, "no photo yet: a plain placeholder shows, not drawn svg art"); ok((await page.locator("#dsObjectName").innerText()) === t.name, "the dossier names the real treasure"); ok(new RegExp(t.venue).test(await page.locator("#layer").innerText()), "the dossier says where it is kept");
     ok(await page.locator("#dsObjectArt").getAttribute("data-photo") === "none", "slot is marked as having no photo (nothing requested: index.json is empty)");
   }
-  ok(photoReqs.length === 0, "no photo files requested while none exist (no 404 noise): " + photoReqs.join(","));
+  { const have = new Set(["treasures", "cities"].flatMap(d => JSON.parse(fs.readFileSync(path.join(root, "assets", d, "index.json"), "utf8")).files.map(f => d + "/" + f)));
+    const stray = photoReqs.filter(u => !have.has(u.split("/assets/")[1])); ok(stray.length === 0, "only photo files listed in index.json are requested (no 404 noise): " + stray.join(",")); }
   await page.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; });
   // ---- dropping a photo in just works: serve an index.json that lists it and the file itself
   const page2 = await ctx.newPage(); await page2.route(/open-meteo|googleapis/, r => r.abort()); await page2.addInitScript(() => { try { localStorage.setItem("ma_desk_sound", "off"); } catch (e) {} });
