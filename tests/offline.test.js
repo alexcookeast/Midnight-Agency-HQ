@@ -4,7 +4,7 @@ const root = path.resolve(__dirname, ".."); let n = 0; const ok = (c, m) => { as
 const man = JSON.parse(fs.readFileSync(path.join(root, "sw-manifest.json"), "utf8")); const set = new Set(man.files);
 
 // ---- the manifest is current: same recipe as scripts/build-sw-manifest.mjs
-const h = crypto.createHash("sha1"); for (const f of man.files) { ok(fs.existsSync(path.join(root, f)), "listed file exists: " + f); h.update(f).update(fs.readFileSync(path.join(root, f))); }
+const h = crypto.createHash("sha1"); for (const f of man.files) { ok(fs.existsSync(path.join(root, f)), "listed file exists: " + f); { const b = fs.readFileSync(path.join(root, f)); h.update(f).update(/\.(html|js|mjs|css|json|svg|txt|webmanifest)$/i.test(f) ? Buffer.from(b.toString("latin1").replace(/\r\n/g, "\n"), "latin1") : b); }; }
 ok(h.digest("hex").slice(0, 12) === man.version, "sw-manifest.json is stale: run  node scripts/build-sw-manifest.mjs");
 ok(man.count === man.files.length && man.files.length > 50, "count matches");
 

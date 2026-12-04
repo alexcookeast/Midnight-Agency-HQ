@@ -23,7 +23,7 @@ for (const d of DIRS) await walk(d, files);
 files.sort();
 const h = crypto.createHash("sha1");
 let bytes = 0;
-for (const f of files) { const b = await fs.readFile(path.join(root, f)); bytes += b.length; h.update(f).update(b); }
+for (const f of files) { const b = await fs.readFile(path.join(root, f)); bytes += b.length; h.update(f).update(/\.(html|js|mjs|css|json|svg|txt|webmanifest)$/i.test(f) ? Buffer.from(b.toString("latin1").replace(/\r\n/g, "\n"), "latin1") : b); }   // line endings never change the version (Windows autocrlf checkouts)
 const manifest = { version: h.digest("hex").slice(0, 12), count: files.length, bytes, files };
 await fs.writeFile(path.join(root, "sw-manifest.json"), JSON.stringify(manifest));
 console.log("sw-manifest.json:", files.length, "files,", (bytes / 1048576).toFixed(1), "MB, version", manifest.version);
