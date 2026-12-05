@@ -5,7 +5,7 @@ const srv = http.createServer((q, r) => { let f = path.join(root, decodeURICompo
 let n = 0; const ok = (c, m) => { assert(c, m); n++; };
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
 (async () => {
-  const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, hasTouch: true }); const page = await ctx.newPage(); const errs = [];
+  const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, hasTouch: true, serviceWorkers: "block" }); const page = await ctx.newPage(); const errs = [];
   page.on("pageerror", e => errs.push(e.message)); page.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
   const photoReqs = []; page.on("request", r => { if (/assets\/(treasures|cities)\/[^/]+\.(jpe?g|png|webp)$/.test(r.url())) photoReqs.push(r.url()); });
   await page.route(/open-meteo|googleapis/, r => r.abort()); await page.addInitScript(() => { try { localStorage.setItem("ma_desk_sound", "off"); } catch (e) {} });
@@ -20,7 +20,7 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   const t = await page.evaluate(() => { const c = __desk.state().cases[0], T = Treasures.byId(c.crime.treasure); return { id: T.id, name: T.name, venue: T.venue, city: T.placeId }; });
   ok(t.id && t.venue, "the case is about a real treasure: " + t.name + " at " + t.venue); ok((await page.locator(".card.brief, #nextBar").first().innerText()).length > 0, "desk rendered");
   ok(new RegExp(t.name.replace(/^The /, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).test(await page.evaluate(() => document.body.innerText + " " + __desk.state().cases[0].board.map(b => b.text).join(" "))), "the treasure's name appears in the case text");
-  await page.click("#briefBtn, text=Dossier Brief").catch(() => {}); await page.waitForTimeout(300);
+  await page.click("#dossierBtn").catch(() => {}); await page.waitForTimeout(300);
   for (let i = 0; i < 4 && !(await page.locator("#dsObjectArt").count()); i++) { const nx = page.locator("#layer .btn.pink, #layer button:has-text('Next')").first(); if (await nx.count()) await nx.click(); await page.waitForTimeout(200); }
   if (await page.locator("#dsObjectArt").count()) {
     ok(await page.locator("#dsObjectArt .ph").count() === 1 && await page.locator("#dsObjectArt svg").count() === 0, "no photo yet: a plain placeholder shows, not drawn svg art"); ok((await page.locator("#dsObjectName").innerText()) === t.name, "the dossier names the real treasure"); ok(new RegExp(t.venue).test(await page.locator("#layer").innerText()), "the dossier says where it is kept");

@@ -23,7 +23,10 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   for (const sel of [".bar .btn", ".seg button", ".cm-zoom button", ".ic-fb"]) for (const el of await page.locator(sel).all()) { const bx = await el.boundingBox(); if (bx) ok(bx.height >= 44 && bx.width >= 44, sel + " is 44px+: " + Math.round(bx.width) + "x" + Math.round(bx.height)); }
   // tap a country -> Factbook entry
   // the world is drawn 3x for wrapping: use the copy that is actually on screen
-  const onScreen = async sel => { for (const el of await page.locator(sel).all()) { const bx = await el.boundingBox(); if (bx && bx.x >= 0 && bx.x + bx.width <= 1280 && bx.width > 4) return { el, bx }; } return null; };
+  let mapPane = null; const inMap = bx => { if (!mapPane) return true; return bx.x >= mapPane.x && bx.x + bx.width <= mapPane.x + mapPane.width && bx.y >= mapPane.y && bx.y + bx.height <= mapPane.y + mapPane.height; };
+  const onScreen = async sel => { mapPane = await page.locator("#map").boundingBox(); return onScreen0(sel); };
+  const hitOk = (el, bx) => el.evaluate((n, p) => { const t = document.elementFromPoint(p[0], p[1]), g = n.closest(".cm-plotnode, .cm-agent") || n; return !!t && g.contains(t); }, [bx.x + bx.width / 2, bx.y + bx.height / 2]);
+  const onScreen0 = async sel => { for (const el of await page.locator(sel).all()) { const bx = await el.boundingBox(); if (bx && bx.width > 4 && inMap(bx) && await hitOk(el, bx)) return { el, bx }; } return null; };
   // pick a point that really lies on Brazil (not a city dot, pin or label sitting on top of it)
   const brPt = await page.evaluate(() => { for (const el of document.querySelectorAll('.cm-country[data-iso="BR"]')) { const r = el.getBoundingClientRect(); if (r.x < 0 || r.right > innerWidth) continue; for (let fy = .2; fy < .9; fy += .05) for (let fx = .2; fx < .9; fx += .05) { const x = r.x + r.width * fx, y = r.y + r.height * fy, t = document.elementFromPoint(x, y); if (t && t.getAttribute && t.getAttribute("data-iso") === "BR") return { x, y }; } } return null; });
   ok(!!brPt, "found a spot on Brazil"); await page.mouse.click(brPt.x, brPt.y); await page.waitForSelector(".fb-head h1");

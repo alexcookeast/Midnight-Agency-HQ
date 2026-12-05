@@ -82,7 +82,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   await page.evaluate(() => document.getElementById("layer").innerHTML = "");
 
   // ---- Spycraft hook + Cipher Lab
-  await page.click("text=Factbook"); await page.click("text=Field notes"); await page.click(".fb-item >> text=Caesar Shift Cipher");
+  await page.click("#factbookBtn"); await page.click("text=Field notes"); await page.click(".fb-item >> text=Caesar Shift Cipher");
   ok(await page.locator(".fb-detail >> text=Try it in the lab").count() === 1, "Caesar note offers the lab");
   await page.click(".fb-detail >> text=Try it in the lab"); await page.waitForSelector("#clVeil");
   ok(await page.locator("#clCipher").count() === 1, "Spycraft opens the Cipher Lab");

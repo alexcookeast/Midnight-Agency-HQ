@@ -963,6 +963,17 @@
     return events;
   }
 
+  // Reading is never a cost: while the player is in the Factbook, a dossier or a brief, every running case clock stays parked at "now".
+  // Call it each second while a reference sheet is open (before tick). Cases held for an on-scene agent are already paused. Returns how many clocks were parked.
+  function pauseClock(state, now) {
+    var n = 0;
+    (state.cases || []).forEach(function (c) {
+      if (c.status === "solved" || c.holdSince != null) return;
+      if (now > c.lastTickAt) { c.lastTickAt = now; n += 1; }
+    });
+    return n;
+  }
+
   // ------------------------------------------------------------------ on-scene orders and clues
 
   function giveOrders(state, ctx, req) {
@@ -1111,6 +1122,7 @@
     dispatchAgent: dispatchAgent,
     giveOrders: giveOrders,
     tick: tick,
+    pauseClock: pauseClock,
     agentPositions: agentPositions,
     addPing: addPing,
     toggleRuledOut: toggleRuledOut,

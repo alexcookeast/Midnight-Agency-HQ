@@ -15,7 +15,10 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}✈⛴\u{1F680}-\u{1F6FF}️]/u;
   await page.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; });
   // a lit node whose centre is really tappable (not under the route bar or HUD)
   const litNode = async () => { const r = await page.evaluate(() => { for (const el of document.querySelectorAll(".cm-plotnode.cm-pn-opt .cm-pdot")) { const b = el.getBoundingClientRect(), x = b.x + b.width / 2, y = b.y + b.height / 2; if (x < 0 || x > innerWidth || y < 0 || y > innerHeight) continue; let t = document.elementFromPoint(x, y); while (t && !(t.getAttribute && t.getAttribute("data-plot"))) t = t.parentNode; if (t) return { x, y, id: t.getAttribute("data-plot") }; } return null; }); return r; };
-  const onScreen = async sel => { for (const el of await page.locator(sel).all()) { const bx = await el.boundingBox(); if (bx && bx.x >= 0 && bx.x + bx.width <= 1280 && bx.y >= 0 && bx.y + bx.height <= 800) return { el, bx }; } return null; };
+  let mapPane = null; const inMap = bx => { if (!mapPane) return true; return bx.x >= mapPane.x && bx.x + bx.width <= mapPane.x + mapPane.width && bx.y >= mapPane.y && bx.y + bx.height <= mapPane.y + mapPane.height; };
+  const onScreen = async sel => { mapPane = await page.locator("#map").boundingBox(); return onScreen0(sel); };
+  const hitOk = (el, bx) => el.evaluate((n, p) => { const t = document.elementFromPoint(p[0], p[1]), g = n.closest(".cm-plotnode, .cm-agent") || n; return !!t && g.contains(t); }, [bx.x + bx.width / 2, bx.y + bx.height / 2]);
+  const onScreen0 = async sel => { for (const el of await page.locator(sel).all()) { const bx = await el.boundingBox(); if (bx && inMap(bx) && await hitOk(el, bx)) return { el, bx }; } return null; };
   const agents = await page.evaluate(() => Object.keys(__desk.state().agents)); ok(agents.length >= 2, "two agents on the starter crew");
   ok(await page.evaluate(() => MidnightAgencyConfig.charterTokens()) === 1, "a fresh profile shows 1 Charter Token");
   // ---- plain city panel: intel + departure board, no blind dispatch
