@@ -59,7 +59,7 @@ h1, h2 { margin:0 0 6px; } h2 { font-size:17px; } h1 { font-size:22px; }
 .stamp { display:inline-block; border:3px double var(--pink); color:var(--pink); border-radius:12px; padding:6px 10px; margin:4px; font-weight:900; transform:rotate(-3deg); }
 
 /* overlays */
-.veil { position:fixed; inset:0; background:rgba(8,6,20,.78); display:flex; align-items:center; justify-content:center; padding:16px; z-index:20; }
+.veil { position:fixed; inset:0; background:rgba(8,6,20,.78); display:flex; align-items:center; justify-content:center; padding:16px; z-index:60; }
 .sheet { background:var(--card); border:2px solid var(--pink); border-radius:22px; padding:18px 20px; width:min(640px,100%); max-height:92vh; overflow-y:auto; }
 .sheet.fb { width:min(980px,100%); height:90vh; display:flex; flex-direction:column; overflow:hidden; }
 .focusbtn { display:block; width:100%; text-align:left; min-height:64px; margin-top:8px; padding:10px 14px; border-radius:14px; border:1px solid var(--line); background:var(--card2); }
@@ -527,8 +527,8 @@ svg.cm-z2 .cm-river { stroke-opacity:.8; } svg.cm-z2 .cm-admin1 { stroke-opacity
 .ca-q { font-weight:800; font-size:18px; }
 .ca-opts { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
 .ca-opt { font-size:17px; } .ca-opt.out { opacity:.35; text-decoration:line-through; }
-.ca-card .cl-note, .ca-card .cl-lbl { color:#1b1630; } .ca-card .cl-msg { color:#F6EEDB; }
-.desk.on-counter { grid-template-columns:minmax(0,1fr); grid-template-areas:"map" "feed"; } .desk.on-counter .area-side { display:none; }
+.ca-card .cl-note, .ca-card .cl-lbl { color:#1b1630; } .ca-card .cl-msg { background:#14102B; color:#FFF4D6; border:2px solid #0b0820; font-weight:800; } .ca-card .cl-msg.out { color:#FFD866; }
+
 .ca-card .cl-msg { font-size:20px; letter-spacing:2px; word-break:break-word; }
 .ca-card .cl-dial { display:flex; align-items:center; justify-content:center; gap:14px; }
 .ca-card .cl-acts { display:flex; flex-wrap:wrap; gap:8px; }
@@ -536,3 +536,23 @@ svg.cm-z2 .cm-river { stroke-opacity:.8; } svg.cm-z2 .cm-admin1 { stroke-opacity
 .ca-result { text-align:center; display:flex; flex-direction:column; gap:8px; align-items:center; padding:8px 0; }
 .ca-big { font-size:24px; font-weight:900; } .ca-result.win .ca-big { color:#B8860B; }
 @media (max-height:700px) { .ca-card { gap:6px; } .ca-say { font-size:14px; } .ca-card .cl-msg { font-size:17px; } .ca-av { width:40px; height:40px; font-size:24px; } }
+
+/* ---- Wave 12b: map-first layout. The World Map is the full-width canvas. Everything else is a popup over a dimmed map, one at a time. ---- */
+.desk:not(.classic) { grid-template-columns:minmax(0,1fr); grid-template-areas:"map" "feed"; }
+.desk:not(.classic) .area-side { grid-area:map; z-index:7; pointer-events:none; display:flex; justify-content:flex-end; align-items:flex-start; padding:8px 8px 0 0; position:relative; }
+.desk:not(.classic) .area-side .colfill { height:auto; width:auto; pointer-events:none; }
+.desk:not(.classic) .area-side .seg { pointer-events:auto; gap:4px; padding:4px; border-radius:14px; background:rgba(20,16,43,.88); border:1px solid var(--line); }
+.desk:not(.classic) .area-side .seg button { flex:none; min-width:72px; min-height:44px; padding:0 8px; }
+.desk:not(.classic) .area-side .sidex, .desk:not(.classic) .area-side #sideBody { display:none; }
+.desk.side-open .area-side { justify-content:center; align-items:center; justify-items:center; position:absolute; inset:0; z-index:40; background:rgba(8,6,24,.55); pointer-events:auto; display:grid; place-items:center; padding:10px; border-radius:16px; }
+.desk.side-open .area-side .colfill { pointer-events:auto; width:min(780px,100%); height:auto; max-height:100%; background:#1B1538; border:2px solid var(--pink); border-radius:16px; padding:10px; box-shadow:0 10px 40px rgba(0,0,0,.5); }
+.desk.side-open .area-side #sideBody { display:block; flex:1 1 auto; min-height:0; overflow-y:auto; }
+.desk.side-open .area-side .sidex { display:block; flex:none; min-width:84px; background:var(--card); border-color:var(--pink); }
+/* City Scene + counter-attack: centered modal over a softly dimmed map */
+.desk.on-scene::before, .desk.on-counter::before { content:""; position:absolute; inset:0; background:rgba(8,6,24,.55); z-index:29; border-radius:16px; }
+.desk:not(.classic) .area-map.stage-scene { position:static; }
+.desk:not(.classic) .cityscene { position:absolute; inset:8px 5%; z-index:30; box-shadow:0 12px 44px rgba(0,0,0,.6); border:2px solid #0b0820; }
+.desk.on-counter .cityscene { inset:8px 10%; background:#F6EEDB; border-color:#0b0820; padding:0; overflow:hidden; }
+.sc-close { position:absolute; top:6px; right:6px; z-index:5; min-height:44px; min-width:44px; padding:0 12px; }
+.desk.on-counter .sc-close { display:none; }
+.desk:not(.classic) .sc-stamp { right:68px; }

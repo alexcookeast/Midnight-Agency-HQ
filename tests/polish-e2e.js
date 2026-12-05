@@ -30,7 +30,7 @@ const U = "http://localhost:8137/", KEY = "midnight_agency_config_v1";
   // ---------- 2. desk at 1024x600: the brief is not repeated
   let { ctx, page, errs } = await mk({ width: 1024, height: 600 });
   await page.goto(U + "midnight-agency-passcode.html"); await page.evaluate(k => localStorage.setItem(k, JSON.stringify({ player: { passCode: "4321", onboarded: true, stars: 3, trust: 3 } })), KEY);
-  await page.goto(U + "player-dashboard.html?dev=1&speed=30"); await page.waitForSelector(".seg button"); await page.click("text=Take a new case"); await page.waitForSelector(".cm-country");
+  await page.goto(U + "player-dashboard.html?dev=1&layout=classic&speed=30"); await page.waitForSelector(".seg button"); await page.click("text=Take a new case"); await page.waitForSelector(".cm-country");
   await page.waitForFunction(() => document.querySelectorAll(".cm-city").length >= 250, null, { timeout: 8000 }); ok(true, "map cities still load (the Factbook links table is loaded alongside them)");
   const pop = await page.evaluate(() => { const v = document.querySelector(".veil .sheet, .sheet"); return v ? v.innerText : ""; });
   const sideBrief = await page.evaluate(() => [...document.querySelectorAll(".card.brief")].map(e => e.innerText));
@@ -44,7 +44,7 @@ const U = "http://localhost:8137/", KEY = "midnight_agency_config_v1";
   // ---------- 3. Factbook cross-links in the real UI (touch, 1024x600)
   ({ ctx, page, errs } = await mk({ width: 1024, height: 600 }));
   await page.goto(U + "midnight-agency-passcode.html"); await page.evaluate(k => localStorage.setItem(k, JSON.stringify({ player: { passCode: "4321", onboarded: true, stars: 3, trust: 3 } })), KEY);
-  await page.goto(U + "player-dashboard.html?dev=1&speed=30"); await page.waitForSelector(".seg button"); await page.waitForFunction(() => window.FactbookLinks && FactbookLinks.ready());
+  await page.goto(U + "player-dashboard.html?dev=1&layout=classic&speed=30"); await page.waitForSelector(".seg button"); await page.waitForFunction(() => window.FactbookLinks && FactbookLinks.ready());
   await page.click("#factbookBtn"); await page.waitForSelector(".fb-item"); await page.locator('.fb-item[data-iso="FR"]').first().tap(); await page.waitForSelector(".fb-chip[data-link-kind]");
   const kinds = await page.locator(".fb-chip[data-link-kind]").evaluateAll(es => [...new Set(es.map(e => e.getAttribute("data-link-kind")))]); ok(["language", "currency", "region"].every(k => kinds.includes(k)), "France shows language, money and region links: " + kinds);
   for (const el of await page.locator(".fb-chip").all()) { const bx = await el.boundingBox(); if (bx) ok(bx.height >= 43.5 && bx.width >= 43.5, "link chip is 44px+ (" + Math.round(bx.width) + "x" + Math.round(bx.height) + ")"); }
@@ -64,7 +64,7 @@ const U = "http://localhost:8137/", KEY = "midnight_agency_config_v1";
   // links data missing: the Factbook still opens
   ({ ctx, page, errs } = await mk({ width: 1024, height: 600 })); await page.route(/factbook-links\.json/, r => r.abort());
   await page.goto(U + "midnight-agency-passcode.html"); await page.evaluate(k => localStorage.setItem(k, JSON.stringify({ player: { passCode: "4321", onboarded: true, stars: 3, trust: 3 } })), KEY);
-  await page.goto(U + "player-dashboard.html?dev=1&speed=30"); await page.waitForSelector(".seg button"); await page.click("#factbookBtn"); await page.waitForSelector(".fb-item"); await page.locator('.fb-item[data-iso="FR"]').first().tap(); await page.waitForTimeout(300);
+  await page.goto(U + "player-dashboard.html?dev=1&layout=classic&speed=30"); await page.waitForSelector(".seg button"); await page.click("#factbookBtn"); await page.waitForSelector(".fb-item"); await page.locator('.fb-item[data-iso="FR"]').first().tap(); await page.waitForTimeout(300);
   ok(await page.locator(".fb-body").innerText().then(t => t.length > 50), "Factbook still works with no links file (no chips, no crash)"); ok(errs.length === 0, "no errors without the links file: " + errs.join("|")); await ctx.close();
 
   await b.close(); srv.close(); console.log("polish e2e: " + n + " checks passed");

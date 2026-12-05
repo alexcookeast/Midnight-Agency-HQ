@@ -40,13 +40,13 @@ const BAR_BTNS = ["factbookBtn", "passportBtn", "dossierBtn", "musicBtn", "setti
     // ---- one tap on an agent card turns the stage to their City Scene
     ok(await page.locator("#scene").isHidden(), tag + "the stage opens on the world map");
     await page.locator("#roster .rcard").first().tap(); await page.waitForSelector("#scene:not([hidden])"); await page.waitForTimeout(250);
-    const sc = await page.evaluate(() => { const s = document.getElementById("scene").getBoundingClientRect(), m = document.getElementById("map").getBoundingClientRect(); const a = [...document.querySelectorAll("#sceneActions .sc-act")]; return { acts: a.map(x => x.dataset.focus), dis: a.map(x => x.disabled), labels: a.map(x => x.querySelector("b").innerText), city: document.getElementById("sceneCity").innerText, dlg: !!document.getElementById("sceneDialog"), within: s.right <= innerWidth + 1, sameBox: Math.abs(s.width - m.width) < 2, plot: !!document.getElementById("scenePlot"), hint: a.map(x => x.getBoundingClientRect().height) }; });
+    const sc = await page.evaluate(() => { const s = document.getElementById("scene").getBoundingClientRect(), m = document.getElementById("map").getBoundingClientRect(); const a = [...document.querySelectorAll("#sceneActions .sc-act")]; return { acts: a.map(x => x.dataset.focus), dis: a.map(x => x.disabled), labels: a.map(x => x.querySelector("b").innerText), city: document.getElementById("sceneCity").innerText, dlg: !!document.getElementById("sceneDialog"), within: s.right <= innerWidth + 1, sameBox: s.left >= m.left - 1 && s.right <= m.right + 1 && m.width > innerWidth * 0.9, plot: !!document.getElementById("scenePlot"), hint: a.map(x => x.getBoundingClientRect().height) }; });
     ok(sc.acts.join() === "locals,records,transit" && sc.labels.join("|") === "Question Local Witness|Search the Scene|Check Transit Hub", tag + "three investigation actions on the city card: " + sc.labels.join(" / "));
     ok(sc.dis.every(Boolean) && sc.plot, tag + "an idle agent can't investigate yet, so the card offers Plot route instead");
-    ok(sc.city.length > 1 && sc.dlg && sc.within && sc.sameBox, tag + "scene shows the city, a dialogue card and sits exactly over the map pane (" + sc.city + ")");
+    ok(sc.city.length > 1 && sc.dlg && sc.within && sc.sameBox, tag + "scene shows the city, a dialogue card and sits as a popup within the full-width map pane (" + sc.city + ")");
     ok(sc.hint.every(h => h >= 44), tag + "scene actions are 44px+ tall");
     ok(await page.locator("#roster .rcard.on").count() === 1, tag + "the selected agent's card is highlighted");
-    await page.click("#stageMap"); ok(await page.locator("#scene").isHidden() && await page.locator("#map").isVisible(), tag + "World Map toggle returns to the unobstructed map");
+    await page.click("#sceneClose"); ok(await page.locator("#scene").isHidden() && await page.locator("#map").isVisible(), tag + "the popup Close button returns to the unobstructed map");
     ok(await page.evaluate(() => { const m = document.getElementById("map").getBoundingClientRect(); return m.width >= innerWidth * 0.55 && m.height >= innerHeight * 0.5; }), tag + "map keeps most of the screen");
     await ctx.close();
   }

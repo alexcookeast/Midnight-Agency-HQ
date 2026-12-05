@@ -1,6 +1,6 @@
 /* Midnight Agency - suspect counter-attacks (Wave 12). Pure logic, no DOM, so Node can test it.
    While the partner investigates or travels, the suspect may strike back:
-     scramble - the crew jams HQ's radio. A short coded message (one Cipher Lab round, shift told) hides a tip.
+     scramble - the crew jams HQ's radio. A short coded word (one Cipher Lab round, small hidden shift) hides a tip.
      decoy    - a fake tip points the wrong way. Check the Factbook to see it is wrong (a clue-quiz question).
    Rules that keep it kind for a 7-year-old: a counter-attack only ever ADDS something. Solving it earns a bonus clue and a trust dot.
    Wrong answers cost nothing, a hint is always there, and "Ask HQ" skips it with no penalty (the trail is never blocked).
@@ -42,9 +42,8 @@
 
   function scrambleRound(c, ctx, rng) {
     var CL = global.CipherLab && global.CipherLab.core; if (!CL) return null;
-    var level = Math.max(1, Math.min(LEVEL_CAP, Math.floor(Number(ctx && ctx.rankLevel) || 1)));
     var avoid = log(c).filter(function (x) { return x.plain; }).map(function (x) { return x.plain; });
-    return CL.makeRound(level, rng, avoid);
+    return CL.makeSimple(rng, avoid);               // 4-5 letter word, shift 1-5, shift not told
   }
   function decoyRound(c, ctx, deps) {
     var CQ = global.ClueQuiz; if (!CQ || !deps || !deps.place) return null;
@@ -71,14 +70,14 @@
       intro: n + ": Hmm, this tip smells fishy! Can you check it against the Factbook?",
       win: n + ": Good eye, boss! I knew you would spot the fake.", skip: n + ": No worries, boss. HQ will check it. We keep going!", miss: "Not quite. Have another look!" };
     return {
-      intro: n + ": Boss! The suspect scrambled our radio! Turn the dial until it makes sense.",
+      intro: n + ": Boss! The suspect scrambled our radio! Turn the dial until a real word shows up.",
       win: n + ": You cracked it! Nobody beats you at codes.", skip: n + ": No worries, boss. HQ will decode it. We keep going!", miss: "Not a real word yet. Keep turning!" };
   }
 
   function hint(c) {
     var k = c && c.counter; if (!k || k.status !== "open") return null;
     k.hints += 1;
-    if (k.kind === "scramble") return { text: global.CipherLab.core.hint(k.round), eliminated: null };
+    if (k.kind === "scramble") return { text: "Turn the dial until the letters spell a real word.", eliminated: null };
     var r = k.round, wrong = r.options.filter(function (o) { return o.pid !== r.correctId && r.elim.indexOf(o.pid) === -1; });
     if (!wrong.length) return { text: "Tap Open Factbook and look the city up!", eliminated: null };
     var pick = wrong[(k.hints - 1) % wrong.length]; r.elim.push(pick.pid);

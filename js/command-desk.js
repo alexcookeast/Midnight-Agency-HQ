@@ -194,7 +194,7 @@
   function startPlotAdvanced(agentId, targetId) {
     var c = curCase(), a = state && state.agents[agentId], d = AR.byId(agentId);
     if (!a || !d) return;
-    cancelTravel();
+    closeSide(); cancelTravel();
     if (!c) { toast("Take a case first, then plot a route."); return; }
     if (a.status === "traveling") { toast(d.name + " is already on the way."); return; }
     if (!window.RoutePlotter || !window.TransitNetwork || !map) { toast("The route map is not ready yet."); return; }
@@ -238,7 +238,7 @@
     closeLayer(); if (view.drawer) closeDrawer();
     if (plotter) plotter.cancel();
     map.closeCard(); map.focusPlace(a.stationPlaceId);
-    view.stage = "map"; travel = { agentId: agentId, destId: null, plan: null };
+    closeSide(); view.stage = "map"; travel = { agentId: agentId, destId: null, plan: null };
     renderStage();
     if (targetId) pickDest(targetId); else renderTravelDock();
   }
@@ -327,7 +327,7 @@
   }
 
   // ------------------------------------------------------------------ sheets
-  function closeLayer() { parkClock(); $("layer").innerHTML = ""; updateGauge(); }
+  function closeLayer() { parkClock(); $("layer").innerHTML = ""; var sc0 = $("scene"); if (sc0) sc0.style.visibility = ""; updateGauge(); }
   // ⚙️ Settings: every audio / display control and Reset Progress live here, not in the header.
   function applyAudioPrefs() {
     if (!window.Ambience) return;
@@ -722,10 +722,19 @@
     if (q != null && isFinite(Number(q))) return Math.max(0, Math.min(1, Number(q)));
     return navigator.webdriver ? 0 : null;           // null = CounterAttack.ODDS; automated tests stay deterministic unless they ask
   }
+  // ---- Wave 12b: map-first layout. The map is the canvas; the side panel, City Scene, counter-attacks and call rings are popups over a dimmed map, one at a time.
+  var CLASSIC = query.get("layout") === "classic";               // dev/tests: the old always-visible right column
+  function sideShown() { return !CLASSIC && !!view.sideOpen; }
+  function layerBusy() { var l = $("layer"); return !!(l && l.children.length) || !!document.querySelector(".ring, #callVeil"); }
+  // Is any popup up that an incoming call (or a counter-attack) must wait behind?
+  function popupBusy() { return layerBusy() || sideShown() || !!view.drawer || view.stage === "scene" || view.stage === "counter"; }
+  function closeSide() { view.sideOpen = false; var dk = document.querySelector(".desk"); if (dk) dk.classList.remove("side-open"); }
   function counterOpen(c) { return !!(c && window.CounterAttack && window.CounterAttack.isOpen(c)); }
   function partnerFirst() { var id = CE.partnerIds(state)[0], d = id && AR.byId(id); return d ? d.name.split(" ")[0] : "Sofia"; }
   function maybeCounter(trigger) {
     var c = curCase(), CA = window.CounterAttack; if (!c || !CA || !window.CounterUI) return false;
+    if (layerBusy() || sideShown() || view.drawer) { view.pendingCounter = trigger; return false; }       // one popup at a time: it waits its turn
+    view.pendingCounter = null; closeSide();
     var cx = ctx(); cx.counterOdds = counterOdds();
     var deps = quizDeps(); deps.pool = WF.PLACES;
     var k = CA.roll(c, cx, trigger, deps); if (!k) return false;
@@ -738,7 +747,7 @@
     var sc = $("scene"); if (!sc) return;
     var id = CE.partnerIds(state)[0];
     window.CounterUI.render(sc, c, { name: AR.byId(id).name, ctx: ctx(), deps: quizDeps(), fileTab: fileTab, speak: function (t) { speak(id, t.replace(/^[^:]+: /, "")); },
-      openFactbook: function () { var a = state.agents[id]; var p = a && place(a.stationPlaceId); openFactbook(p && p.iso2); },
+      openFactbook: function () { var a = state.agents[id]; var p = a && place(a.stationPlaceId); $("scene").style.visibility = "hidden"; openFactbook(p && p.iso2); },
       onChange: function () { save(); renderRoster(); updateGauge(); },
       onClose: function () { save(); $("scene").innerHTML = ""; view.stage = defaultSceneAgent(c) && state.agents[defaultSceneAgent(c)].status === "onScene" ? "scene" : "map"; render(); } });
   }
@@ -753,7 +762,7 @@
     if (!c) { toast("Take a case first, then choose an agent."); return; }
     if (!id || !state.agents[id]) return;
     if (plotter) plotter.cancel();
-    cancelTravel();
+    cancelTravel(); closeSide();
     view.sceneAgent = id; view.stage = counterOpen(c) ? "counter" : "scene"; sfx("click"); render();
   }
   function agentStatus(c, id) {
@@ -877,6 +886,7 @@
     });
     var tip = onScene ? first + " is here and waiting. Pick one!" : trav ? first + " is on the way to " + cityName(ag.assignment.toPlaceId) + ". Hang tight!" : first + " is ready. Send them to a city to start looking.";
     sc.innerHTML = "";
+    sc.appendChild(el("button", { class: "btn sc-close", id: "sceneClose", "aria-label": "Close City Scene", on: { click: function () { setStage("map"); renderRoster(); } } }, "✕ Map"));
     sc.appendChild(fileTab(["MIDNIGHT AGENCY", "CASE #" + c.number, pl.city.toUpperCase()], st.key === "waiting" ? "ON SCENE" : st.key === "enroute" ? "EN ROUTE" : null));
     sc.appendChild(el("div", { class: "sc-hero" }, [
       sceneHero(pl, t.isDay),
@@ -912,6 +922,7 @@
     if (view.stage === "counter" && !(counterOpen(c) || (c && c.counter && $("counterResult")))) view.stage = "map";
     if (!c || !defaultSceneAgent(c)) view.stage = "map";
     var cnt = view.stage === "counter", on = view.stage === "scene" || cnt;
+    if (on && view.sideOpen) { closeSide(); }
     sc.hidden = !on;
     var am = document.querySelector(".area-map"); if (am) am.classList.toggle("stage-scene", on);
     var dk = document.querySelector(".desk"); if (dk) { dk.classList.toggle("on-scene", on); dk.classList.toggle("on-counter", cnt); }
@@ -1016,7 +1027,7 @@
     var left = cand ? cand.candidateIds.filter(function (id) { return !c.ruledOut[id]; }) : [];
     if (counterOpen(c)) return { kind: "counter", tone: "go", text: partnerFirst() + " needs your help with a message.", btn: "Help " + partnerFirst(), run: function () { setStage("counter"); renderRoster(); } };
     if (waiting) { var wd = AR.byId(waiting.id); return { kind: "orders", tone: "go", text: wd.name + " is ready in " + cityName(waiting.stationPlaceId) + ". What should they do?", btn: "More options", choices: Object.keys(AR.FOCUS).map(function (k) { return { id: "ord-" + k, label: AR.FOCUS[k].label, run: function () { orders(c.id, waiting.id, k); } }; }), run: function () { delete view.dismissed[waiting.id]; focusSheet(c, waiting); } }; }
-    if (pendingQ) return { kind: "clue", tone: "think", text: "Answer the clue question to rule countries out.", btn: "Show the clue", choices: [{ id: "clue-hint", label: "Need a hint?", run: function () { var q1 = QZ.list(c, CE, quizDeps()).filter(function (q) { return !q.direct && !q.state.done; })[0]; var h = q1 && QZ.hint(c, CE, quizDeps(), q1.qk); if (h) { quizMsg(c, q1.qk, "💡 " + h.text); save(); } view.tab = "board"; render(); } }], run: function () { view.tab = "board"; render(); var q = document.querySelector(".quiz:not(.done)"); if (q && q.scrollIntoView) q.scrollIntoView({ block: "center" }); } };
+    if (pendingQ) return { kind: "clue", tone: "think", text: "Answer the clue question to rule countries out.", btn: "Show the clue", choices: [{ id: "clue-hint", label: "Need a hint?", run: function () { var q1 = QZ.list(c, CE, quizDeps()).filter(function (q) { return !q.direct && !q.state.done; })[0]; var h = q1 && QZ.hint(c, CE, quizDeps(), q1.qk); if (h) { quizMsg(c, q1.qk, "💡 " + h.text); save(); } view.tab = "board"; view.sideOpen = true; render(); } }], run: function () { view.tab = "board"; view.sideOpen = true; render(); var q = document.querySelector(".quiz:not(.done)"); if (q && q.scrollIntoView) q.scrollIntoView({ block: "center" }); } };
     if (c.progress < 0 || (cand && left.length === 1) || (!cand && idle.length)) {
       var tgt = c.progress < 0 ? place(c.route[0]) : left.length === 1 ? place(left[0]) : null, who = tgt ? fastest(tgt)[0] : idle[0], wn = who ? AR.byId(who.id).name : "";
       if (who) return { kind: "plot", tone: "go", text: tgt ? "Send " + wn + " to " + tgt.city + "." : "Pick an agent and plot a route.", btn: "Plot route", choices: (tgt ? fastest(tgt).slice(0, 3) : idle.slice(0, 3)).length < 2 ? [] : (tgt ? fastest(tgt).slice(0, 3) : idle.slice(0, 3)).map(function (ag) { return { id: "send-" + ag.id, label: "Send " + AR.byId(ag.id).name.split(" ")[0], run: function () { startPlot(ag.id, tgt ? tgt.id : null); } }; }), run: function () { startPlot(who.id, tgt ? tgt.id : null); } };
@@ -1047,15 +1058,20 @@
   }
   function renderSide(c) {
     // The country board is the home view. Agents and Labs switch to their own view; tap again to go back. Dossier is a pop-up.
-    var tabs = el("div", { class: "seg" }, [["agents", "Agents"], ["dossier", "Dossier"], ["labs", "Labs"]].map(function (t) {
-      return el("button", { class: view.tab === t[0] ? "on" : "", "data-tab": t[0], on: { click: function () {
-        if (t[0] === "dossier") { if (curCase()) openDossier(); else toast("Take a case first."); return; }
-        view.tab = view.tab === t[0] ? "board" : t[0]; render();
+    var list = CLASSIC ? [["agents", "Agents"], ["dossier", "Dossier"], ["labs", "Labs"]] : [["board", "Clues"], ["agents", "Agents"], ["dossier", "Dossier"], ["labs", "Labs"]];
+    var tabs = el("div", { class: "seg", id: "sideTabs" }, list.map(function (t) {
+      return el("button", { class: (view.tab === t[0] && (CLASSIC || view.sideOpen)) ? "on" : "", "data-tab": t[0], on: { click: function () {
+        if (t[0] === "dossier") { if (curCase()) { closeSide(); openDossier(); render(); } else toast("Take a case first."); return; }
+        if (CLASSIC) { view.tab = view.tab === t[0] ? "board" : t[0]; render(); return; }
+        if (view.sideOpen && view.tab === t[0]) { view.sideOpen = false; render(); return; }
+        view.tab = t[0]; view.sideOpen = true; if (view.stage === "scene" || view.stage === "counter") view.stage = "map"; render();
       } } }, t[1]);
     }));
+    if (!CLASSIC) tabs.appendChild(el("button", { class: "sidex", id: "sideClose", "aria-label": "Close", on: { click: function () { view.sideOpen = false; render(); } } }, "✕ Close"));
+    var dk0 = document.querySelector(".desk"); if (dk0) { dk0.classList.toggle("classic", CLASSIC); dk0.classList.toggle("side-open", sideShown()); }
     var body = view.tab === "labs" ? renderLabs() : !c ? el("div", { class: "mute", style: "padding:10px" }, "Take a case to use the country board, agents and dossier.") :
       view.tab === "agents" ? renderAgents(c) : renderBoard(c);
-    return el("div", { class: "colfill" }, [tabs, el("div", { class: "scroll", style: "flex:1" }, body)]);
+    return el("div", { class: "colfill", id: "sidePanel" }, [tabs, el("div", { class: "scroll", id: "sideBody", style: "flex:1" }, body)]);
   }
   // ------------------------------------------------------------------ comms inbox
   var CH_LABEL = { all: "All", call: "Calls", email: "Emails", text: "Texts", voicemail: "Voicemails", evidence: "Evidence" };
@@ -1223,10 +1239,10 @@
   }
   var ringEl = null;
   function checkIncoming(first) {
-    if (!first && view.stage === "counter" && counterOpen(curCase())) return;   // calls wait their turn; nothing rings over a puzzle
     CE.allComms(state).forEach(function (m) {
       if (m.channel !== "call" && m.state === "new" && !view.ringed[m.id]) { view.ringed[m.id] = true; if (!first) sfx(m.channel === "text" ? "text" : m.channel === "email" ? "email" : "notify"); return; }
       if (m.channel !== "call" || m.state !== "new" || view.ringed[m.id]) return;
+      if (!first && popupBusy()) return;                  // calls queue behind any open popup and ring once it is closed
       view.ringed[m.id] = true;
       if (first) return;                                  // calls already waiting at start-up just sit in the inbox
       if (soundOn) CA.chime(m.from.id === "chief" ? "chief" : "agent");
@@ -1721,6 +1737,7 @@
   function liveUpdate() {
     if (readingNow()) CE.pauseClock(state, Date.now());
     runTick(false);
+    if (view.pendingCounter && !layerBusy() && !sideShown() && !view.drawer) maybeCounter(view.pendingCounter);
     checkIncoming(false);
     updateGauge();
     document.querySelectorAll("[data-reta]").forEach(function (n) { var a = state.agents[n.getAttribute("data-reta")]; if (a && a.assignment && a.status === "traveling") n.textContent = "EN ROUTE TO " + cityName(a.assignment.toPlaceId).toUpperCase() + " · " + mmss(a.assignment.arrivalTime - Date.now()); });
@@ -1746,7 +1763,7 @@
     setInterval(function () { liveUpdate(); maybeOfferCodename(); }, 1000);
     document.addEventListener("visibilitychange", function () { if (!document.hidden) runTick(false); });
     window.addEventListener("storage", function (e) { if (e.key === MA.STORAGE_KEY) renderBar(); });
-    window.__desk = { startOnboarding: startOnboarding, showBrief: showBrief, state: function () { return state; }, ctx: ctx, render: render, map: function () { return map; }, openFactbook: openFactbook, openDrawer: openDrawer, startPlot: startPlot, startPlotAdvanced: startPlotAdvanced, travel: function () { return travel; }, pickDest: pickDest, agentSheet: agentSheet, plotter: function () { return plotter; }, agentCheckin: agentCheckin, setStage: function (s) { setStage(s); renderStage(); renderRoster(); }, selectAgent: selectAgent, maybeCounter: maybeCounter, forceCounter: function (kind) { var c = curCase(), CA = window.CounterAttack; if (!c || !CA) return null; if (c.counter && c.counter.status === "open") { setStage("counter"); return c.counter; } var k = CA.KINDS; var save0 = c.counterLog; c.counterLog = kind ? [{ kind: k.filter(function (x) { return x !== kind; })[0], stopIdx: -9 }] : (c.counterLog || []); var cx = ctx(); cx.counterOdds = 1; var deps = quizDeps(); deps.pool = WF.PLACES; var r = CA.roll(c, cx, "orders", deps); if (kind && c.counterLog.length && c.counterLog[0].stopIdx === -9) c.counterLog.shift(); if (r) { save(); view.stage = "counter"; render(); } return r; }, view: function () { return view; } };
+    window.__desk = { popupBusy: popupBusy, openSide: function (t) { view.tab = t || "board"; view.sideOpen = true; if (view.stage === "scene" || view.stage === "counter") view.stage = "map"; render(); }, closeSide: function () { view.sideOpen = false; render(); }, startOnboarding: startOnboarding, showBrief: showBrief, state: function () { return state; }, ctx: ctx, render: render, map: function () { return map; }, openFactbook: openFactbook, openDrawer: openDrawer, startPlot: startPlot, startPlotAdvanced: startPlotAdvanced, travel: function () { return travel; }, pickDest: pickDest, agentSheet: agentSheet, plotter: function () { return plotter; }, agentCheckin: agentCheckin, setStage: function (s) { setStage(s); renderStage(); renderRoster(); }, selectAgent: selectAgent, maybeCounter: maybeCounter, forceCounter: function (kind) { var c = curCase(), CA = window.CounterAttack; if (!c || !CA) return null; if (c.counter && c.counter.status === "open") { setStage("counter"); return c.counter; } var k = CA.KINDS; var save0 = c.counterLog; c.counterLog = kind ? [{ kind: k.filter(function (x) { return x !== kind; })[0], stopIdx: -9 }] : (c.counterLog || []); var cx = ctx(); cx.counterOdds = 1; var deps = quizDeps(); deps.pool = WF.PLACES; var r = CA.roll(c, cx, "orders", deps); if (kind && c.counterLog.length && c.counterLog[0].stopIdx === -9) c.counterLog.shift(); if (r) { save(); view.stage = "counter"; render(); } return r; }, view: function () { return view; } };
   }
   load().then(boot).catch(function (e) {
     $("feed").innerHTML = "";

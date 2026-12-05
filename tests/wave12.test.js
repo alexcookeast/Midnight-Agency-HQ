@@ -37,12 +37,14 @@ const deps = { place: WorldFactbook.findPlace, factsOf: p => facts(p), pool: Wor
   ok(kinds[0] !== kinds[1] && kinds[1] !== kinds[2], "the kinds alternate so it never feels repetitive: " + kinds.join(","));
   c.progress = 4; ok(CA.roll(c, ctx, "orders", deps) === null && c.counterLog.length === CA.MAX_PER_CASE, "at most " + CA.MAX_PER_CASE + " a case");
 }
-// ---- 3. scramble: one cipher round, shift told, hint, wrong costs nothing, solve pays out
+// ---- 3. scramble: one cipher round, shift NOT told (small shift, short word), hint, wrong costs nothing, solve pays out
 {
   let found = null; for (let sd = 1; sd < 40 && !found; sd++) { const m = mk(sd); const k = CA.roll(m.c, m.ctx, "orders", deps); if (k && k.kind === "scramble") found = { m, k }; }
   ok(found, "a scramble can be rolled"); const { m, k } = found, c = m.c, r = k.round;
-  ok(r.mode === "caesar-known" && r.shift >= 1 && r.cipher !== r.plain && CL.decodeWith(r, 0, false) === r.cipher, "scramble is a single Caesar round with the shift told (kid level)");
-  ok(/shift is/i.test(CA.hint(c).text) && c.counter.hints === 1, "the hint says the shift");
+  ok(r.mode === "caesar-hidden" && r.shift >= 1 && r.shift <= 5 && /^[A-Z]{4,5}$/.test(r.plain) && r.cipher !== r.plain && CL.decodeWith(r, 0, false) === r.cipher, "scramble is one Caesar round: 4-5 letter word, shift 1-5");
+  ok(!/shift/i.test(CA.lines("Sofia", "scramble").intro) && !/\d/.test(CA.lines("Sofia", "scramble").intro), "Sofia's line does not give the shift away");
+  ok(!/shift|\d/i.test(CA.hint(c).text) && c.counter.hints === 1, "the hint never says the shift");
+  for (let sd = 1; sd <= 60; sd++) { const q = CL.makeSimple(() => ((sd * 9301 + 49297) % 233280) / 233280 + 0.0001 * sd % 1, []); if (!(q.shift >= 1 && q.shift <= 5 && /^[A-Z]{4,5}$/.test(q.plain))) throw new Error("bad simple round " + JSON.stringify(q)); } ok(true, "60 random rounds all stay 4-5 letters with a shift of 1-5");
   const miss = CA.checkScramble(c, (r.shift + 1) % 26, false); ok(miss.ok && !miss.correct && /Keep turning/.test(miss.message) && c.counter.tries === 1 && c.counter.status === "open", "a wrong dial is a friendly miss, nothing lost");
   const rem = c.crime.remainingMs, lt = c.lastTickAt, trust0 = MidnightAgencyConfig.read().player.trust, bd = c.board.length;
   ok(CA.checkScramble(c, r.shift, false).correct, "the right dial is correct");

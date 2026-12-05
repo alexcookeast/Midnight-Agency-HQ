@@ -10,7 +10,7 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}✈⛴\u{1F680}-\u{1F6FF}️]/u;
   page.on("pageerror", e => errs.push(e.message)); page.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
   await page.route(/open-meteo/, r => r.abort()); await page.addInitScript(() => { try { localStorage.setItem("ma_desk_sound", "off"); } catch (e) {} });
   const U = "http://localhost:8131/";
-  await page.goto(U + "player-dashboard.html?dev=1&speed=30&crew=all"); await page.waitForSelector(".cm-country");
+  await page.goto(U + "player-dashboard.html?dev=1&layout=classic&speed=30&crew=all"); await page.waitForSelector(".cm-country");
   await page.evaluate(() => MidnightAgencyConfig.writePlayer({ onboarded: true })); await page.click("text=Take a new case"); await page.waitForTimeout(200);
   await page.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; });
   // a lit node whose centre is really tappable (not under the route bar or HUD)
@@ -56,7 +56,7 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}✈⛴\u{1F680}-\u{1F6FF}️]/u;
   const barTxt = await page.locator("#routeBar").innerText(), chainTxt = await page.locator("#routeBar .rb-chain").innerText() + await page.locator("#rbSum").innerText(); ok(/Charter tokens: 1/.test(barTxt) && !EMOJI.test(chainTxt), "route bar shows the Charter token count and no transit emoji");
   const dot = await litNode(); ok(!!dot, "a lit node is tappable"); await page.touchscreen.tap(dot.x, dot.y);
   await page.waitForSelector("#nodeHud"); const hudBox = await page.locator("#nodeHud").boundingBox(), mapBox = await page.locator("#map").boundingBox();
-  ok(Math.abs(hudBox.x - dot.x) < 340 && hudBox.x >= mapBox.x - 1 && hudBox.x + hudBox.width <= mapBox.x + mapBox.width + 1, "the Node HUD opens beside the tapped node, inside the map");
+  ok(Math.abs(hudBox.x - dot.x) < hudBox.width + 80 && hudBox.x >= mapBox.x - 1 && hudBox.x + hudBox.width <= mapBox.x + mapBox.width + 1, "the Node HUD opens beside the tapped node, inside the map");
   const hudTxt = await page.locator("#nodeHud").innerText(); ok(/\d{1,2}:\d{2} (AM|PM)/.test(hudTxt) && !EMOJI.test(hudTxt), "HUD shows 12-hour times, no emoji");
   ok(await page.locator("#nodeHud svg.tx-ico").count() >= 1 && await page.locator("#nhEnd").count() === 1, "HUD has monochrome SVG icons and an End Route Here button");
   const rowsHud = await page.locator("#nhList .nh-row").count(), toName = await page.locator(".nh-name").textContent();

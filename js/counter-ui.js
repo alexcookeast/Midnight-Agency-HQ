@@ -37,7 +37,7 @@
 
     if (k.kind === "scramble") {
       var slots = global.MinigameSlots, mount = h("div", { class: "ca-mount" }); body.appendChild(mount);
-      var started = slots && slots.has && slots.has("cipher") && slots.open("cipher", { mount: mount, round: k.round, level: k.round && k.round.level, rng: o.ctx && o.ctx.rng,
+      var started = slots && slots.has && slots.has("cipher") && slots.open("cipher", { mount: mount, round: k.round, rng: o.ctx && o.ctx.rng,
         onHint: function () { var r = CA.hint(c); if (o.onChange) o.onChange(); return r && r.text; },
         onMiss: function () { CA.checkScramble(c, -1, false); },
         onSolved: function (r) { var res = CA.solve(c, o.ctx); finish(res); },

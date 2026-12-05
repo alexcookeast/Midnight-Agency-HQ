@@ -37,6 +37,14 @@
     var shift = 1 + Math.floor(rng() * s.maxShift) % s.maxShift;
     return { mode: s.mode, plain: plain, cipher: caesarEncode(plain, shift), shift: shift, level: s.level };
   }
+  // Counter-attack round: a short 4-5 letter spy/travel word, shift 1-5, and the shift is NOT told (the player turns the dial until it reads as a word).
+  var SIMPLE = ["TRAIN", "AGENT", "CLUE", "FLAG", "COAST", "TOWER", "RIVER", "PLANE", "TAXI", "BOAT", "PORT", "GATE", "CODE", "LAKE", "CAMP", "SHIP", "SAFE", "MAPS", "CAPE", "ROAD"];
+  function makeSimple(rng, avoid) {
+    rng = rng || Math.random;
+    var fresh = SIMPLE.filter(function (w) { return !avoid || avoid.indexOf(w) < 0; }), pool = fresh.length ? fresh : SIMPLE;
+    var plain = pool[Math.floor(rng() * pool.length) % pool.length], shift = 1 + Math.floor(rng() * 5) % 5;
+    return { mode: "caesar-hidden", plain: plain, cipher: caesarEncode(plain, shift), shift: shift, level: 1 };
+  }
   // What the dial shows. Caesar: dial n undoes a shift of n. Atbash: flipped=true shows the mirrored alphabet read-out.
   function decodeWith(round, dial, flipped) {
     return round.mode === "atbash" ? (flipped ? atbash(round.cipher) : round.cipher) : caesarDecode(round.cipher, dial);
@@ -53,7 +61,7 @@
   function dialRow(dial) { return A.split("").map(function (_, i) { return A[mod(i - dial, 26)]; }).join(""); } // letter under each cipher letter
 
   var core = { ROUNDS: ROUNDS, WORDS: WORDS, PHRASES: PHRASES, settings: settings, caesarEncode: caesarEncode, caesarDecode: caesarDecode, atbash: atbash,
-    makeRound: makeRound, decodeWith: decodeWith, isCorrect: isCorrect, pointsFor: pointsFor, starsFor: starsFor, hint: hint, dialRow: dialRow };
+    makeRound: makeRound, makeSimple: makeSimple, decodeWith: decodeWith, isCorrect: isCorrect, pointsFor: pointsFor, starsFor: starsFor, hint: hint, dialRow: dialRow };
   var api = { core: core, open: null };
   global.CipherLab = api;
   function openProxy(ctx) { return api.open(ctx); }   // ctx.mount => single embedded round (counter-attack), else the full Cipher Lab
@@ -91,7 +99,7 @@
     addCss();
     var host = ctx.mount, level = Math.max(1, Math.min(2, Math.floor(Number(ctx.level) || 1))), rng = ctx.rng || Math.random;
     var r = ctx.round || makeRound(level, rng), g = { dial: 0, flipped: false, wrong: 0, hinted: false, done: false };
-    var out = el("div", { class: "cl-msg out", id: "csOut", "aria-live": "polite" }, ""), note = el("div", { class: "cl-note", id: "csNote" }, r.mode === "caesar-known" ? "The secret shift is " + r.shift + "." : "Find the real message."), dialLbl = el("b", { id: "csDial" }, "");
+    var out = el("div", { class: "cl-msg out", id: "csOut", "aria-live": "polite" }, ""), note = el("div", { class: "cl-note", id: "csNote" }, r.mode === "caesar-known" ? "The secret shift is " + r.shift + "." : "Turn the dial until it spells a real word."), dialLbl = el("b", { id: "csDial" }, "");
     var rows = el("div", { class: "cl-rows", id: "csRows" }, [el("div", null, A.split("").join(" ")), el("div", null, "")]);
     function refresh() {
       out.textContent = decodeWith(r, g.dial, g.flipped);
@@ -111,7 +119,12 @@
     [el("div", { class: "cl-lbl" }, "Scrambled message"), el("div", { class: "cl-msg", id: "csCipher" }, r.cipher), control, el("div", { class: "cl-lbl" }, "What it says now"), out, note, rows,
       el("div", { class: "cl-acts" }, [
         el("button", { class: "btn pink big", id: "csCheck", on: { click: check } }, "That's the message!"),
-        el("button", { class: "btn", id: "csHint", on: { click: function () { g.hinted = true; var t = ctx.onHint ? ctx.onHint() : null; note.textContent = t || hint(r); } } }, "Hint"),
+        el("button", { class: "btn", id: "csHint", on: { click: function () { g.hinted = true; if (ctx.onHint) ctx.onHint();
+          if (r.mode === "caesar-hidden") {   // kind hints that never hand over the answer: first nudge the dial one step closer, then show the first letter
+            g.hintN = (g.hintN || 0) + 1;
+            if (g.hintN === 1 && g.dial !== r.shift) { var up = mod(r.shift - g.dial, 26) <= 13; turn(up ? 1 : -1); note.textContent = "I nudged the dial one step closer!"; }
+            else note.textContent = "The first letter is " + r.plain.charAt(0) + ". It has " + r.plain.length + " letters.";
+          } else note.textContent = hint(r); } } }, "Hint"),
         el("button", { class: "btn", id: "csSkip", on: { click: function () { if (!g.done) { g.done = true; if (ctx.onSkip) ctx.onSkip(); } } } }, "Ask HQ to decode")
       ])].forEach(function (n) { host.appendChild(n); });
     refresh();

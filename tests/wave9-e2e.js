@@ -9,7 +9,7 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   page.on("pageerror", e => errs.push(e.message)); page.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
   const photoReqs = []; page.on("request", r => { if (/assets\/(treasures|cities)\/[^/]+\.(jpe?g|png|webp)$/.test(r.url())) photoReqs.push(r.url()); });
   await page.route(/open-meteo|googleapis/, r => r.abort()); await page.addInitScript(() => { try { localStorage.setItem("ma_desk_sound", "off"); } catch (e) {} });
-  await page.goto("http://localhost:8139/player-dashboard.html?dev=1&speed=30"); await page.waitForSelector(".cm-country");
+  await page.goto("http://localhost:8139/player-dashboard.html?dev=1&layout=classic&speed=30"); await page.waitForSelector(".cm-country");
   await page.evaluate(() => MidnightAgencyConfig.writePlayer({ onboarded: true })); await page.click("text=Take a new case"); await page.waitForSelector("#nextBar");
   // ---- 2. the opening brief and "What next?" give the same first step (agent and place)
   const briefTxt = await page.evaluate(() => document.querySelector(".card.brief").innerText), nextTxt = await page.locator("#nextBar .nx-s").innerText();
@@ -33,7 +33,7 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   const page2 = await ctx.newPage(); await page2.route(/open-meteo|googleapis/, r => r.abort()); await page2.addInitScript(() => { try { localStorage.setItem("ma_desk_sound", "off"); } catch (e) {} });
   await page2.route("**/assets/treasures/index.json", r => r.fulfill({ contentType: "application/json", body: JSON.stringify({ files: [t.id + ".jpg"] }) })); await page2.route("**/assets/treasures/" + t.id + ".jpg", r => r.fulfill({ contentType: "image/png", body: PNG }));
   await page2.route("**/assets/cities/index.json", r => r.fulfill({ contentType: "application/json", body: JSON.stringify({ files: ["c-fr-paris.webp"] }) })); await page2.route("**/assets/cities/c-fr-paris.webp", r => r.fulfill({ contentType: "image/png", body: PNG }));
-  await page2.goto("http://localhost:8139/player-dashboard.html?dev=1&speed=30"); await page2.waitForFunction(() => window.ImageAssets && window.Treasures);
+  await page2.goto("http://localhost:8139/player-dashboard.html?dev=1&layout=classic&speed=30"); await page2.waitForFunction(() => window.ImageAssets && window.Treasures);
   const slots = await page2.evaluate(async t => { const a = document.createElement("div"), c = document.createElement("div"), d = document.createElement("div"); document.body.append(a, c, d);
     ImageAssets.mountTreasure(a, { id: t.id, name: t.name, venue: t.venue }); ImageAssets.mountCity(c, { id: "c-fr-paris", city: "Paris", country: "France", iso2: "FR" }, { isDay: true }); ImageAssets.mountCity(d, { id: "c-it-rome", city: "Rome", country: "Italy", iso2: "IT" }, { isDay: false });
     const before = [a, c, d].map(x => x.querySelector(".ph") ? "ph" : "?"); await new Promise(r => setTimeout(r, 700)); return { before, a: a.getAttribute("data-photo"), c: c.getAttribute("data-photo"), d: d.getAttribute("data-photo"), ai: !!a.querySelector("img.photo"), ci: !!c.querySelector("img.photo"), dph: !!d.querySelector(".ph-city.night"), alt: a.querySelector("img") && a.querySelector("img").alt }; }, t);
