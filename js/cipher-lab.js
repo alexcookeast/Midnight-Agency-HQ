@@ -56,7 +56,7 @@
     makeRound: makeRound, decodeWith: decodeWith, isCorrect: isCorrect, pointsFor: pointsFor, starsFor: starsFor, hint: hint, dialRow: dialRow };
   var api = { core: core, open: null };
   global.CipherLab = api;
-  function openProxy(ctx) { return api.open(ctx); }
+  function openProxy(ctx) { return api.open(ctx); }   // ctx.mount => single embedded round (counter-attack), else the full Cipher Lab
   if (global.MinigameSlots) global.MinigameSlots.register("cipher", { title: "Cipher Lab", blurb: "Crack coded messages.", open: openProxy });
   if (typeof document === "undefined") return;
 
@@ -85,8 +85,42 @@
     document.head.appendChild(s);
   }
 
+  // Single-round, embedded mode (used by the suspect counter-attack): MinigameSlots.open("cipher", { mount: element, round?, level?, rng?, onSolved, onSkip, onHint, onMiss }).
+  // One scrambled message, a big dial, a live read-out, Hint and "Ask HQ" (skip). Nothing is timed and a wrong answer costs nothing.
+  function mountSingle(ctx) {
+    addCss();
+    var host = ctx.mount, level = Math.max(1, Math.min(2, Math.floor(Number(ctx.level) || 1))), rng = ctx.rng || Math.random;
+    var r = ctx.round || makeRound(level, rng), g = { dial: 0, flipped: false, wrong: 0, hinted: false, done: false };
+    var out = el("div", { class: "cl-msg out", id: "csOut", "aria-live": "polite" }, ""), note = el("div", { class: "cl-note", id: "csNote" }, r.mode === "caesar-known" ? "The secret shift is " + r.shift + "." : "Find the real message."), dialLbl = el("b", { id: "csDial" }, "");
+    var rows = el("div", { class: "cl-rows", id: "csRows" }, [el("div", null, A.split("").join(" ")), el("div", null, "")]);
+    function refresh() {
+      out.textContent = decodeWith(r, g.dial, g.flipped);
+      rows.lastChild.textContent = r.mode === "atbash" ? (g.flipped ? atbash(A).split("").join(" ") : A.split("").join(" ")) : dialRow(g.dial).split("").join(" ");
+      dialLbl.textContent = r.mode === "atbash" ? (g.flipped ? "Flipped" : "Normal") : "Dial: " + g.dial;
+    }
+    function turn(by) { if (!g.done) { g.dial = mod(g.dial + by, 26); refresh(); } }
+    function check() {
+      if (g.done) return;
+      if (isCorrect(r, g.dial, g.flipped)) { g.done = true; note.textContent = "Cracked! " + r.plain; if (ctx.onSolved) ctx.onSolved({ tries: g.wrong, hinted: g.hinted, plain: r.plain, dial: g.dial, flipped: g.flipped }); }
+      else { g.wrong += 1; note.textContent = g.wrong >= 2 ? "Not yet. Try the Hint button!" : "Not a real word yet. Keep turning!"; if (ctx.onMiss) ctx.onMiss({ tries: g.wrong }); }
+    }
+    var control = r.mode === "atbash"
+      ? el("div", { class: "cl-dial" }, [el("button", { class: "btn gold", id: "csFlip", on: { click: function () { if (!g.done) { g.flipped = !g.flipped; refresh(); } } } }, "Flip the alphabet"), dialLbl])
+      : el("div", { class: "cl-dial" }, [el("button", { class: "btn", id: "csDown", "aria-label": "Turn dial down", on: { click: function () { turn(-1); } } }, "◀"), dialLbl, el("button", { class: "btn", id: "csUp", "aria-label": "Turn dial up", on: { click: function () { turn(1); } } }, "▶")]);
+    host.innerHTML = "";
+    [el("div", { class: "cl-lbl" }, "Scrambled message"), el("div", { class: "cl-msg", id: "csCipher" }, r.cipher), control, el("div", { class: "cl-lbl" }, "What it says now"), out, note, rows,
+      el("div", { class: "cl-acts" }, [
+        el("button", { class: "btn pink big", id: "csCheck", on: { click: check } }, "That's the message!"),
+        el("button", { class: "btn", id: "csHint", on: { click: function () { g.hinted = true; var t = ctx.onHint ? ctx.onHint() : null; note.textContent = t || hint(r); } } }, "Hint"),
+        el("button", { class: "btn", id: "csSkip", on: { click: function () { if (!g.done) { g.done = true; if (ctx.onSkip) ctx.onSkip(); } } } }, "Ask HQ to decode")
+      ])].forEach(function (n) { host.appendChild(n); });
+    refresh();
+    return { round: r, state: g, destroy: function () { host.innerHTML = ""; } };
+  }
+
   function open(ctx) {
     ctx = ctx || {};
+    if (ctx.mount) return mountSingle(ctx);
     addCss();
     var MA = global.MidnightAgencyConfig, level = ctx.level;
     if (!level) { try { level = MA && MA.rankLevel(MA.read()); } catch (e) { level = 1; } }

@@ -212,7 +212,7 @@
         if (!r.ok) { toast(r.reason === "no-tokens" ? "Not enough Charter tokens for that route." : "Could not send " + d.name + "."); render(); return; }
         save();
         toast(d.name.split(" ")[0] + " is heading to " + cityName(plan.atId) + " (about " + dur(r.ms / 60000) + (r.chartersSpent ? ", charter used" : "") + ").");
-        render();
+        render(); maybeCounter("transit");
       }
     });
   }
@@ -262,6 +262,7 @@
     travel = null; save(); sfx("click");
     toast(first + " is heading to " + cityName(plan.atId) + " (about " + dur(r.ms / 60000) + ").");
     view.stage = "map"; render();
+    maybeCounter("transit");
   }
   function renderTravelDock() {
     var dock = $("travelDock"); if (!dock) return;
@@ -315,6 +316,7 @@
     var lucky = r.entries.filter(function (e) { return e.type === "lucky"; })[0];
     if (lucky) { speak(agentId, "Lucky break! " + CE.firstPerson(lucky.text.replace("LUCKY BREAK! ", ""), AR.byId(agentId))); toast("LUCKY BREAK from " + AR.byId(agentId).name + "!"); }
     render();
+    maybeCounter("orders");
   }
   function arrest(caseId, agentId) {
     var r = WE.attemptBust(state, ctx(), { caseId: caseId, agentId: agentId });
@@ -711,7 +713,35 @@
     { focus: "transit", label: "Check Transit Hub", hint: "Tickets and stations. Where did they go?", icon: "🚉" }
   ];
   var SPEC_ICON = { transit: "🚉", locals: "🗣️", records: "🔎" };
-  function setStage(s) { view.stage = s === "scene" ? "scene" : "map"; renderStage(); }
+  function setStage(s) { view.stage = s === "scene" || s === "counter" ? s : "map"; renderStage(); }
+  // ---- Wave 12: suspect counter-attacks (scrambled radio / fake tip). Logic in counter-attack.js, card in counter-ui.js.
+  function counterOdds() {
+    var q = query.get("counter");
+    if (q === "0" || q === "off") return 0;
+    if (q === "1" || q === "always") return 1;
+    if (q != null && isFinite(Number(q))) return Math.max(0, Math.min(1, Number(q)));
+    return navigator.webdriver ? 0 : null;           // null = CounterAttack.ODDS; automated tests stay deterministic unless they ask
+  }
+  function counterOpen(c) { return !!(c && window.CounterAttack && window.CounterAttack.isOpen(c)); }
+  function partnerFirst() { var id = CE.partnerIds(state)[0], d = id && AR.byId(id); return d ? d.name.split(" ")[0] : "Sofia"; }
+  function maybeCounter(trigger) {
+    var c = curCase(), CA = window.CounterAttack; if (!c || !CA || !window.CounterUI) return false;
+    var cx = ctx(); cx.counterOdds = counterOdds();
+    var deps = quizDeps(); deps.pool = WF.PLACES;
+    var k = CA.roll(c, cx, trigger, deps); if (!k) return false;
+    save(); if (plotter) plotter.cancel(); cancelTravel();
+    view.stage = "counter"; sfx("click"); render();
+    speak(CE.partnerIds(state)[0], CA.lines(partnerFirst(), k.kind).intro.replace(/^[^:]+: /, ""));
+    return true;
+  }
+  function renderCounter(c) {
+    var sc = $("scene"); if (!sc) return;
+    var id = CE.partnerIds(state)[0];
+    window.CounterUI.render(sc, c, { name: AR.byId(id).name, ctx: ctx(), deps: quizDeps(), fileTab: fileTab, speak: function (t) { speak(id, t.replace(/^[^:]+: /, "")); },
+      openFactbook: function () { var a = state.agents[id]; var p = a && place(a.stationPlaceId); openFactbook(p && p.iso2); },
+      onChange: function () { save(); renderRoster(); updateGauge(); },
+      onClose: function () { save(); $("scene").innerHTML = ""; view.stage = defaultSceneAgent(c) && state.agents[defaultSceneAgent(c)].status === "onScene" ? "scene" : "map"; render(); } });
+  }
   function defaultSceneAgent(c) {
     var ids = CE.partnerIds(state);
     var on = ids.filter(function (id) { var a = state.agents[id]; return a.status === "onScene" && a.assignment && c && a.assignment.caseId === c.id; })[0];
@@ -724,10 +754,11 @@
     if (!id || !state.agents[id]) return;
     if (plotter) plotter.cancel();
     cancelTravel();
-    view.sceneAgent = id; view.stage = "scene"; sfx("click"); render();
+    view.sceneAgent = id; view.stage = counterOpen(c) ? "counter" : "scene"; sfx("click"); render();
   }
   function agentStatus(c, id) {
     var a = state.agents[id], b = c && c.board.length ? c.board[c.board.length - 1] : null;
+    if (counterOpen(c) && a.status !== "traveling") return { key: "alert", text: "DECODE THIS!" };
     if (a.status === "traveling" && a.assignment) return { key: "enroute", text: "EN ROUTE TO " + cityName(a.assignment.toPlaceId).toUpperCase() };
     if (a.status === "onScene" && a.assignment && c && a.assignment.caseId === c.id) return { key: "waiting", text: "NEEDS ORDERS" };
     if (b && b.agentId === id && /^(trail|suspect|lucky|located)$/.test(b.type)) return { key: "clue", text: "CLUE FOUND" };
@@ -878,13 +909,14 @@
   }
   function renderStage() {
     var sc = $("scene"), c = state && curCase(); if (!sc) return;
+    if (view.stage === "counter" && !(counterOpen(c) || (c && c.counter && $("counterResult")))) view.stage = "map";
     if (!c || !defaultSceneAgent(c)) view.stage = "map";
-    var on = view.stage === "scene";
+    var cnt = view.stage === "counter", on = view.stage === "scene" || cnt;
     sc.hidden = !on;
     var am = document.querySelector(".area-map"); if (am) am.classList.toggle("stage-scene", on);
-    var dk = document.querySelector(".desk"); if (dk) dk.classList.toggle("on-scene", on);
-    [["stageScene", on], ["stageMap", !on]].forEach(function (x) { var b = $(x[0]); if (b) { b.classList.toggle("on", x[1]); b.setAttribute("aria-pressed", x[1] ? "true" : "false"); } });
-    if (on) renderScene(c);
+    var dk = document.querySelector(".desk"); if (dk) { dk.classList.toggle("on-scene", on); dk.classList.toggle("on-counter", cnt); }
+    [["stageScene", view.stage === "scene"], ["stageMap", !on]].forEach(function (x) { var b = $(x[0]); if (b) { b.classList.toggle("on", x[1]); b.setAttribute("aria-pressed", x[1] ? "true" : "false"); } });
+    if (cnt) renderCounter(c); else if (on) renderScene(c);
   }
 
   // ------------------------------------------------------------------ render
@@ -907,7 +939,7 @@
       feed.appendChild(renderLeft(c)); side.appendChild(renderSide(c));
       // an agent who has just landed pulls the stage to their City Scene (once per arrival), where the three orders live
       var waiting = c.pings.map(function (id) { return state.agents[id]; }).filter(function (a) { return a && a.status === "onScene" && !view.dismissed[a.id]; })[0];
-      if (waiting) { var ak = waiting.id + ":" + ((waiting.assignment && waiting.assignment.arrivalTime) || 0); if (!view.autoScene[ak] && !plotter && !travel) { view.autoScene[ak] = true; view.sceneAgent = waiting.id; view.stage = "scene"; } }
+      if (waiting) { var ak = waiting.id + ":" + ((waiting.assignment && waiting.assignment.arrivalTime) || 0); if (!view.autoScene[ak] && !plotter && !travel) { view.autoScene[ak] = true; view.sceneAgent = waiting.id; if (!counterOpen(c)) view.stage = "scene"; } }
     }
     var ie = $("intel"); if (ie) ie.classList.toggle("open", !!view.intelOpen);
     if (!view.mapPlace && c) { var sp = place(c.route[Math.max(0, c.progress)]); if (sp) setIntel(sp); }
@@ -952,9 +984,10 @@
   }
 
   // Reference reading (Factbook, dossier, brief) never costs clock: the gauge shows PAUSED and CE.pauseClock parks every case clock.
+  function readingNow() { var c = state && curCase(); return referenceOpen() || (view.stage === "counter" && counterOpen(c)); }
   function referenceOpen() { var l = $("layer"); return !!(l && l.querySelector(".sheet.fb, #dossierSheet, #briefSheet")); }
   function paceChip(c) {
-    var g = window.TrailGauge.read(c, { now: Date.now(), speed: ctx().timeScale, reading: referenceOpen() });
+    var g = window.TrailGauge.read(c, { now: Date.now(), speed: ctx().timeScale, reading: readingNow() });
     if (!g) return el("span", { class: "trail", "data-pace": c.id });
     var segs = []; for (var i = 0; i < g.segments; i += 1) segs.push(el("i", { class: i < g.filled ? "on" : "" }));
     var why = g.paused ? (g.pauseReason === "reading" ? "Paused while you read. Take your time!" : "Paused while an agent waits for orders.") : g.note;
@@ -963,7 +996,7 @@
     ]);
   }
   // Reading is free: park every case clock at this very moment (the 1-second loop keeps parking it while the sheet stays open).
-  function parkClock() { if (state && referenceOpen()) CE.pauseClock(state, Date.now()); }
+  function parkClock() { if (state && readingNow()) CE.pauseClock(state, Date.now()); }
   function updateGauge() { var c = curCase(), old = document.querySelector("[data-pace]"); if (c && old) old.replaceWith(paceChip(c)); }
   // ---- mission strip: one big "What next?" action, the newest report, and the history one tap away (no tall log)
   var ENTRY_LABEL = { brief: "Case file", scene: "Scene report", trail: "Trail clue", suspect: "Suspect clue", hq: "HQ", deadend: "Dead end", located: "Suspect located", lucky: "Lucky break" };
@@ -981,6 +1014,7 @@
     var idle = idleAgents(), trav = agents.filter(function (a) { return a.status === "traveling"; });
     var pendingQ = cand && QZ ? QZ.list(c, CE, quizDeps()).filter(function (q) { return !q.direct && !q.state.done; }).length : 0;
     var left = cand ? cand.candidateIds.filter(function (id) { return !c.ruledOut[id]; }) : [];
+    if (counterOpen(c)) return { kind: "counter", tone: "go", text: partnerFirst() + " needs your help with a message.", btn: "Help " + partnerFirst(), run: function () { setStage("counter"); renderRoster(); } };
     if (waiting) { var wd = AR.byId(waiting.id); return { kind: "orders", tone: "go", text: wd.name + " is ready in " + cityName(waiting.stationPlaceId) + ". What should they do?", btn: "More options", choices: Object.keys(AR.FOCUS).map(function (k) { return { id: "ord-" + k, label: AR.FOCUS[k].label, run: function () { orders(c.id, waiting.id, k); } }; }), run: function () { delete view.dismissed[waiting.id]; focusSheet(c, waiting); } }; }
     if (pendingQ) return { kind: "clue", tone: "think", text: "Answer the clue question to rule countries out.", btn: "Show the clue", choices: [{ id: "clue-hint", label: "Need a hint?", run: function () { var q1 = QZ.list(c, CE, quizDeps()).filter(function (q) { return !q.direct && !q.state.done; })[0]; var h = q1 && QZ.hint(c, CE, quizDeps(), q1.qk); if (h) { quizMsg(c, q1.qk, "💡 " + h.text); save(); } view.tab = "board"; render(); } }], run: function () { view.tab = "board"; render(); var q = document.querySelector(".quiz:not(.done)"); if (q && q.scrollIntoView) q.scrollIntoView({ block: "center" }); } };
     if (c.progress < 0 || (cand && left.length === 1) || (!cand && idle.length)) {
@@ -1189,6 +1223,7 @@
   }
   var ringEl = null;
   function checkIncoming(first) {
+    if (!first && view.stage === "counter" && counterOpen(curCase())) return;   // calls wait their turn; nothing rings over a puzzle
     CE.allComms(state).forEach(function (m) {
       if (m.channel !== "call" && m.state === "new" && !view.ringed[m.id]) { view.ringed[m.id] = true; if (!first) sfx(m.channel === "text" ? "text" : m.channel === "email" ? "email" : "notify"); return; }
       if (m.channel !== "call" || m.state !== "new" || view.ringed[m.id]) return;
@@ -1684,7 +1719,7 @@
 
   // ------------------------------------------------------------------ live loop
   function liveUpdate() {
-    if (referenceOpen()) CE.pauseClock(state, Date.now());
+    if (readingNow()) CE.pauseClock(state, Date.now());
     runTick(false);
     checkIncoming(false);
     updateGauge();
@@ -1711,7 +1746,7 @@
     setInterval(function () { liveUpdate(); maybeOfferCodename(); }, 1000);
     document.addEventListener("visibilitychange", function () { if (!document.hidden) runTick(false); });
     window.addEventListener("storage", function (e) { if (e.key === MA.STORAGE_KEY) renderBar(); });
-    window.__desk = { startOnboarding: startOnboarding, showBrief: showBrief, state: function () { return state; }, ctx: ctx, render: render, map: function () { return map; }, openFactbook: openFactbook, openDrawer: openDrawer, startPlot: startPlot, startPlotAdvanced: startPlotAdvanced, travel: function () { return travel; }, pickDest: pickDest, agentSheet: agentSheet, plotter: function () { return plotter; }, agentCheckin: agentCheckin, setStage: function (s) { setStage(s); renderStage(); renderRoster(); }, selectAgent: selectAgent, view: function () { return view; } };
+    window.__desk = { startOnboarding: startOnboarding, showBrief: showBrief, state: function () { return state; }, ctx: ctx, render: render, map: function () { return map; }, openFactbook: openFactbook, openDrawer: openDrawer, startPlot: startPlot, startPlotAdvanced: startPlotAdvanced, travel: function () { return travel; }, pickDest: pickDest, agentSheet: agentSheet, plotter: function () { return plotter; }, agentCheckin: agentCheckin, setStage: function (s) { setStage(s); renderStage(); renderRoster(); }, selectAgent: selectAgent, maybeCounter: maybeCounter, forceCounter: function (kind) { var c = curCase(), CA = window.CounterAttack; if (!c || !CA) return null; if (c.counter && c.counter.status === "open") { setStage("counter"); return c.counter; } var k = CA.KINDS; var save0 = c.counterLog; c.counterLog = kind ? [{ kind: k.filter(function (x) { return x !== kind; })[0], stopIdx: -9 }] : (c.counterLog || []); var cx = ctx(); cx.counterOdds = 1; var deps = quizDeps(); deps.pool = WF.PLACES; var r = CA.roll(c, cx, "orders", deps); if (kind && c.counterLog.length && c.counterLog[0].stopIdx === -9) c.counterLog.shift(); if (r) { save(); view.stage = "counter"; render(); } return r; }, view: function () { return view; } };
   }
   load().then(boot).catch(function (e) {
     $("feed").innerHTML = "";

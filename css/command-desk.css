@@ -514,3 +514,25 @@ svg.cm-z2 .cm-river { stroke-opacity:.8; } svg.cm-z2 .cm-admin1 { stroke-opacity
 .sc-actions .sc-intercept:first-child { margin:0 0 4px; background:rgba(179,38,30,.1); border-style:solid; border-color:#B3261E; }
 @media (max-height:700px) { .sc-wline, .sc-steps { display:none; } .sc-int { min-height:48px; font-size:17px; } .sc-intercept { padding:6px; margin-top:4px; } }
 @media (max-height:700px) { :root { --rosterh:62px; } .roster { padding:4px 8px calc(4px + env(safe-area-inset-bottom,0px)); } .rcard { min-height:0; } .rcard .r-badge { padding:1px 8px; } .r-row { padding:3px 8px; } .rcard .r-port { width:30px; height:30px; font-size:17px; box-shadow:0 0 0 1px var(--cream2), 0 0 0 3px #14102B; } .rcard .r-name { font-size:14px; } .r-lv { padding:1px 5px; } }
+
+/* ---- Wave 12: counter-attack card (center stage) ---- */
+.rcard.r-alert .r-badge { background:#E5484D; color:#fff; }
+.desk.on-counter .nextbar, .desk.on-counter .latest { display:none; }
+.ca-card { display:flex; flex-direction:column; gap:10px; height:100%; overflow:auto; padding:0 0 10px; background:#F6EEDB; color:#1b1630; border:3px solid #0b0820; border-radius:10px; }
+.ca-talk { display:flex; align-items:center; gap:10px; padding:0 12px; }
+.ca-av { font-size:30px; width:48px; height:48px; display:grid; place-items:center; background:#fff; border:2px solid #0b0820; border-radius:50%; flex:none; }
+.ca-say { flex:1; font-weight:700; font-size:16px; line-height:1.25; }
+.ca-body { padding:0 12px; display:flex; flex-direction:column; gap:8px; }
+.ca-card .btn { min-height:48px; min-width:48px; }
+.ca-q { font-weight:800; font-size:18px; }
+.ca-opts { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+.ca-opt { font-size:17px; } .ca-opt.out { opacity:.35; text-decoration:line-through; }
+.ca-card .cl-note, .ca-card .cl-lbl { color:#1b1630; } .ca-card .cl-msg { color:#F6EEDB; }
+.desk.on-counter { grid-template-columns:minmax(0,1fr); grid-template-areas:"map" "feed"; } .desk.on-counter .area-side { display:none; }
+.ca-card .cl-msg { font-size:20px; letter-spacing:2px; word-break:break-word; }
+.ca-card .cl-dial { display:flex; align-items:center; justify-content:center; gap:14px; }
+.ca-card .cl-acts { display:flex; flex-wrap:wrap; gap:8px; }
+.ca-card .cl-rows { display:none; }
+.ca-result { text-align:center; display:flex; flex-direction:column; gap:8px; align-items:center; padding:8px 0; }
+.ca-big { font-size:24px; font-weight:900; } .ca-result.win .ca-big { color:#B8860B; }
+@media (max-height:700px) { .ca-card { gap:6px; } .ca-say { font-size:14px; } .ca-card .cl-msg { font-size:17px; } .ca-av { width:40px; height:40px; font-size:24px; } }

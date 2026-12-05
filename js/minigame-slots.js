@@ -12,7 +12,8 @@
   var impl = {};
   function register(kind, def) { if (!SLOTS[kind] || !def || typeof def.open !== "function") return false; impl[kind] = def; return true; }
   function has(kind) { return !!impl[kind]; }
-  function open(kind, ctx) { return has(kind) ? (impl[kind].open(ctx || {}), true) : false; }
+  // Returns the minigame's handle when it gives one (an embedded mount returns { destroy }), else true. false = nothing registered.
+  function open(kind, ctx) { if (!has(kind)) return false; var h = impl[kind].open(ctx || {}); return h || true; }
   function list() { return Object.keys(SLOTS).map(function (k) { return { kind: k, title: SLOTS[k].title, blurb: SLOTS[k].blurb, ready: has(k) }; }); }
   global.MinigameSlots = { register: register, has: has, open: open, list: list, SLOTS: SLOTS };
 })(typeof window !== "undefined" ? window : globalThis);
