@@ -41,7 +41,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   ok(await page.locator(".cm-card #depBoard .db-row").count() >= 1, "the city panel shows its departure board instead");
   // dispatch now starts from the agent: Agents roster -> Plot Route -> tap a lit node -> End Route Here
   await page.click(".seg button[data-tab=agents]"); await page.waitForSelector(".agent button[data-plot]");
-  await page.locator(".agent button[data-plot]").first().click(); await page.waitForSelector("#routeBar"); await page.waitForSelector(".cm-plotnode.cm-pn-opt");
+  await page.locator(".agent button[data-plot]").first().click(); await page.waitForSelector("#dockCustom"); await page.click("#dockCustom"); await page.waitForSelector("#routeBar"); await page.waitForSelector(".cm-plotnode.cm-pn-opt");
   const pn = (await onScreen(".cm-plotnode.cm-pn-opt .cm-pdot")).bx; await page.mouse.click(pn.x + pn.width / 2, pn.y + pn.height / 2);
   await page.waitForSelector("#nodeHud"); await page.click("#nhEnd"); await page.waitForTimeout(400);
   ok(await page.locator(".cm-agent.cm-traveling").count() >= 1 || await page.locator(".cm-agent.cm-onScene").count() >= 1, "agent marker travels or has arrived");
@@ -81,7 +81,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   await page.click(".trow .btn >> nth=0"); ok(await page.locator(".trait.known").count() === 0, "clearing a clue works");
   await page.click("#dossierClose"); ok(await page.locator("#dossierSheet").count() === 0, "Dossier pop-up closes");
   // Agents stays put, shows the roster, and tapping again goes back to the country board
-  await page.click('.seg button[data-tab="agents"]'); ok(await page.locator('.seg button[data-tab="agents"].on').count() === 1 && await page.locator(".agent").count() >= 3, "Agents tab stays visible and lists agents");
+  await page.click('.seg button[data-tab="agents"]'); ok(await page.locator('.seg button[data-tab="agents"].on').count() === 1 && await page.locator(".agent").count() >= 2, "Agents tab stays visible and lists the partner (plus the locked-agents row)");
   await page.click('.seg button[data-tab="agents"]'); ok(await page.locator(".cand").count() >= 1 || await page.locator(".card").count() >= 1, "tapping Agents again returns to the country board");
   { const bx = await page.locator("#agentChip").boundingBox(), bar = await page.locator(".bar").boundingBox(); ok(bx && bx.x <= bar.x + 16, "agent name and rank sit top-left"); ok(/·/.test(await page.locator("#agentChip").textContent()) && (await page.locator(".bar >> text=/trust/").count()) === 0, "chip shows name and rank; no trust display"); }
   // a Chief call rings straight away in real time

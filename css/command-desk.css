@@ -455,3 +455,62 @@ svg.cm-z2 .cm-river { stroke-opacity:.8; } svg.cm-z2 .cm-admin1 { stroke-opacity
   .latest .entry { max-height:38px; padding:4px 10px; font-size:13px; white-space:nowrap; text-overflow:ellipsis; } .latest .entry .meta { display:none; }
   .nextbar { min-height:56px; padding:6px 12px; } .nx-s { font-size:15px; } .btn.big { min-height:48px; }
 }
+
+/* ---- Wave 11 slice 1: tap-a-city travel. The map stays clear; a docked confirm card sits UNDER it (the map shrinks, nothing is covered). ---- */
+.area-map { display:flex; flex-direction:column; gap:8px; }
+.area-map > .mapwrap { flex:1 1 auto; min-height:0; height:auto; }
+.travel-dock { flex:none; display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 12px; border-radius:16px; background:#F1E6C8; color:#2a2014; border:3px solid #2a2014; box-shadow:0 6px 0 rgba(0,0,0,.35); }
+.travel-dock[hidden] { display:none; }
+.td-main { flex:1 1 260px; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.td-kick { font:900 11px/1 system-ui,sans-serif; letter-spacing:.14em; color:#8a3a1c; }
+.td-dest { font:900 20px/1.15 "Trebuchet MS",system-ui,sans-serif; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.td-info { display:flex; align-items:center; flex-wrap:wrap; gap:4px 12px; font:700 14px/1.3 system-ui,sans-serif; }
+.td-info .tx-tag { color:#2a2014; }
+.td-hint { font:700 15px/1.3 system-ui,sans-serif; }
+.travel-dock .btn { border:2px solid #2a2014; background:#fff7e0; color:#2a2014; }
+.travel-dock .btn.pink { background:var(--pink); color:#14102B; font-size:18px; min-height:56px; padding:0 22px; }
+.travel-dock .btn[disabled] { opacity:.45; }
+.cmap.cm-travel { outline:2px dashed var(--gold); outline-offset:-2px; }
+@media (max-width:900px) { .area-map { height:auto; } .area-map > .mapwrap { height:60vh; flex:none; } }
+
+/* intercept + capture */
+.desk.on-scene .nextbar .choices { display:none; }
+.sc-intercept { margin-top:8px; padding:8px; border-radius:12px; background:rgba(42,32,20,.08); border:2px dashed #2a2014; }
+.sc-steps { display:flex; gap:6px; margin-bottom:6px; }
+.sc-pip { flex:1; display:flex; align-items:center; justify-content:center; gap:6px; padding:4px 6px; border-radius:999px; background:rgba(42,32,20,.12); font:800 12px/1 system-ui,sans-serif; color:#2a2014; }
+.sc-pip i { font-style:normal; width:20px; height:20px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; background:#2a2014; color:#F1E6C8; }
+.sc-pip.done { background:#2e8b57; color:#fff; } .sc-pip.done i { background:#fff; color:#2e8b57; }
+.sc-wline { font:700 14px/1.3 system-ui,sans-serif; color:#2a2014; margin-bottom:6px; }
+.sc-int { width:100%; min-height:56px; font-size:19px; letter-spacing:.04em; background:#B3261E; color:#fff; border:3px solid #2a2014; box-shadow:0 4px 0 #2a2014; }
+.sc-int.ready { background:#d32f2f; animation:intpulse 1.4s ease-in-out infinite; }
+@keyframes intpulse { 50% { box-shadow:0 4px 0 #2a2014, 0 0 0 6px rgba(211,47,47,.35); } }
+@media (prefers-reduced-motion:reduce) { .sc-int.ready { animation:none; } }
+.sheet.capture { text-align:center; }
+.cap-stamp { display:inline-block; font:900 40px/1 "Trebuchet MS",system-ui,sans-serif; letter-spacing:.08em; color:var(--pink); border:5px double var(--pink); border-radius:14px; padding:6px 18px; transform:rotate(-4deg); margin-bottom:10px; animation:skstamp .38s cubic-bezier(.2,1.6,.4,1) both; }
+@media (prefers-reduced-motion:reduce) { .cap-stamp { animation:none; } }
+.desk.travelling .area-feed { display:none; }
+@media (max-height:700px) { .travel-dock { padding:6px 10px; gap:8px; } .td-dest { font-size:17px; } .td-info { font-size:13px; } .travel-dock .btn.pink { min-height:48px; font-size:16px; } }
+
+/* ---- Wave 11: dossier feel. Status tab on top of each agent card, manila file-tab headers, outlined trait chips. ---- */
+.rcard { flex-direction:column; align-items:stretch; gap:0; padding:0; overflow:hidden; min-height:84px; flex:0 0 220px; }
+.rcard .r-badge { order:-1; width:100%; max-width:none; border-radius:0; padding:4px 10px; text-align:center; background:#1f6f73; color:#E9FFFA; font:900 11px/1.2 system-ui,sans-serif; letter-spacing:.12em; border-bottom:3px solid #14102B; }
+.rcard.r-enroute .r-badge { background:#E08A1E; color:#1b1206; } .rcard.r-waiting .r-badge { background:var(--pink); color:#14102B; } .rcard.r-clue .r-badge { background:var(--gold); color:#14102B; }
+.r-row { display:flex; align-items:center; gap:10px; padding:8px 10px; }
+.rcard .r-port { width:44px; height:44px; font-size:24px; box-shadow:0 0 0 2px var(--cream2), 0 0 0 4px #14102B; }
+.r-meta { display:flex; align-items:center; gap:6px; font:800 11px/1 system-ui,sans-serif; color:#5a4a2c; } .r-lv { padding:2px 6px; border-radius:6px; border:2px solid #14102B; background:#fff8e2; } .r-hearts { color:#c2185b; letter-spacing:1px; }
+.r-spec { display:flex; flex-direction:column; align-items:center; gap:2px; flex:none; } .r-spec-ico { font-size:20px; line-height:1; } .r-spec small { font:900 8px/1 system-ui,sans-serif; letter-spacing:.08em; color:#5a4a2c; }
+.rcard.on { background:#FFE7A3; outline:3px solid var(--pink); outline-offset:1px; transform:translateY(-3px); }
+.rcard.on .r-badge { box-shadow:inset 0 -3px 0 rgba(0,0,0,.18); }
+@media (prefers-reduced-motion:reduce) { .rcard.on { transform:none; } }
+.ftab { display:flex; align-items:center; gap:8px; flex:none; padding:5px 12px; border-radius:10px 10px 0 0; background:linear-gradient(180deg,#2a8a8f,#1f6f73); color:#E9FFFA; font:800 11px/1.2 ui-monospace,Menlo,Consolas,monospace; letter-spacing:.12em; border-bottom:3px solid #14102B; }
+.ftab-ico { color:var(--gold); } .ftab-t { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .ftab-r { padding:2px 8px; border-radius:6px; background:#14102B; color:var(--gold); }
+.cityscene > .ftab { margin:-8px -8px 0; border-radius:14px 14px 0 0; }
+#dossierSheet, #briefSheet { border-color:#2a8a8f; overflow-y:auto; }
+#dossierSheet > .ftab, #briefSheet > .ftab { margin:-18px -20px 12px; border-radius:20px 20px 0 0; }
+.chiprow { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+.tchip { padding:3px 10px; border-radius:6px; border:2px solid var(--gold); color:var(--gold); background:rgba(255,215,107,.08); font:900 11px/1.2 system-ui,sans-serif; letter-spacing:.08em; }
+@media (max-height:700px) { .cityscene > .ftab { display:none; } .cityscene { padding-top:8px; } .rcard { min-height:60px; flex-basis:200px; } .rcard .r-badge { padding:2px 8px; font-size:10px; } .r-row { padding:4px 8px; gap:8px; } .rcard .r-port { width:34px; height:34px; font-size:19px; } .r-spec small, .r-meta .r-hearts { display:none; } }
+.desk.on-scene .nextbar[data-next="orders"] { display:none; }   /* the City Scene already shows the three orders: no second prompt */
+.sc-actions .sc-intercept:first-child { margin:0 0 4px; background:rgba(179,38,30,.1); border-style:solid; border-color:#B3261E; }
+@media (max-height:700px) { .sc-wline, .sc-steps { display:none; } .sc-int { min-height:48px; font-size:17px; } .sc-intercept { padding:6px; margin-top:4px; } }
+@media (max-height:700px) { :root { --rosterh:62px; } .roster { padding:4px 8px calc(4px + env(safe-area-inset-bottom,0px)); } .rcard { min-height:0; } .rcard .r-badge { padding:1px 8px; } .r-row { padding:3px 8px; } .rcard .r-port { width:30px; height:30px; font-size:17px; box-shadow:0 0 0 1px var(--cream2), 0 0 0 3px #14102B; } .rcard .r-name { font-size:14px; } .r-lv { padding:1px 5px; } }

@@ -42,4 +42,18 @@ const mk = seed => { const ctx = { now: T0, rng: seeded(seed), rankLevel: 2, ros
   ok(CE.pauseClock(st, now - 10 * HR) === 0, "pausing never moves a clock backwards");
   c.holdSince = now; ok(CE.pauseClock(st, now + HR) === 0, "a case already held for an agent is left alone");
 }
+// ---- 4. one partner: engine option is off by default, on for the desk; extras never join while the limit is 1
+{
+  const AR = AgentRoster, def = mk(11);
+  ok(Object.keys(def.st.agents).length >= 2 && CE.partnerIds(def.st).length === Object.keys(def.st.agents).length, "engine default is unchanged: the classic crew, everyone listed");
+  ok(CE.setPartnerLimit(1) === 1, "the desk can set a one-partner limit");
+  const one = mk(12), ids = Object.keys(one.st.agents);
+  ok(ids.length === 1 && ids[0] === AR.PARTNER_ID, "a new game deals exactly the partner (" + AR.PARTNER_ID + ")");
+  const spot = WorldFactbook.findPlace(one.st.agents[AR.PARTNER_ID].stationPlaceId); ok(!!spot, "the partner is stationed in a real city");
+  one.st.stats.solved = 99; ok(CE.syncRoster(one.st, Object.assign({}, one.ctx, { rankLevel: 5 })).length === 0 && Object.keys(one.st.agents).length === 1, "nobody else joins while the limit is 1, however many cases are solved");
+  const crowd = { a: {}, mika: {}, zed: {} }; crowd[AR.PARTNER_ID] = {};
+  ok(AR.crewIds(crowd, 1).join() === AR.PARTNER_ID && AR.crewIds(crowd, 0)[0] === AR.PARTNER_ID && AR.crewIds(crowd, 0).length === 4, "crewIds puts the partner first; extras in a save are kept but sit out");
+  const noPartner = { mika: {}, amara: {} }; ok(AR.crewIds(noPartner, 1).join() === "amara", "a save without the partner falls back to its first agent");
+  CE.setPartnerLimit(0);
+}
 console.log("wave11 OK - " + n + " checks");

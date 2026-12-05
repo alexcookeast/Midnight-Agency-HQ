@@ -33,7 +33,7 @@ const BAR_BTNS = ["factbookBtn", "passportBtn", "dossierBtn", "musicBtn", "setti
 
     // ---- roster strip
     const ro = await page.evaluate(() => { const cards = [...document.querySelectorAll("#roster .rcard")], r = document.getElementById("roster").getBoundingClientRect(); return { n: cards.length, agents: Object.keys(__desk.state().agents).length, h: cards.map(c => c.getBoundingClientRect().height), bottom: r.bottom, vh: innerHeight, txt: cards.map(c => c.innerText), status: cards.map(c => c.dataset.status) }; });
-    ok(ro.n === ro.agents && ro.n >= 2, tag + "one roster card per agent: " + ro.n);
+    ok(ro.n === ro.agents && ro.n >= 1, tag + "one roster card per partner: " + ro.n);
     ok(ro.h.every(h => h >= 44) && ro.bottom <= ro.vh + 1, tag + "roster cards are finger-sized and on screen");
     ok(ro.txt.every(t => /READY IN /.test(t)) && ro.status.every(s => s === "ready"), tag + "idle agents read READY IN <city>: " + ro.txt.join(" | ").replace(/\n/g, " "));
 

@@ -159,7 +159,9 @@
     if (TN) { try { var p = TN.fastestPlan(from.id, target.id, TN.nowMin()); if (p) return { legs: t.legs, totalMinutes: TN.worldToMs(TN.summary(p).totalMin, MA.timeMode(), 1) / 60000, mode: t.mode }; } catch (e) {} }
     return t;
   }
-  function idleAgents() { return Object.keys(state.agents).map(function (k) { return state.agents[k]; }).filter(function (a) { return a.status !== "traveling"; }); }
+  // Wave 11: the game centres on one partner (CE.partnerIds). Extra agents in an older save stay in the save but sit out.
+  function crew() { return CE.partnerIds(state).map(function (k) { return state.agents[k]; }).filter(Boolean); }
+  function idleAgents() { return crew().filter(function (a) { return a.status !== "traveling"; }); }
   function fastest(target) {
     var idle = idleAgents();
     idle.sort(function (a, b) { return tripFor(a, target).totalMinutes - tripFor(b, target).totalMinutes; });
@@ -177,10 +179,11 @@
     if (!c) { toast("Take a case first, then plot a route."); return; }
     var target = place(placeId), idle = fastest(target);
     if (!idle.length) { toast("All your agents are busy travelling."); return; }
-    chooseAgent(idle, target, function (agent) {
+    function go(agent) {
       if (agent.stationPlaceId === placeId) { dispatchHere(c, agent); return; }      // already there: no route to plot, no waiting
       startPlot(agent.id, placeId);
-    });
+    }
+    if (idle.length === 1) go(idle[0]); else chooseAgent(idle, target, go);
   }
   // Agent is already in the destination city: resolve at once.
   function dispatchHere(c, agent) {
@@ -188,9 +191,10 @@
     if (!r.ok) { toast("Could not send " + AR.byId(agent.id).name + "."); return; }
     save(); runTick(true); render(); toast(AR.byId(agent.id).name.split(" ")[0] + " is already here. Take a look around!");
   }
-  function startPlot(agentId, targetId) {
+  function startPlotAdvanced(agentId, targetId) {
     var c = curCase(), a = state && state.agents[agentId], d = AR.byId(agentId);
     if (!a || !d) return;
+    cancelTravel();
     if (!c) { toast("Take a case first, then plot a route."); return; }
     if (a.status === "traveling") { toast(d.name + " is already on the way."); return; }
     if (!window.RoutePlotter || !window.TransitNetwork || !map) { toast("The route map is not ready yet."); return; }
@@ -211,6 +215,85 @@
         render();
       }
     });
+  }
+  // ---- Wave 11: tap-a-city travel. Tap a city on the map (or arrive here with a suggested one), check the docked card, press SEND.
+  // Routing is automatic: the fastest scheduled chain from TransitNetwork, however many hops. "Custom route" opens the old leg-by-leg plotter.
+  var travel = null;   // { agentId, destId, plan }
+  function autoPlan(fromId, toId) {
+    var TN = window.TransitNetwork; if (!TN || !fromId || !toId || fromId === toId) return null;
+    try {
+      var t0 = TN.nowMin(), p = TN.fastestPlan(fromId, toId, t0); if (!p || !p.legs || !p.legs.length) return null;
+      var np = TN.newPlan(fromId, t0);
+      p.legs.forEach(function (l) { if (np) np = TN.addLeg(np, l.toId, { charter: false }) || np; });
+      return np && np.atId === toId ? np : null;
+    } catch (e) { return null; }
+  }
+  function startPlot(agentId, targetId, opts) {
+    if (opts && opts.advanced) { startPlotAdvanced(agentId, targetId); return; }
+    var c = curCase(), a = state && state.agents[agentId], d = AR.byId(agentId);
+    if (!a || !d) return;
+    if (!c) { toast("Take a case first, then choose where to go."); return; }
+    if (a.status === "traveling") { toast(d.name + " is already on the way."); return; }
+    if (!window.TransitNetwork || !map) { toast("The map is not ready yet."); return; }
+    closeLayer(); if (view.drawer) closeDrawer();
+    if (plotter) plotter.cancel();
+    map.closeCard(); map.focusPlace(a.stationPlaceId);
+    view.stage = "map"; travel = { agentId: agentId, destId: null, plan: null };
+    renderStage();
+    if (targetId) pickDest(targetId); else renderTravelDock();
+  }
+  function pickDest(id) {
+    if (!travel || !state.agents[travel.agentId]) return;
+    var a = state.agents[travel.agentId];
+    travel.destId = id; travel.plan = id === a.stationPlaceId ? null : autoPlan(a.stationPlaceId, id);
+    if (map && map.fitPlaces && id !== a.stationPlaceId) map.fitPlaces([a.stationPlaceId, id], 70);
+    renderTravelDock();
+  }
+  function cancelTravel() { if (!travel) return; travel = null; renderTravelDock(); }
+  function sendTravel() {
+    var c = curCase(); if (!travel || !c) return;
+    var a = state.agents[travel.agentId], d = AR.byId(travel.agentId), first = d.name.split(" ")[0], destId = travel.destId, plan = travel.plan;
+    if (!destId) return;
+    if (a.status === "traveling") { toast(d.name + " is already on the way."); cancelTravel(); return; }
+    if (destId === a.stationPlaceId) { cancelTravel(); dispatchHere(c, a); return; }
+    if (!plan) { toast("No route found yet. Try another city."); return; }
+    var r = CE.dispatchAgent(state, ctx(), { caseId: c.id, agentId: a.id, toPlaceId: plan.atId, itinerary: plan });
+    if (!r.ok) { toast("Could not send " + d.name + "."); return; }
+    travel = null; save(); sfx("click");
+    toast(first + " is heading to " + cityName(plan.atId) + " (about " + dur(r.ms / 60000) + ").");
+    view.stage = "map"; render();
+  }
+  function renderTravelDock() {
+    var dock = $("travelDock"); if (!dock) return;
+    var mh = map && map.host; if (mh) mh.classList.toggle("cm-travel", !!travel);
+    var dk = document.querySelector(".desk"); if (dk) dk.classList.toggle("travelling", !!travel);   // one focus: while choosing a destination the map gets the room
+    dock.innerHTML = "";
+    if (!travel || !state) { dock.hidden = true; return; }
+    var a = state.agents[travel.agentId], d = AR.byId(travel.agentId); if (!a || !d) { travel = null; dock.hidden = true; return; }
+    var first = d.name.split(" ")[0], dest = travel.destId ? place(travel.destId) : null, TN = window.TransitNetwork, RP = window.RoutePlotter, plan = travel.plan, canSend = false, info;
+    if (!dest) info = el("div", { class: "td-hint", id: "tdHint" }, "Tap a city on the map to choose where " + first + " goes.");
+    else if (dest.id === a.stationPlaceId) { canSend = true; info = el("div", { class: "td-hint", id: "tdHint" }, first + " is already in " + dest.city + ". Press SEND to look around."); }
+    else if (!plan) info = el("div", { class: "td-hint", id: "tdHint" }, "No route to " + dest.city + " yet. Try another city.");
+    else {
+      canSend = true;
+      var sm = TN.summary(plan), seen = {}, modes = plan.legs.map(function (l) { return l.mode; }).filter(function (m) { var k = RP.label(m); if (seen[k]) return false; seen[k] = 1; return true; });
+      var via = plan.legs.slice(0, -1).map(function (l) { return cityName(l.toId); });
+      info = el("div", { class: "td-info", id: "tdInfo" }, [
+        modes.map(function (m) { return RP.modeTag(m); }),
+        el("span", { id: "tdHops" }, plan.legs.length === 1 ? "Direct" : via.length + (via.length === 1 ? " stop" : " stops") + " on the way: " + via.join(", ")),
+        el("span", { id: "tdTime" }, "About " + TN.raceTime(sm.totalMin, MA.timeMode(), SPEED)),
+        el("span", { id: "tdLand" }, "Lands " + TN.clock12(sm.arriveMin))
+      ]);
+    }
+    dock.hidden = false;
+    dock.appendChild(el("div", { class: "td-main" }, [
+      el("div", { class: "td-kick" }, "SEND " + first.toUpperCase() + " FROM " + cityName(a.stationPlaceId).toUpperCase()),
+      el("div", { class: "td-dest", id: "tdDest" }, dest ? dest.city + ", " + dest.country : "Where to?"),
+      info
+    ]));
+    dock.appendChild(el("button", { class: "btn pink big", id: "sendBtn", disabled: !canSend, on: { click: sendTravel } }, "SEND " + first.toUpperCase()));
+    dock.appendChild(el("button", { class: "btn", id: "dockCustom", on: { click: function () { var ag = travel && travel.agentId, ds = travel && travel.destId; startPlotAdvanced(ag, ds); } } }, "Custom route"));
+    dock.appendChild(el("button", { class: "btn", id: "dockCancel", "aria-label": "Cancel travel", on: { click: cancelTravel } }, "Cancel"));
   }
   // Agent sheet from the roster / map token: the home of "Plot Route" and "Call".
   function agentSheet(id) {
@@ -236,13 +319,13 @@
   function arrest(caseId, agentId) {
     var r = WE.attemptBust(state, ctx(), { caseId: caseId, agentId: agentId });
     save();
-    if (r.outcome === "clean") showSummary(CE.getCase(state, caseId));
-    else toast(r.text || "Nothing happened.");
     render();
+    if (r.outcome === "clean") captureBeat(CE.getCase(state, caseId), agentId);
+    else interceptMiss(r);
   }
 
   // ------------------------------------------------------------------ sheets
-  function closeLayer() { $("layer").innerHTML = ""; updateGauge(); }
+  function closeLayer() { parkClock(); $("layer").innerHTML = ""; updateGauge(); }
   // ⚙️ Settings: every audio / display control and Reset Progress live here, not in the header.
   function applyAudioPrefs() {
     if (!window.Ambience) return;
@@ -301,7 +384,7 @@
   }
   function openLayer(sheet, wide) {
     var v = el("div", { class: "veil", on: { click: function (e) { if (e.target === v) closeLayer(); } } }, sheet);
-    var l = $("layer"); l.innerHTML = ""; l.appendChild(v); updateGauge();
+    var l = $("layer"); l.innerHTML = ""; l.appendChild(v); parkClock(); updateGauge();
   }
   function chooseAgent(list, target, done) {
     openLayer(el("div", { class: "sheet" }, [
@@ -559,6 +642,7 @@
     ]);
   }
   function pinCard(p) {
+    if (travel) return null;      // travelling: the docked card does the talking, nothing floats over the map
     var t = IC.localTime(p.tz), TN = window.TransitNetwork, tier = TN && p.lat != null ? TN.tierOf(p.id) : 0;
     return el("div", null, [
       heroFor(p, 80),
@@ -580,7 +664,7 @@
     map = CM.create($("map"), {
       hq: HQ,
       cardFor: pinCard,
-      onPlace: function (p) { sfx("click"); view.mapPlace = p.id; setIntel(p); },
+      onPlace: function (p) { sfx("click"); view.mapPlace = p.id; setIntel(p); if (travel) pickDest(p.id); },
       onHover: function (kind) { if (kind === "country") sfx("tick"); },
       onAgent: function (id) { sfx("click"); agentTapped(id); },
       onCountry: function (iso2) {
@@ -600,7 +684,7 @@
   function agentTapped(id) {
     var a = state && state.agents[id], c = curCase(); if (!a) return;
     var d = AR.byId(id);
-    if (plotter) return;
+    if (plotter || travel) return;
     if (a.status === "traveling") { toast(d.name + " is on the way. Hang tight!"); return; }
     if (a.status === "onScene" && a.assignment && c && a.assignment.caseId === c.id) { delete view.dismissed[id]; selectAgent(id); return; }
     agentSheet(id);
@@ -629,7 +713,7 @@
   var SPEC_ICON = { transit: "🚉", locals: "🗣️", records: "🔎" };
   function setStage(s) { view.stage = s === "scene" ? "scene" : "map"; renderStage(); }
   function defaultSceneAgent(c) {
-    var ids = Object.keys(state.agents).sort();
+    var ids = CE.partnerIds(state);
     var on = ids.filter(function (id) { var a = state.agents[id]; return a.status === "onScene" && a.assignment && c && a.assignment.caseId === c.id; })[0];
     return on || ids[0] || null;
   }
@@ -639,28 +723,33 @@
     if (!c) { toast("Take a case first, then choose an agent."); return; }
     if (!id || !state.agents[id]) return;
     if (plotter) plotter.cancel();
+    cancelTravel();
     view.sceneAgent = id; view.stage = "scene"; sfx("click"); render();
   }
   function agentStatus(c, id) {
     var a = state.agents[id], b = c && c.board.length ? c.board[c.board.length - 1] : null;
     if (a.status === "traveling" && a.assignment) return { key: "enroute", text: "EN ROUTE TO " + cityName(a.assignment.toPlaceId).toUpperCase() };
-    if (a.status === "onScene" && a.assignment && c && a.assignment.caseId === c.id) return { key: "waiting", text: "AT " + cityName(a.stationPlaceId).toUpperCase() + " · NEEDS ORDERS" };
+    if (a.status === "onScene" && a.assignment && c && a.assignment.caseId === c.id) return { key: "waiting", text: "NEEDS ORDERS" };
     if (b && b.agentId === id && /^(trail|suspect|lucky|located)$/.test(b.type)) return { key: "clue", text: "CLUE FOUND" };
     return { key: "ready", text: "READY IN " + cityName(a.stationPlaceId).toUpperCase() };
   }
   function renderRoster() {
     var box = $("roster"); if (!box || !state) return;
     var c = curCase(); box.innerHTML = "";
-    Object.keys(state.agents).sort().forEach(function (id) {
+    CE.partnerIds(state).forEach(function (id) {
       var a = state.agents[id], d = AR.byId(id); if (!d) return;
       var st = agentStatus(c, id), sel = view.stage === "scene" && view.sceneAgent === id;
+      var hearts = new Array(a.rapport + 1).join("♥") + new Array(6 - a.rapport).join("♡"), spec = d.specialty ? d.specialty.toUpperCase() : "";
       box.appendChild(el("button", { class: "rcard r-" + st.key + (sel ? " on" : ""), "data-rid": id, "data-status": st.key, "aria-pressed": sel ? "true" : "false", "aria-label": d.name + ", " + st.text.toLowerCase(), on: { click: function () { selectAgent(id); } } }, [
-        el("span", { class: "r-port", "aria-hidden": "true" }, d.badge || d.name.charAt(0)),
-        el("span", { class: "r-main" }, [
-          el("b", { class: "r-name" }, d.name.split(" ")[0]),
-          el("span", { class: "r-badge" }, a.status === "traveling" ? el("span", { "data-reta": id }, st.text + " · " + mmss(a.assignment.arrivalTime - Date.now())) : st.text)
-        ]),
-        el("span", { class: "r-spec", title: "Best at " + AR.FOCUS[d.specialty].label }, SPEC_ICON[d.specialty] || "★")
+        el("span", { class: "r-badge" }, a.status === "traveling" ? el("span", { "data-reta": id }, st.text + " · " + mmss(a.assignment.arrivalTime - Date.now())) : st.text),
+        el("span", { class: "r-row" }, [
+          el("span", { class: "r-port", "aria-hidden": "true" }, d.badge || d.name.charAt(0)),
+          el("span", { class: "r-main" }, [
+            el("b", { class: "r-name" }, d.name.split(" ")[0]),
+            el("span", { class: "r-meta" }, [el("span", { class: "r-lv" }, "LV " + a.level), el("span", { class: "r-hearts", "aria-hidden": "true" }, hearts)])
+          ]),
+          el("span", { class: "r-spec", title: "Best at " + AR.FOCUS[d.specialty].label }, [el("span", { class: "r-spec-ico", "aria-hidden": "true" }, SPEC_ICON[d.specialty] || "★"), el("small", null, spec)])
+        ])
       ]));
     });
   }
@@ -685,6 +774,60 @@
     if (def) { try { text = CE.firstPerson(b.text, def); } catch (e) {} }
     return { b: b, def: def, name: def ? def.name : "HQ", badge: def ? def.badge : "🎖️", text: text, label: ENTRY_LABEL[b.type] || "Report" };
   }
+  // ---- Wave 11: warrant progress + INTERCEPT SUSPECT. The button is always there while the partner is on scene; pressing it early gets a friendly nudge, never a dead end.
+  function warrantSteps(c) {
+    var nb = (c.notebook && c.notebook.traits) || {}, pinned = Object.keys(nb).length, m = WE.matchingLineup(c), total = (c.lineup || []).length;
+    return { pinned: pinned, matches: m.length, total: total, warrant: !!c.warrant, name: c.warrant && c.warrant.name };
+  }
+  function interceptBlock(c, ag, first) {
+    var w = warrantSteps(c), step = w.warrant ? 3 : w.matches === 1 ? 2 : w.pinned ? 1 : 0;
+    var line = w.warrant ? "Warrant ready for " + w.name + ". If the suspect is in this city, intercept!" : !w.pinned ? "Collect clues, write them in the Dossier, then print a warrant." : w.matches === 1 ? "One match! Print the warrant in the Dossier." : w.matches + " of " + w.total + " suspects still match your notes.";
+    function pip(n, t) { return el("span", { class: "sc-pip" + (step >= n ? " done" : ""), "data-pip": String(n) }, [el("i", null, step >= n ? "✔" : String(n)), t]); }
+    return el("div", { class: "sc-intercept", id: "sceneIntercept" }, [
+      el("div", { class: "sc-steps", "aria-label": "Warrant progress" }, [pip(1, "Clues"), pip(2, "Match"), pip(3, "Warrant")]),
+      el("div", { class: "sc-wline", id: "warrantLine" }, line),
+      el("button", { class: "btn sc-int" + (w.warrant ? " ready" : ""), id: "interceptBtn", "aria-label": "Intercept suspect", on: { click: function () { interceptTap(c, ag); } } }, "🚨 INTERCEPT SUSPECT")
+    ]);
+  }
+  function interceptTap(c, ag) {
+    var d = AR.byId(ag.id), first = d.name.split(" ")[0];
+    if (c.warrant) { arrest(c.id, ag.id); return; }
+    var w = warrantSteps(c);
+    openLayer(el("div", { class: "sheet", id: "interceptNudge", role: "dialog", "aria-label": "Not yet" }, [
+      el("h1", null, "Not yet, but you're close!"),
+      el("div", { style: "font-size:17px;line-height:1.5" }, first + " needs a warrant first. " + (w.pinned ? (w.matches === 1 ? "You have one match. Print the warrant!" : w.matches + " people still match your notes. Add one more clue, then print the warrant.") : "Write a clue in the Dossier, then print the warrant.")),
+      el("div", { style: "display:flex;gap:8px;margin-top:14px;flex-wrap:wrap" }, [
+        el("button", { class: "btn pink", id: "nudgeDossier", style: "flex:1", on: { click: function () { openDossier(); } } }, "📁 Open the Dossier"),
+        el("button", { class: "btn", id: "nudgeBack", on: { click: closeLayer } }, "Keep looking"),
+        el("button", { class: "btn", id: "nudgeAnyway", on: { click: function () { closeLayer(); arrest(c.id, ag.id); } } }, "Intercept anyway")
+      ])
+    ]));
+  }
+  // Caught: a short stamp beat (sting + voice) before the star summary.
+  function captureBeat(c, agentId) {
+    var s = c.summary, d = AR.byId(agentId); if (!s) return;
+    sfx("notify"); speak(agentId, "Got them! " + s.suspect.name + " is under arrest!");
+    openLayer(el("div", { class: "sheet capture", id: "captureBeat", role: "dialog", "aria-label": "Suspect caught" }, [
+      el("div", { class: "cap-stamp" }, "CAUGHT!"),
+      window.SketchOverlay && c.suspect ? suspectNode(c.suspect, { size: 120, layers: ["stamp:CAUGHT"] }) : null,
+      el("h1", null, s.suspect.name + " is under arrest!"),
+      el("div", { class: "mute" }, d.name + " made the intercept. Great teamwork!"),
+      el("button", { class: "btn pink", id: "captureNext", style: "margin-top:14px;width:100%", on: { click: function () { showSummary(c); } } }, "See the report ▶")
+    ]));
+  }
+  // An arrest that did not work: always friendly, always says what to do next.
+  function interceptMiss(r) {
+    openLayer(el("div", { class: "sheet", id: "interceptMiss", role: "dialog", "aria-label": "Intercept result" }, [
+      el("h1", null, r.outcome === "false-arrest" ? "Wrong person!" : "Not this time!"),
+      el("div", { style: "font-size:17px;line-height:1.5" }, r.text || "Nothing happened."),
+      el("div", { class: "mute", style: "margin-top:8px" }, "No problem. Keep following the clues. The trail is still open!"),
+      el("button", { class: "btn pink", id: "missOk", style: "margin-top:14px;width:100%", on: { click: closeLayer } }, "Keep going")
+    ]));
+  }
+  // A "file tab" header strip (agency > file > place), the manila-folder feel shared by the City Scene, Dossier and Brief.
+  function fileTab(crumbs, right) {
+    return el("div", { class: "ftab", "aria-hidden": "true" }, [el("span", { class: "ftab-ico" }, "◆"), el("span", { class: "ftab-t" }, crumbs.join("  ›  ")), right ? el("span", { class: "ftab-r" }, right) : null]);
+  }
   function renderScene(c) {
     var sc = $("scene"); if (!sc) return;
     var ag = state.agents[view.sceneAgent] || state.agents[defaultSceneAgent(c)]; if (!ag) { sc.innerHTML = ""; return; }
@@ -703,6 +846,7 @@
     });
     var tip = onScene ? first + " is here and waiting. Pick one!" : trav ? first + " is on the way to " + cityName(ag.assignment.toPlaceId) + ". Hang tight!" : first + " is ready. Send them to a city to start looking.";
     sc.innerHTML = "";
+    sc.appendChild(fileTab(["MIDNIGHT AGENCY", "CASE #" + c.number, pl.city.toUpperCase()], st.key === "waiting" ? "ON SCENE" : st.key === "enroute" ? "EN ROUTE" : null));
     sc.appendChild(el("div", { class: "sc-hero" }, [
       sceneHero(pl, t.isDay),
       el("div", { class: "sc-cap" }, [
@@ -718,8 +862,10 @@
         el("button", { class: "btn sc-hear", id: "sceneHear", on: { click: function () { if (line.def) speak(line.b.agentId, line.text); else chiefSpeak(line.text); } } }, "🔊 Hear it")
       ]) : el("div", { class: "sc-card sc-dialog" }, el("div", { class: "sc-say" }, "Nothing to report yet.")),
       el("div", { class: "sc-card sc-actions", id: "sceneActions" }, [
+        onScene && c.warrant ? interceptBlock(c, ag, first) : null,
         el("div", { class: "sc-tip" }, tip),
         acts,
+        onScene && !c.warrant ? interceptBlock(c, ag, first) : null,
         onScene ? null : el("button", { class: "btn pink sc-go", id: "scenePlot", disabled: !!trav, on: { click: function () { startPlot(ag.id, null); } } }, trav ? "On the way…" : "Plot route for " + first)
       ])
     ]));
@@ -744,6 +890,7 @@
   // ------------------------------------------------------------------ render
   function render() {
     syncCast();
+    if (travel && (!curCase() || !state.agents[travel.agentId] || state.agents[travel.agentId].status === "traveling")) travel = null;
     renderBar();
     var c = curCase();
     var active = CE.activeCases(state);
@@ -760,13 +907,13 @@
       feed.appendChild(renderLeft(c)); side.appendChild(renderSide(c));
       // an agent who has just landed pulls the stage to their City Scene (once per arrival), where the three orders live
       var waiting = c.pings.map(function (id) { return state.agents[id]; }).filter(function (a) { return a && a.status === "onScene" && !view.dismissed[a.id]; })[0];
-      if (waiting) { var ak = waiting.id + ":" + ((waiting.assignment && waiting.assignment.arrivalTime) || 0); if (!view.autoScene[ak] && !plotter) { view.autoScene[ak] = true; view.sceneAgent = waiting.id; view.stage = "scene"; } }
+      if (waiting) { var ak = waiting.id + ":" + ((waiting.assignment && waiting.assignment.arrivalTime) || 0); if (!view.autoScene[ak] && !plotter && !travel) { view.autoScene[ak] = true; view.sceneAgent = waiting.id; view.stage = "scene"; } }
     }
     var ie = $("intel"); if (ie) ie.classList.toggle("open", !!view.intelOpen);
     if (!view.mapPlace && c) { var sp = place(c.route[Math.max(0, c.progress)]); if (sp) setIntel(sp); }
     if (!view.mapPlace && !c) setIntel(null);
     pushMap();
-    renderStage(); renderRoster();
+    renderStage(); renderRoster(); renderTravelDock();
     if (view.dossier) { if ($("layer").querySelector("#dossierSheet")) drawDossier(); else view.dossier = false; }
     if (state) checkIncoming(false);
     if (view.drawer && !view.openMsg) renderDrawer();
@@ -815,6 +962,8 @@
       el("span", { class: "tg-h" }, "TRAIL"), el("span", { class: "tg-seg" }, segs), el("b", { class: "tg-l" }, g.label), g.paused ? el("span", { class: "tg-pause" }, "PAUSED") : null
     ]);
   }
+  // Reading is free: park every case clock at this very moment (the 1-second loop keeps parking it while the sheet stays open).
+  function parkClock() { if (state && referenceOpen()) CE.pauseClock(state, Date.now()); }
   function updateGauge() { var c = curCase(), old = document.querySelector("[data-pace]"); if (c && old) old.replaceWith(paceChip(c)); }
   // ---- mission strip: one big "What next?" action, the newest report, and the history one tap away (no tall log)
   var ENTRY_LABEL = { brief: "Case file", scene: "Scene report", trail: "Trail clue", suspect: "Suspect clue", hq: "HQ", deadend: "Dead end", located: "Suspect located", lucky: "Lucky break" };
@@ -827,7 +976,7 @@
   }
   // What should the player do right now? Returns { kind, text, btn, run, tone }.
   function nextAction(c) {
-    var QZ = window.ClueQuiz, cand = CE.currentCandidates(c), agents = Object.keys(state.agents).map(function (k) { return state.agents[k]; });
+    var QZ = window.ClueQuiz, cand = CE.currentCandidates(c), agents = crew();
     var waiting = agents.filter(function (a) { return a.status === "onScene" && a.assignment && a.assignment.caseId === c.id; })[0];
     var idle = idleAgents(), trav = agents.filter(function (a) { return a.status === "traveling"; });
     var pendingQ = cand && QZ ? QZ.list(c, CE, quizDeps()).filter(function (q) { return !q.direct && !q.state.done; }).length : 0;
@@ -836,7 +985,7 @@
     if (pendingQ) return { kind: "clue", tone: "think", text: "Answer the clue question to rule countries out.", btn: "Show the clue", choices: [{ id: "clue-hint", label: "Need a hint?", run: function () { var q1 = QZ.list(c, CE, quizDeps()).filter(function (q) { return !q.direct && !q.state.done; })[0]; var h = q1 && QZ.hint(c, CE, quizDeps(), q1.qk); if (h) { quizMsg(c, q1.qk, "💡 " + h.text); save(); } view.tab = "board"; render(); } }], run: function () { view.tab = "board"; render(); var q = document.querySelector(".quiz:not(.done)"); if (q && q.scrollIntoView) q.scrollIntoView({ block: "center" }); } };
     if (c.progress < 0 || (cand && left.length === 1) || (!cand && idle.length)) {
       var tgt = c.progress < 0 ? place(c.route[0]) : left.length === 1 ? place(left[0]) : null, who = tgt ? fastest(tgt)[0] : idle[0], wn = who ? AR.byId(who.id).name : "";
-      if (who) return { kind: "plot", tone: "go", text: tgt ? "Send " + wn + " to " + tgt.city + "." : "Pick an agent and plot a route.", btn: "Plot route", choices: (tgt ? fastest(tgt).slice(0, 3) : idle.slice(0, 3)).map(function (ag) { return { id: "send-" + ag.id, label: "Send " + AR.byId(ag.id).name.split(" ")[0], run: function () { startPlot(ag.id, tgt ? tgt.id : null); } }; }), run: function () { startPlot(who.id, tgt ? tgt.id : null); } };
+      if (who) return { kind: "plot", tone: "go", text: tgt ? "Send " + wn + " to " + tgt.city + "." : "Pick an agent and plot a route.", btn: "Plot route", choices: (tgt ? fastest(tgt).slice(0, 3) : idle.slice(0, 3)).length < 2 ? [] : (tgt ? fastest(tgt).slice(0, 3) : idle.slice(0, 3)).map(function (ag) { return { id: "send-" + ag.id, label: "Send " + AR.byId(ag.id).name.split(" ")[0], run: function () { startPlot(ag.id, tgt ? tgt.id : null); } }; }), run: function () { startPlot(who.id, tgt ? tgt.id : null); } };
     }
     if (trav.length && !idle.length) { var t0 = trav.slice().sort(function (x, y) { return (x.assignment.arrivalTime || 0) - (y.assignment.arrivalTime || 0); })[0], eta = Math.max(0, (t0.assignment.arrivalTime || 0) - Date.now()); return { kind: "wait", tone: "wait", text: AR.byId(t0.id).name + " arrives in " + Math.max(1, Math.ceil(eta / 1000)) + " s. Try a quick practice question!", btn: null }; }
     if (cand && left.length > 1) return { kind: "narrow", tone: "think", text: left.length + " countries left. Use a Fact card, then Rule Out the ones that do not fit.", btn: null };
@@ -1121,12 +1270,7 @@
     var cand = CE.currentCandidates(c);
     var atScene = c.progress < 0;
     if (atScene) {
-      var sp = place(c.route[0]);
       out.push(briefCard(c));
-      out.push(el("div", { class: "cand" }, [
-        el("div", null, [el("div", { class: "nm" }, "Crime scene: " + sp.city + ", " + sp.country), el("div", { class: "mute" }, "Start here. Pick an agent and plot their route.")]),
-        el("div", { class: "acts" }, [el("button", { class: "btn pink", on: { click: function () { send(c.id, sp.id); } } }, "Plot route")])
-      ]));
     }
     if (cand) {
       var QZ = window.ClueQuiz, quizzes = QZ ? QZ.list(c, CE, quizDeps()) : [], byKey = {};
@@ -1189,7 +1333,7 @@
   }
 
   function renderAgents(c) {
-    var out = Object.keys(state.agents).map(function (id) {
+    var out = CE.partnerIds(state).map(function (id) {
       var a = state.agents[id], d = AR.byId(id);
       var need = a.level < 3 ? AR.XP_FOR_LEVEL[a.level + 1] : AR.XP_FOR_LEVEL[3], prev = AR.XP_FOR_LEVEL[a.level];
       var pct = a.level >= 3 ? 100 : Math.round(100 * (a.xp - prev) / Math.max(1, need - prev));
@@ -1264,7 +1408,8 @@
     return el("div", { class: "card dossier" }, [
       el("div", { class: "row" }, [window.SketchOverlay ? suspectNode(m, { size: 84, frame: "dossier", label: "Case file", layers: prior ? ["stamp:IDENTIFIED"] : ["stamp:WANTED"] }) : mugshot(m, 84), el("div", null, [
         el("h2", { style: "margin:0" }, m.displayName), m.nickname ? el("div", { class: "mute" }, "“" + m.nickname + "”") : null,
-        m.rankTitle ? el("div", { class: "tiny" }, m.rankTitle) : null])]),
+        m.rankTitle ? el("div", { class: "tiny" }, m.rankTitle) : null,
+        el("div", { class: "chiprow" }, CE.TRAIT_KEYS.map(function (k) { return cat(m, k); }).filter(Boolean).slice(0, 4).map(function (t) { return el("span", { class: "tchip" }, String(t).replace(/-/g, " ").toUpperCase()); }))])]),
       ring ? el("div", { class: "fb-row" }, [el("b", null, "Gang: "), ring.name + (ring.motto ? " — " + ring.motto : "")]) : null,
       haunts.length ? el("div", { class: "fb-row" }, [el("b", null, "Known haunts: "), haunts.join(", ")]) : null,
       el("div", { class: "fb-row" }, [el("b", null, "Record: "), prior ? "Caught before ×" + prior + " · fingerprints on file 🖐️" : "No arrests yet · no fingerprints on file"])
@@ -1277,6 +1422,7 @@
     var c = curCase(); if (!c) { view.dossier = false; closeLayer(); return; }
     var old = document.querySelector("#dossierSheet .dossier-body"), keep = old ? old.scrollTop : 0;
     openLayer(el("div", { class: "sheet", id: "dossierSheet", style: "width:min(760px,100%)" }, [
+      fileTab(["MIDNIGHT AGENCY", "CASE #" + c.number, "SUSPECT DOSSIER"]),
       el("div", { class: "row", style: "justify-content:space-between;margin-bottom:6px" }, [el("h1", { style: "margin:0" }, "Suspect dossier"), el("button", { class: "btn", id: "dossierClose", on: { click: closeDossier } }, "Close")]),
       el("div", { class: "dossier-body" }, renderWarrant(c))
     ]));
@@ -1323,7 +1469,7 @@
       out.push(el("div", { class: "card" }, [
         el("h2", null, "Warrant ready: " + c.warrant.name),
         el("div", { class: "mute" }, "Pick an agent. They must be in the right city to make the arrest."),
-        Object.keys(state.agents).map(function (id) { return state.agents[id]; }).filter(function (a) { return a.status !== "traveling"; }).map(function (a) {
+        idleAgents().map(function (a) {
           var d = AR.byId(a.id);
           return el("button", { class: "focusbtn", on: { click: function () { arrest(c.id, a.id); } } }, [el("b", null, d.badge + " " + d.name + " arrests in " + cityName(a.stationPlaceId)), el("div", { class: "mute" }, "Wrong city or wrong person costs trust.")]);
         })
@@ -1435,6 +1581,7 @@
     }
     function savePrimerMute() { try { localStorage.setItem("ma_primer_mute", primerMuted ? "on" : "off"); } catch (e) {} }
     openLayer(el("div", { class: "sheet dossier", id: "briefSheet", role: "dialog", "aria-label": "Case dossier" }, [
+      fileTab(["MIDNIGHT AGENCY", "CASE #" + c.number, "MISSION BRIEF"]),
       el("div", { class: "ds-top" }, [el("h1", null, title || "New mission"), el("button", { class: "btn", id: "dsClose", "aria-label": "Close briefing", on: { click: close } }, "✕")]),
       dots, body
     ]));
@@ -1550,6 +1697,7 @@
     pushMap();
   }
   function boot() {
+    CE.setPartnerLimit(query.get("crew") === "all" ? 0 : 1);     // one field partner (AgentRoster.PARTNER_ID); ?crew=all (dev/tests) brings the whole crew back. Older saves keep their extra agents but they sit out
     initMap();
     state = CE.load(ctx());
     CE.syncRoster(state, ctx());
@@ -1563,7 +1711,7 @@
     setInterval(function () { liveUpdate(); maybeOfferCodename(); }, 1000);
     document.addEventListener("visibilitychange", function () { if (!document.hidden) runTick(false); });
     window.addEventListener("storage", function (e) { if (e.key === MA.STORAGE_KEY) renderBar(); });
-    window.__desk = { startOnboarding: startOnboarding, showBrief: showBrief, state: function () { return state; }, ctx: ctx, render: render, map: function () { return map; }, openFactbook: openFactbook, openDrawer: openDrawer, startPlot: startPlot, agentSheet: agentSheet, plotter: function () { return plotter; }, agentCheckin: agentCheckin, setStage: function (s) { setStage(s); renderStage(); renderRoster(); }, selectAgent: selectAgent, view: function () { return view; } };
+    window.__desk = { startOnboarding: startOnboarding, showBrief: showBrief, state: function () { return state; }, ctx: ctx, render: render, map: function () { return map; }, openFactbook: openFactbook, openDrawer: openDrawer, startPlot: startPlot, startPlotAdvanced: startPlotAdvanced, travel: function () { return travel; }, pickDest: pickDest, agentSheet: agentSheet, plotter: function () { return plotter; }, agentCheckin: agentCheckin, setStage: function (s) { setStage(s); renderStage(); renderRoster(); }, selectAgent: selectAgent, view: function () { return view; } };
   }
   load().then(boot).catch(function (e) {
     $("feed").innerHTML = "";

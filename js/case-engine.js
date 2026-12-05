@@ -377,6 +377,10 @@
   // (or on request via setScope). Saves without a scope (older runs) play the whole world.
   var SCOPES = { "north-america": { id: "north-america", label: "North America", landmasses: ["north-america"], focus: { lat: 42, lon: -100, span: 115 } } };
   var STARTER_SCOPE = "north-america", STARTER_CREW = 2, WIDEN_AT = 3;
+  // Wave 11: 0 = the classic multi-agent crew (engine default, used by the unit tests); the Command Desk sets 1 so the game centres on one partner.
+  var PARTNER_LIMIT = 0;
+  function setPartnerLimit(n) { PARTNER_LIMIT = Math.max(0, Math.floor(Number(n) || 0)); return PARTNER_LIMIT; }
+  function partnerIds(state) { return global.AgentRoster.crewIds(state && state.agents, PARTNER_LIMIT); }
   // Tests and the GM can change what a brand-new run starts with (null = the whole world).
   function setStarterScope(id) { STARTER_SCOPE = id && SCOPES[id] ? id : null; return STARTER_SCOPE; }
   function scopeOf(state) { return state && state.scope && SCOPES[state.scope] ? SCOPES[state.scope] : null; }
@@ -396,7 +400,8 @@
       caseCounter: 0,
       cases: [],
       scope: sc ? sc.id : null,
-      agents: sc ? global.AgentRoster.dealStarterCrew(global.WorldFactbook.PLACES, rng, STARTER_CREW, { landmasses: sc.landmasses })
+      agents: PARTNER_LIMIT === 1 ? global.AgentRoster.dealPartner(global.WorldFactbook.PLACES, rng, sc ? { landmasses: sc.landmasses } : null)
+            : sc ? global.AgentRoster.dealStarterCrew(global.WorldFactbook.PLACES, rng, STARTER_CREW, { landmasses: sc.landmasses })
                  : global.AgentRoster.dealStarterCrew(global.WorldFactbook.PLACES, rng, 3),
       rings: {},
       stats: { solved: 0, falseArrests: 0 },
@@ -443,6 +448,7 @@
   function syncRoster(state, ctx) {
     var ids = Object.keys(state.agents);
     widenScope(state);
+    if (PARTNER_LIMIT > 0 && ids.length >= PARTNER_LIMIT) return [];   // one partner for now: nobody else joins yet
     var fresh = global.AgentRoster.newlyUnlockable(ids, rankLevelOf(ctx), state.stats.solved);
     fresh.forEach(function (def) {
       state.agents[def.id] = global.AgentRoster.unlockAgent(def, global.WorldFactbook.PLACES, rngOf(ctx), { landmasses: scopeLands(state) });
@@ -1123,6 +1129,8 @@
     giveOrders: giveOrders,
     tick: tick,
     pauseClock: pauseClock,
+    setPartnerLimit: setPartnerLimit,
+    partnerIds: partnerIds,
     agentPositions: agentPositions,
     addPing: addPing,
     toggleRuledOut: toggleRuledOut,

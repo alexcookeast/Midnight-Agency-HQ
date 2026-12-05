@@ -16,7 +16,7 @@ const U = "http://localhost:8131/", KEY = "midnight_agency_config_v1";
   // ---- fresh start: North America, two agents, the Chief rings, map framed on the region
   let { page, errs, ctx } = await open({});
   const st = await page.evaluate(() => { const s = __desk.state(); return { scope: s.scope, agents: Object.keys(s.agents), lands: Object.values(s.agents).map(a => WorldFactbook.findPlace(a.stationPlaceId).landmass), cases: s.cases.length, w: document.querySelector("#map svg").viewBox.baseVal.width }; });
-  ok(st.scope === "north-america" && st.agents.length === 2 && st.lands.every(l => l === "north-america") && st.cases === 0, "fresh start: 2 agents, North America, no cases");
+  ok(st.scope === "north-america" && st.agents.length === 1 && st.lands.every(l => l === "north-america") && st.cases === 0, "fresh start: one partner, North America, no cases");
   ok(st.w < 300, "map opens framed on the starter region (view width " + Math.round(st.w) + ")");
   ok(await page.locator("#obRing").count() === 1, "the Chief rings on a fresh start instead of dumping messages");
   ok(await page.locator("#commsBtn").innerText().then(t => !/[1-9]/.test(t)), "no wall of unread messages before the briefing");

@@ -9,7 +9,8 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   await page.route(/open-meteo|googleapis/, r => r.abort()); await page.addInitScript(() => { try { localStorage.setItem("ma_desk_sound", "off"); } catch (e) {} });
   await page.goto("http://localhost:8140/player-dashboard.html?dev=1&speed=30"); await page.waitForSelector(".cm-country");
   await page.evaluate(() => MidnightAgencyConfig.writePlayer({ onboarded: true })); await page.click("text=Take a new case"); await page.waitForSelector("#nextBar");
-  // 1. immediate 2-3 big choices in the What-next bar
+  // 1. 2-3 big choices in the What-next bar: with one partner the Send choice is gone (the big button does it), so the orders are the choices
+  await page.evaluate(() => { const st = __desk.state(), c = st.cases[0], a = Object.values(st.agents)[0]; a.stationPlaceId = c.route[0]; a.status = "onScene"; a.assignment = { caseId: c.id, toPlaceId: c.route[0], arrived: true, legs: [] }; c.pings.push(a.id); c.holdSince = Date.now(); __desk.render(); __desk.setStage("map"); }); await page.waitForTimeout(200);
   const nChoices = await page.locator("#choices .choice").count(); ok(nChoices >= 2 && nChoices <= 3, "2-3 big choice buttons right in the flow: " + nChoices);
   const box = await page.locator("#choices .choice").first().boundingBox(); ok(box.height >= 44 && box.width >= 60, "choices are touch-sized: " + JSON.stringify(box));
   // 4. placeholders: monogram, no emoji

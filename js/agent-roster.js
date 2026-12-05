@@ -275,7 +275,25 @@
     return Math.min(0.20, chance);
   }
 
+  // Wave 11: the game centres on ONE field partner. Change this id to swap who it is; the roster code keeps working with any number of agents.
+  var PARTNER_ID = "sofia";
+  // The partner first, then anyone else in id order. A save with extra agents keeps them, they just sit out while the limit is smaller than the crew.
+  function crewIds(agentsById, limit) {
+    var ids = Object.keys(agentsById || {}).sort();
+    if (ids.indexOf(PARTNER_ID) > 0) ids = [PARTNER_ID].concat(ids.filter(function (id) { return id !== PARTNER_ID; }));
+    return limit > 0 ? ids.slice(0, limit) : ids;
+  }
+  // A one-agent crew: the partner, stationed in a home-region city (or inside the starter landmass).
+  function dealPartner(places, rng, opts) {
+    var def = byId(PARTNER_ID) || AGENTS.filter(function (a) { return a.unlock.start; })[0], crew = {};
+    crew[def.id] = unlockAgent(def, places, rng, opts);
+    return crew;
+  }
+
   global.AgentRoster = {
+    PARTNER_ID: PARTNER_ID,
+    crewIds: crewIds,
+    dealPartner: dealPartner,
     AGENTS: AGENTS,
     FOCUS: FOCUS,
     XP_FOR_LEVEL: XP_FOR_LEVEL,

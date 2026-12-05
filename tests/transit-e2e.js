@@ -10,7 +10,7 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}✈⛴\u{1F680}-\u{1F6FF}️]/u;
   page.on("pageerror", e => errs.push(e.message)); page.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
   await page.route(/open-meteo/, r => r.abort()); await page.addInitScript(() => { try { localStorage.setItem("ma_desk_sound", "off"); } catch (e) {} });
   const U = "http://localhost:8131/";
-  await page.goto(U + "player-dashboard.html?dev=1&speed=30"); await page.waitForSelector(".cm-country");
+  await page.goto(U + "player-dashboard.html?dev=1&speed=30&crew=all"); await page.waitForSelector(".cm-country");
   await page.evaluate(() => MidnightAgencyConfig.writePlayer({ onboarded: true })); await page.click("text=Take a new case"); await page.waitForTimeout(200);
   await page.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; });
   // a lit node whose centre is really tappable (not under the route bar or HUD)
@@ -19,6 +19,7 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}✈⛴\u{1F680}-\u{1F6FF}️]/u;
   const onScreen = async sel => { mapPane = await page.locator("#map").boundingBox(); return onScreen0(sel); };
   const hitOk = (el, bx) => el.evaluate((n, p) => { const t = document.elementFromPoint(p[0], p[1]), g = n.closest(".cm-plotnode, .cm-agent") || n; return !!t && g.contains(t); }, [bx.x + bx.width / 2, bx.y + bx.height / 2]);
   const onScreen0 = async sel => { for (const el of await page.locator(sel).all()) { const bx = await el.boundingBox(); if (bx && inMap(bx) && await hitOk(el, bx)) return { el, bx }; } return null; };
+  const toPlotter = async () => { await page.waitForSelector("#dockCustom", { timeout: 20000 }); await page.click("#dockCustom"); await page.waitForSelector("#routeBar"); };
   const agents = await page.evaluate(() => Object.keys(__desk.state().agents)); ok(agents.length >= 2, "two agents on the starter crew");
   ok(await page.evaluate(() => MidnightAgencyConfig.charterTokens()) === 1, "a fresh profile shows 1 Charter Token");
   // ---- plain city panel: intel + departure board, no blind dispatch
@@ -35,20 +36,20 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}✈⛴\u{1F680}-\u{1F6FF}️]/u;
   // ---- entry 1: a text thread chip starts the plotter
   await page.evaluate(aid => { const D = window.__desk, st = D.state(), c = st.cases[0], d = AgentRoster.byId(aid); c.comms = c.comms || []; c.comms.push({ id: "txt-e2e", caseId: c.id, channel: "text", state: "new", at: Date.now(), from: { kind: "agent", id: aid, name: d.name, badge: d.badge }, callerId: { label: d.name, sub: "Field agent", number: "555-0100" }, subject: "Report", body: "Quiet here. Where next?", voice: { pitch: 1, rate: 1 }, reliability: null, hint: null, visual: null }); CaseEngine.save(st); D.render(); D.openDrawer("txt-e2e"); }, agents[0]);
   await page.waitForSelector("#chipPlot"); ok(await page.locator("#chipPlot").count() === 1, "the agent's text thread offers a Plot Route chip");
-  await page.click("#chipPlot"); await page.waitForSelector("#routeBar"); ok(await page.locator(".drawer.open").count() === 0, "the comms drawer gets out of the way");
+  await page.click("#chipPlot"); await toPlotter(); ok(await page.locator(".drawer.open").count() === 0, "the comms drawer gets out of the way");
   await page.click("#rbCancel"); ok(await page.locator("#routeBar").count() === 0 && await page.locator(".cm-plotnode").count() === 0, "cancelling leaves Route Plotting Mode");
   // ---- entry 2: a phone call with the agent
   await page.evaluate(aid => __desk.agentCheckin(aid), agents[0]); await page.waitForSelector("#ckRoute");
-  await page.click("#ckRoute"); await page.waitForSelector("#routeBar", { timeout: 20000 }); ok(true, "an agent call can end in Plot a route");
+  await page.click("#ckRoute"); await toPlotter(); ok(true, "an agent call can end in Plot a route");
   await page.click("#rbCancel");
   // ---- entry 3: the map token
   await page.evaluate(aid => { const a = __desk.state().agents[aid]; __desk.map().focusPlace(a.stationPlaceId); }, agents[1]);
   const tok = await onScreen('.cm-agent[data-agent="' + agents[1] + '"] .cm-hit'); ok(!!tok, "agent token is on the map");
   await page.mouse.click(tok.bx.x + tok.bx.width / 2, tok.bx.y + tok.bx.height / 2); await page.waitForSelector("#agentSheet #agentPlot");
-  await page.click("#agentPlot"); await page.waitForSelector("#routeBar"); await page.click("#rbCancel");
+  await page.click("#agentPlot"); await toPlotter(); await page.click("#rbCancel");
   // ---- entry 4: the roster; plot with node HUD, branching and commit
   await page.click(".seg button[data-tab=agents]"); await page.waitForSelector(".agent button[data-plot]");
-  await page.locator('.agent button[data-plot="' + agents[0] + '"]').click(); await page.waitForSelector("#routeBar"); await page.waitForSelector(".cm-plotnode.cm-pn-opt");
+  await page.locator('.agent button[data-plot="' + agents[0] + '"]').click(); await toPlotter(); await page.waitForSelector(".cm-plotnode.cm-pn-opt");
   const fromId = await page.evaluate(() => __desk.plotter().plan().startId);
   const expected = await page.evaluate(id => TransitNetwork.connections(id).length, fromId);
   ok(await page.evaluate(() => new Set([...document.querySelectorAll(".cm-plotnode.cm-pn-opt")].map(n => n.getAttribute("data-plot"))).size) === expected, "every outgoing connection of the agent's city is lit: " + expected);
@@ -76,7 +77,7 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}✈⛴\u{1F680}-\u{1F6FF}️]/u;
   ok(asg.status === "traveling" && asg.legs === 3 && asg.to === target2 && asg.sum && asg.sum.totalMin > 0, "the plotted 3-leg itinerary is dispatched: " + JSON.stringify(asg));
   ok(await page.evaluate(() => MidnightAgencyConfig.charterTokens()) === 1, "a normal route costs no Charter token");
   // ---- Charter token + double-tap commit with the other agent
-  await page.locator('.agent button[data-plot="' + agents[1] + '"]').click(); await page.waitForSelector("#routeBar");
+  await page.locator('.agent button[data-plot="' + agents[1] + '"]').click(); await toPlotter();
   const dot3 = await litNode(); await page.mouse.click(dot3.x, dot3.y); await page.waitForSelector("#nodeHud");
   await page.click("#nhCharter"); ok(/Charter on/.test(await page.locator("#nhCharter").textContent()) && /no layover/i.test(await page.locator(".nh-wait").textContent()), "charter skips the layover");
   await page.mouse.dblclick(dot3.x, dot3.y); await page.waitForTimeout(300);

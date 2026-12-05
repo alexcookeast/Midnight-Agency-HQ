@@ -54,7 +54,7 @@ const hit = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + 
     ok((await page.evaluate(() => [...document.styleSheets].map(s => { try { return [...s.cssRules].map(r => r.cssText).join(""); } catch (e) { return ""; } }).join(""))).includes("::-webkit-scrollbar-thumb"), tag + "WebKit/Edge scrollbar thumb is styled");
     // ---- agents: ready state is unmistakable, locked agents are one tidy line
     await page.click("[data-tab=agents]"); await page.waitForSelector(".agent");
-    ok(await page.locator(".agent button[data-plot]").count() >= 2, tag + "each ready agent has a Plot Route button"); ok(await page.locator(".agent.locked").count() <= 1, tag + "locked agents are summarised in one row");
+    ok(await page.locator(".agent button[data-plot]").count() >= 1, tag + "the ready partner has a Plot Route button"); ok(await page.locator(".agent.locked").count() <= 1, tag + "locked agents are summarised in one row");
     for (const bx of await page.locator(".agent button").all()) { const bb = await bx.boundingBox(); if (bb) ok(bb.height >= 40, tag + "agent buttons are finger-sized"); }
     await page.click("[data-tab=agents]");
     // ---- the incoming-call toast never covers the top-bar buttons
