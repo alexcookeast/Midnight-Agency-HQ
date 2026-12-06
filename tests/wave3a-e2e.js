@@ -9,7 +9,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   page.on("pageerror", e => errs.push(e.message)); page.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
   await page.route(u => !/^http:\/\/localhost:8127\//.test(u.href), r => { external.push(r.request().url()); r.abort(); });
   const U = "http://localhost:8127/";
-  await page.goto(U + "player-dashboard.html?dev=1&speed=30"); await page.waitForSelector(".cm-country");
+  await page.goto(U + "player-dashboard.html?dev=1&layout=classic&speed=30"); await page.waitForSelector(".cm-country");
   await page.evaluate(() => MidnightAgencyConfig.writePlayer({ onboarded: true })); await page.reload(); await page.waitForSelector(".cm-country"); await page.waitForTimeout(700);
   const onScreen = async sel => { for (const el of await page.locator(sel).all()) { const bx = await el.boundingBox(); if (bx && bx.x >= 0 && bx.x + bx.width <= 1280 && bx.y >= 60 && bx.y + bx.height <= 460) return { el, bx }; } return null; };
   const visCities = () => page.locator(".cm-city:not(.cm-off)").count();

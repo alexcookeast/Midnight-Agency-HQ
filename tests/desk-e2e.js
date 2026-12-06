@@ -14,7 +14,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   await page.goto(U + "player-dashboard.html"); await page.waitForTimeout(600);
   ok(/passcode/i.test(page.url()), "gate redirects without dev flag");
   // redirect stub keeps the query
-  await page.goto(U + "case-desk.html?dev=1&speed=30"); await page.waitForTimeout(900);
+  await page.goto(U + "case-desk.html?dev=1&layout=classic&speed=30"); await page.waitForTimeout(900);
   ok(page.url().includes("player-dashboard.html") && page.url().includes("speed=30") && page.url().includes("dev=1"), "case-desk redirects and keeps ?dev/?speed");
   await page.waitForSelector(".cm-country"); await page.evaluate(() => MidnightAgencyConfig.writePlayer({ onboarded: true })); await page.click("text=Take a new case"); await page.waitForTimeout(150); await page.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; });
   ok(await page.locator(".cm-country").count() > 150 * 3 - 10 && await page.locator(".cm-pin").count() >= 21, "map has countries and pins");
@@ -53,7 +53,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   await page.reload(); await page.waitForSelector(".chip >> text=Real time"); ok(true, "desk shows the real-time chip");
   await page.evaluate(() => MidnightAgencyConfig.write({ timeMode: "mission" }));
   // ---- Step 3: comms inbox, incoming Chief call, waveform, note, 44px targets
-  await page.goto(U + "player-dashboard.html?dev=1&speed=30"); await page.waitForSelector("#commsBtn");
+  await page.goto(U + "player-dashboard.html?dev=1&layout=classic&speed=30"); await page.waitForSelector("#commsBtn");
   ok(/\(\d+\)/.test(await page.locator("#commsBtn").textContent()), "Comms button shows an unread count");
   ok(await page.locator(".seg button:has-text('Comms')").count() === 0, "no scattered Comms tab on the desk strip");
   await page.click("#commsBtn"); await page.waitForSelector(".drawer.open");

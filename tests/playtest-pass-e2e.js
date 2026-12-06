@@ -8,7 +8,7 @@ const NOREC = "delete window.SpeechRecognition; delete window.webkitSpeechRecogn
 (async () => {
   const b = await chromium.launch();
   const mk = async (init, vp) => { const ctx = await b.newContext({ viewport: vp || { width: 1280, height: 800 }, hasTouch: true }); const page = await ctx.newPage(); const errs = []; page.on("pageerror", e => errs.push(e.message)); page.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errs.push(m.text()); }); await page.route(/open-meteo|fonts\.g/, r => r.abort()); if (init) await page.addInitScript(init); return { ctx, page, errs }; };
-  const open = async (player, init, vp) => { const c = await mk(init, vp); await c.page.goto(U + "midnight-agency-passcode.html"); await c.page.evaluate(([k, p]) => localStorage.setItem(k, JSON.stringify({ player: p })), [KEY, player]); await c.page.goto(U + "player-dashboard.html?dev=1&speed=30"); await c.page.waitForSelector(".seg button"); return c; };
+  const open = async (player, init, vp) => { const c = await mk(init, vp); await c.page.goto(U + "midnight-agency-passcode.html"); await c.page.evaluate(([k, p]) => localStorage.setItem(k, JSON.stringify({ player: p })), [KEY, player]); await c.page.goto(U + "player-dashboard.html?dev=1&layout=classic&speed=30"); await c.page.waitForSelector(".seg button"); return c; };
 
   // ---------- 1. the briefing gate
   let { ctx, page, errs } = await open({ passCode: "4321", realName: "Maya Chen" }, NOREC);

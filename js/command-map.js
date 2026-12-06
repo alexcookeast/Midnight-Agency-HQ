@@ -30,7 +30,7 @@
     function mk(cls) { var g = s("g", { "class": cls }, svg); g.copies = OFFS.map(function (o) { return s("g", { transform: "translate(" + o + " 0)" }, g); }); return g; }
     function clear(layer) { layer.copies.forEach(function (c) { c.innerHTML = ""; }); }
     function mod(x) { return ((x % W) + W) % W; }
-    var gLand = mk("cm-land"), gAdmin = mk("cm-admin"), gLakes = mk("cm-lakes"), gRivers = mk("cm-rivers"), gAdminLbl = mk("cm-adminlbl"), gTz = mk("cm-tz"), gTracks = mk("cm-tracks"), gCities = mk("cm-cities"), gPins = mk("cm-pins"), gPings = mk("cm-pings"), gPlot = mk("cm-plot"), gAgents = mk("cm-agents");
+    var gLand = mk("cm-land"), gAdmin = mk("cm-admin"), gLakes = mk("cm-lakes"), gRivers = mk("cm-rivers"), gAdminLbl = mk("cm-adminlbl"), gTz = mk("cm-tz"), gTracks = mk("cm-tracks"), gCities = mk("cm-cities"), gPins = mk("cm-pins"), gPings = mk("cm-pings"), gPlot = mk("cm-plot"), gAgents = mk("cm-agents"), gAlerts = mk("cm-alerts"), alertMarkers = {};
     function nearestOff(x) { var cx = view.x + view.w / 2, best = 0, bd = Infinity; OFFS.forEach(function (o) { var d = Math.abs(x + o - cx); if (d < bd) { bd = d; best = o; } }); return best; }
 
     var zoomBox = document.createElement("div");
@@ -111,6 +111,7 @@
         return;
       }
       while (n && n !== svg) {
+        if (n.getAttribute && n.getAttribute("data-alert") && opts.onAlert) { closeCard(); opts.onAlert(n.getAttribute("data-alert")); return; }
         if (n.getAttribute && n.getAttribute("data-agent") && opts.onAgent) { closeCard(); opts.onAgent(n.getAttribute("data-agent")); return; }
         if (n.getAttribute && n.getAttribute("data-place")) { api.selectPlace(n.getAttribute("data-place")); return; }
         if (n.getAttribute && n.getAttribute("data-iso")) { api.selectCountry(n.getAttribute("data-iso")); return; }
@@ -213,6 +214,7 @@
       });
       Object.keys(plotNodes).forEach(function (id) { plotNodes[id].inners.forEach(function (n) { n.setAttribute("transform", tf); }); });
       Object.keys(markers).forEach(function (id) { markers[id].inners.forEach(function (n) { n.setAttribute("transform", tf); }); });
+      Object.keys(alertMarkers).forEach(function (id) { alertMarkers[id].inners.forEach(function (n) { n.setAttribute("transform", tf); }); });
       gPings.setAttribute("data-k", kk.toFixed(2));
     }
     function markRoute() {
@@ -312,12 +314,39 @@
     }
     function tickTz() { if (!tzOn) return; var m = Math.floor(Date.now() / 60000); if (m === tzMinute) return; tzMinute = m; tzLabels.forEach(function (l) { l.clock.textContent = tzClock(l.min); }); }
 
+    // ---- Wave 13 alert pins: an icon badge on a city with a radial countdown ring (SVG stroke-dashoffset). list: [{ id, placeId, frac 0..1, state "hot"|"cold", icon }]
+    var RING_R = 17, RING_C = 2 * Math.PI * RING_R;
+    function updateAlerts(list) {
+      var seen = {}, kk = Math.max(0.05, k());
+      (list || []).forEach(function (a) {
+        var p = WF.findPlace(a.placeId); if (!p) return; seen[a.id] = true;
+        var xy = G.project(p.lon, p.lat), m = alertMarkers[a.id];
+        if (!m) {
+          m = alertMarkers[a.id] = { gs: [], inners: [], rings: [], icos: [] };
+          gAlerts.copies.forEach(function (copy) {
+            var g = s("g", { "class": "cm-alert", "data-alert": a.placeId, role: "button", "aria-label": "Alert in " + p.city + ". Tap to send your partner." }, copy), inner = s("g", {}, g);
+            s("circle", { r: 21, "class": "cm-hit" }, inner);
+            s("circle", { r: 13, "class": "cm-alert-bg" }, inner);
+            s("circle", { r: RING_R, "class": "cm-ring-track" }, inner);
+            var ring = s("circle", { r: RING_R, "class": "cm-ring", transform: "rotate(-90)", "stroke-dasharray": RING_C.toFixed(2) }, inner);
+            var tx = s("text", { y: 5, "text-anchor": "middle", "class": "cm-alert-ico" }, inner); tx.textContent = a.icon || "❗";
+            m.gs.push(g); m.inners.push(inner); m.rings.push(ring); m.icos.push(tx);
+            inner.setAttribute("transform", "scale(" + kk.toFixed(3) + ")");
+          });
+        }
+        m.gs.forEach(function (g) { g.setAttribute("transform", "translate(" + xy[0].toFixed(2) + " " + xy[1].toFixed(2) + ")"); g.setAttribute("class", "cm-alert cm-" + a.state + (a.state === "hot" && a.frac < 0.25 ? " cm-low" : "")); g.setAttribute("data-frac", a.frac.toFixed(3)); });
+        m.rings.forEach(function (r) { r.setAttribute("stroke-dashoffset", (RING_C * (1 - a.frac)).toFixed(2)); });
+      });
+      Object.keys(alertMarkers).forEach(function (id) { if (!seen[id]) { alertMarkers[id].gs.forEach(function (g) { g.remove(); }); delete alertMarkers[id]; } });
+    }
+
     // ---- agents + tracks + pings (called every second)
     function badgeOf(a) { return a.badge || "●"; }
     function update(data) {
       if (data.agents) state.agents = data.agents;
       if (data.pings) state.pings = data.pings;
       if (data.caseRoute) { state.caseRoute = data.caseRoute; markRoute(); }
+      if (data.alerts) updateAlerts(data.alerts);
       var seen = {}, kk = Math.max(0.05, k());
       clear(gTracks);
       state.agents.forEach(function (a) {

@@ -113,7 +113,7 @@
     if (evs.length) {
       save();
       evs.forEach(function (e) {
-        if (e.type === "arrived") { var a = AR.byId(e.agentId); speak(e.agentId, "I'm in " + cityName(e.placeId) + ". Where should I look?"); }
+        if (e.type === "arrived") { arrivalFor(e.placeId); var a = AR.byId(e.agentId); speak(e.agentId, "I'm in " + cityName(e.placeId) + ". Where should I look?"); }
         if (!quiet) toast(e.text);
       });
       render();
@@ -310,8 +310,11 @@
     ]));
   }
   function orders(caseId, agentId, focus) {
-    var r = CE.giveOrders(state, ctx(), { caseId: caseId, agentId: agentId, focus: focus });
+    var cx = ctx(), c0 = CE.getCase(state, caseId), st0 = c0 && c0.sceneTrail, a0 = state.agents[agentId];
+    cx.trail = st0 && a0 && st0.placeId === a0.stationPlaceId ? (st0.hot ? "hot" : "cold") : null;
+    var r = CE.giveOrders(state, cx, { caseId: caseId, agentId: agentId, focus: focus });
     if (!r.ok) { toast("That agent is not waiting for orders."); return; }
+    relocateIfCold(c0, agentId);
     save(); closeLayer();
     var lucky = r.entries.filter(function (e) { return e.type === "lucky"; })[0];
     if (lucky) { speak(agentId, "Lucky break! " + CE.firstPerson(lucky.text.replace("LUCKY BREAK! ", ""), AR.byId(agentId))); toast("LUCKY BREAK from " + AR.byId(agentId).name + "!"); }
@@ -669,6 +672,7 @@
       onPlace: function (p) { sfx("click"); view.mapPlace = p.id; setIntel(p); if (travel) pickDest(p.id); },
       onHover: function (kind) { if (kind === "country") sfx("tick"); },
       onAgent: function (id) { sfx("click"); agentTapped(id); },
+      onAlert: function (placeId) { var a = crew()[0]; sfx("click"); if (a && !popupBusy()) startPlot(a.id, placeId); },
       onCountry: function (iso2) {
         var here = WF.placesByIso2 ? WF.placesByIso2(iso2) : [];
         if (here.length) setIntel(here[0]);
@@ -702,7 +706,7 @@
     var pos = CE.agentPositions(state, now);
     pos.forEach(function (p) { var a = state.agents[p.id]; if (a && a.assignment && a.assignment.legs && p.status === "traveling") p.__legs = a.assignment.legs; });
     var c = curCase();
-    map.update({ agents: pos, pings: state.pings || [], caseRoute: c ? CE.currentRouteIds(c) : [] });
+    map.update({ agents: pos, pings: state.pings || [], caseRoute: c ? CE.currentRouteIds(c) : [], alerts: alertList(c) });
   }
 
   // ------------------------------------------------------------------ Wave 11: center stage (City Scene / World Map) + agent roster
@@ -713,7 +717,7 @@
     { focus: "transit", label: "Check Transit Hub", hint: "Tickets and stations. Where did they go?", icon: "🚉" }
   ];
   var SPEC_ICON = { transit: "🚉", locals: "🗣️", records: "🔎" };
-  function setStage(s) { view.stage = s === "scene" || s === "counter" ? s : "map"; renderStage(); }
+  function setStage(s) { view.stage = s === "scene" || s === "counter" || s === "finale" ? s : "map"; renderStage(); }
   // ---- Wave 12: suspect counter-attacks (scrambled radio / fake tip). Logic in counter-attack.js, card in counter-ui.js.
   function counterOdds() {
     var q = query.get("counter");
@@ -722,12 +726,44 @@
     if (q != null && isFinite(Number(q))) return Math.max(0, Math.min(1, Number(q)));
     return navigator.webdriver ? 0 : null;           // null = CounterAttack.ODDS; automated tests stay deterministic unless they ask
   }
+  // ---- Wave 13: city alert pins (radial countdown ring). Logic in alert-pins.js; the map draws them.
+  var AP = window.AlertPins;
+  function etaFor(placeId) { var a = crew()[0], t = a && place(placeId) ? tripFor(a, place(placeId)) : null; return t ? t.totalMinutes * 60000 : 0; }
+  function syncPins() {
+    var c = state && curCase(); if (!c || !AP || c.status === "solved") return;
+    var lead = AP.leadPlace(c, CE); if (!lead) return;
+    var a = crew()[0]; if (a && a.status === "onScene" && a.stationPlaceId === lead) return;
+    if (AP.spawn(c, lead, Date.now(), { etaMs: etaFor(lead), label: c.progress < 0 ? "Crime scene" : "New lead" })) save();
+  }
+  function pinsPaused() { return popupBusy() || readingNow(); }
+  function alertList(c) {
+    return !c || !AP ? [] : AP.view(c).map(function (v) { return { id: v.id, placeId: v.placeId, frac: v.frac, state: v.state, icon: v.state === "cold" ? "💨" : v.kind === "lead" && c.progress < 0 ? "🔍" : "❗" }; });
+  }
+  function pinTick() {
+    var c = state && curCase(); if (!c || !AP) return;
+    var went = AP.tick(c, Date.now(), pinsPaused());
+    if (went) { save(); toast("The trail in " + cityName(went.placeId) + " has gone cold. Sofia can still go and look."); }
+  }
+  function arrivalFor(placeId) { var c = state && curCase(); if (!c || !AP) return; AP.arrive(c, placeId, Date.now()); save(); }
+  // Cold at the final stop: the suspect has moved. HQ points the final stop at a fresh sighting (a new hot pin), so there is never a dead end.
+  function relocateIfCold(c, agentId) {
+    if (!c || !c.coldFinal || !AP) return false;
+    var inRoute = {}; c.route.forEach(function (id) { inRoute[id] = true; });
+    var here = place(c.route[c.route.length - 1]), pool = WF.PLACES.filter(function (p) { return !inRoute[p.id] && (!here || p.iso2 !== here.iso2); });
+    if (!pool.length) pool = WF.PLACES.filter(function (p) { return !inRoute[p.id]; }); if (!pool.length) return false;
+    var np = pool[Math.floor(Math.random() * pool.length)]; AP.relocate(c, np.id); c.sceneTrail = null;
+    CE.addBoard(c, ctx(), { type: "hq", text: "HQ has a new sighting: the suspect was seen in " + np.city + "! Send " + partnerFirst() + " fast." });
+    AP.spawn(c, np.id, Date.now(), { etaMs: etaFor(np.id), label: "New sighting" }); save();
+    toast("New sighting in " + np.city + "! Tap the alert pin.");
+    return true;
+  }
   // ---- Wave 12b: map-first layout. The map is the canvas; the side panel, City Scene, counter-attacks and call rings are popups over a dimmed map, one at a time.
   var CLASSIC = query.get("layout") === "classic";               // dev/tests: the old always-visible right column
   function sideShown() { return !CLASSIC && !!view.sideOpen; }
+  function pendingQuiz(c) { var QZ = window.ClueQuiz, cand = c && CE.currentCandidates(c); return cand && QZ ? QZ.list(c, CE, quizDeps()).filter(function (q) { return !q.direct && !q.state.done; }).length : 0; }
   function layerBusy() { var l = $("layer"); return !!(l && l.children.length) || !!document.querySelector(".ring, #callVeil"); }
   // Is any popup up that an incoming call (or a counter-attack) must wait behind?
-  function popupBusy() { return layerBusy() || sideShown() || !!view.drawer || view.stage === "scene" || view.stage === "counter"; }
+  function popupBusy() { return layerBusy() || sideShown() || !!view.drawer || view.stage === "scene" || view.stage === "counter" || view.stage === "finale"; }
   function closeSide() { view.sideOpen = false; var dk = document.querySelector(".desk"); if (dk) dk.classList.remove("side-open"); }
   function counterOpen(c) { return !!(c && window.CounterAttack && window.CounterAttack.isOpen(c)); }
   function partnerFirst() { var id = CE.partnerIds(state)[0], d = id && AR.byId(id); return d ? d.name.split(" ")[0] : "Sofia"; }
@@ -768,9 +804,12 @@
   function agentStatus(c, id) {
     var a = state.agents[id], b = c && c.board.length ? c.board[c.board.length - 1] : null;
     if (counterOpen(c) && a.status !== "traveling") return { key: "alert", text: "DECODE THIS!" };
+    if (apprehendReady(c)) return { key: "alert", text: "SUSPECT SPOTTED!" };
     if (a.status === "traveling" && a.assignment) return { key: "enroute", text: "EN ROUTE TO " + cityName(a.assignment.toPlaceId).toUpperCase() };
     if (a.status === "onScene" && a.assignment && c && a.assignment.caseId === c.id) return { key: "waiting", text: "NEEDS ORDERS" };
     if (b && b.agentId === id && /^(trail|suspect|lucky|located)$/.test(b.type)) return { key: "clue", text: "CLUE FOUND" };
+    if (c && AP && AP.active(c) && AP.active(c).state === "hot" && a.status !== "onScene") return { key: "go", text: "TAP THE ALERT PIN!" };
+    if (c && pendingQuiz(c)) return { key: "clue", text: "CLUE TO SOLVE: OPEN CASE" };
     return { key: "ready", text: "READY IN " + cityName(a.stationPlaceId).toUpperCase() };
   }
   function renderRoster() {
@@ -819,29 +858,36 @@
     var nb = (c.notebook && c.notebook.traits) || {}, pinned = Object.keys(nb).length, m = WE.matchingLineup(c), total = (c.lineup || []).length;
     return { pinned: pinned, matches: m.length, total: total, warrant: !!c.warrant, name: c.warrant && c.warrant.name };
   }
-  function interceptBlock(c, ag, first) {
-    var w = warrantSteps(c), step = w.warrant ? 3 : w.matches === 1 ? 2 : w.pinned ? 1 : 0;
-    var line = w.warrant ? "Warrant ready for " + w.name + ". If the suspect is in this city, intercept!" : !w.pinned ? "Collect clues, write them in the Dossier, then print a warrant." : w.matches === 1 ? "One match! Print the warrant in the Dossier." : w.matches + " of " + w.total + " suspects still match your notes.";
-    function pip(n, t) { return el("span", { class: "sc-pip" + (step >= n ? " done" : ""), "data-pip": String(n) }, [el("i", null, step >= n ? "✔" : String(n)), t]); }
-    return el("div", { class: "sc-intercept", id: "sceneIntercept" }, [
-      el("div", { class: "sc-steps", "aria-label": "Warrant progress" }, [pip(1, "Clues"), pip(2, "Match"), pip(3, "Warrant")]),
-      el("div", { class: "sc-wline", id: "warrantLine" }, line),
-      el("button", { class: "btn sc-int" + (w.warrant ? " ready" : ""), id: "interceptBtn", "aria-label": "Intercept suspect", on: { click: function () { interceptTap(c, ag); } } }, "🚨 INTERCEPT SUSPECT")
-    ]);
+  // The City Scene keeps to three investigation choices plus one compact Dossier / Warrant pill. Catching the suspect is Sofia's call (see apprehendReady).
+  function warrantPill(c) {
+    var w = warrantSteps(c), valid = !!(c.warrant && c.suspect && c.warrant.suspectId === c.suspect.id), step = w.warrant ? 3 : w.matches === 1 ? 2 : w.pinned ? 1 : 0;
+    var line = w.warrant ? "Warrant ready for " + w.name : !w.pinned ? "Warrant: add clues in the Case" : w.matches === 1 ? "One match! Print the warrant" : "Warrant: " + w.matches + " match your notes";
+    return el("button", { class: "sc-wpill" + (w.warrant ? " ready" : ""), id: "warrantPill", "data-step": String(step), "aria-label": line + ". Open the dossier.", on: { click: function () { openDossier("suspect"); } } },
+      [el("span", { class: "sc-wico", "aria-hidden": "true" }, "📁"), el("span", { id: "warrantLine" }, line), el("span", { class: "sc-wsteps", "aria-hidden": "true" }, [1, 2, 3].map(function (n) { return el("i", { class: step >= n ? "on" : "" }); }))]);
   }
-  function interceptTap(c, ag) {
-    var d = AR.byId(ag.id), first = d.name.split(" ")[0];
-    if (c.warrant) { arrest(c.id, ag.id); return; }
-    var w = warrantSteps(c);
-    openLayer(el("div", { class: "sheet", id: "interceptNudge", role: "dialog", "aria-label": "Not yet" }, [
-      el("h1", null, "Not yet, but you're close!"),
-      el("div", { style: "font-size:17px;line-height:1.5" }, first + " needs a warrant first. " + (w.pinned ? (w.matches === 1 ? "You have one match. Print the warrant!" : w.matches + " people still match your notes. Add one more clue, then print the warrant.") : "Write a clue in the Dossier, then print the warrant.")),
-      el("div", { style: "display:flex;gap:8px;margin-top:14px;flex-wrap:wrap" }, [
-        el("button", { class: "btn pink", id: "nudgeDossier", style: "flex:1", on: { click: function () { openDossier(); } } }, "📁 Open the Dossier"),
-        el("button", { class: "btn", id: "nudgeBack", on: { click: closeLayer } }, "Keep looking"),
-        el("button", { class: "btn", id: "nudgeAnyway", on: { click: function () { closeLayer(); arrest(c.id, ag.id); } } }, "Intercept anyway")
-      ])
-    ]));
+  // Sofia calls it in only when ALL are true: the trail was still hot when she arrived, she is in the suspect's current city, and the warrant in the Dossier is for the right person.
+  function apprehendReady(c) {
+    var a = c && crew()[0]; if (!c || !a || !AP || c.status === "solved" || c.coldFinal || a.status === "traveling") return false;
+    var st = c.sceneTrail, fin = c.route[CE.finalIdx(c)];
+    return !!(st && st.hot && st.placeId === fin && a.stationPlaceId === fin && c.warrant && c.suspect && c.warrant.suspectId === c.suspect.id);
+  }
+  function spottedCard(c, ag, first) {
+    return el("div", { class: "sc-spotted", id: "spottedCard", role: "alert" }, [
+      el("div", { class: "sc-sp-h" }, "🚨 SUSPECT SPOTTED!"),
+      el("div", { class: "sc-sp-t" }, first + ": Suspect spotted. Your warrant matches! Ready to move in?"),
+      el("button", { class: "btn pink big", id: "moveInBtn", on: { click: function () { view.stage = "finale"; render(); } } }, "Move In ▶")]);
+  }
+  function renderFinale(c) {
+    var sc = $("scene"), id = CE.partnerIds(state)[0];
+    window.FinaleUI.render(sc, { name: AR.byId(id).name, fileTab: fileTab, sfx: sfx, speak: function (t) { speak(id, t.replace(/^[^:]+: /, "")); }, onDone: function () { sc.innerHTML = ""; view.stage = "map"; arrest(c.id, id); } });
+  }
+  // Once per arrival-and-warrant: bring Sofia's alert up (the City Scene popup) as soon as nothing else is open.
+  function maybeSpotted() {
+    var c = state && curCase(); if (!c || !apprehendReady(c) || view.stage === "finale") return;
+    var key = c.id + ":" + (c.sceneTrail.at || 0) + ":" + c.warrant.issuedAt;
+    if (view.spottedKey === key || layerBusy() || view.drawer || view.stage === "counter") return;
+    view.spottedKey = key; view.sceneAgent = CE.partnerIds(state)[0]; view.stage = "scene";
+    speak(view.sceneAgent, "Suspect spotted. Your warrant matches! Ready to move in?"); render();
   }
   // Caught: a short stamp beat (sting + voice) before the star summary.
   function captureBeat(c, agentId) {
@@ -874,6 +920,7 @@
     view.sceneAgent = ag.id;
     var d = AR.byId(ag.id), trav = ag.status === "traveling" && ag.assignment, here = trav ? (ag.assignment.fromPlaceId || ag.stationPlaceId) : ag.stationPlaceId, pl = place(here); if (!pl) return;
     var onScene = ag.status === "onScene" && ag.assignment && ag.assignment.caseId === c.id, t = IC.localTime(pl.tz), st = agentStatus(c, ag.id), line = sceneLine(c, ag);
+    if (line && c.board.length) { var sk = c.id + ":" + c.board.length + ":" + ag.id; if (!view.spoke) view.spoke = {}; if (!view.spoke[sk]) { view.spoke[sk] = true; if (line.def) speak(line.b.agentId, line.text); else chiefSpeak(line.text); } }   // Sofia reports what she found out loud: no "Hear it" button
     var wx = el("span", { class: "sc-wx", id: "sceneWx" }, ""); wxFor(pl).then(function (txt) { wx.textContent = txt; });
     var flavor = (CE.factSummary(countries[pl.iso2] || null, pl) || []).filter(function (r) { return !r.flagSrc && r.text && !/^where/i.test(r.label); })[0];
     var first = d.name.split(" ")[0];
@@ -899,14 +946,13 @@
     sc.appendChild(el("div", { class: "sc-body" }, [
       line ? el("div", { class: "sc-card sc-dialog", id: "sceneDialog" }, [
         el("div", { class: "sc-who" }, [el("span", { class: "sc-port", "aria-hidden": "true" }, line.badge), el("div", null, [el("b", null, line.name), el("div", { class: "sc-label" }, line.label)])]),
-        el("div", { class: "sc-say" }, line.text),
-        el("button", { class: "btn sc-hear", id: "sceneHear", on: { click: function () { if (line.def) speak(line.b.agentId, line.text); else chiefSpeak(line.text); } } }, "🔊 Hear it")
+        el("div", { class: "sc-say" }, line.text)
       ]) : el("div", { class: "sc-card sc-dialog" }, el("div", { class: "sc-say" }, "Nothing to report yet.")),
       el("div", { class: "sc-card sc-actions", id: "sceneActions" }, [
-        onScene && c.warrant ? interceptBlock(c, ag, first) : null,
+        apprehendReady(c) ? spottedCard(c, ag, first) : null,
         el("div", { class: "sc-tip" }, tip),
         acts,
-        onScene && !c.warrant ? interceptBlock(c, ag, first) : null,
+        warrantPill(c),
         onScene ? null : el("button", { class: "btn pink sc-go", id: "scenePlot", disabled: !!trav, on: { click: function () { startPlot(ag.id, null); } } }, trav ? "On the way…" : "Plot route for " + first)
       ])
     ]));
@@ -921,13 +967,13 @@
     var sc = $("scene"), c = state && curCase(); if (!sc) return;
     if (view.stage === "counter" && !(counterOpen(c) || (c && c.counter && $("counterResult")))) view.stage = "map";
     if (!c || !defaultSceneAgent(c)) view.stage = "map";
-    var cnt = view.stage === "counter", on = view.stage === "scene" || cnt;
+    var cnt = view.stage === "counter" || view.stage === "finale", on = view.stage === "scene" || cnt;
     if (on && view.sideOpen) { closeSide(); }
     sc.hidden = !on;
     var am = document.querySelector(".area-map"); if (am) am.classList.toggle("stage-scene", on);
     var dk = document.querySelector(".desk"); if (dk) { dk.classList.toggle("on-scene", on); dk.classList.toggle("on-counter", cnt); }
     [["stageScene", view.stage === "scene"], ["stageMap", !on]].forEach(function (x) { var b = $(x[0]); if (b) { b.classList.toggle("on", x[1]); b.setAttribute("aria-pressed", x[1] ? "true" : "false"); } });
-    if (cnt) renderCounter(c); else if (on) renderScene(c);
+    if (view.stage === "finale") renderFinale(c); else if (cnt) renderCounter(c); else if (on) renderScene(c);
   }
 
   // ------------------------------------------------------------------ render
@@ -935,9 +981,11 @@
     syncCast();
     if (travel && (!curCase() || !state.agents[travel.agentId] || state.agents[travel.agentId].status === "traveling")) travel = null;
     renderBar();
+    syncPins();
     var c = curCase();
     var active = CE.activeCases(state);
     if (!c || c.status === "solved") { view.caseId = active.length ? active[0].id : null; c = curCase(); }
+    var dk1 = document.querySelector(".desk"); if (dk1) dk1.classList.toggle("no-case", !c);
     var feed = $("feed"), side = $("side"); feed.innerHTML = ""; side.innerHTML = "";
     if (!c) {
       feed.appendChild(el("div", { class: "empty" }, [
@@ -988,6 +1036,7 @@
       el("button", { class: "btn" + (unread ? " gold" : ""), id: "commsBtn", "aria-label": "Comms" + (unread ? ", " + unread + " unread" : ""), on: { click: function () { view.drawer ? closeDrawer() : openDrawer(); } } }, ["📨", lbl(" Comms"), unread ? " (" + unread + ")" : ""]),
       el("button", { class: "btn", id: "factbookBtn", "aria-label": "World Factbook", on: { click: function () { openFactbook(null); } } }, ["📖", lbl(" Factbook")]),
       el("button", { class: "btn", id: "passportBtn", "aria-label": "Passport, " + state.passport.length + " stamps", on: { click: passport } }, ["🛂", lbl(" Passport"), " " + state.passport.length]),
+      cur ? el("button", { class: "btn", id: "caseBtn", "aria-label": "Open the suspect dossier: notebook, clues, labs and history" + (pendingQuiz(cur) ? ". A clue question is waiting" : ""), on: { click: function () { if (!view.dossier) { closeSide(); openDossier(); } } } }, ["🗂", lbl(" Case"), pendingQuiz(cur) ? el("i", { class: "dot", "aria-hidden": "true" }) : null]) : null,
       cur ? el("button", { class: "btn gold", id: "dossierBtn", "aria-label": "Open the case dossier brief", on: { click: function () { showBrief(curCase(), "Dossier brief"); } } }, ["📁", lbl(" Dossier Brief")]) : null,
       window.Ambience ? musicButton() : null,
       el("button", { class: "btn", id: "settingsBtn", "aria-label": "Settings", on: { click: settingsSheet } }, "⚙️")
@@ -995,7 +1044,7 @@
   }
 
   // Reference reading (Factbook, dossier, brief) never costs clock: the gauge shows PAUSED and CE.pauseClock parks every case clock.
-  function readingNow() { var c = state && curCase(); return referenceOpen() || (view.stage === "counter" && counterOpen(c)); }
+  function readingNow() { var c = state && curCase(); return referenceOpen() || view.stage === "finale" || (view.stage === "counter" && counterOpen(c)); }
   function referenceOpen() { var l = $("layer"); return !!(l && l.querySelector(".sheet.fb, #dossierSheet, #briefSheet")); }
   function paceChip(c) {
     var g = window.TrailGauge.read(c, { now: Date.now(), speed: ctx().timeScale, reading: readingNow() });
@@ -1467,7 +1516,7 @@
     ]);
   }
   // Dossier pop-up: re-drawn by render() while it is open so pins and reports stay current.
-  function openDossier() { view.dossier = true; drawDossier(); }
+  function openDossier(tab) { view.dossier = true; view.dtab = tab || view.dtab || "suspect"; drawDossier(); }
   function closeDossier() { view.dossier = false; closeLayer(); render(); }
   function drawDossier() {
     var c = curCase(); if (!c) { view.dossier = false; closeLayer(); return; }
@@ -1475,7 +1524,10 @@
     openLayer(el("div", { class: "sheet", id: "dossierSheet", style: "width:min(760px,100%)" }, [
       fileTab(["MIDNIGHT AGENCY", "CASE #" + c.number, "SUSPECT DOSSIER"]),
       el("div", { class: "row", style: "justify-content:space-between;margin-bottom:6px" }, [el("h1", { style: "margin:0" }, "Suspect dossier"), el("button", { class: "btn", id: "dossierClose", on: { click: closeDossier } }, "Close")]),
-      el("div", { class: "dossier-body" }, renderWarrant(c))
+      el("div", { class: "seg dtabs", id: "dossierTabs", role: "tablist" }, [["suspect", "Suspect"], ["clues", "Clues"], ["labs", "Labs"], ["history", "History"]].map(function (t) {
+        return el("button", { class: view.dtab === t[0] ? "on" : "", role: "tab", "aria-selected": view.dtab === t[0] ? "true" : "false", "data-dtab": t[0], on: { click: function () { view.dtab = t[0]; drawDossier(); } } }, [t[1], t[0] === "clues" && pendingQuiz(c) ? el("i", { class: "dot", "aria-hidden": "true" }) : null]);
+      })),
+      el("div", { class: "dossier-body" }, view.dtab === "clues" ? renderBoard(c) : view.dtab === "labs" ? renderLabs() : view.dtab === "history" ? c.board.length ? c.board.slice().reverse().map(function (b) { return entryNode(c, b); }) : el("div", { class: "mute" }, "Nothing in the case history yet.") : renderWarrant(c))
     ]));
     var nb = document.querySelector("#dossierSheet .dossier-body"); if (nb) nb.scrollTop = keep;
   }
@@ -1737,6 +1789,7 @@
   function liveUpdate() {
     if (readingNow()) CE.pauseClock(state, Date.now());
     runTick(false);
+    pinTick(); syncPins(); maybeSpotted();
     if (view.pendingCounter && !layerBusy() && !sideShown() && !view.drawer) maybeCounter(view.pendingCounter);
     checkIncoming(false);
     updateGauge();

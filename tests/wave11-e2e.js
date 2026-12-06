@@ -12,7 +12,7 @@ const BAR_BTNS = ["factbookBtn", "passportBtn", "dossierBtn", "musicBtn", "setti
     page.on("pageerror", e => errs.push(e.message)); page.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
     await page.route(/open-meteo|googleapis/, r => r.abort()); await page.addInitScript(() => { try { localStorage.setItem("ma_desk_sound", "off"); } catch (e) {} });
     await page.goto("http://localhost:8141/player-dashboard.html?dev=1&speed=30"); await page.waitForSelector(".cm-country");
-    await page.evaluate(() => MidnightAgencyConfig.writePlayer({ onboarded: true })); await page.click("text=Take a new case"); await page.waitForSelector("#nextBar");
+    await page.evaluate(() => MidnightAgencyConfig.writePlayer({ onboarded: true })); await page.click("text=Take a new case"); await page.waitForSelector(".rcard");
     await page.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; const r = document.querySelector(".ring"); if (r) r.remove(); }); await page.waitForTimeout(1300);
     return { ctx, page };
   }
@@ -35,7 +35,7 @@ const BAR_BTNS = ["factbookBtn", "passportBtn", "dossierBtn", "musicBtn", "setti
     const ro = await page.evaluate(() => { const cards = [...document.querySelectorAll("#roster .rcard")], r = document.getElementById("roster").getBoundingClientRect(); return { n: cards.length, agents: Object.keys(__desk.state().agents).length, h: cards.map(c => c.getBoundingClientRect().height), bottom: r.bottom, vh: innerHeight, txt: cards.map(c => c.innerText), status: cards.map(c => c.dataset.status) }; });
     ok(ro.n === ro.agents && ro.n >= 1, tag + "one roster card per partner: " + ro.n);
     ok(ro.h.every(h => h >= 44) && ro.bottom <= ro.vh + 1, tag + "roster cards are finger-sized and on screen");
-    ok(ro.txt.every(t => /READY IN /.test(t)) && ro.status.every(s => s === "ready"), tag + "idle agents read READY IN <city>: " + ro.txt.join(" | ").replace(/\n/g, " "));
+    ok(ro.txt.every(t => /READY IN |TAP THE ALERT/.test(t)) && ro.status.every(s => s === "ready" || s === "go"), tag + "idle agents read READY IN <city>: " + ro.txt.join(" | ").replace(/\n/g, " "));
 
     // ---- one tap on an agent card turns the stage to their City Scene
     ok(await page.locator("#scene").isHidden(), tag + "the stage opens on the world map");
@@ -84,7 +84,7 @@ const BAR_BTNS = ["factbookBtn", "passportBtn", "dossierBtn", "musicBtn", "setti
   const after = await page.evaluate(id => ({ len: __desk.state().cases[0].board.length, st: __desk.state().agents[id].status, say: (document.querySelector("#sceneDialog .sc-say") || {}).innerText }), sent.id);
   ok(after.len > before && after.st !== "onScene", "Check Transit Hub runs the real on-scene orders: board " + before + " -> " + after.len);
   ok(after.say && after.say.length > 5, "the answer is shown on the dialogue card: " + String(after.say).slice(0, 60));
-  ok(await page.locator("#sceneHear").count() === 1, "dialogue card has a Hear it button");
+  ok(await page.locator("#sceneHear").count() === 0, "the dialogue card has no Hear it button: Sofia reports what she finds out loud");
   ok(errs.length === 0, "no page errors: " + errs.join(" | "));
   console.log("wave11 e2e OK -", n, "checks"); await b.close(); srv.close(); process.exit(0);
 })().catch(e => { console.error(e); srv.close(); process.exit(1); });

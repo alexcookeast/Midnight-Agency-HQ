@@ -10,7 +10,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   page.on("pageerror", e => errs.push(e.message)); page.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
   await page.route(u => !/^http:\/\/localhost:8125\//.test(u.href), r => { external.push(r.request().url()); r.abort(); });
   const U = "http://localhost:8125/";
-  await page.goto(U + "player-dashboard.html?dev=1&speed=30"); await page.waitForSelector(".seg button");
+  await page.goto(U + "player-dashboard.html?dev=1&layout=classic&speed=30"); await page.waitForSelector(".seg button");
   await page.click('.seg button:has-text("Labs")');
   const row = page.locator(".cand", { hasText: "Flag Unblur" }); ok(await row.count() === 1, "Labs lists Flag Unblur");
   const openBtn = row.locator("button"); ok(!(await openBtn.isDisabled()) && (await openBtn.textContent()) === "Open", "Flag Unblur is ready (not 'Soon')");

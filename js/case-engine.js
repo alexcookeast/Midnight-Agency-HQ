@@ -1006,6 +1006,11 @@
     var wantSuspect = rng() < (isFinal ? Math.max(odds.suspect, 0.75) : odds.suspect);
     if (focus.id === "records" && !isFinal && !wantTrail && !wantSuspect) wantTrail = true; // never an empty report
 
+    // Wave 13 alert pins: ctx.trail "hot" (arrived with the ring still running) = fresh clues and a direct next-city lead; "cold" = vaguer clues, an extra step, and no suspect to catch here.
+    var trailQ = ctx && ctx.trail, coldVague = false;
+    if (trailQ === "hot" && !isFinal) { wantTrail = true; wantSuspect = true; }
+    if (trailQ === "cold") { c.coldPaid = c.coldPaid || {}; if (!c.coldPaid[idx]) { c.coldPaid[idx] = true; coldVague = true; wantTrail = false; wantSuspect = !isFinal; } }
+
     var luckyChance = global.AgentRoster.luckyBreakChance(a, def, focus.id);
     if (rng() < luckyChance) {
       lucky = true;
@@ -1040,6 +1045,7 @@
       stop.delivered = true;
       c.lead = idx + 1;
       c.stuck[idx] = false;
+      if (trailQ === "hot") { stop.revealed = true; stop.candidateIds = [stop.placeId]; }
       entries.push(addBoard(c, ctx, { type: "trail", agentId: a.id, stopIdx: idx + 1, focus: focus.id, long: longTrip, say: { city: place.city, clue: clueSentence(stop) }, text: def.name + " reports from " + place.city + ": " + clueSentence(stop) }));
     } else if (!isFinal && !c.stuck[idx] && !(c.lead != null && c.lead > idx)) {
       c.stuck[idx] = true; // no trail clue yet: the next orders here are guaranteed to get one
@@ -1054,13 +1060,16 @@
           var trep = makeReport(c, ctx, key, { tag: "rumour" });
           entries.push(addBoard(c, ctx, { type: "suspect", anonymous: true, traitKey: key, reportId: trep.id, text: "An anonymous tip came in from " + place.city + ": the suspect " + traitSay(key, trep.clueText) + "." + provLine(trep) }));
         } else {
-          var rep = makeReport(c, ctx, key, { focus: focus.id });
+          var rep = makeReport(c, ctx, key, coldVague ? { focus: focus.id, tag: "rumour" } : { focus: focus.id });
           entries.push(addBoard(c, ctx, { type: "suspect", agentId: a.id, traitKey: key, reportId: rep.id, focus: focus.id, long: longTrip, say: { city: place.city, clue: rep.clueText, key: key, prov: rep.how ? "That is " + rep.how + ". " + rep.trust : "" }, text: def.name + " asked around in " + place.city + ": the suspect " + traitSay(key, rep.clueText) + "." + provLine(rep) }));
         }
       }
     }
 
-    if (isFinal) {
+    if (isFinal && trailQ === "cold") {
+      c.coldFinal = true;
+      entries.push(addBoard(c, ctx, { type: "hq", agentId: a.id, say: { city: place.city, nothing: true }, text: def.name + " got to " + place.city + " too late: the suspect already moved on! HQ is checking for a new sighting." }));
+    } else if (isFinal) {
       c.suspectLocated = true;
       entries.push(addBoard(c, ctx, { type: "located", agentId: a.id, say: { city: place.city }, text: def.name + " has a strong feeling the suspect is hiding right here in " + place.city + "!" }));
     } else if (!entries.length) {
@@ -1071,14 +1080,16 @@
     if (CC) {
       if (entries.some(function (e) { return e.type === "trail"; })) CC.award(state, c, ctx, "firstTrail");
       if (entries.some(function (e) { return e.type === "lucky"; })) CC.award(state, c, ctx, "lucky");
-      if (isFinal) CC.award(state, c, ctx, "located");
+      if (isFinal && !c.coldFinal) CC.award(state, c, ctx, "located");
     }
     a.assignment.arrived = true;
     a.status = "idle";       // free to move; still stationed at this city
     a.assignment = null;
     releasePing(c, a.id, ctx);
 
-    return { ok: true, entries: entries, lucky: lucky, located: isFinal };
+    if (trailQ === "hot" && !isFinal) { var te = entries.filter(function (e) { return e.type === "trail"; })[0]; if (te) { te.hot = true; te.text += " Hot trail! " + def.name + " heard the suspect is headed to " + placeById(c.stops[idx + 1].placeId).city + "!"; } }
+    if (coldVague && !isFinal) entries.push(addBoard(c, ctx, { type: "hq", agentId: a.id, say: { city: place.city, nothing: true }, text: "The trail here has gone cold, so the clues are fuzzy. Ask around once more to find the next lead." }));
+    return { ok: true, entries: entries, lucky: lucky, located: isFinal && !c.coldFinal, trail: trailQ || null };
   }
 
   // Guess Who? elimination, per case.

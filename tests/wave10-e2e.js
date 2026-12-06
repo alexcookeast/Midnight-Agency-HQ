@@ -7,7 +7,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, hasTouch: true }); const page = await ctx.newPage(); const errs = [];
   page.on("pageerror", e => errs.push(e.message)); page.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
   await page.route(/open-meteo|googleapis/, r => r.abort()); await page.addInitScript(() => { try { localStorage.setItem("ma_desk_sound", "off"); } catch (e) {} });
-  await page.goto("http://localhost:8140/player-dashboard.html?dev=1&speed=30"); await page.waitForSelector(".cm-country");
+  await page.goto("http://localhost:8140/player-dashboard.html?dev=1&layout=classic&speed=30"); await page.waitForSelector(".cm-country");
   await page.evaluate(() => MidnightAgencyConfig.writePlayer({ onboarded: true })); await page.click("text=Take a new case"); await page.waitForSelector("#nextBar");
   // 1. 2-3 big choices in the What-next bar: with one partner the Send choice is gone (the big button does it), so the orders are the choices
   await page.evaluate(() => { const st = __desk.state(), c = st.cases[0], a = Object.values(st.agents)[0]; a.stationPlaceId = c.route[0]; a.status = "onScene"; a.assignment = { caseId: c.id, toPlaceId: c.route[0], arrived: true, legs: [] }; c.pings.push(a.id); c.holdSince = Date.now(); __desk.render(); __desk.setStage("map"); }); await page.waitForTimeout(200);

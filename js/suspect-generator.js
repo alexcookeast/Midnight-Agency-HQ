@@ -145,51 +145,31 @@ function buildLastName(pool, rng = Math.random) {
   };
 }
 
-function createSurnameClueFragment(suspect, rng = Math.random) {
-  const fullLast = String(suspect?.lastName || "").trim();
-  const parts = Array.isArray(suspect?.surnameParts) && suspect.surnameParts.length
-    ? suspect.surnameParts
-    : fullLast.split("-");
-  const initial = fullLast ? fullLast.charAt(0).toUpperCase() : "";
-
-  const templates = [];
-
-  if (parts.length > 1 && rng() < NAME_RULES.partialHyphenClueChance) {
-    const half = parts[Math.floor(rng() * parts.length)];
-    templates.push(`a witness only caught part of a hyphenated last name—something like "${half}"`);
-    templates.push(`a torn ticket only showed the "${half}" half of a hyphenated name`);
-  }
-
-  if (initial) {
-    templates.push(`a lost luggage tag only had the initial "${initial}" for the last name`);
-    templates.push(`a hurried note had the letter "${initial}" scratched next to a train time`);
-  }
-
-  if (fullLast) {
-    templates.push(`a library slip left behind had the name "${fullLast}" stamped on it`);
-    templates.push(`someone overheard a guard say "${fullLast}" right before the door clicked shut`);
-  }
-
-  return pickRandom(templates, rng) || "a witness caught a quick name at the scene";
-}
-
+// Wave 13: clues never carry the suspect's real first or last name (or nickname). They describe habits, gear and quirks so the player works out who it is in the Dossier.
+const HABIT_CLUES = [
+  "someone left behind an overdue astronomy library book",
+  "the room smelled like peppermint tea",
+  "a bright yellow scarf was seen near the exit",
+  "a witness saw someone feeding pigeons with a paper bag of seeds",
+  "a crumpled map was covered in tiny star stickers",
+  "someone hummed the same silly tune the whole time",
+  "a half-eaten cinnamon bun was left on a bench",
+  "a pair of muddy hiking boots was seen by the door",
+  "a lost glove had a little brass bell sewn on it",
+  "somebody kept checking a pocket watch that ran five minutes slow",
+  "a witness noticed someone doing crossword puzzles in pen",
+  "a coffee cup with a doodled fish on it was left on the counter",
+  "a notebook page was filled with tiny drawings of trains",
+  "a sticker of a purple octopus was stuck to a ticket stub"
+];
+function describeStyle(piece) { const t = piece && (piece.clueText || piece.category || piece); return t ? String(t) : ""; }
+function createSurnameClueFragment(suspect, rng = Math.random) { return createIdentityClueFragment(suspect, rng); }
 function createIdentityClueFragment(suspect, rng = Math.random) {
-  const options = [];
-  const nick = suspect?.nickName || suspect?.nickname;
-
-  if (nick) {
-    options.push(`someone called out "${nick}" while rushing down the hall`);
-    options.push(`a secret note was signed with just "${nick}"`);
-    options.push(`two helpers whispered the nickname "${nick}" near the exit`);
-  }
-
-  if (suspect?.nameDisplayMode === "mononym") {
-    options.push(`the boat pass only listed one name: "${suspect.firstName}"`);
-    options.push(`nobody knew a last name—everyone just called them "${suspect.firstName}"`);
-  } else {
-    options.push(createSurnameClueFragment(suspect, rng));
-  }
-
+  const options = HABIT_CLUES.slice();
+  const ap = suspect && suspect.appearance || {};
+  const outfit = describeStyle(ap.outfit || suspect && suspect.outfit), gear = describeStyle(ap.accoutrements || ap.accoutrement || suspect && suspect.accoutrements);
+  if (outfit) options.push(`a witness remembers someone in a ${outfit}`);
+  if (gear) options.push(`a bystander noticed someone carrying ${/^(a|an|the)\s/i.test(gear) ? gear : "a " + gear}`);
   return pickRandom(options, rng);
 }
 

@@ -11,7 +11,7 @@ const U = "http://localhost:8131/", KEY = "midnight_agency_config_v1";
     const ctx = await b.newContext(Object.assign({ viewport: { width: 1280, height: 800 }, hasTouch: true }, opts || {})); const page = await ctx.newPage(); const errs = [];
     page.on("pageerror", e => errs.push(e.message)); await page.route(/open-meteo|fonts\.g/, r => r.abort());
     await page.goto(U + "midnight-agency-passcode.html"); await page.evaluate(([k, p]) => localStorage.setItem(k, JSON.stringify({ player: Object.assign({ passCode: "4321" }, p) })), [KEY, player]);
-    await page.goto(U + "player-dashboard.html?dev=1"); await page.waitForSelector(".cm-country"); await page.waitForFunction(() => window.__desk && __desk.state()); return { page, errs, ctx };
+    await page.goto(U + "player-dashboard.html?dev=1&layout=classic"); await page.waitForSelector(".cm-country"); await page.waitForFunction(() => window.__desk && __desk.state()); return { page, errs, ctx };
   }
   // ---- fresh start: North America, two agents, the Chief rings, map framed on the region
   let { page, errs, ctx } = await open({});

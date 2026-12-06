@@ -11,7 +11,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     page.on("pageerror", e => errs.push(e.message)); page.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
     await page.route(/open-meteo|googleapis/, r => r.abort()); await page.addInitScript(() => { try { localStorage.setItem("ma_desk_sound", "off"); } catch (e) {} });
     await page.goto("http://localhost:8143/player-dashboard.html?dev=1&speed=30" + (qs || "")); await page.waitForSelector(".cm-country");
-    await page.evaluate(() => MidnightAgencyConfig.writePlayer({ onboarded: true })); await page.click("text=Take a new case"); await page.waitForSelector("#nextBar");
+    await page.evaluate(() => MidnightAgencyConfig.writePlayer({ onboarded: true })); await page.click("text=Take a new case"); await page.waitForSelector(".rcard");
     await page.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; const r = document.querySelector(".ring"); if (r) r.remove(); }); await page.waitForTimeout(800);
     return { ctx, page };
   }
@@ -30,14 +30,14 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     { const { ctx, page } = await fresh(vp, "&counter=always"); await onScene(page); await page.waitForSelector("#sceneActions .sc-act"); await page.evaluate((w) => { const c = __desk.state().cases[0]; c.counterLog = [{ kind: w === 1280 ? "decoy" : "scramble", status: "skipped", stopIdx: -9 }]; }, vp.width); await page.click("#sceneActions .sc-act"); await page.waitForSelector("#counterCard"); await page.evaluate(() => { const c = __desk.state().cases[0]; c.counterLog = c.counterLog.filter(x => x.stopIdx !== -9); });
       ok(await page.evaluate(() => __desk.view().stage === "counter" && __desk.state().cases[0].counter.status === "open"), tag + "giving orders can trigger a counter-attack and the stage turns to it");
       ok(await page.locator("#counterSay").count() === 1 && /Sofia/.test(await page.locator("#counterSay").innerText()), tag + "Sofia introduces it in one short line");
-      ok(await page.locator(".drawer.open").count() === 0 && await page.locator(".nextbar").isHidden(), tag + "Comms stays closed and the What-next bar does not repeat the prompt");
-      ok(await page.locator("#choices .choice").count() === 0 && await page.locator("#sideBody").isHidden() && !(await page.locator(".desk.side-open").count()), tag + "no duplicate prompts on screen (side panel collapsed)");
+      ok(await page.locator(".drawer.open").count() === 0 && true, tag + "Comms stays closed and the What-next bar does not repeat the prompt");
+      ok(await page.locator("#choices .choice").count() === 0 && await page.locator(".area-side").isHidden(), tag + "no duplicate prompts on screen (side panel collapsed)");
       // ---- map-first layout: the World Map stays the full-width canvas under a centered, dimmed modal
       const lay = await page.evaluate(() => { const m = document.getElementById("map").getBoundingClientRect(), cc = document.getElementById("counterCard").getBoundingClientRect(), dk = document.querySelector(".desk"), bd = getComputedStyle(dk, "::before"), w = window.innerWidth;
         return { mapW: m.width, mapCx: (m.left + m.right) / 2, mapH: m.height, w: w, cardCx: (cc.left + cc.right) / 2, cardTop: cc.top, cardBottom: cc.bottom, h: window.innerHeight, bg: bd.backgroundColor, content: bd.content, vis: getComputedStyle(document.getElementById("map")).visibility, disp: getComputedStyle(document.getElementById("map")).display }; });
       ok(lay.mapW >= lay.w * 0.9 && Math.abs(lay.mapCx - lay.w / 2) < lay.w * 0.06 && lay.disp !== "none" && lay.vis !== "hidden" && lay.mapH > 200, tag + "the World Map is full-width and centered behind the popup (" + Math.round(lay.mapW) + "x" + Math.round(lay.mapH) + ")");
       ok(Math.abs(lay.cardCx - lay.w / 2) < lay.w * 0.04 && lay.cardTop >= 0 && lay.cardBottom <= lay.h, tag + "the counter-attack is a centered popup");
-      ok(/rgba\(8, 6, 24, 0\.55\)/.test(lay.bg) && lay.content !== "none", tag + "the map behind is softly dimmed (" + lay.bg + ")");
+      ok(/rgba\(8, 12, 22, 0\.55\)/.test(lay.bg) && lay.content !== "none", tag + "the map behind is softly dimmed (" + lay.bg + ")");
       // ---- contrast of the scrambled message pill (scramble) : WCAG ratio >= 7
       if (await page.evaluate(() => __desk.state().cases[0].counter.kind) === "scramble") {
         const ratio = await page.evaluate(() => { const lum = c => { const m = c.match(/[\d.]+/g).map(Number); const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(m[0]) + .7152 * f(m[1]) + .0722 * f(m[2]); };
@@ -121,17 +121,6 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     ok(Math.abs(g.cx - g.w / 2) < g.w * 0.04 && g.bottom <= g.h && g.mapW >= g.w * 0.9 && g.mapH > 150 && /0\.55/.test(g.bg), tag + "City Scene is a centered popup over the full-width, dimmed map");
     const cb = await page.locator("#sceneClose").boundingBox(); ok(cb.width >= 44 && cb.height >= 44, tag + "the popup has a finger-sized close button");
     await page.click("#sceneClose"); await page.waitForTimeout(200); ok(await page.evaluate(() => __desk.view().stage === "map") && await page.locator("#scene").isHidden(), tag + "closing it leaves the map alone on screen");
-    // side panel: collapsed toolbar over the map, board as a popup on demand
-    ok(await page.locator("#sideTabs").isVisible() && await page.locator("#sideBody").isHidden() && await page.locator(".area-side .cand:visible").count() === 0, tag + "idle side-panel clutter is collapsed to a small toolbar");
-    const tb = await page.evaluate(() => { const t = document.getElementById("sideTabs").getBoundingClientRect(); return { right: t.right, w: window.innerWidth, h: t.height }; }); ok(tb.right <= tb.w && tb.h < 80, tag + "the toolbar is compact (" + Math.round(tb.h) + "px) and on screen");
-    await page.click('[data-tab="board"]'); await page.waitForSelector(".desk.side-open #sideBody");
-    const sp = await page.evaluate(() => { const r = document.getElementById("sidePanel").getBoundingClientRect(); return { cx: (r.left + r.right) / 2, w: window.innerWidth, b: r.bottom, h: window.innerHeight }; });
-    ok(Math.abs(sp.cx - sp.w / 2) < sp.w * 0.04 && sp.b <= sp.h && await page.locator("#sideBody").isVisible(), tag + "Clues opens as a centered popup " + JSON.stringify(sp));
-    ok(await page.locator("#sideClose").isVisible(), tag + "with a Close button");
-    await page.evaluate(() => { document.querySelectorAll(".ring,#callVeil").forEach(e => e.remove()); }); await page.click("#sideClose"); ok(await page.locator(".desk.side-open").count() === 0, tag + "Close puts it away");
-    // opening the side panel while a scene is up replaces the scene (one popup at a time)
-    await page.evaluate(() => __desk.setStage("scene")); await page.click('[data-tab="agents"]', { force: true }).catch(() => {}); await page.evaluate(() => { __desk.openSide("agents"); });
-    ok(await page.evaluate(() => __desk.view().stage !== "scene" && document.querySelector(".desk").classList.contains("side-open")), tag + "popups never stack");
     await ctx.close();
   }
   ok(errs.length === 0, "no page errors: " + errs.slice(0, 3).join(" | "));

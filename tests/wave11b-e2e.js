@@ -11,7 +11,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     page.on("pageerror", e => errs.push(e.message)); page.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
     await page.route(/open-meteo|googleapis/, r => r.abort()); await page.addInitScript(() => { try { localStorage.setItem("ma_desk_sound", "off"); } catch (e) {} });
     await page.goto("http://localhost:8142/player-dashboard.html?dev=1&speed=30"); await page.waitForSelector(".cm-country");
-    await page.evaluate(() => MidnightAgencyConfig.writePlayer({ onboarded: true })); await page.click("text=Take a new case"); await page.waitForSelector("#nextBar");
+    await page.evaluate(() => MidnightAgencyConfig.writePlayer({ onboarded: true })); await page.click("text=Take a new case"); await page.waitForSelector(".rcard");
     await page.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; const r = document.querySelector(".ring"); if (r) r.remove(); }); await page.waitForTimeout(1200);
     return { ctx, page };
   }
@@ -30,7 +30,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     ok(await page.locator(".drawer.open").count() === 0, tag + "Comms stays closed until opened");
 
     // ---- tap-a-city travel dock
-    await page.click("#nextBtn"); await page.waitForSelector("#travelDock:not([hidden])");
+    await page.evaluate(() => { const a = Object.values(__desk.state().agents)[0]; __desk.startPlot(a.id, __desk.state().cases[0].route[0]); }); await page.waitForSelector("#travelDock:not([hidden])");
     const geo = await page.evaluate(() => { const m = document.getElementById("map").getBoundingClientRect(), d = document.getElementById("travelDock").getBoundingClientRect(); return { mapBottom: m.bottom, dockTop: d.top, dockH: d.height, mapH: m.height, mapW: m.width }; });
     ok(geo.dockTop >= geo.mapBottom - 1 && geo.mapH > 150, tag + "the dock sits under the map and covers none of it (map " + Math.round(geo.mapH) + "px tall)");
     ok(await page.locator("#routeBar, #nodeHud").count() === 0, tag + "no route bar or timetable pop-up over the map");
@@ -44,7 +44,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
       const pool = WorldFactbook.PLACES.concat(WorldFactbook.extraPlaces ? WorldFactbook.extraPlaces() : []);
       for (const p of pool) {
         if (p.id === dest || p.id === home) continue; const sp = m.screenPos(p.id); if (!sp || sp.x < 40 || sp.y < 40 || sp.x > r.width - 90 || sp.y > r.height - 40) continue;
-        const el = document.elementFromPoint(r.left + sp.x, r.top + sp.y); if (el && el.closest(".cm-hit") && !el.closest(".cm-agent")) return { x: r.left + sp.x, y: r.top + sp.y, id: p.id, city: p.city };
+        const el = document.elementFromPoint(r.left + sp.x, r.top + sp.y); if (el && el.closest(".cm-hit") && !el.closest(".cm-agent") && !el.closest(".cm-alert")) return { x: r.left + sp.x, y: r.top + sp.y, id: p.id, city: p.city };
       } return null;
     });
     ok(!!tap, tag + "a second city is tappable on the map");
@@ -70,27 +70,12 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     // ---- one focus on scene: orders live in the scene, not duplicated in the What-next bar
     await page.evaluate(() => { const st = __desk.state(), c = st.cases[0], a = Object.values(st.agents)[0]; a.stationPlaceId = c.route[0]; a.status = "onScene"; a.assignment = { caseId: c.id, toPlaceId: c.route[0], arrived: true, legs: [] }; if (c.pings.indexOf(a.id) === -1) c.pings.push(a.id); c.holdSince = Date.now(); __desk.setStage("scene"); __desk.render(); });
     await page.waitForSelector("#sceneActions .sc-act");
-    ok(await page.locator("#sceneActions .sc-act").count() === 3 && await page.locator(".nextbar .choices").isHidden(), tag + "the three orders show once, in the City Scene (not again in the What-next bar)");
+    ok(await page.locator("#sceneActions .sc-act").count() === 3 && await page.locator(".nextbar").count() === 0 || await page.locator(".nextbar").isHidden(), tag + "the three orders show once, in the City Scene (no What-next banner)");
 
-    // ---- intercept: early nudge, then warrant, then the capture beat
-    ok(await page.locator("#interceptBtn").count() === 1 && /INTERCEPT SUSPECT/.test(await page.locator("#interceptBtn").innerText()), tag + "INTERCEPT SUSPECT is on the City Scene");
-    const ib = await page.locator("#interceptBtn").boundingBox(); ok(ib.height >= 44 && ib.width >= 160, tag + "intercept button is finger-sized");
-    ok(/Clues/.test(await page.locator(".sc-steps").innerText()) && await page.locator(".sc-pip").count() === 3, tag + "warrant progress (Clues, Match, Warrant) is visible");
-    await page.click("#interceptBtn"); await page.waitForSelector("#interceptNudge");
-    ok(/warrant/i.test(await page.locator("#interceptNudge").innerText()) && await page.locator("#nudgeDossier").count() === 1, tag + "pressing intercept early gets a friendly nudge toward the Dossier");
-    await page.click("#nudgeBack"); ok(await page.locator("#interceptNudge").count() === 0, tag + "'Keep looking' closes the nudge");
-    // warrant printed, but the partner is in the WRONG city: a friendly miss, never a dead end
-    await page.evaluate(() => { const st = __desk.state(), c = st.cases[0]; CaseEngine.pinTruth(c); WarrantEngine.printWarrant(st, __desk.ctx(), c.id, c.suspect.id); __desk.render(); });
-    ok(await page.locator("#interceptBtn.ready").count() === 1 && /Warrant ready/.test(await page.locator("#warrantLine").innerText()), tag + "with a warrant the button lights up and says so");
-    await page.click("#interceptBtn"); await page.waitForSelector("#interceptMiss");
-    ok(/Keep going/.test(await page.locator("#interceptMiss").innerText()) && /still open/.test(await page.locator("#interceptMiss").innerText()), tag + "a miss is encouraging and says the trail is still open");
-    await page.click("#missOk");
-    // now in the right city
-    await page.evaluate(() => { const st = __desk.state(), c = st.cases[0], a = Object.values(st.agents)[0], fi = CaseEngine.finalIdx(c); c.progress = fi; a.stationPlaceId = c.route[fi]; a.status = "onScene"; __desk.render(); });
-    await page.waitForSelector("#interceptBtn"); await page.click("#interceptBtn"); await page.waitForSelector("#captureBeat");
-    ok(/CAUGHT!/.test(await page.locator("#captureBeat").innerText()), tag + "the capture beat stamps CAUGHT before the report");
-    await page.click("#captureNext"); await page.waitForTimeout(300);
-    ok(/★/.test(await page.locator(".sheet").last().innerText()) && await page.evaluate(() => __desk.state().cases[0].status === "solved"), tag + "then the star summary, and the case is solved");
+    // ---- Wave 13: no permanent INTERCEPT button; a compact warrant pill instead (the earned Move In flow is covered in wave13-e2e)
+    ok(await page.locator("#interceptBtn").count() === 0 && await page.locator("#warrantPill").count() === 1, tag + "the City Scene has a compact warrant pill and no INTERCEPT SUSPECT button");
+    ok(/Warrant/.test(await page.locator("#warrantPill").innerText()) && (await page.locator("#warrantPill").boundingBox()).height >= 44, tag + "the pill states the warrant status and is finger-sized");
+    await page.click("#warrantPill"); await page.waitForSelector("#dossierSheet"); ok(await page.locator("#dossierTabs").count() === 1, tag + "tapping the pill opens the Dossier");
     ok(await noOverflow(page), tag + "no horizontal overflow at the end");
     await ctx.close();
   }
