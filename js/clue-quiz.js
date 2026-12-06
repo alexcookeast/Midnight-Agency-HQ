@@ -5,7 +5,7 @@
  * deps: { place(id), factsOf(place) -> country facts or null }.  Quiz progress lives on the case (c.quiz) so it survives reloads. */
 (function (global) {
   "use strict";
-  var KIND_LABEL = { currency: "Money", language: "Languages", geography: "Country coast", region: "Continent", flag: "Flag", landmark: "Famous for" };
+  var KIND_LABEL = { currency: "Money", language: "Languages", geography: "Country coast", region: "Continent", flag: "Flag", landmark: "Famous for", climate: "Weather", terrain: "Land" };
   function hash(str) { var h = 2166136261; for (var i = 0; i < str.length; i += 1) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   function partValue(CE, key, facts) { return CE && CE.clueValue ? CE.clueValue(key, facts) : null; }
   function stateOf(c, qk) { c.quiz = c.quiz || {}; return c.quiz[qk] || (c.quiz[qk] = { tried: [], elim: [], hints: 0, done: false }); }
@@ -14,12 +14,14 @@
   function isQuiz(c, stopIdx, part) { return hash(c.id + ":" + stopIdx + ":" + part.key) % 4 !== 0; }
   function question(part) {
     var v = part.value;
-    if (part.key === "currency") return "Which country uses the " + (part.text || "").replace(/^.* with /, "") + "?";
+    if (part.key === "currency") return "Which country uses the " + (part.text || "").replace(/^.* (?:with|for) /, "") + "?";
     if (part.key === "language") return "Which country speaks " + (part.text || "").replace(/^.* in /, "") + "?";
     if (part.key === "geography") return v === "island" ? "Which country is made of islands?" : v === "landlocked" ? "Which country has no sea coast at all?" : "Which country has a long ocean coastline?";
     if (part.key === "region") return "Which of these is somewhere in " + (global.CaseEngine && global.CaseEngine.regionName ? global.CaseEngine.regionName(v) : v) + "?";
     if (part.key === "landmark") return part.ask || "Which country is this famous for?";
     if (part.key === "flag") return "Which country has the flag in the picture?";
+    if (part.key === "climate") return "Where would you pack for this weather?";
+    if (part.key === "terrain") return "Which country has this kind of land?";
     return "Which country fits this clue?";
   }
   function qkey(stopIdx, key) { return stopIdx + ":" + key; }

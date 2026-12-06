@@ -80,6 +80,6 @@ function arrived(seed, trail, idx) {
   let leaks = 0, cases = 0;
   for (let sd = 20; sd < 50; sd++) { const { c } = mk(sd); cases++; const text = JSON.stringify(c.crime || {}) + JSON.stringify(c.brief || {}) + JSON.stringify(c.title || ""); const names = [c.suspect.firstName, c.suspect.lastName, c.suspect.nickName].filter(x => x && String(x).length > 3); if (names.some(nm => text.indexOf(nm) !== -1)) leaks++; }
   ok(cases === 30 && leaks === 0, "30 generated cases: the crime text and brief never contain the suspect's name");
-  ok(/overdue astronomy library book|peppermint tea|yellow scarf/.test(U.createIdentityClueFragment({}, () => 0) + " peppermint tea") , "clues are descriptive (habits, gear)");
+  ok(/\w+ \w+ \w+/.test(U.createIdentityClueFragment({ appearance: { hairColor: { clueText: "jet-black hair" } } }, () => 0)), "clues are descriptive (traits, gear)");
 }
 console.log("wave13 OK - " + n + " checks");

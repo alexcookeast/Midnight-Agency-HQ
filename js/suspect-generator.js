@@ -145,31 +145,27 @@ function buildLastName(pool, rng = Math.random) {
   };
 }
 
-// Wave 13: clues never carry the suspect's real first or last name (or nickname). They describe habits, gear and quirks so the player works out who it is in the Dossier.
-const HABIT_CLUES = [
-  "someone left behind an overdue astronomy library book",
-  "the room smelled like peppermint tea",
-  "a bright yellow scarf was seen near the exit",
-  "a witness saw someone feeding pigeons with a paper bag of seeds",
-  "a crumpled map was covered in tiny star stickers",
-  "someone hummed the same silly tune the whole time",
-  "a half-eaten cinnamon bun was left on a bench",
-  "a pair of muddy hiking boots was seen by the door",
-  "a lost glove had a little brass bell sewn on it",
-  "somebody kept checking a pocket watch that ran five minutes slow",
-  "a witness noticed someone doing crossword puzzles in pen",
-  "a coffee cup with a doodled fish on it was left on the counter",
-  "a notebook page was filled with tiny drawings of trains",
-  "a sticker of a purple octopus was stuck to a ticket stub"
-];
+// Wave 14: profile clues are traits, accessories and gear that match filterable Dossier fields (hair, eyes, build, height, facial hair, outfit, gear).
+// They never carry the suspect's first name, last name or nickname.
 function describeStyle(piece) { const t = piece && (piece.clueText || piece.category || piece); return t ? String(t) : ""; }
 function createSurnameClueFragment(suspect, rng = Math.random) { return createIdentityClueFragment(suspect, rng); }
 function createIdentityClueFragment(suspect, rng = Math.random) {
-  const options = HABIT_CLUES.slice();
-  const ap = suspect && suspect.appearance || {};
-  const outfit = describeStyle(ap.outfit || suspect && suspect.outfit), gear = describeStyle(ap.accoutrements || ap.accoutrement || suspect && suspect.accoutrements);
-  if (outfit) options.push(`a witness remembers someone in a ${outfit}`);
-  if (gear) options.push(`a bystander noticed someone carrying ${/^(a|an|the)\s/i.test(gear) ? gear : "a " + gear}`);
+  const ap = suspect && suspect.appearance || {}, wd = suspect && suspect.wardrobe || {};
+  const a = (t) => (/^(a|an|the)\s/i.test(t) ? t : (/^[aeiou]/i.test(t) ? "an " : "a ") + t);
+  const T = (v) => describeStyle(v);
+  const options = [];
+  const add = (v, fn) => { const t = T(v); if (t) options.push(fn(t)); };
+  add(ap.hairColor, (t) => `a camera caught someone with ${t}`);
+  add(ap.hairStyle, (t) => `a witness remembers ${t}`);
+  add(ap.eyeColor, (t) => `a shopkeeper noticed ${t} up close`);
+  add(ap.facialHair, (t) => `a bystander noticed ${a(t)}`);
+  add(ap.build, (t) => `a guard described the visitor as ${t}`);
+  add(ap.height, (t) => `a doorman said the person was ${t}`);
+  add(ap.complexion, (t) => `a clerk recalled ${a(t)}`);
+  add(wd.outfit, (t) => `someone wearing ${a(t)} slipped out of the building`);
+  const gearRaw = wd.accoutrements || wd.accoutrement || (suspect && suspect.accoutrements), gear = Array.isArray(gearRaw) ? pickRandom(gearRaw, rng) : gearRaw;
+  add(gear, (t) => `a bystander noticed someone carrying ${a(t)}`);
+  if (!options.length) return "a witness noticed someone in a long coat";
   return pickRandom(options, rng);
 }
 

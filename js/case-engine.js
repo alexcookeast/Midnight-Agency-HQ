@@ -112,7 +112,8 @@
       flag: (culture.flag && culture.flag.svgPath) || null,   // image path; the description text names the country, so never shown as a clue
       flagSrc: (culture.flag && culture.flag.svgPath) || null,
       capital: (c.capital && c.capital.name) || null,
-      climate: geo.climate || null
+      climate: geo.climate || null,
+      terrain: geo.terrain || null
     };
   }
 
@@ -138,10 +139,23 @@
 
   function regionName(r) { r = String(r || ""); return r === "Americas" ? "the Americas" : r; }
   function joinAnd(list) { return list.length < 3 ? list.join(" and ") : list.slice(0, -1).join(", ") + ", and " + list[list.length - 1]; }
+  var CLIMATE_TEXT = { desert: "packed a sun hat and extra water bottles for hot, dry country", tropical: "packed sandals and a rain poncho for warm, steamy weather", cold: "bought a heavy parka and snow boots", warm: "packed sunglasses and light clothes for sunny, warm weather", temperate: "packed a raincoat and a light jacket for four-season weather" };
+  var TERRAIN_TEXT = { mountain: "packed hiking boots and mountain gear", volcanic: "had volcanic ash on their boots" };
+  function climateBucket(t) { t = String(t || ""); if (!t) return null; return /desert|arid|very little rain/i.test(t) ? "desert" : /subarctic|arctic|polar|snowy|cold/i.test(t) && !/warm|tropical/i.test(t.split(",")[0]) ? "cold" : /tropical/i.test(t) ? "tropical" : /mediterranean|subtropical|sunny|warm/i.test(t) && !/four-season|temperate/i.test(t) ? "warm" : "temperate"; }
+  function terrainBucket(t) { t = String(t || ""); return /volcan/i.test(t) ? "volcanic" : /mountain|alps|andes|himalaya|highland|peaks/i.test(t) ? "mountain" : null; }
   var CLUE_KINDS = {
     currency: {
       value: function (f) { return f.currencyCode; },
-      text: function (f) { return "paid for a snack with " + f.currency; }
+      text: function (f, rng) { return rng && rng() < 0.5 ? "exchanged cash for " + f.currency : "paid for a snack with " + f.currency; }
+    },
+    // Wave 14 layered clues: what a traveller would pack or ask about. Each is a coarse bucket from the country facts, so two clues together narrow the list.
+    climate: {
+      value: function (f) { return climateBucket(f.climate); },
+      text: function (f) { return CLIMATE_TEXT[climateBucket(f.climate)]; }
+    },
+    terrain: {
+      value: function (f) { return terrainBucket(f.terrain); },
+      text: function (f) { return TERRAIN_TEXT[terrainBucket(f.terrain)]; }
     },
     language: {
       value: function (f) { return f.language; },
@@ -150,9 +164,9 @@
     geography: {
       value: function (f) { return f.geography; },
       text: function (f) {
-        return f.geography === "island" ? "said the whole country ahead is made of islands"
-          : f.geography === "landlocked" ? "grumbled that the whole country ahead has no sea coast at all"
-          : "mentioned that the country ahead has a long ocean coastline";
+        return f.geography === "island" ? "booked a ferry pass for hopping between islands"
+          : f.geography === "landlocked" ? "packed no beach gear, since the country ahead has no sea coast at all"
+          : "packed a coastal ferry pass, since the country ahead has a long ocean coastline";
       }
     },
     region: {
@@ -199,7 +213,7 @@
     var best = null;
     for (var attempt = 0; attempt < 14; attempt += 1) {
       var chosen = shuffle(keys, rng).slice(0, wantParts);
-      if (keys.indexOf("landmark") !== -1 && chosen.indexOf("landmark") === -1 && chosen.length && rng() < 0.7) chosen[chosen.length - 1] = "landmark";   // landmark / culture clues are the main flavour
+      if (keys.indexOf("landmark") !== -1 && chosen.indexOf("landmark") === -1 && chosen.length && rng() < 0.3) chosen[chosen.length - 1] = "landmark";   // landmark / culture clues are the main flavour
       var eligible = pool.filter(function (p) {
         var pf = factsOf(ctx, p);
         return chosen.some(function (k) { return clueValue(k, pf) !== clueValue(k, truthFacts); });
@@ -458,14 +472,15 @@
 
   // ------------------------------------------------------------------ case creation
 
-  function buildRoute(first, length, rng, lands) {
+  function buildRoute(first, length, rng, lands, recent) {
     var route = [first.id];
     var prev = first;
     while (route.length < length) {
       var wantNewRegion = rng() < 0.6;
       var next = global.WorldFactbook.pickPlace({ excludeIds: route, landmasses: lands }, rng);
       var tries = 0;
-      while (tries < 20 && (route.indexOf(next.id) !== -1 || (wantNewRegion ? next.region === prev.region : next.region !== prev.region))) {
+      // anti-repetition: cities played recently are usually passed over (weighted, not banned, so a small region never runs dry)
+      while (tries < 40 && (route.indexOf(next.id) !== -1 || (tries < 20 && (wantNewRegion ? next.region === prev.region : next.region !== prev.region)) || (recent && recent.indexOf(next.id) !== -1 && rng() < 0.85))) {
         next = global.WorldFactbook.pickPlace({ excludeIds: route, landmasses: lands }, rng);
         tries += 1;
       }
@@ -642,7 +657,7 @@
         isHub: !!scene.isHub, modes: (scene.modes || []).slice(), map: scene.map ? { x: scene.map.x, y: scene.map.y } : crime.target.map, placeNote: scene.note || "" });
     }
     var rank = rankKey(ctx);
-    var route = buildRoute(scene, RULES.routeLengthByRank[rank] + (o.isLeaderCase ? 1 : 0), rng, scopeLands(state));
+    var route = buildRoute(scene, RULES.routeLengthByRank[rank] + (o.isLeaderCase ? 1 : 0), rng, scopeLands(state), ctx && ctx.recentPlaceIds);
 
     state.caseCounter += 1;
     var suspect = lightSuspect(fullSuspect);
@@ -881,7 +896,7 @@
       a.assignment = null;
       c.wrongTrips += 1;
       addBoard(c, ctx, { type: "deadend", agentId: a.id, text: def.name + " reached " + place.city + " and " + pickOne(DEAD_END_LINES, rng) });
-      events.push({ type: "deadend", caseId: c.id, agentId: a.id, text: def.name + " found nothing in " + place.city + "." });
+      events.push({ type: "deadend", caseId: c.id, agentId: a.id, placeId: place.id, text: def.name + " found nothing in " + place.city + "." });
       return;
     }
 

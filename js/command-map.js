@@ -367,7 +367,7 @@
         }
         m.icos.forEach(function (n) { n.textContent = badgeOf(a); });
         m.gs.forEach(function (g) { g.setAttribute("transform", "translate(" + xy[0].toFixed(2) + " " + xy[1].toFixed(2) + ")"); g.setAttribute("class", "cm-agent cm-" + a.status); });
-        m.etas.forEach(function (n) { n.textContent = a.status === "traveling" ? fmtEta(a.etaMs) : ""; });
+        m.etas.forEach(function (n) { n.textContent = ""; });   // no numeric countdown: the animated flight arc shows the trip
         // multi-leg track: full path of the trip, completed legs dim, current leg bright
         if (a.status === "traveling" && a.__legs) {
           a.__legs.forEach(function (l, i) {

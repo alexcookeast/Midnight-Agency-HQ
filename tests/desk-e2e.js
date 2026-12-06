@@ -83,7 +83,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   // Agents stays put, shows the roster, and tapping again goes back to the country board
   await page.click('.seg button[data-tab="agents"]'); ok(await page.locator('.seg button[data-tab="agents"].on').count() === 1 && await page.locator(".agent").count() >= 2, "Agents tab stays visible and lists the partner (plus the locked-agents row)");
   await page.click('.seg button[data-tab="agents"]'); ok(await page.locator(".cand").count() >= 1 || await page.locator(".card").count() >= 1, "tapping Agents again returns to the country board");
-  { const bx = await page.locator("#agentChip").boundingBox(), bar = await page.locator(".bar").boundingBox(); ok(bx && bx.x <= bar.x + 16, "agent name and rank sit top-left"); ok(/·/.test(await page.locator("#agentChip").textContent()) && (await page.locator(".bar >> text=/trust/").count()) === 0, "chip shows name and rank; no trust display"); }
+  { const bx = await page.locator("#agentChip").boundingBox(), bar = await page.locator(".bar").boundingBox(); ok(bx && bx.x <= bar.x + 240 && bx.x - bar.x < bar.width / 3, "agent name and rank sit top-left (beside the logo)"); ok(/·/.test(await page.locator("#agentChip").textContent()) && (await page.locator(".bar >> text=/trust/").count()) === 0, "chip shows name and rank; no trust display"); }
   // a Chief call rings straight away in real time
   await page.evaluate(() => { MidnightAgencyConfig.write({ timeMode: "real" }); });
   await page.reload(); await page.waitForSelector("#commsBtn");

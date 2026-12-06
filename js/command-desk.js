@@ -40,9 +40,12 @@
   function sfx(kind) { if (soundOn && window.CommsAudio && window.CommsAudio.sfx) window.CommsAudio.sfx(kind); }
   function place(id) { return WF.findPlace(id); }
   function cityName(id) { var p = place(id); return p ? p.city : id; }
+  // Wave 14: remember the cities of recent cases so new cases rotate through the whole world.
+  function recentIds() { try { return JSON.parse(localStorage.getItem("ma.recentPlaces") || "[]"); } catch (e) { return []; } }
+  function noteRecent(ids) { try { localStorage.setItem("ma.recentPlaces", JSON.stringify(recentIds().concat(ids || []).slice(-30))); } catch (e) {} }
   function ctx() {
     return {
-      now: Date.now(), rng: Math.random, rankLevel: MA.rankLevel(MA.read()), roster: roster,
+      now: Date.now(), rng: Math.random, rankLevel: MA.rankLevel(MA.read()), roster: roster, recentPlaceIds: recentIds(),
       // Race pacing: in mission mode the suspect's clock runs as fast as the world-clock travel is compressed, so a route
       // choice really costs clock. (?speed=N dev mode and real-time mode keep the old 1:1 clock.)
       timeScale: SPEED * (SPEED === 1 && MA.timeMode() !== "real" && window.TransitNetwork ? window.TransitNetwork.CRIME_COMPRESS : 1), travelScale: SPEED, timeMode: MA.timeMode(),
@@ -56,6 +59,15 @@
   function mmss(ms) {
     var s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
     return h ? h + "h " + m + "m" : m + "m " + ("0" + (s % 60)).slice(-2) + "s";
+  }
+  // Wave 14: distance is told, not timed. Never a raw seconds or minutes count in a prompt; the animated arc on the map and Sofia's words carry it.
+  function kmBetween(a, b) { var R = 6371, rad = Math.PI / 180, dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad, h = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) * Math.sin(dLon / 2); return 2 * R * Math.asin(Math.sqrt(h)); }
+  function tripKm(fromId, plan) { var km = 0, prev = place(fromId); (plan && plan.legs || []).forEach(function (l) { var t = place(l.toId); if (prev && t) km += kmBetween(prev, t); prev = t; }); return km; }
+  function flightWord(km, short) {
+    if (km <= 0) return short ? "Right here" : "Sofia is already here";
+    if (km < 1800) return short ? "Short hop" : "Short hop from here";
+    if (km < 6000) return short ? "Medium flight" : "A solid flight ahead";
+    return short ? "Long haul" : "Long-haul flight: wheels up!";
   }
   function dur(min) { if (min <= 0) return "no time"; if (min < 1.5) return Math.max(5, Math.round(min * 60 / 5) * 5) + " sec"; return min >= 90 ? Math.floor(min / 60) + "h " + ("0" + Math.round(min % 60)).slice(-2) + "m" : Math.max(1, Math.round(min)) + " min"; }
 
@@ -113,6 +125,7 @@
     if (evs.length) {
       save();
       evs.forEach(function (e) {
+        if (e.type === "deadend" && AP && e.placeId) { var cc = CE.getCase(state, e.caseId); if (cc && AP.checkDecoy(cc, e.placeId)) { var df = AR.byId(e.agentId); speak(e.agentId, "I checked " + cityName(e.placeId) + ". Nothing there, that one was a false lead. Let's look at the others."); e.text = (df ? df.name.split(" ")[0] : "Sofia") + " checked " + cityName(e.placeId) + ": a false lead."; } }
         if (e.type === "arrived") { arrivalFor(e.placeId); var a = AR.byId(e.agentId); speak(e.agentId, "I'm in " + cityName(e.placeId) + ". Where should I look?"); }
         if (!quiet) toast(e.text);
       });
@@ -146,7 +159,7 @@
     if (briefingPending()) { if (obRing) obRing.remove(); obRing = null; briefingGate(); return; }
     if (CE.activeCases(state).length >= CE.RULES.maxActiveCases) { toast("Three open cases is plenty. Solve one first!"); return; }
     var created = CE.createCase(state, ctx(), {});
-    view.caseId = created.id; view.tab = "board"; view.selected = null;
+    view.caseId = created.id; view.tab = "board"; view.selected = null; noteRecent(created.route);
     save(); render();
     if (map) map.focusPlace(created.route[0]);
     var pp = MA.read().player || {};
@@ -211,7 +224,7 @@
         var r = CE.dispatchAgent(state, ctx(), { caseId: c.id, agentId: agentId, toPlaceId: plan.atId, itinerary: plan });
         if (!r.ok) { toast(r.reason === "no-tokens" ? "Not enough Charter tokens for that route." : "Could not send " + d.name + "."); render(); return; }
         save();
-        toast(d.name.split(" ")[0] + " is heading to " + cityName(plan.atId) + " (about " + dur(r.ms / 60000) + (r.chartersSpent ? ", charter used" : "") + ").");
+        toast(d.name.split(" ")[0] + " is heading to " + cityName(plan.atId) + ". " + flightWord(tripKm(a.stationPlaceId, plan)) + (r.chartersSpent ? " (charter used)" : "") + ".");
         render(); maybeCounter("transit");
       }
     });
@@ -260,7 +273,7 @@
     var r = CE.dispatchAgent(state, ctx(), { caseId: c.id, agentId: a.id, toPlaceId: plan.atId, itinerary: plan });
     if (!r.ok) { toast("Could not send " + d.name + "."); return; }
     travel = null; save(); sfx("click");
-    toast(first + " is heading to " + cityName(plan.atId) + " (about " + dur(r.ms / 60000) + ").");
+    toast(first + " is heading to " + cityName(plan.atId) + ". " + flightWord(tripKm(a.stationPlaceId, plan)) + ".");
     view.stage = "map"; render();
     maybeCounter("transit");
   }
@@ -282,7 +295,7 @@
       info = el("div", { class: "td-info", id: "tdInfo" }, [
         modes.map(function (m) { return RP.modeTag(m); }),
         el("span", { id: "tdHops" }, plan.legs.length === 1 ? "Direct" : via.length + (via.length === 1 ? " stop" : " stops") + " on the way: " + via.join(", ")),
-        el("span", { id: "tdTime" }, "About " + TN.raceTime(sm.totalMin, MA.timeMode(), SPEED)),
+        el("span", { id: "tdTime" }, flightWord(tripKm(a.stationPlaceId, plan))),
         el("span", { id: "tdLand" }, "Lands " + TN.clock12(sm.arriveMin))
       ]);
     }
@@ -400,7 +413,7 @@
         var d = AR.byId(a.id), trip = tripFor(a, target), mins = trip.totalMinutes / SPEED;
         return el("button", { class: "focusbtn", on: { click: function () { done(a); } } }, [
           el("b", null, d.badge + " " + d.name),
-          el("div", { class: "mute" }, (mins <= 0 ? "already here" : "about " + dur(mins)) + (trip.legs.length > 1 ? " · " + trip.legs.length + " legs" : "")),
+          el("div", { class: "mute" }, (mins <= 0 ? "already here" : flightWord(kmBetween(place(a.stationPlaceId), target), true)) + (trip.legs.length > 1 ? " · " + trip.legs.length + " legs" : "")),
           el("div", { class: "mute" }, legsText(trip))
         ]);
       }),
@@ -729,10 +742,36 @@
   // ---- Wave 13: city alert pins (radial countdown ring). Logic in alert-pins.js; the map draws them.
   var AP = window.AlertPins;
   function etaFor(placeId) { var a = crew()[0], t = a && place(placeId) ? tripFor(a, place(placeId)) : null; return t ? t.totalMinutes * 60000 : 0; }
+  // Rookie cases show the flagged leads as soon as the clues are in; standard cases keep them back while the ring runs, then reveal them once two clues are connected.
+  function rookiePins() { var q = query.get("pins"); if (q === "rookie") return true; if (q === "standard") return false; return MA.rankLevel(MA.read()) <= 2; }
+  function cluesConnected(c, left) {
+    var QZ = window.ClueQuiz; if (left <= 1) return true; if (!QZ) return true;
+    var qs = QZ.list(c, CE, quizDeps()).filter(function (q) { return !q.direct; }), done = qs.filter(function (q) { return q.state.done; }).length;
+    return done >= Math.min(2, qs.length);
+  }
+  // Sofia thinks the clues through out loud, like a former desk analyst: natural, in-world, never a UI manual. The pins are only the leads HQ has flagged so far.
+  function sofiaReasons(c, stage) {
+    var id = CE.partnerIds(state)[0], st = c.stops[c.lead], part = st && st.parts && st.parts[0], clue = part && part.text ? part.text.replace(/\.$/, "") : "", names = AP.view(c).map(function (v) { return cityName(v.placeId); });
+    var list = names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0] || "";
+    var line = stage === "hold" ? "Let's not rush. I used to cross-reference transit logs like this back at the desk, so give me a second to line up what we know." :
+      (clue ? "Okay, we can figure this out. Someone says the suspect " + clue + ". Which of the leads HQ has flagged so far fits that? " + list + "... I'd check the Factbook." : "HQ has flagged a few leads so far: " + list + ". Which one fits what we know? Let's check the Factbook.");
+    speak(id, line); toast(line);
+  }
   function syncPins() {
     var c = state && curCase(); if (!c || !AP || c.status === "solved") return;
-    var lead = AP.leadPlace(c, CE); if (!lead) return;
-    var a = crew()[0]; if (a && a.status === "onScene" && a.stationPlaceId === lead) return;
+    var a = crew()[0], lead = AP.leadPlace(c, CE), cand = c.progress < 0 ? null : CE.currentCandidates(c);
+    if (cand && !cand.revealed && cand.candidateIds.length > 1) {
+      var truth = c.route[c.lead], left = cand.candidateIds.filter(function (id) { return !c.ruledOut[id]; });
+      if (a && a.status === "onScene" && a.stationPlaceId === truth) return;
+      if (!AP.hasSet(c)) {
+        var decoys = AP.pickDecoys({ trueId: truth, nearIds: cand.candidateIds.filter(function (id) { return id !== truth; }), routeIds: c.route, recentIds: recentIds(), pool: WF.PLACES, total: 3 + Math.floor(Math.random() * 2), rng: Math.random });
+        if (AP.spawnSet(c, { trueId: truth, decoys: decoys }, Date.now(), { etaMs: etaFor(truth), hidden: !rookiePins() })) { save(); if (rookiePins()) sofiaReasons(c, "show"); else sofiaReasons(c, "hold"); }
+      }
+      if (AP.hiddenSet(c) && cluesConnected(c, left.length)) { AP.reveal(c); save(); sofiaReasons(c, "show"); toast("HQ has flagged " + AP.view(c).length + " leads so far."); }
+      return;
+    }
+    if (!lead) return;
+    if (a && a.status === "onScene" && a.stationPlaceId === lead) return;
     if (AP.spawn(c, lead, Date.now(), { etaMs: etaFor(lead), label: c.progress < 0 ? "Crime scene" : "New lead" })) save();
   }
   function pinsPaused() { return popupBusy() || readingNow(); }
@@ -820,7 +859,7 @@
       var st = agentStatus(c, id), sel = view.stage === "scene" && view.sceneAgent === id;
       var hearts = new Array(a.rapport + 1).join("♥") + new Array(6 - a.rapport).join("♡"), spec = d.specialty ? d.specialty.toUpperCase() : "";
       box.appendChild(el("button", { class: "rcard r-" + st.key + (sel ? " on" : ""), "data-rid": id, "data-status": st.key, "aria-pressed": sel ? "true" : "false", "aria-label": d.name + ", " + st.text.toLowerCase(), on: { click: function () { selectAgent(id); } } }, [
-        el("span", { class: "r-badge" }, a.status === "traveling" ? el("span", { "data-reta": id }, st.text + " · " + mmss(a.assignment.arrivalTime - Date.now())) : st.text),
+        el("span", { class: "r-badge" }, a.status === "traveling" ? el("span", { "data-reta": id }, st.text) : st.text),
         el("span", { class: "r-row" }, [
           el("span", { class: "r-port", "aria-hidden": "true" }, d.badge || d.name.charAt(0)),
           el("span", { class: "r-main" }, [
@@ -959,7 +998,6 @@
     sc.appendChild(el("div", { class: "sc-foot" }, [
       el("button", { class: "btn", id: "sceneMapBtn", on: { click: function () { setStage("map"); render(); } } }, "🗺 World Map"),
       el("button", { class: "btn", id: "sceneFactbook", on: { click: function () { openFactbook(pl.iso2); } } }, "📖 About " + pl.country),
-      c && ag ? el("button", { class: "btn", id: "sceneCall", on: { click: function () { agentCheckin(ag.id); } } }, "📞 Call " + first) : null,
       flavor ? el("span", { class: "sc-flavor mute" }, flavor.label + ": " + flavor.text) : null
     ]));
   }
@@ -1028,6 +1066,7 @@
     function lbl(t) { return el("span", { class: "lbl" }, t); }
     var bar = $("bar"); bar.innerHTML = "";
     [
+      el("img", { class: "brand", id: "brandLogo", src: "./assets/midnight-agency-logo.svg", alt: "Midnight Agency HQ" }),
       el("span", { class: "chip who", id: "agentChip", title: next ? "Next: " + next.name + " (" + (next.starsRemaining ? next.starsRemaining + " more ★" : "") + (next.starsRemaining && next.solvedRemaining ? ", " : "") + (next.solvedRemaining ? next.solvedRemaining + " more solved" : "") + ")" : "Top rank" }, [el("b", { class: "who-name" }, p.userName || p.realName || "New recruit"), el("span", { class: "who-rank" }, p.rank + " · " + p.stars + " ★")]),
       tabs,
       cur ? paceChip(cur) : null,
@@ -1437,7 +1476,7 @@
       var a = state.agents[id], d = AR.byId(id);
       var need = a.level < 3 ? AR.XP_FOR_LEVEL[a.level + 1] : AR.XP_FOR_LEVEL[3], prev = AR.XP_FOR_LEVEL[a.level];
       var pct = a.level >= 3 ? 100 : Math.round(100 * (a.xp - prev) / Math.max(1, need - prev));
-      var status = a.status === "traveling" ? el("span", { "data-eta": id }, "On the way to " + cityName(a.assignment.toPlaceId) + " · " + mmss(a.assignment.arrivalTime - Date.now()))
+      var status = a.status === "traveling" ? el("span", { "data-eta": id }, "On the way to " + cityName(a.assignment.toPlaceId))
         : a.status === "onScene" ? "Waiting for orders in " + cityName(a.stationPlaceId) : "Ready in " + cityName(a.stationPlaceId);
       return el("div", { class: "agent" }, [
         el("div", { class: "badge" }, d.badge),
@@ -1793,11 +1832,11 @@
     if (view.pendingCounter && !layerBusy() && !sideShown() && !view.drawer) maybeCounter(view.pendingCounter);
     checkIncoming(false);
     updateGauge();
-    document.querySelectorAll("[data-reta]").forEach(function (n) { var a = state.agents[n.getAttribute("data-reta")]; if (a && a.assignment && a.status === "traveling") n.textContent = "EN ROUTE TO " + cityName(a.assignment.toPlaceId).toUpperCase() + " · " + mmss(a.assignment.arrivalTime - Date.now()); });
+    document.querySelectorAll("[data-reta]").forEach(function (n) { var a = state.agents[n.getAttribute("data-reta")]; if (a && a.assignment && a.status === "traveling") n.textContent = "EN ROUTE TO " + cityName(a.assignment.toPlaceId).toUpperCase(); });
     var sc = document.querySelector("[data-sceneclock]"); if (sc) { var sp = place(sc.getAttribute("data-sceneclock")); if (sp) sc.textContent = IC.localTime(sp.tz).text; }
     document.querySelectorAll("[data-eta]").forEach(function (n) {
       var a = state.agents[n.getAttribute("data-eta")];
-      if (a && a.assignment) n.textContent = "On the way to " + cityName(a.assignment.toPlaceId) + " · " + mmss(a.assignment.arrivalTime - Date.now());
+      if (a && a.assignment) n.textContent = "On the way to " + cityName(a.assignment.toPlaceId);
     });
     pushMap();
   }

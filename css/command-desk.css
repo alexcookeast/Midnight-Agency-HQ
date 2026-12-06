@@ -608,3 +608,10 @@ i.dot { display:inline-block; width:10px; height:10px; margin-left:4px; border-r
 .desk.no-case:not(.classic) { grid-template-rows:minmax(0,1fr) auto; grid-template-areas:"map" "feed"; } .desk.no-case:not(.classic) .area-feed { display:block !important; padding:10px; }
 .sc-act { background:rgba(244,239,226,.96); border:2px solid rgba(10,15,28,.85); }
 .sc-act.fav { background:#2DD4BF; color:#0B1220; }
+.brand { width:40px; height:40px; flex:none; border-radius:10px; border:1px solid rgba(148,163,184,.22); }
+
+/* the flight arc moves: dashes run toward the destination while she is in the air */
+@keyframes flydash { to { stroke-dashoffset:-12; } }
+.cm-track.now { animation:flydash .9s linear infinite; stroke-width:2; }
+@media (prefers-reduced-motion:reduce) { .cm-track.now { animation:none; } }
+@media (prefers-reduced-motion:reduce) { .cm-track.now { animation:none; } }

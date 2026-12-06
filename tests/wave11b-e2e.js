@@ -34,7 +34,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     const geo = await page.evaluate(() => { const m = document.getElementById("map").getBoundingClientRect(), d = document.getElementById("travelDock").getBoundingClientRect(); return { mapBottom: m.bottom, dockTop: d.top, dockH: d.height, mapH: m.height, mapW: m.width }; });
     ok(geo.dockTop >= geo.mapBottom - 1 && geo.mapH > 150, tag + "the dock sits under the map and covers none of it (map " + Math.round(geo.mapH) + "px tall)");
     ok(await page.locator("#routeBar, #nodeHud").count() === 0, tag + "no route bar or timetable pop-up over the map");
-    const txt = await page.locator("#travelDock").innerText(); ok(/SEND SOFIA/i.test(txt) && /Direct|stop/.test(txt) && /About/.test(txt) && /Lands \d{1,2}:\d{2} (AM|PM)/.test(txt), tag + "dock shows who, where, hops, time and arrival: " + txt.replace(/\n/g, " | ").slice(0, 120));
+    const txt = await page.locator("#travelDock").innerText(); ok(/SEND SOFIA/i.test(txt) && /Direct|stop/.test(txt) && /Short hop|solid flight|Long-haul|already here/.test(txt) && !/\b\d+\s?sec\b/.test(txt) && /Lands \d{1,2}:\d{2} (AM|PM)/.test(txt), tag + "dock shows who, where, hops, time and arrival: " + txt.replace(/\n/g, " | ").slice(0, 120));
     const sb = await page.locator("#sendBtn").boundingBox(); ok(sb.height >= 44 && sb.width >= 100 && !(await page.locator("#sendBtn").isDisabled()), tag + "SEND is big and ready");
     ok(await page.locator(".cm-card").count() === 0, tag + "no floating place card while travelling");
     ok(await noOverflow(page), tag + "no horizontal overflow with the dock open");
