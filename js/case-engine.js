@@ -258,6 +258,12 @@
     return out;
   }
 
+  function wardrobeOf(s) {
+    var w = (s && s.wardrobe) || {}, out = {}, gear = Array.isArray(w.accoutrements) ? w.accoutrements[0] : (w.accoutrements || w.accoutrement);
+    if (w.outfit && w.outfit.category) out.outfit = { category: w.outfit.category };
+    if (gear && gear.category) out.gear = { category: gear.category };
+    return out;
+  }
   function lightSuspect(s) {
     return {
       id: s.id,
@@ -266,7 +272,8 @@
       tier: s.tier || 1,
       rankTitle: s.rankTitle || null,
       ringId: s.ringId || null,
-      traits: traitsOf(s)
+      traits: traitsOf(s),
+      wardrobe: wardrobeOf(s)          // Wave 16: outfit + gear, for the portrait only (never a filterable clue field)
     };
   }
 

@@ -440,7 +440,7 @@
     openLayer(el("div", { class: "sheet" }, [
       el("div", { class: "big" }, "★ " + s.totalStars),
       el("h1", null, s.headline),
-      window.SketchOverlay && c.suspect ? suspectNode(c.suspect, { size: 96, layers: ["stamp:CAUGHT"] }) : null,
+      (window.OpenPeeps || window.SketchOverlay) && c.suspect ? suspectNode(c.suspect, { size: 96, layers: ["stamp:CAUGHT"] }) : null,
       el("div", { class: "mute" }, s.suspect.name + (s.suspect.rankTitle ? " (" + s.suspect.rankTitle + ")" : "") + " is caught! Stolen: " + s.stolenGood + "."),
       el("h2", { style: "margin-top:14px" }, "Stars"),
       s.stars.map(function (x) { return el("div", null, "★ " + x.stars + "  " + x.label); }),
@@ -793,7 +793,7 @@
   }
   function pinsPaused() { return popupBusy() || readingNow(); }
   // Wave 15: while any popup is open the ring is paused, and so is the urgent flash (CSS reads .pins-paused on the desk).
-  function syncPaused() { var dk = document.querySelector(".desk"); if (dk) dk.classList.toggle("pins-paused", !!(state && pinsPaused())); }
+  function syncPaused() { var on = !!(state && pinsPaused()), dk = document.querySelector(".desk"); if (dk) dk.classList.toggle("pins-paused", on); document.body.classList.toggle("pins-paused", on); }   // body too: popups live outside .desk
   var URGENT_FRAC = 0.25;
   function alertList(c) {
     return !c || !AP ? [] : AP.view(c).map(function (v) { return { id: v.id, placeId: v.placeId, frac: v.frac, state: v.state, urgent: v.state === "hot" && v.frac > 0 && v.frac <= URGENT_FRAC, icon: v.state === "cold" ? "💨" : v.kind === "lead" && c.progress < 0 ? "🔍" : "❗" }; });
@@ -933,6 +933,7 @@
   function spottedCard(c, ag, first) {
     return el("div", { class: "sc-spotted", id: "spottedCard", role: "alert" }, [
       el("div", { class: "sc-sp-h" }, "🚨 SUSPECT SPOTTED!"),
+      window.OpenPeeps && c.suspect ? el("div", { class: "sc-sp-p" }, window.OpenPeeps.node(c.suspect, { size: 84, state: "scheming", badges: false })) : null,
       el("div", { class: "sc-sp-t" }, first + ": Suspect spotted. Your warrant matches! Ready to move in?"),
       el("button", { class: "btn pink big", id: "moveInBtn", on: { click: function () { view.stage = "finale"; render(); } } }, "Move In ▶")]);
   }
@@ -951,11 +952,17 @@
   // Caught: a short stamp beat (sting + voice) before the star summary.
   function captureBeat(c, agentId) {
     var s = c.summary, d = AR.byId(agentId); if (!s) return;
+    var hooks = window.SuspectHooks && c.suspect ? window.SuspectHooks.forSuspect(c.suspect, (roster.crimeRings || {})[c.suspect.ringId]) : null;
     moodHold = { until: Date.now() + 30000 }; syncMood(); sfx("notify"); speak(agentId, "Got them! " + s.suspect.name + " is under arrest!");
+    // the portrait starts focused and scheming, then flips to the busted face as CAUGHT! is stamped
+    var OPN = window.OpenPeeps && window.OpenPeeps.available(), still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var pn = OPN && c.suspect ? window.OpenPeeps.node(c.suspect, { size: 150, state: "scheming" }) : (window.SketchOverlay && c.suspect ? suspectNode(c.suspect, { size: 120, layers: ["stamp:CAUGHT"] }) : null);
+    if (OPN && pn) { if (still) window.OpenPeeps.setState(pn, "caught"); else setTimeout(function () { window.OpenPeeps.setState(pn, "caught"); sfx("click"); }, 450); }
     openLayer(el("div", { class: "sheet capture", id: "captureBeat", role: "dialog", "aria-label": "Suspect caught" }, [
-      el("div", { class: "cap-stamp" }, "CAUGHT!"),
-      window.SketchOverlay && c.suspect ? suspectNode(c.suspect, { size: 120, layers: ["stamp:CAUGHT"] }) : null,
+      OPN ? null : el("div", { class: "cap-stamp" }, "CAUGHT!"),
+      pn,
       el("h1", null, s.suspect.name + " is under arrest!"),
+      hooks ? el("div", { class: "cap-quip", id: "capQuip" }, "“" + hooks.quip + "”") : null,
       el("div", { class: "mute" }, d.name + " made the intercept. Great teamwork!"),
       el("button", { class: "btn pink", id: "captureNext", style: "margin-top:14px;width:100%", on: { click: function () { showSummary(c); } } }, "See the report ▶")
     ]));
@@ -1544,6 +1551,7 @@
   // A suspect the GM made in the Character Generator (same id) is drawn from that record; every other suspect is drawn as before.
   function suspectNode(m, opts) {
     var CH = window.CharacterStore, ch = CH && m ? CH.findFor("suspect", m.id) : null;
+    if (!ch && window.OpenPeeps && window.OpenPeeps.available()) return window.OpenPeeps.node(m, opts);   // Wave 16: modular Open Peeps portrait from the suspect's own traits
     if (!ch) return window.SketchOverlay.node(m, opts);
     var pf = CH.portraitFor(ch), o = Object.assign({}, opts); o.layers = (opts.layers || []).length ? opts.layers : pf.opts.layers;   // the game's own stamp wins; else the character's default stamp
     if (!o.frame && ch.portrait.frame) o.frame = ch.portrait.frame;
@@ -1562,14 +1570,19 @@
     return el("div", { class: "picker" }, out);
   }
   function suspectCard(c, m) {
-    var ring = (roster.crimeRings || {})[m.ringId], haunts = ring && ring.homeHubs ? ring.homeHubs.map(function (h) { return h.city; }) : [];
+    var ring = (roster.crimeRings || {})[m.ringId], haunts = ring && ring.homeHubs ? ring.homeHubs.map(function (h) { return h.city; }) : [], hk = window.SuspectHooks ? window.SuspectHooks.forSuspect(m, ring) : null;
     var prior = (state.caught || {})[m.id];
     return el("div", { class: "card dossier" }, [
-      el("div", { class: "row" }, [window.SketchOverlay ? suspectNode(m, { size: 84, frame: "dossier", label: "Case file", layers: prior ? ["stamp:IDENTIFIED"] : ["stamp:WANTED"] }) : mugshot(m, 84), el("div", null, [
+      el("div", { class: "row" }, [(window.OpenPeeps || window.SketchOverlay) ? suspectNode(m, { size: window.OpenPeeps ? 104 : 84, frame: "dossier", label: "Case file", layers: prior ? ["stamp:IDENTIFIED"] : [] }) : mugshot(m, 84), el("div", null, [
         el("h2", { style: "margin:0" }, m.displayName), m.nickname ? el("div", { class: "mute" }, "“" + m.nickname + "”") : null,
         m.rankTitle ? el("div", { class: "tiny" }, m.rankTitle) : null,
         el("div", { class: "chiprow" }, CE.TRAIT_KEYS.map(function (k) { return cat(m, k); }).filter(Boolean).slice(0, 4).map(function (t) { return el("span", { class: "tchip" }, String(t).replace(/-/g, " ").toUpperCase()); }))])]),
-      ring ? el("div", { class: "fb-row" }, [el("b", null, "Gang: "), ring.name + (ring.motto ? " — " + ring.motto : "")]) : null,
+      hk && hk.gang ? el("div", { class: "gang" }, [
+        el("div", { class: "gang-h" }, [el("b", null, hk.gang.name), hk.gang.motto ? el("span", { class: "gang-m" }, " " + hk.gang.motto) : null]),
+        el("div", { class: "gang-r" }, [el("span", { class: "gang-k" }, "M.O."), el("span", { "data-gang": "mo" }, hk.gang.mo)]),
+        el("div", { class: "gang-r" }, [el("span", { class: "gang-k" }, "Calling card"), el("span", { "data-gang": "card" }, hk.gang.card)])
+      ]) : (ring ? el("div", { class: "fb-row" }, [el("b", null, "Gang: "), ring.name + (ring.motto ? " — " + ring.motto : "")]) : null),
+      hk ? el("div", { class: "fb-row quirk" }, [el("b", null, "Quirk: "), hk.quirk]) : null,
       haunts.length ? el("div", { class: "fb-row" }, [el("b", null, "Known haunts: "), haunts.join(", ")]) : null,
       el("div", { class: "fb-row" }, [el("b", null, "Record: "), prior ? "Caught before ×" + prior + " · fingerprints on file 🖐️" : "No arrests yet · no fingerprints on file"])
     ]);
@@ -1875,7 +1888,7 @@
     setInterval(function () { liveUpdate(); maybeOfferCodename(); }, 1000);
     document.addEventListener("visibilitychange", function () { if (!document.hidden) runTick(false); });
     window.addEventListener("storage", function (e) { if (e.key === MA.STORAGE_KEY) renderBar(); });
-    window.__desk = { popupBusy: popupBusy, openSide: function (t) { view.tab = t || "board"; view.sideOpen = true; if (view.stage === "scene" || view.stage === "counter") view.stage = "map"; render(); }, closeSide: function () { view.sideOpen = false; render(); }, startOnboarding: startOnboarding, showBrief: showBrief, state: function () { return state; }, ctx: ctx, render: render, map: function () { return map; }, openFactbook: openFactbook, openDrawer: openDrawer, startPlot: startPlot, startPlotAdvanced: startPlotAdvanced, travel: function () { return travel; }, pickDest: pickDest, agentSheet: agentSheet, plotter: function () { return plotter; }, agentCheckin: agentCheckin, setStage: function (s) { setStage(s); renderStage(); renderRoster(); }, selectAgent: selectAgent, maybeCounter: maybeCounter, forceCounter: function (kind) { var c = curCase(), CA = window.CounterAttack; if (!c || !CA) return null; if (c.counter && c.counter.status === "open") { setStage("counter"); return c.counter; } var k = CA.KINDS; var save0 = c.counterLog; c.counterLog = kind ? [{ kind: k.filter(function (x) { return x !== kind; })[0], stopIdx: -9 }] : (c.counterLog || []); var cx = ctx(); cx.counterOdds = 1; var deps = quizDeps(); deps.pool = WF.PLACES; var r = CA.roll(c, cx, "orders", deps); if (kind && c.counterLog.length && c.counterLog[0].stopIdx === -9) c.counterLog.shift(); if (r) { save(); view.stage = "counter"; render(); } return r; }, view: function () { return view; } };
+    window.__desk = { roster: function () { return (roster && roster.crimeRings) || {}; }, popupBusy: popupBusy, openSide: function (t) { view.tab = t || "board"; view.sideOpen = true; if (view.stage === "scene" || view.stage === "counter") view.stage = "map"; render(); }, closeSide: function () { view.sideOpen = false; render(); }, startOnboarding: startOnboarding, showBrief: showBrief, state: function () { return state; }, ctx: ctx, render: render, map: function () { return map; }, openFactbook: openFactbook, openDrawer: openDrawer, startPlot: startPlot, startPlotAdvanced: startPlotAdvanced, travel: function () { return travel; }, pickDest: pickDest, agentSheet: agentSheet, plotter: function () { return plotter; }, agentCheckin: agentCheckin, setStage: function (s) { setStage(s); renderStage(); renderRoster(); }, selectAgent: selectAgent, maybeCounter: maybeCounter, forceCounter: function (kind) { var c = curCase(), CA = window.CounterAttack; if (!c || !CA) return null; if (c.counter && c.counter.status === "open") { setStage("counter"); return c.counter; } var k = CA.KINDS; var save0 = c.counterLog; c.counterLog = kind ? [{ kind: k.filter(function (x) { return x !== kind; })[0], stopIdx: -9 }] : (c.counterLog || []); var cx = ctx(); cx.counterOdds = 1; var deps = quizDeps(); deps.pool = WF.PLACES; var r = CA.roll(c, cx, "orders", deps); if (kind && c.counterLog.length && c.counterLog[0].stopIdx === -9) c.counterLog.shift(); if (r) { save(); view.stage = "counter"; render(); } return r; }, view: function () { return view; } };
   }
   load().then(boot).catch(function (e) {
     $("feed").innerHTML = "";
