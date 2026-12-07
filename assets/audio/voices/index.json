@@ -1,0 +1,1319 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-07T21:33:39.276Z",
+ "kokoro": false,
+ "totalBytes": 0,
+ "clipCount": 0,
+ "pendingCount": 218,
+ "clips": {},
+ "pending": {
+  "sofia-ttpput": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Suspect spotted. Your warrant matches! Ready to move in?"
+  },
+  "chief-sq0pxy": {
+   "role": "chief",
+   "lang": "en",
+   "voice": "bm_george",
+   "text": "Agent, a new case just landed on my desk. Eyes sharp, the trail is already warming up."
+  },
+  "chief-1w0mydd": {
+   "role": "chief",
+   "lang": "en",
+   "voice": "bm_george",
+   "text": "Midnight Agency, listen up. Someone has struck, and you're the one to catch them."
+  },
+  "chief-cp7et2": {
+   "role": "chief",
+   "lang": "en",
+   "voice": "bm_george",
+   "text": "Warrant approved! Go and bring them in."
+  },
+  "chief-mxfq4x": {
+   "role": "chief",
+   "lang": "en",
+   "voice": "bm_george",
+   "text": "The warrant is signed and sealed. Make it count, Agent."
+  },
+  "chief-1t1kiym": {
+   "role": "chief",
+   "lang": "en",
+   "voice": "bm_george",
+   "text": "Case closed, Agent. Outstanding work, the Agency is proud!"
+  },
+  "chief-5zwlp1": {
+   "role": "chief",
+   "lang": "en",
+   "voice": "bm_george",
+   "text": "Another one behind bars. That's how the Midnight Agency does it."
+  },
+  "chief-cz650l": {
+   "role": "chief",
+   "lang": "en",
+   "voice": "bm_george",
+   "text": "CAUGHT! Textbook detective work, Agent."
+  },
+  "sofia-uijqgq": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Every clue is a tiny puzzle piece. Which one should we check first?"
+  },
+  "sofia-16qk9ja": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Flags, money, language: any one of those can shrink our list."
+  },
+  "sofia-qayc4p": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Something feels off here. Let's ask around before the trail goes cold."
+  },
+  "sofia-ueke6f": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Detective tip: one weird little detail can crack the whole case!"
+  },
+  "sofia-v5961v": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Winnipeg feels alive tonight! I love the glowing river forks. Stay sharp!"
+  },
+  "sofia-1v631rp": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Wow, the glowing river forks! Winnipeg is lovely, but stay sharp."
+  },
+  "sofia-go8via": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "I could stare at the glowing river forks all day. Let's keep looking, partner!"
+  },
+  "sofia-1rc4bx1": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Remember the last time we were here? I saw a bison wearing a scarf!"
+  },
+  "sofia-62tfpk": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Back in Winnipeg! Last time I spotted a bison wearing a scarf."
+  },
+  "sofia-1efvpcl": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Winnipeg! Their pierogi is so good, I'd eat it all day!"
+  },
+  "sofia-1oad7bi": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Not to be hungry, but pierogi in Winnipeg is amazing, right?"
+  },
+  "sofia-16trwcn": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "If we solve this fast, we're having pierogi here. Deal?"
+  },
+  "sofia-1y526nd": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Thunder Bay feels alive tonight! I love the sleeping giant island. Stay sharp!"
+  },
+  "sofia-1yjj0fz": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Wow, the sleeping giant island! Thunder Bay is lovely, but stay sharp."
+  },
+  "sofia-1h19psz": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "I could stare at the sleeping giant island all day. Let's keep looking, partner!"
+  },
+  "sofia-pdcwjn": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Remember the last time we were here? I saw a sled dog snoozing outside!"
+  },
+  "sofia-v6l3mx": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Back in Thunder Bay! Last time I spotted a sled dog snoozing outside."
+  },
+  "sofia-6fspu0": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Thunder Bay! Their pink-iced Persians is so good, I'd eat it all day!"
+  },
+  "sofia-18eejxp": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Not to be hungry, but pink-iced Persians in Thunder Bay is amazing, right?"
+  },
+  "sofia-dt1ua3": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "If we solve this fast, we're having pink-iced Persians here. Deal?"
+  },
+  "sofia-bryoow": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Toronto feels alive tonight! I love that tall needle tower. Stay sharp!"
+  },
+  "sofia-1yipq1s": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Wow, that tall needle tower! Toronto is lovely, but stay sharp."
+  },
+  "sofia-1le61g7": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "I could stare at that tall needle tower all day. Let's keep looking, partner!"
+  },
+  "sofia-42tisi": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Remember the last time we were here? I saw a squirrel stealing a pretzel!"
+  },
+  "sofia-jvvgav": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Back in Toronto! Last time I spotted a squirrel stealing a pretzel."
+  },
+  "sofia-1ikohab": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Toronto! Their peameal bacon sandwiches is so good, I'd eat it all day!"
+  },
+  "sofia-1x4mg0": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Not to be hungry, but peameal bacon sandwiches in Toronto is amazing, right?"
+  },
+  "sofia-1sjmfqb": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "If we solve this fast, we're having peameal bacon sandwiches here. Deal?"
+  },
+  "sofia-1sbuzmv": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "New York feels alive tonight! I love the zooming yellow taxis. Stay sharp!"
+  },
+  "sofia-pf646b": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Wow, the zooming yellow taxis! New York is lovely, but stay sharp."
+  },
+  "sofia-1g7w3pa": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "I could stare at the zooming yellow taxis all day. Let's keep looking, partner!"
+  },
+  "sofia-1ka32wo": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Remember the last time we were here? I saw a drummer using buckets!"
+  },
+  "sofia-r2r54x": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Back in New York! Last time I spotted a drummer using buckets."
+  },
+  "sofia-1udswga": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "New York! Their warm soft pretzels is so good, I'd eat it all day!"
+  },
+  "sofia-71gtp1": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Not to be hungry, but warm soft pretzels in New York is amazing, right?"
+  },
+  "sofia-mf4g1e": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "If we solve this fast, we're having warm soft pretzels here. Deal?"
+  },
+  "sofia-1gpqx7j": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Mexico City feels alive tonight! I love the colourful canal boats. Stay sharp!"
+  },
+  "sofia-17uhngp": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Wow, the colourful canal boats! Mexico City is lovely, but stay sharp."
+  },
+  "sofia-2nhsk9": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "I could stare at the colourful canal boats all day. Let's keep looking, partner!"
+  },
+  "sofia-1ey8k87": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Remember the last time we were here? I saw dancing papier-mâché creatures!"
+  },
+  "sofia-1jtpg1b": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Back in Mexico City! Last time I spotted dancing papier-mâché creatures."
+  },
+  "sofia-qrhe79": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Mexico City! Their tacos al pastor is so good, I'd eat it all day!"
+  },
+  "sofia-cf2hg0": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Not to be hungry, but tacos al pastor in Mexico City is amazing, right?"
+  },
+  "sofia-1d6alf2": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "If we solve this fast, we're having tacos al pastor here. Deal?"
+  },
+  "sofia-1enh6tn": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Santiago feels alive tonight! I love the snowy mountains above. Stay sharp!"
+  },
+  "sofia-jbn3c1": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Wow, the snowy mountains above! Santiago is lovely, but stay sharp."
+  },
+  "sofia-1ojyqwx": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "I could stare at the snowy mountains above all day. Let's keep looking, partner!"
+  },
+  "sofia-s4vvi9": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Remember the last time we were here? I saw a dog guiding tourists!"
+  },
+  "sofia-zxjqed": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Back in Santiago! Last time I spotted a dog guiding tourists."
+  },
+  "sofia-1yi73ro": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Santiago! Their empanadas de pino is so good, I'd eat it all day!"
+  },
+  "sofia-zg7upn": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Not to be hungry, but empanadas de pino in Santiago is amazing, right?"
+  },
+  "sofia-9kat4b": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "If we solve this fast, we're having empanadas de pino here. Deal?"
+  },
+  "sofia-1trnvp": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Reykjavik feels alive tonight! I love the steaming hot springs. Stay sharp!"
+  },
+  "sofia-1v93z3j": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Wow, the steaming hot springs! Reykjavik is lovely, but stay sharp."
+  },
+  "sofia-nbxnth": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "I could stare at the steaming hot springs all day. Let's keep looking, partner!"
+  },
+  "sofia-fpuuvp": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Remember the last time we were here? I saw a giant puffin poster!"
+  },
+  "sofia-12zrflj": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Back in Reykjavik! Last time I spotted a giant puffin poster."
+  },
+  "sofia-uxk1xc": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Reykjavik! Their underground-baked rye bread is so good, I'd eat it all day!"
+  },
+  "sofia-1ry2tp5": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Not to be hungry, but underground-baked rye bread in Reykjavik is amazing, right?"
+  },
+  "sofia-vbd05r": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "If we solve this fast, we're having underground-baked rye bread here. Deal?"
+  },
+  "sofia-1q1n38i": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Dublin feels alive tonight! I love the bright painted doors. Stay sharp!"
+  },
+  "sofia-1crci20": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Wow, the bright painted doors! Dublin is lovely, but stay sharp."
+  },
+  "sofia-pj164g": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "I could stare at the bright painted doors all day. Let's keep looking, partner!"
+  },
+  "sofia-1wi0i4m": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Remember the last time we were here? I saw a fiddler playing in rain!"
+  },
+  "sofia-mm6d3w": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Back in Dublin! Last time I spotted a fiddler playing in rain."
+  },
+  "sofia-1096h2l": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Dublin! Their soda bread and butter is so good, I'd eat it all day!"
+  },
+  "sofia-11pcllg": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Not to be hungry, but soda bread and butter in Dublin is amazing, right?"
+  },
+  "sofia-mli7iu": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "If we solve this fast, we're having soda bread and butter here. Deal?"
+  },
+  "sofia-1lnv38l": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "London feels alive tonight! I love the big golden clock. Stay sharp!"
+  },
+  "sofia-26la2v": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Wow, the big golden clock! London is lovely, but stay sharp."
+  },
+  "sofia-6baifx": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "I could stare at the big golden clock all day. Let's keep looking, partner!"
+  },
+  "sofia-11ofzk9": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Remember the last time we were here? I saw a guard who never blinked!"
+  },
+  "sofia-w4vgqb": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Back in London! Last time I spotted a guard who never blinked."
+  },
+  "sofia-1nsh33g": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "London! Their scones with jam is so good, I'd eat it all day!"
+  },
+  "sofia-1lqqxer": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Not to be hungry, but scones with jam in London is amazing, right?"
+  },
+  "sofia-fu2pqj": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "If we solve this fast, we're having scones with jam here. Deal?"
+  },
+  "sofia-32xxok": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Oslo feels alive tonight! I love the little white sailboats. Stay sharp!"
+  },
+  "sofia-1if2z7o": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Wow, the little white sailboats! Oslo is lovely, but stay sharp."
+  },
+  "sofia-jdrmr1": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "I could stare at the little white sailboats all day. Let's keep looking, partner!"
+  },
+  "sofia-12reo93": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Remember the last time we were here? I saw a ski jump above town!"
+  },
+  "sofia-iakp4c": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Back in Oslo! Last time I spotted a ski jump above town."
+  },
+  "sofia-vt9e9l": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Oslo! Their cinnamon buns is so good, I'd eat it all day!"
+  },
+  "sofia-1t3qr5a": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Not to be hungry, but cinnamon buns in Oslo is amazing, right?"
+  },
+  "sofia-122elrx": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "If we solve this fast, we're having cinnamon buns here. Deal?"
+  },
+  "sofia-13s0zx6": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Gothenburg feels alive tonight! I love the little harbour ferries. Stay sharp!"
+  },
+  "sofia-1o4wf3a": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Wow, the little harbour ferries! Gothenburg is lovely, but stay sharp."
+  },
+  "sofia-urbay7": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "I could stare at the little harbour ferries all day. Let's keep looking, partner!"
+  },
+  "sofia-zuu2jl": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Remember the last time we were here? I saw a seagull stealing lunch!"
+  },
+  "sofia-11bpb9e": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Back in Gothenburg! Last time I spotted a seagull stealing lunch."
+  },
+  "sofia-1kcm7c": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Gothenburg! Their cardamom buns is so good, I'd eat it all day!"
+  },
+  "sofia-24dom1": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Not to be hungry, but cardamom buns in Gothenburg is amazing, right?"
+  },
+  "sofia-1imuj00": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "If we solve this fast, we're having cardamom buns here. Deal?"
+  },
+  "sofia-grmjl2": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Warsaw feels alive tonight! I love the sunset old town. Stay sharp!"
+  },
+  "sofia-1ufacuw": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Wow, the sunset old town! Warsaw is lovely, but stay sharp."
+  },
+  "sofia-lj6ne7": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "I could stare at the sunset old town all day. Let's keep looking, partner!"
+  },
+  "sofia-54k6sn": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Remember the last time we were here? I saw a mermaid holding a sword!"
+  },
+  "sofia-1uli488": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Back in Warsaw! Last time I spotted a mermaid holding a sword."
+  },
+  "sofia-1txp8sg": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Warsaw! Their warm dumplings is so good, I'd eat it all day!"
+  },
+  "sofia-43xoen": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Not to be hungry, but warm dumplings in Warsaw is amazing, right?"
+  },
+  "sofia-yhi44a": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "If we solve this fast, we're having warm dumplings here. Deal?"
+  },
+  "sofia-mncnr4": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Dakar feels alive tonight! I love the rainbow fishing boats. Stay sharp!"
+  },
+  "sofia-15xncdi": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Wow, the rainbow fishing boats! Dakar is lovely, but stay sharp."
+  },
+  "sofia-1i7j1uh": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "I could stare at the rainbow fishing boats all day. Let's keep looking, partner!"
+  },
+  "sofia-1wqgp85": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Remember the last time we were here? I saw a beach drum band!"
+  },
+  "sofia-fio7t2": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Back in Dakar! Last time I spotted a beach drum band."
+  },
+  "sofia-10aaw20": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Dakar! Their thieboudienne rice is so good, I'd eat it all day!"
+  },
+  "sofia-725x5n": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Not to be hungry, but thieboudienne rice in Dakar is amazing, right?"
+  },
+  "sofia-75dsuy": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "If we solve this fast, we're having thieboudienne rice here. Deal?"
+  },
+  "sofia-gphw2v": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Lagos feels alive tonight! I love the busy fabric markets. Stay sharp!"
+  },
+  "sofia-1lwhhhh": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Wow, the busy fabric markets! Lagos is lovely, but stay sharp."
+  },
+  "sofia-m9xy49": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "I could stare at the busy fabric markets all day. Let's keep looking, partner!"
+  },
+  "sofia-190eknh": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Remember the last time we were here? I saw a bus with a giant smile!"
+  },
+  "sofia-1gkaom5": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Back in Lagos! Last time I spotted a bus with a giant smile."
+  },
+  "sofia-1wmtif2": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Lagos! Their jollof rice is so good, I'd eat it all day!"
+  },
+  "sofia-6stoez": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Not to be hungry, but jollof rice in Lagos is amazing, right?"
+  },
+  "sofia-1laueh5": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "If we solve this fast, we're having jollof rice here. Deal?"
+  },
+  "sofia-dcoe9z": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Osaka feels alive tonight! I love that giant glowing crab. Stay sharp!"
+  },
+  "sofia-184go7r": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Wow, that giant glowing crab! Osaka is lovely, but stay sharp."
+  },
+  "sofia-h8vve6": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "I could stare at that giant glowing crab all day. Let's keep looking, partner!"
+  },
+  "sofia-164u1rc": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Remember the last time we were here? I saw a vending machine selling soup!"
+  },
+  "sofia-12rxnwh": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Back in Osaka! Last time I spotted a vending machine selling soup."
+  },
+  "sofia-1j5b29s": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Osaka! Their takoyaki octopus balls is so good, I'd eat it all day!"
+  },
+  "sofia-1jj6hzf": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Not to be hungry, but takoyaki octopus balls in Osaka is amazing, right?"
+  },
+  "sofia-1ptqjus": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "If we solve this fast, we're having takoyaki octopus balls here. Deal?"
+  },
+  "sofia-3dxhz8": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Tokyo feels alive tonight! I love the candy-bright neon signs. Stay sharp!"
+  },
+  "sofia-hnxckw": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Wow, the candy-bright neon signs! Tokyo is lovely, but stay sharp."
+  },
+  "sofia-1p7hs50": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "I could stare at the candy-bright neon signs all day. Let's keep looking, partner!"
+  },
+  "sofia-qicklv": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Remember the last time we were here? I saw a conductor saluting perfectly!"
+  },
+  "sofia-8vdvv7": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Back in Tokyo! Last time I spotted a conductor saluting perfectly."
+  },
+  "sofia-1k0565s": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Tokyo! Their melon bread is so good, I'd eat it all day!"
+  },
+  "sofia-lzl7dh": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Not to be hungry, but melon bread in Tokyo is amazing, right?"
+  },
+  "sofia-1eo0s0n": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "If we solve this fast, we're having melon bread here. Deal?"
+  },
+  "sofia-3lfb4a": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Mumbai feels alive tonight! I love the curve of bay lights. Stay sharp!"
+  },
+  "sofia-klen8w": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Wow, the curve of bay lights! Mumbai is lovely, but stay sharp."
+  },
+  "sofia-17fyah7": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "I could stare at the curve of bay lights all day. Let's keep looking, partner!"
+  },
+  "sofia-ndhg79": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Remember the last time we were here? I saw a speedy lunchbox bike!"
+  },
+  "sofia-abu1ue": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Back in Mumbai! Last time I spotted a speedy lunchbox bike."
+  },
+  "sofia-rigtfr": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Mumbai! Their vada pav is so good, I'd eat it all day!"
+  },
+  "sofia-1u00fh2": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Not to be hungry, but vada pav in Mumbai is amazing, right?"
+  },
+  "sofia-34l4gp": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "If we solve this fast, we're having vada pav here. Deal?"
+  },
+  "sofia-120ceh1": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Beirut feels alive tonight! I love the sparkling sea rocks. Stay sharp!"
+  },
+  "sofia-qr72xv": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Wow, the sparkling sea rocks! Beirut is lovely, but stay sharp."
+  },
+  "sofia-mpswby": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "I could stare at the sparkling sea rocks all day. Let's keep looking, partner!"
+  },
+  "sofia-6a0404": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Remember the last time we were here? I saw a cat napping on oranges!"
+  },
+  "sofia-m133kf": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Back in Beirut! Last time I spotted a cat napping on oranges."
+  },
+  "sofia-b46thu": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Beirut! Their warm manakish flatbread is so good, I'd eat it all day!"
+  },
+  "sofia-bv9a87": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Not to be hungry, but warm manakish flatbread in Beirut is amazing, right?"
+  },
+  "sofia-18q98bq": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "If we solve this fast, we're having warm manakish flatbread here. Deal?"
+  },
+  "sofia-dzbxa9": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Buenos Aires feels alive tonight! I love the twirling tango dancers. Stay sharp!"
+  },
+  "sofia-1l70v1n": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Wow, the twirling tango dancers! Buenos Aires is lovely, but stay sharp."
+  },
+  "sofia-1998z1n": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "I could stare at the twirling tango dancers all day. Let's keep looking, partner!"
+  },
+  "sofia-16qrrxx": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Remember the last time we were here? I saw a theatre bookshop!"
+  },
+  "sofia-3mbjm7": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Back in Buenos Aires! Last time I spotted a theatre bookshop."
+  },
+  "sofia-1wcx8cd": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Buenos Aires! Their caramel alfajores is so good, I'd eat it all day!"
+  },
+  "sofia-k17u6s": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Not to be hungry, but caramel alfajores in Buenos Aires is amazing, right?"
+  },
+  "sofia-19f8id0": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "If we solve this fast, we're having caramel alfajores here. Deal?"
+  },
+  "sofia-dahlm8": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Duluth feels alive tonight! I love the big lift bridge. Stay sharp!"
+  },
+  "sofia-1nt6the": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Wow, the big lift bridge! Duluth is lovely, but stay sharp."
+  },
+  "sofia-da9c02": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "I could stare at the big lift bridge all day. Let's keep looking, partner!"
+  },
+  "sofia-16b8ndk": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Remember the last time we were here? I saw a sleepy-giant foghorn!"
+  },
+  "sofia-gopfr2": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Back in Duluth! Last time I spotted a sleepy-giant foghorn."
+  },
+  "sofia-yvjc80": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Duluth! Their fresh smoked fish is so good, I'd eat it all day!"
+  },
+  "sofia-b44ijn": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Not to be hungry, but fresh smoked fish in Duluth is amazing, right?"
+  },
+  "sofia-1n44fu5": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "If we solve this fast, we're having fresh smoked fish here. Deal?"
+  },
+  "sofia-uegrpm": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Anchorage feels alive tonight! I love the pink snowy peaks. Stay sharp!"
+  },
+  "sofia-pd34xm": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Wow, the pink snowy peaks! Anchorage is lovely, but stay sharp."
+  },
+  "sofia-1x24fi6": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "I could stare at the pink snowy peaks all day. Let's keep looking, partner!"
+  },
+  "sofia-1ozywcx": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Remember the last time we were here? I saw a bus-stop moose!"
+  },
+  "sofia-hil863": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Back in Anchorage! Last time I spotted a bus-stop moose."
+  },
+  "sofia-4b8x4g": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Anchorage! Their reindeer sausage is so good, I'd eat it all day!"
+  },
+  "sofia-9x4pf9": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Not to be hungry, but reindeer sausage in Anchorage is amazing, right?"
+  },
+  "sofia-dks3wd": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "If we solve this fast, we're having reindeer sausage here. Deal?"
+  },
+  "suspect-f1p4ug": {
+   "role": "suspect",
+   "lang": "en",
+   "voice": "bm_lewis",
+   "text": "Blimey!"
+  },
+  "suspect-1hlkh7p": {
+   "role": "suspect",
+   "lang": "en",
+   "voice": "bm_lewis",
+   "text": "Cheerio, chap!"
+  },
+  "suspect-z8wphi": {
+   "role": "suspect",
+   "lang": "en",
+   "voice": "bm_lewis",
+   "text": "Good show!"
+  },
+  "suspect-193jjdj": {
+   "role": "suspect",
+   "lang": "fr",
+   "voice": "ff_siwis",
+   "text": "Zut alors!"
+  },
+  "suspect-1rfkkm9": {
+   "role": "suspect",
+   "lang": "fr",
+   "voice": "ff_siwis",
+   "text": "Sacré bleu!"
+  },
+  "suspect-3pfizk": {
+   "role": "suspect",
+   "lang": "fr",
+   "voice": "ff_siwis",
+   "text": "Oh là là!"
+  },
+  "suspect-1cugeqb": {
+   "role": "suspect",
+   "lang": "en",
+   "voice": "bm_lewis",
+   "text": "Well, I'll be!"
+  },
+  "suspect-1xpsq3b": {
+   "role": "suspect",
+   "lang": "en",
+   "voice": "bm_lewis",
+   "text": "Oh my goodness!"
+  },
+  "suspect-1qzqgkc": {
+   "role": "suspect",
+   "lang": "en",
+   "voice": "bm_lewis",
+   "text": "Well done!"
+  },
+  "suspect-wg8yv9": {
+   "role": "suspect",
+   "lang": "en",
+   "voice": "bm_lewis",
+   "text": "Good for you!"
+  },
+  "suspect-15x373w": {
+   "role": "suspect",
+   "lang": "en",
+   "voice": "bm_lewis",
+   "text": "Begorrah!"
+  },
+  "suspect-1e7bfku": {
+   "role": "suspect",
+   "lang": "en",
+   "voice": "bm_lewis",
+   "text": "Ah, sure!"
+  },
+  "suspect-13rw2py": {
+   "role": "suspect",
+   "lang": "en",
+   "voice": "bm_lewis",
+   "text": "Wahala!"
+  },
+  "suspect-2qpna5": {
+   "role": "suspect",
+   "lang": "en",
+   "voice": "bm_lewis",
+   "text": "Oya, bravo!"
+  },
+  "suspect-qi67fh": {
+   "role": "suspect",
+   "lang": "en",
+   "voice": "bm_lewis",
+   "text": "Chai!"
+  },
+  "suspect-197saoi": {
+   "role": "suspect",
+   "lang": "ja",
+   "voice": "jm_kumo",
+   "text": "やられた！"
+  },
+  "suspect-1p62k4k": {
+   "role": "suspect",
+   "lang": "ja",
+   "voice": "jm_kumo",
+   "text": "まいった！"
+  },
+  "suspect-1w8bnkr": {
+   "role": "suspect",
+   "lang": "ja",
+   "voice": "jm_kumo",
+   "text": "すごい！"
+  },
+  "suspect-1dh4kcj": {
+   "role": "suspect",
+   "lang": "es",
+   "voice": "em_alex",
+   "text": "¡Ay, caramba!"
+  },
+  "suspect-15ngisb": {
+   "role": "suspect",
+   "lang": "es",
+   "voice": "em_alex",
+   "text": "¡Órale!"
+  },
+  "suspect-14lv6pk": {
+   "role": "suspect",
+   "lang": "es",
+   "voice": "em_alex",
+   "text": "¡Me atraparon!"
+  },
+  "suspect-n30bwr": {
+   "role": "suspect",
+   "lang": "en",
+   "voice": "bm_lewis",
+   "text": "Oh dear!"
+  },
+  "suspect-kwypzo": {
+   "role": "suspect",
+   "lang": "en",
+   "voice": "bm_lewis",
+   "text": "Oof!"
+  },
+  "suspect-r8w2lf": {
+   "role": "suspect",
+   "lang": "hi",
+   "voice": "hm_omega",
+   "text": "अरे बाप रे!"
+  },
+  "suspect-153574u": {
+   "role": "suspect",
+   "lang": "hi",
+   "voice": "hm_omega",
+   "text": "वाह!"
+  },
+  "suspect-11t0dsw": {
+   "role": "suspect",
+   "lang": "hi",
+   "voice": "hm_omega",
+   "text": "बहुत बढ़िया!"
+  },
+  "suspect-1rapkz5": {
+   "role": "suspect",
+   "lang": "en",
+   "voice": "bm_lewis",
+   "text": "Oh boy!"
+  },
+  "suspect-la3yn0": {
+   "role": "suspect",
+   "lang": "en",
+   "voice": "bm_lewis",
+   "text": "Bravo!"
+  },
+  "suspect-n2i944": {
+   "role": "suspect",
+   "lang": "it",
+   "voice": "im_nicola",
+   "text": "Mamma mia!"
+  },
+  "suspect-1vbr3bt": {
+   "role": "suspect",
+   "lang": "it",
+   "voice": "im_nicola",
+   "text": "Che sorpresa!"
+  },
+  "suspect-1o99eok": {
+   "role": "suspect",
+   "lang": "en",
+   "voice": "bm_lewis",
+   "text": "Wow, amazing!"
+  },
+  "suspect-22wi2v": {
+   "role": "suspect",
+   "lang": "es",
+   "voice": "em_alex",
+   "text": "¡Qué barbaridad!"
+  },
+  "suspect-6phhh4": {
+   "role": "suspect",
+   "lang": "es",
+   "voice": "em_alex",
+   "text": "¡Ché, qué bueno!"
+  },
+  "suspect-k7byya": {
+   "role": "suspect",
+   "lang": "pt",
+   "voice": "pm_alex",
+   "text": "Caramba!"
+  },
+  "suspect-1fm0gmr": {
+   "role": "suspect",
+   "lang": "zh",
+   "voice": "zm_yunxi",
+   "text": "糟糕！"
+  },
+  "suspect-k33703": {
+   "role": "suspect",
+   "lang": "zh",
+   "voice": "zm_yunxi",
+   "text": "厉害！"
+  },
+  "suspect-15r8m39": {
+   "role": "suspect",
+   "lang": "zh",
+   "voice": "zm_yunxi",
+   "text": "哎呀！"
+  },
+  "suspect-rrk269": {
+   "role": "suspect",
+   "lang": "es",
+   "voice": "em_alex",
+   "text": "¡Caramba!"
+  }
+ }
+}

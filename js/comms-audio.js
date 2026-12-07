@@ -294,5 +294,21 @@
     } catch (e) {}
   }
 
-  global.CommsAudio = { setSfxVolume: setSfxVolume, audioContext: audio, sfx: sfx, chime: chime, chunk: chunk, envelope: envelope, pickVoice: pickVoice, genderOf: genderOf, assignCast: assignCast, setCast: setCast, voiceFor: voiceFor, tuneFor: tuneFor, voiceScore: voiceScore, tune: tune, play: play, stop: stop, SLOT_MS: SLOT_MS, PAUSE_MS: PAUSE_MS };
+  // Wave 17: "Comms Down" cue - a short burst of filtered radio static (Web Audio noise, no file) played before a fallback voice line.
+  function staticBurst() {
+    var a = audio(); if (!a) return;
+    try {
+      if (a.state === "suspended" && a.resume) a.resume();
+      var dur = 0.42, n = Math.floor(a.sampleRate * dur), buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
+      for (var i = 0; i < n; i += 1) d[i] = (Math.random() * 2 - 1) * (Math.random() < 0.08 ? 1 : 0.55);
+      var src = a.createBufferSource(), bp = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime;
+      src.buffer = buf; bp.type = "bandpass"; bp.frequency.value = 2400; bp.Q.value = 0.8;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, 0.05 * sfxVol), t + 0.03); g.gain.setValueAtTime(Math.max(0.0002, 0.035 * sfxVol), t + 0.2); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(bp); bp.connect(g); g.connect(a.destination); src.start(t); src.stop(t + dur + 0.02);
+      statics += 1;
+    } catch (e) {}
+  }
+  var statics = 0;
+
+  global.CommsAudio = { staticBurst: staticBurst, staticCount: function () { return statics; }, setSfxVolume: setSfxVolume, audioContext: audio, sfx: sfx, chime: chime, chunk: chunk, envelope: envelope, pickVoice: pickVoice, genderOf: genderOf, assignCast: assignCast, setCast: setCast, voiceFor: voiceFor, tuneFor: tuneFor, voiceScore: voiceScore, tune: tune, play: play, stop: stop, SLOT_MS: SLOT_MS, PAUSE_MS: PAUSE_MS };
 })(typeof window !== "undefined" ? window : globalThis);

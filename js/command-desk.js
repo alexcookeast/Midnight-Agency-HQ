@@ -71,17 +71,12 @@
   }
   function dur(min) { if (min <= 0) return "no time"; if (min < 1.5) return Math.max(5, Math.round(min * 60 / 5) * 5) + " sec"; return min >= 90 ? Math.floor(min / 60) + "h " + ("0" + Math.round(min % 60)).slice(-2) + "m" : Math.max(1, Math.round(min)) + " min"; }
 
+  // Wave 17: all voice goes through VoicePlayer (pre-baked clip first, "Comms Down" speechSynthesis fallback). Old direct path kept as a safety net.
   function speak(agentId, text) {
-    if (!soundOn || !window.speechSynthesis) return;
-    try {
-      var def = AR.byId(agentId) || { voice: { pitch: 1, rate: 1 } };
-      var u = new SpeechSynthesisUtterance(text);
-      // same voice every time for the same agent (and the same one their calls use)
-      var CA2 = window.CommsAudio, plan = CA2 && CA2.voiceFor ? CA2.voiceFor(agentId, window.speechSynthesis.getVoices() || [], def.prefer || [], null) : { voice: null }, v = plan.voice, t = CA2 && CA2.tuneFor ? CA2.tuneFor(def.voice, plan) : def.voice;
-      if (v) u.voice = v;
-      u.pitch = t.pitch; u.rate = t.rate; u.lang = (v && v.lang) || "en-US";
-      window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);
-    } catch (e) {}
+    if (!soundOn) return;
+    var VP = window.VoicePlayer; if (VP) { var def0 = AR.byId(agentId) || {}; VP.say({ role: "sofia", agentId: agentId, text: text, prefer: def0.prefer }); return; }
+    if (!window.speechSynthesis) return;
+    try { var u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); } catch (e) {}
   }
   var toastTimer = null;
   function toast(text) {
@@ -119,6 +114,18 @@
   }
 
   // ------------------------------------------------------------------ actions
+  // Wave 17: Sofia's stop banter. It lives on her bottom status card (view.banter), never opens a popup and never pauses the clocks.
+  // It describes the city she is standing in, so it cannot point at the suspect's next stop.
+  var BANTER_MS = 14000, banterTimer = null;
+  function stopBanter(agentId, placeId) {
+    var D = window.Dialogue; if (!D) { speak(agentId, "I'm in " + cityName(placeId) + ". Where should I look?"); return; }
+    if (!view.banter) view.banter = {}; view.bn = (view.bn || 0) + 1;
+    var b = D.banter(placeId, cityName(placeId), agentId + ":" + (view.caseId || ""), view.bn);
+    view.banter[agentId] = { text: b.text, kind: b.kind, placeId: placeId, at: Date.now() };
+    // chatter yields to a fresh clue line: if the City Scene is about to read one out, the banter stays on the card as text only
+    var at = view.banter[agentId].at; setTimeout(function () { if (!(view.sceneSpokeAt && view.sceneSpokeAt >= at)) speak(agentId, b.text); }, 80);
+    renderRoster(); clearTimeout(banterTimer); banterTimer = setTimeout(function () { if (state) renderRoster(); }, BANTER_MS + 50);
+  }
   function runTick(quiet) {
     if (!state) return;
     var evs = CE.tick(state, ctx());
@@ -126,7 +133,7 @@
       save();
       evs.forEach(function (e) {
         if (e.type === "deadend" && AP && e.placeId) { var cc = CE.getCase(state, e.caseId); if (cc && AP.checkDecoy(cc, e.placeId)) { var df = AR.byId(e.agentId); speak(e.agentId, "I checked " + cityName(e.placeId) + ". Nothing there, that one was a false lead. Let's look at the others."); e.text = (df ? df.name.split(" ")[0] : "Sofia") + " checked " + cityName(e.placeId) + ": a false lead."; } }
-        if (e.type === "arrived") { arrivalFor(e.placeId); var a = AR.byId(e.agentId); speak(e.agentId, "I'm in " + cityName(e.placeId) + ". Where should I look?"); }
+        if (e.type === "arrived") { arrivalFor(e.placeId); stopBanter(e.agentId, e.placeId); }
         if (!quiet) toast(e.text);
       });
       render();
@@ -163,7 +170,7 @@
     save(); render();
     if (map) map.focusPlace(created.route[0]);
     var pp = MA.read().player || {};
-    if (window.DossierBrief && !(pp.stars > 0 || pp.solved > 0) && !view.firstBriefed) { view.firstBriefed = true; showBrief(created, "Your first mission"); }   // new players get the paced briefing automatically
+    if (window.DossierBrief && !(pp.stars > 0 || pp.solved > 0) && !view.firstBriefed) { view.firstBriefed = true; showBrief(created, "Your first mission"); } else chiefBeat("caseOpen", created.id);   // new players get the paced briefing automatically
   }
   // Estimate for the chooser / brief: the fastest scheduled chain in race time (minutes before the ?speed divider).
   function tripFor(agent, target) {
@@ -343,7 +350,8 @@
   }
 
   // ------------------------------------------------------------------ sheets
-  function closeLayer() { parkClock(); $("layer").innerHTML = ""; setTimeout(syncPaused, 0); var sc0 = $("scene"); if (sc0) sc0.style.visibility = ""; updateGauge(); }
+  function stopVoice() { if (window.VoicePlayer) window.VoicePlayer.cancel(); }
+  function closeLayer() { stopVoice(); parkClock(); $("layer").innerHTML = ""; setTimeout(syncPaused, 0); var sc0 = $("scene"); if (sc0) sc0.style.visibility = ""; updateGauge(); }
   // ⚙️ Settings: every audio / display control and Reset Progress live here, not in the header.
   function applyAudioPrefs() {
     if (!window.Ambience) return;
@@ -402,7 +410,7 @@
   }
   function openLayer(sheet, wide) {
     var v = el("div", { class: "veil", on: { click: function (e) { if (e.target === v) closeLayer(); } } }, sheet);
-    var l = $("layer"); l.innerHTML = ""; l.appendChild(v); parkClock(); updateGauge(); syncPaused();
+    stopVoice(); var l = $("layer"); l.innerHTML = ""; l.appendChild(v); parkClock(); updateGauge(); syncPaused();
   }
   function chooseAgent(list, target, done) {
     openLayer(el("div", { class: "sheet" }, [
@@ -730,7 +738,7 @@
     { focus: "transit", label: "Check Transit Hub", hint: "Tickets and stations. Where did they go?", icon: "🚉" }
   ];
   var SPEC_ICON = { transit: "🚉", locals: "🗣️", records: "🔎" };
-  function setStage(s) { view.stage = s === "scene" || s === "counter" || s === "finale" ? s : "map"; renderStage(); }
+  function setStage(s) { stopVoice(); view.stage = s === "scene" || s === "counter" || s === "finale" ? s : "map"; renderStage(); syncPaused(); }
   // ---- Wave 12: suspect counter-attacks (scrambled radio / fake tip). Logic in counter-attack.js, card in counter-ui.js.
   function counterOdds() {
     var q = query.get("counter");
@@ -876,10 +884,11 @@
     var c = curCase(); box.innerHTML = "";
     CE.partnerIds(state).forEach(function (id) {
       var a = state.agents[id], d = AR.byId(id); if (!d) return;
-      var st = agentStatus(c, id), sel = view.stage === "scene" && view.sceneAgent === id;
+      var st = agentStatus(c, id), sel = view.stage === "scene" && view.sceneAgent === id, bn = view.banter && view.banter[id] && a.status === "onScene" && view.banter[id].placeId === a.stationPlaceId && Date.now() - view.banter[id].at < BANTER_MS ? view.banter[id] : null;
       var hearts = new Array(a.rapport + 1).join("♥") + new Array(6 - a.rapport).join("♡"), spec = d.specialty ? d.specialty.toUpperCase() : "";
       box.appendChild(el("button", { class: "rcard r-" + st.key + (sel ? " on" : ""), "data-rid": id, "data-status": st.key, "aria-pressed": sel ? "true" : "false", "aria-label": d.name + ", " + st.text.toLowerCase(), on: { click: function () { selectAgent(id); } } }, [
         el("span", { class: "r-badge" }, a.status === "traveling" ? el("span", { "data-reta": id }, st.text) : st.text),
+        el("span", { class: "r-comms", "aria-hidden": "true", title: "Voice link is fuzzy: speaking over a backup channel" }, "📡 COMMS DEGRADED"),
         el("span", { class: "r-row" }, [
           el("span", { class: "r-port", "aria-hidden": "true" }, d.badge || d.name.charAt(0)),
           el("span", { class: "r-main" }, [
@@ -887,7 +896,8 @@
             el("span", { class: "r-meta" }, [el("span", { class: "r-lv" }, "LV " + a.level), el("span", { class: "r-hearts", "aria-hidden": "true" }, hearts)])
           ]),
           el("span", { class: "r-spec", title: "Best at " + AR.FOCUS[d.specialty].label }, [el("span", { class: "r-spec-ico", "aria-hidden": "true" }, SPEC_ICON[d.specialty] || "★"), el("small", null, spec)])
-        ])
+        ]),
+        bn ? el("span", { class: "r-banter", "data-kind": bn.kind, title: bn.text }, "“" + bn.text + "”") : null
       ]));
     });
   }
@@ -953,7 +963,12 @@
   function captureBeat(c, agentId) {
     var s = c.summary, d = AR.byId(agentId); if (!s) return;
     var hooks = window.SuspectHooks && c.suspect ? window.SuspectHooks.forSuspect(c.suspect, (roster.crimeRings || {})[c.suspect.ringId]) : null;
-    moodHold = { until: Date.now() + 30000 }; syncMood(); sfx("notify"); speak(agentId, "Got them! " + s.suspect.name + " is under arrest!");
+    moodHold = { until: Date.now() + 30000 }; syncMood(); sfx("notify");
+    var SQ = window.SuspectQuips, nq = SQ && c.suspect ? SQ.forSuspect(c.suspect) : null, DL = window.Dialogue;
+    // the voices take turns on one channel: the suspect's native quip as CAUGHT! lands, then the Chief confirms the bust
+    if (nq && window.VoicePlayer && soundOn) setTimeout(function () { if ($("captureBeat")) window.VoicePlayer.say({ role: "suspect", lang: nq.lang, text: nq.native, altText: nq.en, suspectId: c.suspect.id }); }, 500);
+    else setTimeout(function () { speak(agentId, "Got them! " + s.suspect.name + " is under arrest!"); }, 300);
+    setTimeout(function () { if ($("captureBeat")) chiefBeat("bust", c.id); }, 2600);
     // the portrait starts focused and scheming, then flips to the busted face as CAUGHT! is stamped
     var OPN = window.OpenPeeps && window.OpenPeeps.available(), still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var pn = OPN && c.suspect ? window.OpenPeeps.node(c.suspect, { size: 150, state: "scheming" }) : (window.SketchOverlay && c.suspect ? suspectNode(c.suspect, { size: 120, layers: ["stamp:CAUGHT"] }) : null);
@@ -962,7 +977,7 @@
       OPN ? null : el("div", { class: "cap-stamp" }, "CAUGHT!"),
       pn,
       el("h1", null, s.suspect.name + " is under arrest!"),
-      hooks ? el("div", { class: "cap-quip", id: "capQuip" }, "“" + hooks.quip + "”") : null,
+      nq ? el("div", { class: "cap-quip", id: "capQuip", "data-lang": nq.lang }, [el("span", { class: "cap-native", lang: nq.lang }, "“" + nq.native + "”"), el("span", { class: "cap-sub", id: "capQuipEn" }, nq.en)]) : hooks ? el("div", { class: "cap-quip", id: "capQuip" }, "“" + hooks.quip + "”") : null,
       el("div", { class: "mute" }, d.name + " made the intercept. Great teamwork!"),
       el("button", { class: "btn pink", id: "captureNext", style: "margin-top:14px;width:100%", on: { click: function () { showSummary(c); } } }, "See the report ▶")
     ]));
@@ -986,7 +1001,7 @@
     view.sceneAgent = ag.id;
     var d = AR.byId(ag.id), trav = ag.status === "traveling" && ag.assignment, here = trav ? (ag.assignment.fromPlaceId || ag.stationPlaceId) : ag.stationPlaceId, pl = place(here); if (!pl) return;
     var onScene = ag.status === "onScene" && ag.assignment && ag.assignment.caseId === c.id, t = IC.localTime(pl.tz), st = agentStatus(c, ag.id), line = sceneLine(c, ag);
-    if (line && c.board.length) { var sk = c.id + ":" + c.board.length + ":" + ag.id; if (!view.spoke) view.spoke = {}; if (!view.spoke[sk]) { view.spoke[sk] = true; if (line.def) speak(line.b.agentId, line.text); else chiefSpeak(line.text); } }   // Sofia reports what she found out loud: no "Hear it" button
+    if (line && c.board.length) { var sk = c.id + ":" + c.board.length + ":" + ag.id; if (!view.spoke) view.spoke = {}; if (!view.spoke[sk]) { view.spoke[sk] = true; view.sceneSpokeAt = Date.now(); if (line.def) speak(line.b.agentId, line.text); else chiefSpeak(line.text); } }   // Sofia reports what she found out loud: no "Hear it" button
     var wx = el("span", { class: "sc-wx", id: "sceneWx" }, ""); wxFor(pl).then(function (txt) { wx.textContent = txt; });
     var flavor = (CE.factSummary(countries[pl.iso2] || null, pl) || []).filter(function (r) { return !r.flagSrc && r.text && !/^where/i.test(r.label); })[0];
     var first = d.name.split(" ")[0];
@@ -1639,7 +1654,7 @@
     var chosen = sel ? matches.filter(function (m) { return m.id === sel; })[0] : null;
     if (chosen) out.push(suspectCard(c, chosen));
     if (matches.length) {
-      out.push(el("button", { class: "btn gold", style: "width:100%;margin-bottom:10px", disabled: !sel, on: { click: function () { var r = WE.printWarrant(state, ctx(), c.id, sel); save(); toast(r.ok ? (r.gamble ? "Warrant printed. A gamble!" : "Warrant printed.") : "Pick a suspect first."); render(); } } }, sel ? "Print warrant" : "Pick a suspect"));
+      out.push(el("button", { class: "btn gold", style: "width:100%;margin-bottom:10px", disabled: !sel, on: { click: function () { var r = WE.printWarrant(state, ctx(), c.id, sel); save(); toast(r.ok ? (r.gamble ? "Warrant printed. A gamble!" : "Warrant printed.") : "Pick a suspect first."); if (r.ok) chiefBeat("warrant", c.id); render(); } } }, sel ? "Print warrant" : "Pick a suspect"));
     }
     if (c.warrant) {
       out.push(el("div", { class: "card" }, [
@@ -1660,14 +1675,16 @@
   var OB = window.Onboarding, CB = window.CaseBrief;
   var obRing = null;
   function chiefSpeak(text) {
-    if (!soundOn || !window.speechSynthesis) return;
-    try {
-      var u = new SpeechSynthesisUtterance(text), CA2 = window.CommsAudio, plan = CA2 && CA2.voiceFor ? CA2.voiceFor("chief", window.speechSynthesis.getVoices() || [], ["daniel", "david", "mark", "guy"], null) : null;
-      var t = plan && CA2.tuneFor ? CA2.tuneFor({ pitch: 0.95, rate: 0.97 }, plan) : { pitch: 0.95, rate: 0.97 };
-      if (plan && plan.voice) u.voice = plan.voice;
-      u.pitch = t.pitch; u.rate = t.rate; u.lang = (plan && plan.voice && plan.voice.lang) || "en-US";
-      window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);
-    } catch (e) {}
+    if (!soundOn) return;
+    if (window.VoicePlayer) { window.VoicePlayer.say({ role: "chief", agentId: "chief", text: text, prefer: ["daniel", "david", "mark", "guy", "ryan"] }); return; }
+    if (!window.speechSynthesis) return;
+    try { var u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); } catch (e) {}
+  }
+  // Wave 17: the Chief's short theatrical beats (case opening, warrant, bust). One toast-sized line, never a popup, so the map and clocks stay clear.
+  function chiefBeat(kind, seed) {
+    var D = window.Dialogue; if (!D) return null;
+    var line = D.pick(D.CHIEF[kind] || [], String(seed) + kind); if (!line) return null;
+    view.chiefLine = { kind: kind, text: line, at: Date.now() }; chiefSpeak(line); toast("🎙️ The Chief: " + line); return line;
   }
   function briefFor(c) {
     return CB.build(c, {
@@ -1889,7 +1906,8 @@
     setInterval(function () { liveUpdate(); maybeOfferCodename(); }, 1000);
     document.addEventListener("visibilitychange", function () { if (!document.hidden) runTick(false); });
     window.addEventListener("storage", function (e) { if (e.key === MA.STORAGE_KEY) renderBar(); });
-    window.__desk = { roster: function () { return (roster && roster.crimeRings) || {}; }, popupBusy: popupBusy, openSide: function (t) { view.tab = t || "board"; view.sideOpen = true; if (view.stage === "scene" || view.stage === "counter") view.stage = "map"; render(); }, closeSide: function () { view.sideOpen = false; render(); }, startOnboarding: startOnboarding, showBrief: showBrief, state: function () { return state; }, ctx: ctx, render: render, map: function () { return map; }, openFactbook: openFactbook, openDrawer: openDrawer, startPlot: startPlot, startPlotAdvanced: startPlotAdvanced, travel: function () { return travel; }, pickDest: pickDest, agentSheet: agentSheet, plotter: function () { return plotter; }, agentCheckin: agentCheckin, setStage: function (s) { setStage(s); renderStage(); renderRoster(); }, selectAgent: selectAgent, maybeCounter: maybeCounter, forceCounter: function (kind) { var c = curCase(), CA = window.CounterAttack; if (!c || !CA) return null; if (c.counter && c.counter.status === "open") { setStage("counter"); return c.counter; } var k = CA.KINDS; var save0 = c.counterLog; c.counterLog = kind ? [{ kind: k.filter(function (x) { return x !== kind; })[0], stopIdx: -9 }] : (c.counterLog || []); var cx = ctx(); cx.counterOdds = 1; var deps = quizDeps(); deps.pool = WF.PLACES; var r = CA.roll(c, cx, "orders", deps); if (kind && c.counterLog.length && c.counterLog[0].stopIdx === -9) c.counterLog.shift(); if (r) { save(); view.stage = "counter"; render(); } return r; }, view: function () { return view; } };
+    if (window.VoicePlayer) window.VoicePlayer.onDegraded(function (on) { var r = $("roster"); if (r) r.classList.toggle("comms-degraded", !!on); });
+  window.__desk = { roster: function () { return (roster && roster.crimeRings) || {}; }, popupBusy: popupBusy, openSide: function (t) { view.tab = t || "board"; view.sideOpen = true; if (view.stage === "scene" || view.stage === "counter") view.stage = "map"; render(); }, closeSide: function () { view.sideOpen = false; render(); }, startOnboarding: startOnboarding, showBrief: showBrief, state: function () { return state; }, ctx: ctx, render: render, map: function () { return map; }, openFactbook: openFactbook, openDrawer: openDrawer, startPlot: startPlot, startPlotAdvanced: startPlotAdvanced, travel: function () { return travel; }, pickDest: pickDest, agentSheet: agentSheet, plotter: function () { return plotter; }, agentCheckin: agentCheckin, setStage: function (s) { setStage(s); renderStage(); renderRoster(); }, selectAgent: selectAgent, maybeCounter: maybeCounter, forceCounter: function (kind) { var c = curCase(), CA = window.CounterAttack; if (!c || !CA) return null; if (c.counter && c.counter.status === "open") { setStage("counter"); return c.counter; } var k = CA.KINDS; var save0 = c.counterLog; c.counterLog = kind ? [{ kind: k.filter(function (x) { return x !== kind; })[0], stopIdx: -9 }] : (c.counterLog || []); var cx = ctx(); cx.counterOdds = 1; var deps = quizDeps(); deps.pool = WF.PLACES; var r = CA.roll(c, cx, "orders", deps); if (kind && c.counterLog.length && c.counterLog[0].stopIdx === -9) c.counterLog.shift(); if (r) { save(); view.stage = "counter"; render(); } return r; }, view: function () { return view; } };
   }
   load().then(boot).catch(function (e) {
     $("feed").innerHTML = "";

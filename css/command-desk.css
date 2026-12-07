@@ -649,3 +649,15 @@ i.dot { display:inline-block; width:10px; height:10px; margin-left:4px; border-r
 .sc-sp-p { display:flex; justify-content:center; margin:4px 0; }
 .dossier .row .pp, #dossierSheet .pp { margin-right:10px; }
 @media (max-height:640px) { .gang { padding:6px 8px; font-size:12px; } .gang-r { margin-top:2px; } }
+
+/* ---- Wave 17: Sofia's stop banter on her status card + "Comms Degraded" cue (no layout change: both are overlays inside the card) ---- */
+.rcard { position:relative; }
+.r-banter { position:absolute; left:0; right:0; bottom:0; top:20px; z-index:2; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; padding:3px 9px; background:#FFF6D6; color:#1C2434; font:italic 700 11.5px/1.25 Georgia,serif; text-align:left; animation:bnIn .25s ease-out; pointer-events:none; }
+@keyframes bnIn { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
+.r-comms { display:none; position:absolute; left:0; right:0; top:0; z-index:3; padding:3px 8px; text-align:center; background:#7A3B00; color:#FFD79A; font:900 10.5px/1.2 system-ui,sans-serif; letter-spacing:.08em; pointer-events:none; }
+.roster.comms-degraded .r-comms { display:block; animation:commsFlick 1.1s steps(2,end) infinite; }
+@keyframes commsFlick { 50% { opacity:.72; } }
+@media (prefers-reduced-motion:reduce) { .r-banter { animation:none; } .roster.comms-degraded .r-comms { animation:none; } }
+.cap-quip .cap-native { display:block; font-size:22px; line-height:1.2; }
+.cap-quip .cap-sub { display:block; margin-top:2px; font:700 13px/1.3 system-ui,sans-serif; font-style:normal; letter-spacing:.02em; color:#475569; }
+@media (max-height:700px) { .cap-quip .cap-native { font-size:19px; } }

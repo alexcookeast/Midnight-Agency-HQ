@@ -272,6 +272,7 @@
       tier: s.tier || 1,
       rankTitle: s.rankTitle || null,
       ringId: s.ringId || null,
+      ethnicity: s.ethnicity || null,   // Wave 17: heritage picks the native-language CAUGHT! quip and voice (never shown as a clue)
       traits: traitsOf(s),
       wardrobe: wardrobeOf(s)          // Wave 16: outfit + gear, for the portrait only (never a filterable clue field)
     };
