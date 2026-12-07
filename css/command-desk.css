@@ -587,9 +587,17 @@ i.dot { display:inline-block; width:10px; height:10px; margin-left:4px; border-r
 .cm-ring { fill:none; stroke:#EF4444; stroke-width:4; stroke-linecap:round; }
 .cm-alert-ico { font-size:14px; pointer-events:none; }
 .cm-alert.cm-cold .cm-ring { stroke:#94A3B8; } .cm-alert.cm-cold .cm-alert-bg { stroke:#94A3B8; } .cm-alert.cm-cold { opacity:.85; }
-@keyframes pinpulse { 0%,100% { opacity:1; } 50% { opacity:.55; } }
-.cm-alert.cm-low .cm-alert-bg { animation:pinpulse 1s ease-in-out infinite; }
-@media (prefers-reduced-motion:reduce) { .cm-alert.cm-low .cm-alert-bg { animation:none; } }
+@keyframes pinflash { 0%,100% { fill:#12192A; stroke:#EF4444; } 50% { fill:#DC2626; stroke:#FCA5A5; } }
+@keyframes ringflash { 0%,100% { stroke:#EF4444; stroke-width:4; } 50% { stroke:#FEE2E2; stroke-width:6; } }
+.cm-alert.cm-urgent .cm-alert-bg { animation:pinflash .55s ease-in-out infinite; stroke:#DC2626; }
+.cm-alert.cm-urgent .cm-ring { animation:ringflash .55s ease-in-out infinite; }
+.pins-paused .cm-alert.cm-urgent .cm-alert-bg, .pins-paused .cm-alert.cm-urgent .cm-ring { animation-play-state:paused; }
+.cm-urgent-badge { display:none; } .cm-urgent-badge circle { fill:#DC2626; stroke:#fff; stroke-width:1.5; } .cm-urgent-badge text { fill:#fff; font:700 10px system-ui,sans-serif; }
+@media (prefers-reduced-motion:reduce) {
+  .cm-alert.cm-urgent .cm-alert-bg, .cm-alert.cm-urgent .cm-ring { animation:none; }
+  .cm-alert.cm-urgent .cm-alert-bg { fill:#7F1D1D; stroke:#FCA5A5; stroke-width:4; } .cm-alert.cm-urgent .cm-ring { stroke:#FCA5A5; stroke-width:5; }
+  .cm-alert.cm-urgent .cm-urgent-badge { display:block; }
+}
 /* City Scene: warrant pill + Sofia's spotted-suspect alert */
 .sc-wpill { display:flex; align-items:center; gap:8px; width:100%; min-height:44px; padding:6px 12px; border-radius:999px; border:1px solid rgba(148,163,184,.4); background:rgba(18,25,42,.9); color:#F1F5F9; font-weight:800; font-size:14px; text-align:left; }
 .sc-wpill.ready { border-color:#2DD4BF; } .sc-wsteps { margin-left:auto; display:inline-flex; gap:4px; } .sc-wsteps i { width:10px; height:10px; border-radius:50%; background:rgba(148,163,184,.4); } .sc-wsteps i.on { background:#2DD4BF; }

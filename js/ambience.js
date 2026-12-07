@@ -224,38 +224,88 @@
   // 124 BPM, eighth-note grid, 4 bars (Am - F - C - G): four-on-the-floor kick, clap on 2 and 4, off-beat hats, octave-pulse bass,
   // syncopated chord plucks and a catchy square-wave lead. Everything is synthesised, so it works offline with no files.
   var BPM = 124, BEAT = 60 / BPM, STEP = BEAT / 2;
+  // ---- Wave 15 mood shifts. Five layer buses (drums, bass, chords, lead, pad) each have their own gain, so a mood change is a slow
+  // crossfade of layer levels (about 1.6 s) plus a tempo glide, never a cut. All synthesised: still zero audio files.
+  var MOODS = {
+    investigate: { label: "Investigation", bpm: 98,  layers: { drums: 0.32, bass: 0.85, chords: 0.45, lead: 0,    pad: 0.25 }, hats: 0.5, level: 0.8 },
+    pursuit:     { label: "Pursuit",       bpm: 132, layers: { drums: 1,    bass: 1,    chords: 0.8,  lead: 0.65, pad: 0    }, hats: 1,   level: 1 },
+    cold:        { label: "Cold trail",    bpm: 72,  layers: { drums: 0,    bass: 0.3,  chords: 0,    lead: 0,    pad: 0.9  }, hats: 0,   level: 0.7 },
+    solved:      { label: "Case solved",   bpm: 104, layers: { drums: 0.2,  bass: 0.55, chords: 0.5,  lead: 0.35, pad: 1    }, hats: 0,   level: 0.9 }
+  };
+  var MOOD_NAMES = Object.keys(MOODS), XFADE_S = 1.6;
+  // What the desk is doing -> which mood plays. Pure, so it is unit-tested.
+  function moodFor(sit) {
+    sit = sit || {};
+    if (sit.solved) return "solved";
+    if (sit.counter || sit.finale) return "pursuit";
+    if (sit.reading) return "investigate";                // Factbook / Dossier / brief open: calm, thinking music
+    if (sit.hot) return "pursuit";
+    if (sit.cold) return "cold";
+    return "investigate";
+  }
+  function moodPlan(name) { var m = MOODS[name] || MOODS.investigate; return { name: MOODS[name] ? name : "investigate", bpm: m.bpm, layers: m.layers, hats: m.hats, level: m.level, label: m.label }; }
+  var mood = "investigate", curBpm = MOODS.investigate.bpm, layerBus = null, moodStart = 0;
+  function bus(name) { return (layerBus && layerBus[name]) || musicTrim; }
+  function buildMoodBus() {
+    if (layerBus || !ctx || !musicTrim) return; layerBus = {};
+    ["drums", "bass", "chords", "lead", "pad"].forEach(function (n) { var g = ctx.createGain(); g.gain.value = MOODS[mood].layers[n] * MOODS[mood].level; g.connect(musicTrim); layerBus[n] = g; });
+  }
+  function applyMood(fast) {
+    if (!layerBus || !ctx) return; var m = MOODS[mood], t = ctx.currentTime, tc = fast ? 0.05 : XFADE_S / 3;
+    Object.keys(layerBus).forEach(function (n) { try { layerBus[n].gain.cancelScheduledValues(t); layerBus[n].gain.setTargetAtTime(m.layers[n] * m.level, t, tc); } catch (e) {} });
+  }
+  function setMood(name, opts) {
+    if (!MOODS[name]) return mood; if (name === mood && !(opts && opts.force)) return mood;
+    mood = name; moodStart = Date.now(); applyMood(opts && opts.fast); if (name === "solved") sting();
+    return mood;
+  }
+  // The "CAUGHT!" sting: a quick rising spy arpeggio into a warm held C major chord (pad bus, so it follows the music volume and ducking).
+  function sting() {
+    if (!ctx || !st.music || !st.enabled) return; buildMoodBus(); var t = ctx.currentTime + 0.05;
+    [60, 64, 67, 72, 76].forEach(function (m2, i) { note(mtof(m2 + 12), t + i * 0.09, 0.5, "triangle", 0.55, bus("lead")); note(mtof(m2), t + i * 0.09, 0.45, "square", 0.12, bus("chords")); });
+    [48, 55, 60, 64, 67].forEach(function (m2) { note(mtof(m2), t + 0.5, 3.2, "sine", 0.45, bus("pad")); });
+  }
   var ROOTS = [45, 41, 48, 43], CHORDS = [[69, 72, 76], [65, 69, 72], [67, 72, 76], [67, 71, 74]];
   var LEAD = [[76, 0, 79, 81, 0, 79, 76, 72], [77, 0, 81, 84, 0, 81, 77, 72], [79, 0, 76, 79, 84, 0, 79, 76], [79, 0, 74, 79, 83, 0, 86, 83]];
   var PULSE = [0, 0, 12, 0, 0, 12, 7, 12];                         // bass: root, root, octave, root, root, octave, fifth, octave
   function note(freq, t, dur, type, vol2, dest) {
-    var o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = freq; o.connect(g); g.connect(dest || musicTrim);
+    var o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = freq; o.connect(g); g.connect(dest || bus("chords"));
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol2 * LEVEL.music / 0.12, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.start(t); o.stop(t + dur + 0.05);
   }
-  function burst(t, secs, type, hz, vol2) {
+  function burst(t, secs, type, hz, vol2, dest) {
     var len = Math.floor(ctx.sampleRate * secs), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
     for (var i = 0; i < len; i += 1) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
     var src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = buf; f.type = type; f.frequency.value = hz; g.gain.value = vol2 * LEVEL.music / 0.12;
-    src.connect(f); f.connect(g); g.connect(musicTrim); src.start(t);
+    src.connect(f); f.connect(g); g.connect(dest || bus("drums")); src.start(t);
   }
   function kick(t) {
     var o = ctx.createOscillator(), g = ctx.createGain(); o.type = "sine"; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.12);
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(1.0 * LEVEL.music / 0.12, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2); o.connect(g); g.connect(musicTrim); o.start(t); o.stop(t + 0.25);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(1.0 * LEVEL.music / 0.12, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2); o.connect(g); g.connect(bus("drums")); o.start(t); o.stop(t + 0.25);
   }
   function tick(t) { burst(t, 0.04, "highpass", 6500, 0.16); }
   function clap(t) { burst(t, 0.12, "bandpass", 1800, 0.35); }
+  // Mood-aware sequencer: the same 4-bar progression for investigate / pursuit; cold and solved lean on the pad. Tempo glides toward the mood's BPM.
+  var COLD_PADS = [[57, 60, 64, 71], [53, 57, 60, 64], [52, 59, 64, 67], [57, 60, 64, 71]], SOLVED_PADS = [[48, 55, 64, 67], [53, 57, 65, 69], [55, 59, 62, 67], [48, 55, 64, 72]];
   function scheduleMusic() {
-    if (!ctx || !st.music || !st.enabled || tracks.on) return;
+    if (!ctx || !st.music || !st.enabled || tracks.on) return; buildMoodBus();
     var horizon = ctx.currentTime + 1.4;
     if (nextBeat < ctx.currentTime) nextBeat = ctx.currentTime + 0.05;
     while (nextBeat < horizon) {
-      var stp = beatIx % 8, bar = Math.floor(beatIx / 8) % 4, t = nextBeat;
-      if (stp % 2 === 0) kick(t);
-      if (stp === 2 || stp === 6) clap(t);
-      if (stp % 2 === 1) tick(t);
-      note(mtof(ROOTS[bar] - 12 + PULSE[stp]), t, STEP * 0.85, "triangle", 0.8);
-      if (stp === 0 || stp === 3 || stp === 5 || stp === 7) CHORDS[bar].forEach(function (m, i) { note(mtof(m), t + i * 0.008, STEP * 1.4, "square", 0.07); });
-      var ld = LEAD[bar][stp]; if (ld) note(mtof(ld), t, STEP * 1.5, "square", 0.1);
-      nextBeat += STEP; beatIx += 1;
+      var M = MOODS[mood], tgt = M.bpm; curBpm += (tgt - curBpm) * 0.08; if (Math.abs(tgt - curBpm) < 0.5) curBpm = tgt;
+      var STP = 60 / curBpm / 2, stp = beatIx % 8, bar = Math.floor(beatIx / 8) % 4, t = nextBeat;
+      var calm = mood === "cold" || mood === "solved";
+      if (mood === "pursuit" || mood === "investigate") {
+        if (stp % 2 === 0 && (mood === "pursuit" || stp % 4 === 0)) kick(t);
+        if ((stp === 2 || stp === 6) && mood === "pursuit") clap(t);
+        if (stp % 2 === 1 && M.hats) tick(t);
+      } else if (mood === "solved" && stp === 0 && bar % 2 === 0) kick(t);
+      if (mood !== "cold" || stp === 0) note(mtof(ROOTS[bar] - 12 + (calm ? 0 : PULSE[stp])), t, STP * (calm ? 3.5 : 0.85), "triangle", 0.8, bus("bass"));
+      if (!calm && (stp === 0 || stp === 3 || stp === 5 || stp === 7)) CHORDS[bar].forEach(function (m, i) { note(mtof(m), t + i * 0.008, STP * 1.4, "square", 0.07, bus("chords")); });
+      if (mood === "solved" && stp === 0) SOLVED_PADS[bar].forEach(function (m) { note(mtof(m), t, STP * 8, "sine", 0.22, bus("pad")); });
+      else if (mood === "cold" && stp === 0 && bar % 2 === 0) COLD_PADS[bar].forEach(function (m, i) { note(mtof(m), t + i * 0.03, STP * 14, "sine", 0.3, bus("pad")); });
+      else if (mood === "investigate" && stp === 0 && bar % 2 === 0) CHORDS[bar].forEach(function (m) { note(mtof(m - 12), t, STP * 14, "sine", 0.16, bus("pad")); });
+      var ld = LEAD[bar][stp]; if (ld && (mood === "pursuit" || (mood === "solved" && stp % 2 === 0))) note(mtof(mood === "solved" ? ld + 3 : ld), t, STP * 1.5, mood === "solved" ? "triangle" : "square", mood === "solved" ? 0.1 : 0.1, bus("lead"));
+      nextBeat += STP; beatIx += 1;
     }
   }
   // Optional bundled tracks: list files in assets/audio/index.json (node scripts/build-asset-index.mjs) and they replace the synth loop.
@@ -324,8 +374,9 @@
     BIOMES: BIOMES, DUCK: DUCK, LEVEL: LEVEL, DEFAULT_VOL: DEFAULT_VOL, biomeFor: biomeFor, layersFor: layersFor, makeLoop: makeLoop, levels: levels, xfade: xfade, BASS: ROOTS, BPM: BPM,
     init: init, unlock: unlock, enter: enter, leave: leave, setMusic: setMusic, musicOn: function () { return st.music; }, setEnabled: setEnabled, setSpeaking: setSpeaking,
     setVolume: setVolume, volumes: function () { return { master: vol.master, music: vol.music, ambience: vol.ambience }; },
-    state: function () { return { enabled: st.enabled, music: st.music, speaking: st.speaking, bed: st.bed, biome: cur ? cur.name : null, musicRunning: !!musicTimer, bundled: tracks.on }; },
+    state: function () { return { mood: mood, moodBpm: Math.round(curBpm), enabled: st.enabled, music: st.music, speaking: st.speaking, bed: st.bed, biome: cur ? cur.name : null, musicRunning: !!musicTimer, bundled: tracks.on }; },
     debug: function () { return { musicTarget: lastTargets.music, bedTarget: lastTargets.bed, musicTimer: !!musicTimer, layers: cur ? cur.plan : null }; },
+    MOODS: MOODS, MOOD_NAMES: MOOD_NAMES, moodFor: moodFor, moodPlan: moodPlan, setMood: setMood, mood: function () { return mood; }, sting: sting,
     hasAudio: function () { return !!getCtx(); }
   };
 })(typeof window !== "undefined" ? window : globalThis);

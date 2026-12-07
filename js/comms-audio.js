@@ -282,11 +282,12 @@
       var spec = kind === "tick" ? [[1900, 0, 0.03, 0.04]] : kind === "click" ? [[760, 0, 0.06, 0.09], [1140, 0.03, 0.05, 0.05]]
         : kind === "text" ? [[1568, 0, 0.07, 0.09], [1568, 0.1, 0.07, 0.09], [2093, 0.2, 0.1, 0.08]]          // quick triple blip = SMS
         : kind === "typing" ? [[440, 0, 0.05, 0.035], [494, 0.16, 0.05, 0.035], [554, 0.32, 0.06, 0.035]]                // three soft bubble pops while a text is being typed
+        : kind === "lock" ? [[1318, 0, 0.16, 0.08], [1976, 0.14, 0.3, 0.085], [1976, 0.52, 0.24, 0.03]]            // radar ping + soft echo = candidate pins locked on
         : kind === "email" ? [[523, 0, 0.3, 0.08], [659, 0.12, 0.3, 0.07], [784, 0.24, 0.45, 0.07]]              // soft rising chord = mail
         : [[988, 0, 0.14, 0.1], [1319, 0.13, 0.22, 0.1]];
       spec.forEach(function (n) {
         var o = a.createOscillator(), g = a.createGain(), t = a.currentTime + n[1];
-        o.type = kind === "notify" || kind === "email" || kind === "typing" ? "sine" : kind === "text" ? "square" : "triangle"; o.frequency.value = n[0];
+        o.type = kind === "notify" || kind === "email" || kind === "typing" || kind === "lock" ? "sine" : kind === "text" ? "square" : "triangle"; o.frequency.value = n[0];
         g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, n[3] * sfxVol), t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + n[2]);
         o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + n[2] + 0.02);
       });

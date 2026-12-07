@@ -13,7 +13,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     await page.addInitScript(on => { try { localStorage.setItem("ma_desk_sound", on ? "on" : "off"); } catch (e) {}
       if (on) { window.__spoken = []; window.SpeechSynthesisUtterance = function (t) { this.text = t; }; Object.defineProperty(window, "speechSynthesis", { configurable: true, value: { speak: u => window.__spoken.push(u.text), cancel() {}, getVoices() { return []; }, onvoiceschanged: null, addEventListener() {} } }); } }, !!sound);
     await page.goto("http://localhost:8144/player-dashboard.html?dev=1&speed=30" + (qs || "")); await page.waitForSelector(".cm-country");
-    await page.evaluate(() => MidnightAgencyConfig.writePlayer({ onboarded: true })); await page.click("text=Take a new case"); await page.waitForSelector(".rcard");
+    await page.evaluate(() => { MidnightAgencyConfig.writePlayer({ onboarded: true }); AgentRoster.luckyBreakChance = () => 0; }); await page.click("text=Take a new case"); await page.waitForSelector(".rcard");
     await page.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; document.querySelectorAll(".ring,#callVeil").forEach(e => e.remove()); }); await page.waitForTimeout(1200);
     return { ctx, page };
   }
@@ -45,6 +45,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     // ================= rookie: 3-4 candidate pins as soon as the clues are in
     { const { ctx, page } = await fresh(vp, "&pins=rookie&counter=0", true); await toLead(page);
       await page.waitForFunction(() => new Set([...document.querySelectorAll(".cm-alert")].map(a => a.getAttribute("data-alert"))).size >= 3, null, { timeout: 6000 });
+      await page.waitForFunction(() => __spoken.some(x => /figure this out|flagged/.test(x)), null, { timeout: 6000 }).catch(() => {});
       const r = await page.evaluate(() => { const c = __desk.state().cases[0], act = c.pins.filter(p => p.state === "hot"); return { n: new Set([...document.querySelectorAll(".cm-alert")].map(a => a.getAttribute("data-alert"))).size, truth: act.filter(p => p.isTrue).length, ids: new Set(act.map(p => p.placeId)).size, tot: act.length, hasTrue: act.some(p => p.placeId === c.route[1]), spoke: (window.__spoken || []).join(" | ") }; });
       ok(r.n >= 3 && r.n <= 4 && r.truth === 1 && r.ids === r.tot && r.hasTrue, tag + "rookie: " + r.n + " distinct flagged leads, exactly one is the real destination");
       ok(/figure this out|Factbook|flagged/.test(r.spoke) && !/ping|drop zone|tap the pin/i.test(r.spoke), tag + "Sofia reasons the clues out loud, in-world: " + r.spoke.slice(0, 90));
@@ -57,6 +58,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
       await page.waitForFunction(() => document.querySelectorAll(".cm-alert").length >= 3, null, { timeout: 6000 });
       const rv = await page.evaluate(() => { const rs = [...document.querySelectorAll(".cm-alert")].map(a => Number(a.getAttribute("data-frac"))); return { n: new Set([...document.querySelectorAll(".cm-alert")].map(a => a.getAttribute("data-alert"))).size, max: Math.max.apply(null, rs.length ? rs : [1]), spoke: (window.__spoken || []).join(" | ") }; });
       ok(rv.n >= 2 && rv.max < 0.7, tag + "once the clues connect the pins lock on already partway through their ring (" + rv.n + " pins, " + rv.max.toFixed(2) + " left)");
+      await page.waitForFunction(() => __spoken.some(x => /Factbook|figure this out|flagged/.test(x)), null, { timeout: 6000 }).catch(() => {}); rv.spoke = await page.evaluate(() => __spoken.join(" | "));
       ok(/Factbook|figure this out|flagged/.test(rv.spoke), tag + "and Sofia talks it through");
       await ctx.close(); }
     // ================= decoy: Sofia checks it, reports a false lead, small time cost, case carries on

@@ -343,7 +343,7 @@
   }
 
   // ------------------------------------------------------------------ sheets
-  function closeLayer() { parkClock(); $("layer").innerHTML = ""; var sc0 = $("scene"); if (sc0) sc0.style.visibility = ""; updateGauge(); }
+  function closeLayer() { parkClock(); $("layer").innerHTML = ""; setTimeout(syncPaused, 0); var sc0 = $("scene"); if (sc0) sc0.style.visibility = ""; updateGauge(); }
   // ⚙️ Settings: every audio / display control and Reset Progress live here, not in the header.
   function applyAudioPrefs() {
     if (!window.Ambience) return;
@@ -402,7 +402,7 @@
   }
   function openLayer(sheet, wide) {
     var v = el("div", { class: "veil", on: { click: function (e) { if (e.target === v) closeLayer(); } } }, sheet);
-    var l = $("layer"); l.innerHTML = ""; l.appendChild(v); parkClock(); updateGauge();
+    var l = $("layer"); l.innerHTML = ""; l.appendChild(v); parkClock(); updateGauge(); syncPaused();
   }
   function chooseAgent(list, target, done) {
     openLayer(el("div", { class: "sheet" }, [
@@ -747,7 +747,24 @@
   function cluesConnected(c, left) {
     var QZ = window.ClueQuiz; if (left <= 1) return true; if (!QZ) return true;
     var qs = QZ.list(c, CE, quizDeps()).filter(function (q) { return !q.direct; }), done = qs.filter(function (q) { return q.state.done; }).length;
+    if (qs.length === 0) { var hp = AP.activeAll(c).filter(function (v) { return v.state === "hot"; })[0]; return !hp || AP.frac(hp) <= 0.85; }   // nothing to connect: the trail itself brings the leads in shortly
     return done >= Math.min(2, qs.length);
+  }
+  // ---- Wave 15: music mood follows the situation; the radar chime announces new candidate pins -------------------------------------
+  var moodHold = null;
+  function moodSituation() {
+    var c = state && curCase(), pins = c && AP ? AP.view(c) : [];
+    var hot = !!(c && c.progress >= 0) && pins.some(function (p) { return p.state === "hot"; }), cold = !hot && pins.some(function (p) { return p.state === "cold"; });
+    return { solved: !!(moodHold && moodHold.until > Date.now()), counter: view.stage === "counter", finale: view.stage === "finale", reading: referenceOpen(), hot: hot, cold: cold || !!(c && c.sceneTrail && c.sceneTrail.hot === false && !hot) };
+  }
+  function syncMood() { if (!window.Ambience || !state) return; var m = window.Ambience.moodFor(moodSituation()); if (m !== window.Ambience.mood()) window.Ambience.setMood(m); }
+  function pinChime(after) {
+    var tries = 0;
+    (function go() {
+      var syn = window.speechSynthesis;
+      if (soundOn && syn && syn.speaking && tries++ < 12) return setTimeout(go, 250);   // never talk over Sofia: wait for her to finish, then ping
+      sfx("lock"); if (after) setTimeout(after, soundOn ? 900 : 0);
+    })();
   }
   // Sofia thinks the clues through out loud, like a former desk analyst: natural, in-world, never a UI manual. The pins are only the leads HQ has flagged so far.
   function sofiaReasons(c, stage) {
@@ -755,7 +772,7 @@
     var list = names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0] || "";
     var line = stage === "hold" ? "Let's not rush. I used to cross-reference transit logs like this back at the desk, so give me a second to line up what we know." :
       (clue ? "Okay, we can figure this out. Someone says the suspect " + clue + ". Which of the leads HQ has flagged so far fits that? " + list + "... I'd check the Factbook." : "HQ has flagged a few leads so far: " + list + ". Which one fits what we know? Let's check the Factbook.");
-    speak(id, line); toast(line);
+    toast(line); if (stage === "hold") speak(id, line); else pinChime(function () { speak(id, line); });
   }
   function syncPins() {
     var c = state && curCase(); if (!c || !AP || c.status === "solved") return;
@@ -765,9 +782,9 @@
       if (a && a.status === "onScene" && a.stationPlaceId === truth) return;
       if (!AP.hasSet(c)) {
         var decoys = AP.pickDecoys({ trueId: truth, nearIds: cand.candidateIds.filter(function (id) { return id !== truth; }), routeIds: c.route, recentIds: recentIds(), pool: WF.PLACES, total: 3 + Math.floor(Math.random() * 2), rng: Math.random });
-        if (AP.spawnSet(c, { trueId: truth, decoys: decoys }, Date.now(), { etaMs: etaFor(truth), hidden: !rookiePins() })) { save(); if (rookiePins()) sofiaReasons(c, "show"); else sofiaReasons(c, "hold"); }
+        if (AP.spawnSet(c, { trueId: truth, decoys: decoys }, Date.now(), { etaMs: etaFor(truth), hidden: !rookiePins() })) { save(); if (rookiePins()) sofiaReasons(c, "show"); else sofiaReasons(c, "hold", true); }
       }
-      if (AP.hiddenSet(c) && cluesConnected(c, left.length)) { AP.reveal(c); save(); sofiaReasons(c, "show"); toast("HQ has flagged " + AP.view(c).length + " leads so far."); }
+      if (AP.hiddenSet(c) && cluesConnected(c, left.length)) { AP.reveal(c); save(); sofiaReasons(c, "show"); }
       return;
     }
     if (!lead) return;
@@ -775,12 +792,15 @@
     if (AP.spawn(c, lead, Date.now(), { etaMs: etaFor(lead), label: c.progress < 0 ? "Crime scene" : "New lead" })) save();
   }
   function pinsPaused() { return popupBusy() || readingNow(); }
+  // Wave 15: while any popup is open the ring is paused, and so is the urgent flash (CSS reads .pins-paused on the desk).
+  function syncPaused() { var dk = document.querySelector(".desk"); if (dk) dk.classList.toggle("pins-paused", !!(state && pinsPaused())); }
+  var URGENT_FRAC = 0.25;
   function alertList(c) {
-    return !c || !AP ? [] : AP.view(c).map(function (v) { return { id: v.id, placeId: v.placeId, frac: v.frac, state: v.state, icon: v.state === "cold" ? "💨" : v.kind === "lead" && c.progress < 0 ? "🔍" : "❗" }; });
+    return !c || !AP ? [] : AP.view(c).map(function (v) { return { id: v.id, placeId: v.placeId, frac: v.frac, state: v.state, urgent: v.state === "hot" && v.frac > 0 && v.frac <= URGENT_FRAC, icon: v.state === "cold" ? "💨" : v.kind === "lead" && c.progress < 0 ? "🔍" : "❗" }; });
   }
   function pinTick() {
     var c = state && curCase(); if (!c || !AP) return;
-    var went = AP.tick(c, Date.now(), pinsPaused());
+    var went = AP.tick(c, Date.now(), pinsPaused()); syncPaused(); syncMood();
     if (went) { save(); toast("The trail in " + cityName(went.placeId) + " has gone cold. Sofia can still go and look."); }
   }
   function arrivalFor(placeId) { var c = state && curCase(); if (!c || !AP) return; AP.arrive(c, placeId, Date.now()); save(); }
@@ -931,7 +951,7 @@
   // Caught: a short stamp beat (sting + voice) before the star summary.
   function captureBeat(c, agentId) {
     var s = c.summary, d = AR.byId(agentId); if (!s) return;
-    sfx("notify"); speak(agentId, "Got them! " + s.suspect.name + " is under arrest!");
+    moodHold = { until: Date.now() + 30000 }; syncMood(); sfx("notify"); speak(agentId, "Got them! " + s.suspect.name + " is under arrest!");
     openLayer(el("div", { class: "sheet capture", id: "captureBeat", role: "dialog", "aria-label": "Suspect caught" }, [
       el("div", { class: "cap-stamp" }, "CAUGHT!"),
       window.SketchOverlay && c.suspect ? suspectNode(c.suspect, { size: 120, layers: ["stamp:CAUGHT"] }) : null,
@@ -1016,7 +1036,7 @@
 
   // ------------------------------------------------------------------ render
   function render() {
-    syncCast();
+    syncCast(); syncPaused(); syncMood();
     if (travel && (!curCase() || !state.agents[travel.agentId] || state.agents[travel.agentId].status === "traveling")) travel = null;
     renderBar();
     syncPins();

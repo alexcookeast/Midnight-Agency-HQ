@@ -330,11 +330,12 @@
             s("circle", { r: RING_R, "class": "cm-ring-track" }, inner);
             var ring = s("circle", { r: RING_R, "class": "cm-ring", transform: "rotate(-90)", "stroke-dasharray": RING_C.toFixed(2) }, inner);
             var tx = s("text", { y: 5, "text-anchor": "middle", "class": "cm-alert-ico" }, inner); tx.textContent = a.icon || "❗";
+            var bd = s("g", { "class": "cm-urgent-badge", transform: "translate(13 -13)" }, inner); s("circle", { r: 7 }, bd); var bt = s("text", { y: 4, "text-anchor": "middle" }, bd); bt.textContent = "!";
             m.gs.push(g); m.inners.push(inner); m.rings.push(ring); m.icos.push(tx);
             inner.setAttribute("transform", "scale(" + kk.toFixed(3) + ")");
           });
         }
-        m.gs.forEach(function (g) { g.setAttribute("transform", "translate(" + xy[0].toFixed(2) + " " + xy[1].toFixed(2) + ")"); g.setAttribute("class", "cm-alert cm-" + a.state + (a.state === "hot" && a.frac < 0.25 ? " cm-low" : "")); g.setAttribute("data-frac", a.frac.toFixed(3)); });
+        m.gs.forEach(function (g) { g.setAttribute("transform", "translate(" + xy[0].toFixed(2) + " " + xy[1].toFixed(2) + ")"); g.setAttribute("class", "cm-alert cm-" + a.state + (a.state === "hot" && (a.urgent || a.frac <= 0.25) ? " cm-urgent cm-low" : "")); g.setAttribute("data-frac", a.frac.toFixed(3)); });
         m.rings.forEach(function (r) { r.setAttribute("stroke-dashoffset", (RING_C * (1 - a.frac)).toFixed(2)); });
       });
       Object.keys(alertMarkers).forEach(function (id) { if (!seen[id]) { alertMarkers[id].gs.forEach(function (g) { g.remove(); }); delete alertMarkers[id]; } });
