@@ -31,6 +31,7 @@
     polar:  { label: "Polar wind",  noise: { lp: 900,  hp: 120, swell: 0.16, gain: 0.6 } },
     tropic: { label: "Tropics",     noise: { lp: 2200, hp: 400, swell: 0.04, gain: 0.3 } }
   };
+  var WINDY = { polar: true, desert: true, sea: true };
   function biomeFor(place) {
     if (!place) return "city";
     var lat = Math.abs(Number(place.lat)), sc = place.sceneType;
@@ -74,7 +75,7 @@
     var on = st.enabled !== false;
     return {
       music: on && st.music ? (st.speaking ? DUCK.musicSpeech : DUCK.musicBed) : 0,
-      bed: on && st.bed ? (st.speaking ? DUCK.bedSpeech : 1) : 0
+      bed: on && st.bed && st.ambient !== false ? (st.speaking ? DUCK.bedSpeech : 1) : 0
     };
   }
   function xfade(t) { t = Math.max(0, Math.min(1, t)); return { out: Math.cos(t * Math.PI / 2), "in": Math.sin(t * Math.PI / 2) }; }
@@ -88,8 +89,10 @@
   var ctx = null, master = null, musicTrim = null, musicDuck = null, bedTrim = null, bedDuck = null;
   var cur = null, prevLayers = [], musicTimer = 0, nextBeat = 0, beatIx = 0;
   var vol = readVol();
-  var st = { enabled: true, music: readMusic(), speaking: false, bed: false };
+  var st = { enabled: true, music: readMusic(), ambient: readAmb(), speaking: false, bed: false };
   var speakWatch = 0, patched = false, lastTargets = { music: null, bed: null };
+  var AMB_KEY = "ma_ambient_noise";
+  function readAmb() { try { return global.localStorage.getItem(AMB_KEY) !== "off"; } catch (e) { return true; } }
   function readMusic() { try { return global.localStorage.getItem(MUSIC_KEY) !== "off"; } catch (e) { return true; } }
   function readVol() {
     var v = { master: DEFAULT_VOL.master, music: DEFAULT_VOL.music, ambience: DEFAULT_VOL.ambience };
@@ -138,8 +141,8 @@
       nz.out.connect(g); g.connect(out); nz.src.start(); stops.push(function () { try { nz.src.stop(); } catch (e) {} });
       if (lfoHz) { var l = a.createOscillator(), lg = a.createGain(); l.frequency.value = lfoHz; lg.gain.value = lfoDepth; l.connect(lg); lg.connect(g.gain); l.start(); stops.push(function () { try { l.stop(); } catch (e) {} }); }
     }
-    // soft bed (the old "constant wind", now far fainter)
-    var bed = noiseSource(r, 4, def.noise.lp, def.noise.hp), bg = a.createGain(); bg.gain.value = def.noise.gain; add(bg, bed, 0.07 + r() * 0.08, def.noise.gain * def.noise.swell * 3);
+    // soft bed: wind/surf rumble only where it belongs (polar, desert, harbour). Cities, forests and the tropics rely on their own layers, so nothing drones all day.
+    if (WINDY[plan.biome]) { var bed = noiseSource(r, 4, def.noise.lp, def.noise.hp), bg = a.createGain(); bg.gain.value = def.noise.gain; add(bg, bed, 0.07 + r() * 0.08, def.noise.gain * def.noise.swell * 3); }
     if (plan.water) { var w = noiseSource(r, 5, 700, 120), wg = a.createGain(); wg.gain.value = 0.28; add(wg, w, 0.22 + r() * 0.1, 0.2); }          // lapping water: slow swell
     if (plan.traffic) { var t = noiseSource(r, 6, 260, 40), tg = a.createGain(); tg.gain.value = 0.32; add(tg, t, 0.05, 0.08); }                       // distant road hum
     if (plan.crowd) { var c = noiseSource(r, 5, 1500, 420), cg = a.createGain(); cg.gain.value = 0.1; add(cg, c, 0.9 + r() * 0.6, 0.06); }            // murmur: flutters
@@ -346,6 +349,7 @@
     if (ctx) { var node2 = which === "master" ? master : which === "music" ? musicTrim : bedTrim; try { node2.gain.cancelScheduledValues(ctx.currentTime); node2.gain.setTargetAtTime(vol[which], ctx.currentTime, 0.05); } catch (e) {} }
     return vol[which];
   }
+  function setAmbient(on) { st.ambient = !!on; try { global.localStorage.setItem(AMB_KEY, on ? "on" : "off"); } catch (e) {} apply(0.3); return st.ambient; }
   function unlock() { if (st.enabled && st.music) startMusic(); else if (ctx) resume(); }
 
   // ---- auto-ducking: watch every SpeechSynthesis utterance ----------------------------------------------
@@ -373,8 +377,8 @@
   global.Ambience = {
     BIOMES: BIOMES, DUCK: DUCK, LEVEL: LEVEL, DEFAULT_VOL: DEFAULT_VOL, biomeFor: biomeFor, layersFor: layersFor, makeLoop: makeLoop, levels: levels, xfade: xfade, BASS: ROOTS, BPM: BPM,
     init: init, unlock: unlock, enter: enter, leave: leave, setMusic: setMusic, musicOn: function () { return st.music; }, setEnabled: setEnabled, setSpeaking: setSpeaking,
-    setVolume: setVolume, volumes: function () { return { master: vol.master, music: vol.music, ambience: vol.ambience }; },
-    state: function () { return { mood: mood, moodBpm: Math.round(curBpm), enabled: st.enabled, music: st.music, speaking: st.speaking, bed: st.bed, biome: cur ? cur.name : null, musicRunning: !!musicTimer, bundled: tracks.on }; },
+    setAmbient: setAmbient, ambientOn: function () { return st.ambient !== false; }, WINDY: WINDY, setVolume: setVolume, volumes: function () { return { master: vol.master, music: vol.music, ambience: vol.ambience }; },
+    state: function () { return { mood: mood, moodBpm: Math.round(curBpm), enabled: st.enabled, music: st.music, ambient: st.ambient, speaking: st.speaking, bed: st.bed, biome: cur ? cur.name : null, musicRunning: !!musicTimer, bundled: tracks.on }; },
     debug: function () { return { musicTarget: lastTargets.music, bedTarget: lastTargets.bed, musicTimer: !!musicTimer, layers: cur ? cur.plan : null }; },
     MOODS: MOODS, MOOD_NAMES: MOOD_NAMES, moodFor: moodFor, moodPlan: moodPlan, setMood: setMood, mood: function () { return mood; }, sting: sting,
     hasAudio: function () { return !!getCtx(); }

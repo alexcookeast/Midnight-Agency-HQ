@@ -99,12 +99,12 @@
       "Everyone was looking at the main spot while a sneaky move happened."
     ],
     "overnight-rail": [
-      "A scribbled note with night train times was found near the tracks.",
-      "The trouble happened right around the late freight train."
+      "A crumpled timetable with one late-night train circled was found beside the tracks.",
+      "The trouble happened just as the late freight train rolled through."
     ],
     "late-night-window": [
       "It was quiet until way past bedtime when only a few helpers were around.",
-      "The clock showed the sneaky stuff happened late at night."
+      "The building log says it happened long after closing time, in the dark hours."
     ],
     "quiet-handling": [
       "Nothing was smashed or broken—whoever opened it knew a gentle trick.",

@@ -72,8 +72,9 @@
   function dur(min) { if (min <= 0) return "no time"; if (min < 1.5) return Math.max(5, Math.round(min * 60 / 5) * 5) + " sec"; return min >= 90 ? Math.floor(min / 60) + "h " + ("0" + Math.round(min % 60)).slice(-2) + "m" : Math.max(1, Math.round(min)) + " min"; }
 
   // Wave 17: all voice goes through VoicePlayer (pre-baked clip first, "Comms Down" speechSynthesis fallback). Old direct path kept as a safety net.
+  var voicesOn = (function () { try { return localStorage.getItem("ma_voices") !== "off"; } catch (e) { return true; } })();
   function speak(agentId, text) {
-    if (!soundOn) return;
+    if (!soundOn || !voicesOn) return;
     var VP = window.VoicePlayer; if (VP) { var def0 = AR.byId(agentId) || {}; VP.say({ role: "sofia", agentId: agentId, text: text, prefer: def0.prefer }); return; }
     if (!window.speechSynthesis) return;
     try { var u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); } catch (e) {}
@@ -382,6 +383,11 @@
         if (A) { A.setEnabled(soundOn); if (soundOn && view.mapPlace) A.enter(place(view.mapPlace)); else if (!soundOn) A.leave(); }
         render();
       }),
+      toggle("setVoices", "Voices (Sofia, the Chief, suspects)", function () { return voicesOn; }, function () {
+        voicesOn = !voicesOn; try { localStorage.setItem("ma_voices", voicesOn ? "on" : "off"); } catch (e) {}
+        if (!voicesOn) { if (window.VoicePlayer) window.VoicePlayer.cancel(); else if (window.speechSynthesis) window.speechSynthesis.cancel(); }
+      }),
+      A && A.setAmbient ? toggle("setAmbient", "Ambient noise (wind, water, crowds)", function () { return A.ambientOn(); }, function () { A.setAmbient(!A.ambientOn()); }) : null,
       A ? row("Master volume", slider("volMaster", "master", "Master volume")) : null,
       A ? toggle("setMusic", "Background music", function () { return A.musicOn(); }, function () { A.setMusic(!A.musicOn()); }) : null,
       A ? row("Music volume", slider("volMusic", "music", "Music volume")) : null,
@@ -599,12 +605,21 @@
   }
 
   // ------------------------------------------------------------------ map + intel
+  // City details panel: always has a Close control, and tapping outside it dismisses it.
+  function closeIntel() { view.intelOpen = false; ensureIntelClose(); var b = $("detailBtn"); if (b) b.setAttribute("aria-expanded", "false"); }
+  function ensureIntelClose() {
+    var i = $("intel"); if (!i) return;
+    if (!i.querySelector(".intel-x")) i.insertBefore(el("button", { class: "btn intel-x", id: "intelClose", "aria-label": "Close city details", on: { click: closeIntel } }, "Close"), i.firstChild);
+    var bd = $("intelBackdrop"); if (!bd) { bd = el("div", { id: "intelBackdrop", class: "intel-backdrop", on: { click: closeIntel } }); document.body.appendChild(bd); }
+    i.classList.toggle("open", !!view.intelOpen); bd.classList.toggle("on", !!view.intelOpen);
+  }
   function setIntel(p) {
     var key = p ? p.id : "none";
     if (key === intelKey) return;
     intelKey = key;
     if (window.Ambience) { if (p && soundOn) window.Ambience.enter(p); else window.Ambience.leave(); }   // biome bed follows the city panel
     if (intel) intel.stop();
+    setTimeout(ensureIntelClose, 0);
     intel = IC.render($("intel"), p, {
       onFactbook: function (iso2) { openFactbook(iso2); },
       countryName: function (iso2) { var e = SF.findCountry(iso2); return e ? e.title : null; },
@@ -678,7 +693,7 @@
         tier ? el("span", { class: "tier-chip", id: "tierChip" }, "Tier " + tier + " · " + TN.TIER_NAME[tier]) : null
       ]),
       boardNode(p),
-      el("button", { class: "btn detailbtn", id: "detailBtn", "aria-expanded": view.intelOpen ? "true" : "false", on: { click: function () { view.intelOpen = !view.intelOpen; var i = $("intel"); if (i) i.classList.toggle("open", !!view.intelOpen); this.setAttribute("aria-expanded", view.intelOpen ? "true" : "false"); } } }, "ⓘ City details"),
+      el("button", { class: "btn detailbtn", id: "detailBtn", "aria-expanded": view.intelOpen ? "true" : "false", on: { click: function () { if (view.intelOpen) closeIntel(); else { if (view.drawer) closeDrawer(); view.intelOpen = true; ensureIntelClose(); this.setAttribute("aria-expanded", "true"); } } } }, "ⓘ City details"),
       el("div", { class: "cc-hint mute" }, "To send someone, ask an agent to plot a route."),
       el("div", { class: "cc-btns" }, [
         el("button", { class: "btn", on: { click: function () { openFactbook(p.iso2); } } }, "📖 Factbook"),
@@ -1014,7 +1029,7 @@
     });
     var tip = onScene ? first + " is here and waiting. Pick one!" : trav ? first + " is on the way to " + cityName(ag.assignment.toPlaceId) + ". Hang tight!" : first + " is ready. Send them to a city to start looking.";
     sc.innerHTML = "";
-    sc.appendChild(el("button", { class: "btn sc-close", id: "sceneClose", "aria-label": "Close City Scene", on: { click: function () { setStage("map"); renderRoster(); } } }, "✕ Map"));
+    sc.appendChild(el("button", { class: "btn sc-close", id: "sceneClose", "aria-label": "Close City Scene", on: { click: function () { setStage("map"); renderRoster(); } } }, "✕"));
     sc.appendChild(fileTab(["MIDNIGHT AGENCY", "CASE #" + c.number, pl.city.toUpperCase()], st.key === "waiting" ? "ON SCENE" : st.key === "enroute" ? "EN ROUTE" : null));
     sc.appendChild(el("div", { class: "sc-hero" }, [
       sceneHero(pl, t.isDay),
@@ -1080,7 +1095,7 @@
       var waiting = c.pings.map(function (id) { return state.agents[id]; }).filter(function (a) { return a && a.status === "onScene" && !view.dismissed[a.id]; })[0];
       if (waiting) { var ak = waiting.id + ":" + ((waiting.assignment && waiting.assignment.arrivalTime) || 0); if (!view.autoScene[ak] && !plotter && !travel) { view.autoScene[ak] = true; view.sceneAgent = waiting.id; if (!counterOpen(c)) view.stage = "scene"; } }
     }
-    var ie = $("intel"); if (ie) ie.classList.toggle("open", !!view.intelOpen);
+    ensureIntelClose();
     if (!view.mapPlace && c) { var sp = place(c.route[Math.max(0, c.progress)]); if (sp) setIntel(sp); }
     if (!view.mapPlace && !c) setIntel(null);
     pushMap();
@@ -1098,6 +1113,14 @@
       renderBar();
     } } }, [on ? "🎵" : "🔇", el("span", { class: "lbl" }, " Music")]);
   }
+  // Dev tools live behind ?dev=1: the old "+ Case" shortcut sits here instead of in the player's header.
+  function devPanel() {
+    openLayer(el("div", { class: "sheet", id: "devPanel", role: "dialog", "aria-label": "Dev tools" }, [
+      el("div", { class: "row", style: "justify-content:space-between" }, [el("h1", { style: "margin:0" }, "🛠 Dev tools"), el("button", { class: "btn", "aria-label": "Close", on: { click: closeLayer } }, "✕")]),
+      el("div", { class: "mute", style: "margin:8px 0" }, "For grown-ups testing the game."),
+      el("button", { class: "btn gold", id: "devNewCase", style: "width:100%", on: { click: function () { closeLayer(); newCase(); } } }, "+ Case")
+    ]));
+  }
   function renderBar() {
     var p = MA.read().player;
     var next = MA.nextRankInfo(p.stars, p.solved);
@@ -1108,17 +1131,19 @@
     function lbl(t) { return el("span", { class: "lbl" }, t); }
     var bar = $("bar"); bar.innerHTML = "";
     [
+      el("span", { class: "brandcluster" }, [
       el("img", { class: "brand", id: "brandLogo", src: "./assets/midnight-agency-logo.svg", alt: "Midnight Agency HQ" }),
-      el("span", { class: "chip who", id: "agentChip", title: next ? "Next: " + next.name + " (" + (next.starsRemaining ? next.starsRemaining + " more ★" : "") + (next.starsRemaining && next.solvedRemaining ? ", " : "") + (next.solvedRemaining ? next.solvedRemaining + " more solved" : "") + ")" : "Top rank" }, [el("b", { class: "who-name" }, p.userName || p.realName || "New recruit"), el("span", { class: "who-rank" }, p.rank + " · " + p.stars + " ★")]),
+      el("span", { class: "chip who", id: "agentChip", title: next ? "Next: " + next.name + " (" + (next.starsRemaining ? next.starsRemaining + " more ★" : "") + (next.starsRemaining && next.solvedRemaining ? ", " : "") + (next.solvedRemaining ? next.solvedRemaining + " more solved" : "") + ")" : "Top rank" }, [el("b", { class: "who-name" }, p.userName || p.realName || "New recruit"), el("span", { class: "who-rank" }, p.rank + " · " + p.stars + " ★")])
+      ]),
       tabs,
       cur ? paceChip(cur) : null,
       MA.timeMode() === "real" ? el("span", { class: "chip", title: "GM Suite: real travel times" }, "⏱ Real time") : null,
-      el("button", { class: "btn gold", on: { click: newCase } }, "+ Case"),
-      el("button", { class: "btn" + (unread ? " gold" : ""), id: "commsBtn", "aria-label": "Comms" + (unread ? ", " + unread + " unread" : ""), on: { click: function () { view.drawer ? closeDrawer() : openDrawer(); } } }, ["📨", lbl(" Comms"), unread ? " (" + unread + ")" : ""]),
-      el("button", { class: "btn", id: "factbookBtn", "aria-label": "World Factbook", on: { click: function () { openFactbook(null); } } }, ["📖", lbl(" Factbook")]),
+      query.get("dev") ? el("button", { class: "btn", id: "devBtn", "aria-label": "Dev tools", title: "Dev tools", on: { click: devPanel } }, "🛠") : null,
+      el("button", { class: "btn iconbtn" + (unread ? " gold has-new" : ""), id: "commsBtn", title: "Comms", "aria-label": "Comms" + (unread ? ", " + unread + " unread" : ""), on: { click: function () { view.drawer ? closeDrawer() : openDrawer(); } } }, ["📨", unread ? el("i", { class: "ndot" }, String(unread)) : null]),
+      el("button", { class: "btn iconbtn", id: "factbookBtn", title: "World Factbook", "aria-label": "World Factbook", on: { click: function () { openFactbook(null); } } }, "📖"),
       el("button", { class: "btn", id: "passportBtn", "aria-label": "Passport, " + state.passport.length + " stamps", on: { click: passport } }, ["🛂", lbl(" Passport"), " " + state.passport.length]),
+      el("button", { class: "btn", id: "labsBtn", "aria-label": "Labs", on: { click: function () { closeSide(); if (cur) { view.dtab = "labs"; openDossier(); } else { view.tab = "labs"; view.sideOpen = true; render(); } } } }, ["🧪", lbl(" Labs")]),
       cur ? el("button", { class: "btn", id: "caseBtn", "aria-label": "Open the suspect dossier: notebook, clues, labs and history" + (pendingQuiz(cur) ? ". A clue question is waiting" : ""), on: { click: function () { if (!view.dossier) { closeSide(); openDossier(); } } } }, ["🗂", lbl(" Case"), pendingQuiz(cur) ? el("i", { class: "dot", "aria-hidden": "true" }) : null]) : null,
-      cur ? el("button", { class: "btn gold", id: "dossierBtn", "aria-label": "Open the case dossier brief", on: { click: function () { showBrief(curCase(), "Dossier brief"); } } }, ["📁", lbl(" Dossier Brief")]) : null,
       window.Ambience ? musicButton() : null,
       el("button", { class: "btn", id: "settingsBtn", "aria-label": "Settings", on: { click: settingsSheet } }, "⚙️")
     ].forEach(function (n) { if (n) bar.appendChild(n); });
@@ -1197,7 +1222,7 @@
         view.tab = t[0]; view.sideOpen = true; if (view.stage === "scene" || view.stage === "counter") view.stage = "map"; render();
       } } }, t[1]);
     }));
-    if (!CLASSIC) tabs.appendChild(el("button", { class: "sidex", id: "sideClose", "aria-label": "Close", on: { click: function () { view.sideOpen = false; render(); } } }, "✕ Close"));
+    if (!CLASSIC) tabs.appendChild(el("button", { class: "sidex", id: "sideClose", "aria-label": "Close panel", on: { click: function () { view.sideOpen = false; render(); } } }, "Close"));
     var dk0 = document.querySelector(".desk"); if (dk0) { dk0.classList.toggle("classic", CLASSIC); dk0.classList.toggle("side-open", sideShown()); }
     var body = view.tab === "labs" ? renderLabs() : !c ? el("div", { class: "mute", style: "padding:10px" }, "Take a case to use the country board, agents and dossier.") :
       view.tab === "agents" ? renderAgents(c) : renderBoard(c);
@@ -1212,7 +1237,8 @@
   function who(m) { return (m.from.id === "chief" ? "🎖️ " : m.from.badge ? m.from.badge + " " : "") + m.from.name; }
   function clearTyping() { (view.typingTimers || []).forEach(function (t) { clearTimeout(t); }); view.typingTimers = []; }
   function reducedMotion() { try { return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { return false; } }
-  function openDrawer(msgId) { view.drawer = true; view.openChain = null; view.openMsg = msgId || null; renderDrawer(); renderBar(); }
+  function closeCityPanels() { if (map) map.closeCard(); view.intelOpen = false; var ie = $("intel"); if (ie) ie.classList.remove("open"); var bd = $("intelBackdrop"); if (bd) bd.classList.remove("on"); if (view.sideOpen) { view.sideOpen = false; render(); } }
+  function openDrawer(msgId) { closeCityPanels(); view.drawer = true; view.openChain = null; view.openMsg = msgId || null; renderDrawer(); renderBar(); }
   function closeDrawer() { CA.stop(); clearTyping(); view.openChain = null; view.drawer = false; view.openMsg = null; view.autoplay = null; renderDrawer(); renderBar(); }
   function renderDrawer() {
     var d = $("drawer"); if (!d) { d = el("aside", { id: "drawer", "aria-label": "Comms" }); document.body.appendChild(d); }
@@ -1224,7 +1250,7 @@
     if (chain) {
       d.appendChild(el("div", { class: "drawer-h" }, [
         el("button", { class: "btn", on: { click: function () { clearTyping(); view.openChain = null; renderDrawer(); renderBar(); } } }, "← Back"),
-        el("button", { class: "btn", "aria-label": "Close comms", on: { click: closeDrawer } }, "✕")
+        el("button", { class: "btn", "aria-label": "Close comms", on: { click: closeDrawer } }, "Close")
       ]));
       d.appendChild(el("div", { class: "drawer-b" }, chainDetail(chain)));
       return;
@@ -1232,7 +1258,7 @@
     var m = view.openMsg ? CE.allComms(state).filter(function (x) { return x.id === view.openMsg; })[0] : null;
     d.appendChild(el("div", { class: "drawer-h" }, [
       m ? el("button", { class: "btn", on: { click: function () { CA.stop(); view.openMsg = null; renderDrawer(); renderBar(); } } }, "← Back") : el("h2", null, "📨 Comms"),
-      el("button", { class: "btn", "aria-label": "Close comms", on: { click: closeDrawer } }, "✕")
+      el("button", { class: "btn", "aria-label": "Close comms", on: { click: closeDrawer } }, "Close")
     ]));
     d.appendChild(el("div", { class: "drawer-b" }, m ? commDetail(m) : commList()));
   }
@@ -1585,6 +1611,13 @@
     opts.forEach(function (o) { out.push(el("button", { class: "pickbtn alt", on: { click: function () { CE.pinManual(c, k, o.category); view.pick = null; save(); render(); } } }, o.clueText)); });
     return el("div", { class: "picker" }, out);
   }
+  // One consistent "Label: Value" format for every Dossier trait (no mixed chips and prose).
+  function niceCat(v) { v = String(v || "").replace(/-/g, " ").toLowerCase(); return v.charAt(0).toUpperCase() + v.slice(1); }
+  function traitGrid(m) {
+    return el("div", { class: "traitgrid", id: "traitGrid" }, CE.TRAIT_KEYS.filter(function (k) { return cat(m, k); }).map(function (k) {
+      return el("div", { class: "tg-row", "data-trait": k }, [el("span", { class: "tg-k" }, TRAIT_NAMES[k] || k), el("span", { class: "tg-v" }, niceCat(cat(m, k)))]);
+    }));
+  }
   function suspectCard(c, m) {
     var ring = (roster.crimeRings || {})[m.ringId], haunts = ring && ring.homeHubs ? ring.homeHubs.map(function (h) { return h.city; }) : [], hk = window.SuspectHooks ? window.SuspectHooks.forSuspect(m, ring) : null;
     var prior = (state.caught || {})[m.id];
@@ -1592,7 +1625,7 @@
       el("div", { class: "row" }, [(window.OpenPeeps || window.SketchOverlay) ? suspectNode(m, { size: usesPeeps() ? 104 : 84, frame: "dossier", label: "Case file", layers: prior ? ["stamp:IDENTIFIED"] : (usesPeeps() ? [] : ["stamp:WANTED"]) }) : mugshot(m, 84), el("div", null, [
         el("h2", { style: "margin:0" }, m.displayName), m.nickname ? el("div", { class: "mute" }, "“" + m.nickname + "”") : null,
         m.rankTitle ? el("div", { class: "tiny" }, m.rankTitle) : null,
-        el("div", { class: "chiprow" }, CE.TRAIT_KEYS.map(function (k) { return cat(m, k); }).filter(Boolean).slice(0, 4).map(function (t) { return el("span", { class: "tchip" }, String(t).replace(/-/g, " ").toUpperCase()); }))])]),
+        traitGrid(m)])]),
       hk && hk.gang ? el("div", { class: "gang" }, [
         el("div", { class: "gang-h" }, [el("b", null, hk.gang.name), hk.gang.motto ? el("span", { class: "gang-m" }, " " + hk.gang.motto) : null]),
         el("div", { class: "gang-r" }, [el("span", { class: "gang-k" }, "M.O."), el("span", { "data-gang": "mo" }, hk.gang.mo)]),
@@ -1615,7 +1648,7 @@
       el("div", { class: "seg dtabs", id: "dossierTabs", role: "tablist" }, [["suspect", "Suspect"], ["clues", "Clues"], ["labs", "Labs"], ["history", "History"]].map(function (t) {
         return el("button", { class: view.dtab === t[0] ? "on" : "", role: "tab", "aria-selected": view.dtab === t[0] ? "true" : "false", "data-dtab": t[0], on: { click: function () { view.dtab = t[0]; drawDossier(); } } }, [t[1], t[0] === "clues" && pendingQuiz(c) ? el("i", { class: "dot", "aria-hidden": "true" }) : null]);
       })),
-      el("div", { class: "dossier-body" }, view.dtab === "clues" ? renderBoard(c) : view.dtab === "labs" ? renderLabs() : view.dtab === "history" ? c.board.length ? c.board.slice().reverse().map(function (b) { return entryNode(c, b); }) : el("div", { class: "mute" }, "Nothing in the case history yet.") : renderWarrant(c))
+      el("div", { class: "dossier-body" }, view.dtab === "clues" ? [el("button", { class: "btn gold briefbtn", id: "dossierBriefBtn", on: { click: function () { showBrief(curCase(), "Dossier brief"); } } }, "📁 Case briefing"), renderBoard(c)] : view.dtab === "labs" ? renderLabs() : view.dtab === "history" ? c.board.length ? c.board.slice().reverse().map(function (b) { return entryNode(c, b); }) : el("div", { class: "mute" }, "Nothing in the case history yet.") : renderWarrant(c))
     ]));
     var nb = document.querySelector("#dossierSheet .dossier-body"); if (nb) nb.scrollTop = keep;
   }
@@ -1646,7 +1679,7 @@
     if (!matches.length) out.push(el("div", { class: "card mute" }, "Nobody matches your notes. One of your clues may be wrong. Check the shaky sources (Rumour or Witness) and ask again."));
     else out.push(el("div", { class: "mute", style: "margin:8px 0 6px" }, matches.length === 1 ? "One match. Print the warrant!" : matches.length + " people match. Gather more clues, or gamble and pick one!"));
     matches.forEach(function (m) {
-      var extra = CE.TRAIT_KEYS.filter(function (k) { return !nb[k] && m.traits[k]; }).map(function (k) { return m.traits[k].clueText; });
+      var extra = CE.TRAIT_KEYS.filter(function (k) { return !nb[k] && m.traits[k]; }).map(function (k) { return (TRAIT_NAMES[k] || k) + ": " + niceCat(m.traits[k].category); });
       out.push(el("button", { class: "sus" + (sel === m.id ? " sel" : ""), "data-sus": m.id, on: { click: function () { view.selected = m.id; render(); } } }, [
         window.SketchOverlay ? suspectNode(m, { size: 56, breathe: false }) : mugshot(m, 56), el("div", null, [el("div", { style: "font-weight:800" }, m.displayName), el("div", { class: "tiny" }, extra.length ? "Also: " + extra.join(", ") : "")])
       ]));
@@ -1675,7 +1708,7 @@
   var OB = window.Onboarding, CB = window.CaseBrief;
   var obRing = null;
   function chiefSpeak(text) {
-    if (!soundOn) return;
+    if (!soundOn || !voicesOn) return;
     if (window.VoicePlayer) { window.VoicePlayer.say({ role: "chief", agentId: "chief", text: text, prefer: ["daniel", "david", "mark", "guy", "ryan"] }); return; }
     if (!window.speechSynthesis) return;
     try { var u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); } catch (e) {}
