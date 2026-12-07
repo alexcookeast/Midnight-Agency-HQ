@@ -17,7 +17,7 @@ const FAKE = `window.SpeechRecognition = function () { var me = this; this.start
     await page.route(/open-meteo|fonts\.g/, r => r.abort());
     await page.addInitScript(fake ? FAKE : "delete window.SpeechRecognition; delete window.webkitSpeechRecognition;");   // Chromium ships its own; drop it to act like Silk
     await page.goto(U + "midnight-agency-passcode.html"); await page.evaluate(([k, p]) => { if (p) localStorage.setItem(k, JSON.stringify({ player: p })); }, [KEY, player]);
-    await page.goto(U + "player-dashboard.html?dev=1&layout=classic&speed=30"); await page.waitForSelector(".seg button"); return { page, errs, ctx };
+    await page.goto(U + "player-dashboard.html?dev=1&portraits=sketch&layout=classic&speed=30"); await page.waitForSelector(".seg button"); return { page, errs, ctx };
   }
   const big = async (page, sel) => { for (const el of await page.locator(sel).all()) { const bx = await el.boundingBox(); if (bx) ok(bx.height >= 44 && bx.width >= 44, sel + " 44px+ (" + Math.round(bx.width) + "x" + Math.round(bx.height) + ")"); } };
 

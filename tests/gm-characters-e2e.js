@@ -118,8 +118,8 @@ const U = "http://localhost:8135/", KEY = "midnight_agency_config_v1", CK = "mid
   await page.click("text=Take a new case"); await page.waitForSelector(".cm-country");
   const sid = await page.evaluate(() => { const c = window.__desk.state().cases.slice(-1)[0]; return c.suspect && c.suspect.id; }); ok(!!sid, "case has a suspect id: " + sid);
   await page.evaluate(([ck, id]) => localStorage.setItem(ck, JSON.stringify({ version: 1, characters: [{ id: id, displayName: "Custom Culprit", role: "suspect", portrait: { slots: { head: "head-jowly", hair: "hair-curly", glasses: "glasses-dark" }, frame: "dossier" } }] })), [CK, sid]);
-  await page.reload(); await page.waitForSelector(".seg button"); await page.locator('.seg button:has-text("Dossier")').tap(); await page.waitForSelector("#dossierSheet"); await page.locator("#dossierSheet [data-sus]").first().tap(); await page.waitForSelector("#dossierSheet .dossier .sk");
-  const html = await page.locator("#dossierSheet .dossier .sk").first().innerHTML(); const any = await page.locator("#dossierSheet [data-sus]").count(); ok(any >= 0 && /<svg/.test(html), "dossier still draws with a matching stored suspect present (no errors)");
+  await page.reload(); await page.waitForSelector(".seg button"); await page.locator('.seg button:has-text("Dossier")').tap(); await page.waitForSelector("#dossierSheet"); await page.locator("#dossierSheet [data-sus]").first().tap(); await page.waitForSelector("#dossierSheet .dossier .pp, #dossierSheet .dossier .sk");
+  const html = await page.locator("#dossierSheet .dossier .pp, #dossierSheet .dossier .sk").first().innerHTML(); const any = await page.locator("#dossierSheet [data-sus]").count(); ok(any >= 0 && /<svg/.test(html), "dossier still draws with a matching stored suspect present (no errors)");
   ok(errs.length === 0, "no errors: " + errs.join("|")); await ctx.close();
 
   await b.close(); srv.close(); console.log("gm-characters e2e: " + n + " checks passed");

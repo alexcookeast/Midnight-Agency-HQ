@@ -10,7 +10,7 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}✈⛴\u{1F680}-\u{1F6FF}️]/u;
   page.on("pageerror", e => errs.push(e.message)); page.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
   await page.route(/open-meteo/, r => r.abort()); await page.addInitScript(() => { try { localStorage.setItem("ma_desk_sound", "off"); } catch (e) {} });
   const U = "http://localhost:8131/";
-  await page.goto(U + "player-dashboard.html?dev=1&layout=classic&speed=30&crew=all"); await page.waitForSelector(".cm-country");
+  await page.goto(U + "player-dashboard.html?dev=1&layout=classic&speed=30&crew=all"); await page.waitForSelector(".cm-country"); await page.addStyleTag({ content: ".cm-alert { pointer-events: none !important; }" });   // alert pins must not steal taps from the route nodes under test
   await page.evaluate(() => MidnightAgencyConfig.writePlayer({ onboarded: true })); await page.click("text=Take a new case"); await page.waitForTimeout(200);
   await page.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; });
   // a lit node whose centre is really tappable (not under the route bar or HUD)

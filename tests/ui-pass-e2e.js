@@ -38,17 +38,17 @@ const U = "http://localhost:8134/", KEY = "midnight_agency_config_v1";
   { const c = await b.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" }); const p = await c.newPage(); await p.route(/open-meteo|fonts\.g/, r => r.abort()); await p.goto(U + "index.html"); await p.waitForTimeout(500);
     ok(await p.evaluate(() => [...document.querySelectorAll(".ma-flake")].every(f => getComputedStyle(f).animationName === "none")), "reduced motion: snow is still"); await c.close(); }
   // other pages stay free of the overlay
-  { const { c, p } = await mk({ width: 1280, height: 800 }, { passCode: "4321", onboarded: true }); await p.goto(U + "player-dashboard.html?dev=1&layout=classic"); await p.waitForTimeout(500); ok(await p.locator("#maHolidayLayer").count() === 0, "no overlay on the desk"); await c.close(); }
+  { const { c, p } = await mk({ width: 1280, height: 800 }, { passCode: "4321", onboarded: true }); await p.goto(U + "player-dashboard.html?dev=1&portraits=sketch&layout=classic"); await p.waitForTimeout(500); ok(await p.locator("#maHolidayLayer").count() === 0, "no overlay on the desk"); await c.close(); }
 
   // ---- portraits in the real game
   { const { c, p, errs } = await mk({ width: 1280, height: 800 }, { passCode: "4321", realName: "Maya Chen" });
-    await p.goto(U + "player-dashboard.html?dev=1&layout=classic&speed=30"); await p.waitForSelector("#obRing"); await p.locator("#obAnswer").tap(); await p.waitForSelector("#obWelcome");
+    await p.goto(U + "player-dashboard.html?dev=1&portraits=sketch&layout=classic&speed=30"); await p.waitForSelector("#obRing"); await p.locator("#obAnswer").tap(); await p.waitForSelector("#obWelcome");
     const ch = await p.evaluate(() => { const sk = document.querySelector("#obWelcome .sk"); return { base: sk.getAttribute("data-base"), layers: [...sk.querySelectorAll("[data-layer]")].map(x => x.getAttribute("data-layer")), oval: !!sk.querySelector("ellipse[rx='19']"), frame: !!sk.querySelector(".sk-frame") }; });
     ok(ch.base === "sketch" && ch.layers.includes("head-square") && ch.layers.includes("glasses-round") && ch.layers.includes("hair-short") && ch.layers.includes("tie"), "the Chief is the designed portrait: " + ch.layers.join(","));
     ok(!ch.oval && ch.frame, "no basic oval, call frame on");
     await p.locator("#obWelcome [data-reply=yes]").tap(); await p.waitForSelector("#obTutorial", { timeout: 30000 }); ok(errs.length === 0, "no errors in the welcome call: " + errs.join("|")); await c.close(); }
   { const { c, p, errs } = await mk({ width: 1280, height: 800 }, { passCode: "4321", onboarded: true, stars: 3 });
-    await p.goto(U + "player-dashboard.html?dev=1&layout=classic&speed=30"); await p.waitForSelector(".cm-country"); await p.evaluate(() => MidnightAgencyConfig.writePlayer({ onboarded: true })); await p.click("text=Take a new case"); await p.waitForTimeout(150); await p.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; }); await p.waitForSelector(".cm-country");
+    await p.goto(U + "player-dashboard.html?dev=1&portraits=sketch&layout=classic&speed=30"); await p.waitForSelector(".cm-country"); await p.evaluate(() => MidnightAgencyConfig.writePlayer({ onboarded: true })); await p.click("text=Take a new case"); await p.waitForTimeout(150); await p.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; }); await p.waitForSelector(".cm-country");
     await p.locator('.seg button:has-text("Agents")').tap(); await p.waitForSelector("[data-call]"); const name = await p.locator("[data-call]").first().getAttribute("aria-label");
     await p.locator("[data-call]").first().tap(); await p.waitForSelector("#callReplies .callreply");
     const ag = await p.evaluate(() => { const sk = document.querySelector(".callveil .sk"); return [...sk.querySelectorAll("[data-layer]")].map(x => x.getAttribute("data-layer")); });
@@ -64,7 +64,7 @@ const U = "http://localhost:8134/", KEY = "midnight_agency_config_v1";
   { const { c, p, errs } = await mk({ width: 1280, height: 800 }, { passCode: "4321", onboarded: true });
     await p.route(/assets\/sketch-parts\/manifest\.json/, r => r.fulfill({ contentType: "application/json", body: JSON.stringify({ version: 1, parts: [{ id: "hat-bowler", slot: "headwear", src: "headwear/bowler.svg", label: "Bowler" }, { id: "glasses-round", slot: "eyewear", src: "eyewear/missing-file.svg" }] }) }));
     await p.route(/assets\/sketch-parts\/headwear\/bowler\.svg/, r => r.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M30 34Q50 6 70 34Z" fill="#222"/></svg>' }));
-    await p.goto(U + "player-dashboard.html?dev=1&layout=classic&speed=30"); await p.waitForSelector(".cm-country"); await p.waitForTimeout(500);
+    await p.goto(U + "player-dashboard.html?dev=1&portraits=sketch&layout=classic&speed=30"); await p.waitForSelector(".cm-country"); await p.waitForTimeout(500);
     const res = await p.evaluate(async () => { await SketchOverlay.loadManifest(); const a = SketchOverlay.node({ portrait: "chief" }, { size: 100, layers: ["hat-bowler"] }); document.body.appendChild(a); await new Promise(r => setTimeout(r, 700));
       return { parts: SketchOverlay.parts().filter(x => x.external).map(x => x.id), hat: !!a.querySelector('[data-ext="hat-bowler"]'), glassesBuiltIn: !!a.querySelector('[data-layer="glasses-round"] circle'), ext: !!a.querySelector('[data-ext="glasses-round"]') }; });
     ok(res.parts.includes("hat-bowler"), "manifest part registered"); ok(res.hat, "outside hat is drawn on the Chief"); ok(res.glassesBuiltIn && !res.ext, "outside glasses file is missing, so the built-in glasses are used");

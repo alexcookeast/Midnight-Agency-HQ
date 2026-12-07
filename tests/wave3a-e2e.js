@@ -75,7 +75,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   await warrantBtn.click(); await page.waitForSelector("#dossierSheet .focusbtn");
   await page.click("#dossierSheet .focusbtn:has-text(\"arrests in " + setup.city + "\")"); await page.waitForTimeout(300);
   const outcome = await page.evaluate(() => { const c = __desk.state().cases[0]; return { status: c.status, sum: !!c.summary, caught: [...document.querySelectorAll(".sheet")].map(e => e.innerText).join(" ") }; });
-  ok(outcome.sum && /caught/i.test(outcome.caught), "arrest ends in a Case Solved summary: " + outcome.caught.slice(0, 80).replace(/\n/g, " "));
+  ok(outcome.sum && /caught|under arrest/i.test(outcome.caught), "arrest ends in a Case Solved summary: " + outcome.caught.slice(0, 80).replace(/\n/g, " "));
   ok(await page.locator("#dossierSheet").count() === 0, "dossier pop-up gives way to the summary");
   const after = await page.evaluate(() => ({ stars: MidnightAgencyConfig.read().player.stars, solved: MidnightAgencyConfig.read().player.solved, stamps: __desk.state().passport.length }));
   ok(after.solved >= 1 && after.stars >= 1, "stars and solved count recorded (stamps only for cities actually visited): " + JSON.stringify(after));

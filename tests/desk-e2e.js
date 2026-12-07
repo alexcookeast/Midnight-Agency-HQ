@@ -76,7 +76,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   await page.click("[data-trait=build]"); await page.click(".picker .pickbtn.alt >> nth=0");
   ok(await page.locator(".trait.known").count() === 1, "manual pin fills one row");
   for (const el of await page.locator(".trow .trait, .sus").all()) { const bx = await el.boundingBox(); if (bx) ok(bx.height >= 44, "dossier target 44px+"); }
-  ok(await page.locator(".sus .mug svg").count() >= 1, "suspect mugshots drawn");
+  ok(await page.locator(".sus .mug svg, .sus .pp svg, .sus .sk svg").count() >= 1, "suspect portraits drawn (Open Peeps bust or fallback sketch)");
   await page.click(".sus >> nth=0"); ok(await page.locator(".dossier").count() === 1, "selected suspect shows a dossier card");
   await page.click(".trow .btn >> nth=0"); ok(await page.locator(".trait.known").count() === 0, "clearing a clue works");
   await page.click("#dossierClose"); ok(await page.locator("#dossierSheet").count() === 0, "Dossier pop-up closes");

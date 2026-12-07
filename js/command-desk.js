@@ -1549,9 +1549,10 @@
     return d;
   }
   // A suspect the GM made in the Character Generator (same id) is drawn from that record; every other suspect is drawn as before.
+  function usesPeeps() { return !!(window.OpenPeeps && window.OpenPeeps.available() && query.get("portraits") !== "sketch"); }
   function suspectNode(m, opts) {
     var CH = window.CharacterStore, ch = CH && m ? CH.findFor("suspect", m.id) : null;
-    if (!ch && window.OpenPeeps && window.OpenPeeps.available()) return window.OpenPeeps.node(m, opts);   // Wave 16: modular Open Peeps portrait from the suspect's own traits
+    if (!ch && window.OpenPeeps && window.OpenPeeps.available() && query.get("portraits") !== "sketch") return window.OpenPeeps.node(m, opts);   // Wave 16: modular Open Peeps portrait from the suspect's own traits
     if (!ch) return window.SketchOverlay.node(m, opts);
     var pf = CH.portraitFor(ch), o = Object.assign({}, opts); o.layers = (opts.layers || []).length ? opts.layers : pf.opts.layers;   // the game's own stamp wins; else the character's default stamp
     if (!o.frame && ch.portrait.frame) o.frame = ch.portrait.frame;
@@ -1573,7 +1574,7 @@
     var ring = (roster.crimeRings || {})[m.ringId], haunts = ring && ring.homeHubs ? ring.homeHubs.map(function (h) { return h.city; }) : [], hk = window.SuspectHooks ? window.SuspectHooks.forSuspect(m, ring) : null;
     var prior = (state.caught || {})[m.id];
     return el("div", { class: "card dossier" }, [
-      el("div", { class: "row" }, [(window.OpenPeeps || window.SketchOverlay) ? suspectNode(m, { size: window.OpenPeeps ? 104 : 84, frame: "dossier", label: "Case file", layers: prior ? ["stamp:IDENTIFIED"] : [] }) : mugshot(m, 84), el("div", null, [
+      el("div", { class: "row" }, [(window.OpenPeeps || window.SketchOverlay) ? suspectNode(m, { size: usesPeeps() ? 104 : 84, frame: "dossier", label: "Case file", layers: prior ? ["stamp:IDENTIFIED"] : (usesPeeps() ? [] : ["stamp:WANTED"]) }) : mugshot(m, 84), el("div", null, [
         el("h2", { style: "margin:0" }, m.displayName), m.nickname ? el("div", { class: "mute" }, "“" + m.nickname + "”") : null,
         m.rankTitle ? el("div", { class: "tiny" }, m.rankTitle) : null,
         el("div", { class: "chiprow" }, CE.TRAIT_KEYS.map(function (k) { return cat(m, k); }).filter(Boolean).slice(0, 4).map(function (t) { return el("span", { class: "tchip" }, String(t).replace(/-/g, " ").toUpperCase()); }))])]),

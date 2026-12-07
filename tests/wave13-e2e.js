@@ -122,7 +122,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
       ok(Math.abs(clock0 - clock1) < 200, tag + "the clock is parked during the finale");
       const wrong = await page.locator('.fin-route[data-lit="0"]').first(); await wrong.click(); ok(/glowing/i.test(await page.locator("#finaleSay").innerText()) && await page.locator("#finaleGo").count() === 0, tag + "a wrong tap just says tap the glowing exit");
       for (let i = 0; i < 3; i++) { await page.locator('.fin-route[data-lit="1"]').click(); }
-      await page.waitForSelector("#finaleGo"); await page.click("#finaleGo"); await page.waitForSelector("#captureBeat");
+      await page.waitForSelector("#finaleGo"); await page.click("#finaleGo"); await page.waitForSelector("#captureBeat"); await page.waitForFunction(() => /CAUGHT!/.test(document.getElementById("captureBeat").innerText), null, { timeout: 4000 });
       ok(/CAUGHT!/.test(await page.locator("#captureBeat").innerText()), tag + "then CAUGHT! is stamped"); await page.click("#captureNext"); await page.waitForTimeout(300);
       ok(await page.evaluate(() => __desk.state().cases[0].status === "solved"), tag + "and the case is solved");
       ok(await noOverflow(page), tag + "no overflow at the end"); await ctx.close(); }
