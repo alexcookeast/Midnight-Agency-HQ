@@ -42,9 +42,12 @@
     var o = OUTFIT[outfit] || OUTFIT["trench-coat"];
     return {
       state: st, expression: EXPR[st] || EXPR.scheming,
+      facing: (h >>> 9) % 2 ? -1 : 1, tilt: ((h >>> 13) % 7) - 3,        // Wave 18: variety. Half the roster faces the other way and each head sits at its own slight angle
+
       skin: SKIN[cat(ap.complexion)] || SKIN.tan, skinKey: cat(ap.complexion) || null,
       hair: { style: cat(ap.hairStyle) || "short-cropped", part: HEAD[cat(ap.hairStyle)] || "ShortOne", colorKey: cat(ap.hairColor) || "dark-brown", color: HAIR[cat(ap.hairColor)] || HAIR["dark-brown"] },
       eyes: { key: cat(ap.eyeColor) || "brown", color: IRIS[cat(ap.eyeColor)] || IRIS.brown },
+      mark: cat(ap.mark) || "none",
       beard: { key: cat(ap.facialHair) || "clean-shaven", part: BEARD[cat(ap.facialHair)] || null, color: HAIR[cat(ap.hairColor)] || HAIR["dark-brown"] },
       outfit: { key: outfit || "trench-coat", part: o.part, colors: o.colors },
       gear: gear || null, gearLabel: GEAR_LABEL[gear] || null,
@@ -66,7 +69,17 @@
     var e = EYES[r.expression] || EYES.Driven, ring = true;   // a coloured iris ring sits around each pupil, on top of the line art
     var iris = '<g data-layer="eyes" data-eye="' + r.eyes.key + '">' + [e[0], e[1]].map(function (c) { return ring ? '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="' + (e[2] - 2) + '" fill="none" stroke="' + r.eyes.color + '" stroke-width="' + (r.expression === "Awe" ? 5 : 4) + '"/>' : '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="' + e[2] + '" fill="' + r.eyes.color + '"/>'; }).join("") + "</g>";
     var face = '<g data-layer="face" data-part="' + r.expression + '">' + partSvg("face", r.expression, {}, INK) + "</g>";
-    return ring ? face + iris : iris + face;
+    return (ring ? face + iris : iris + face) + markSvg(r, e);
+  }
+  // Wave 18: distinguishing marks, drawn in the face box (289x293) on top of the line art. Scars are thin and old; the eye patch covers the eye on the portrait's left.
+  function markSvg(r, e) {
+    var m = r.mark; if (!m || m === "none") return "";
+    var L = e[0], R = e[1], g = '<g data-layer="mark" data-mark="' + m + '">';
+    if (m === "eye-patch") g += '<path d="M6 ' + (L[1] - 30) + ' L' + (L[0] - 10) + ' ' + (L[1] - 8) + ' L' + (R[0] + 20) + ' ' + (R[1] - 22) + ' L282 ' + (R[1] - 30) + '" fill="none" stroke="#15151C" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="' + L[0] + '" cy="' + (L[1] + 4) + '" rx="' + (e[2] + 26) + '" ry="' + (e[2] + 22) + '" fill="#15151C" stroke="#4A4A58" stroke-width="3"/>';
+    else if (m === "cheek-scar") g += '<path d="M' + (R[0] + 4) + ' ' + (R[1] + 26) + ' l 18 56" fill="none" stroke="#C2554A" stroke-width="9" stroke-linecap="round"/><path d="M' + (R[0] - 10) + ' ' + (R[1] + 44) + ' l 34 -10 M' + (R[0] - 4) + ' ' + (R[1] + 62) + ' l 34 -10" fill="none" stroke="#C2554A" stroke-width="6" stroke-linecap="round"/>';
+    else if (m === "eyebrow-scar") g += '<path d="M' + (L[0] - 6) + ' ' + (L[1] - 62) + ' l 24 50" fill="none" stroke="#F4EFE2" stroke-width="12" stroke-linecap="round"/><path d="M' + (L[0] - 6) + ' ' + (L[1] - 62) + ' l 24 50" fill="none" stroke="#C2554A" stroke-width="5" stroke-linecap="round"/>';
+    else if (m === "freckles") [[L[0] - 22, L[1] + 26], [L[0], L[1] + 36], [L[0] + 22, L[1] + 24], [R[0] - 14, R[1] + 28], [R[0] + 8, R[1] + 38], [R[0] + 28, R[1] + 26], [L[0] - 4, L[1] + 56], [R[0] + 12, R[1] + 58]].forEach(function (p) { g += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="6" fill="#8A4F2E" opacity=".8"/>'; });
+    return g + "</g>";
   }
   // Pure: a complete <svg> string for a recipe.
   function compose(r) {
@@ -102,7 +115,7 @@
     var state = opts.state || (stamp === "CAUGHT" ? "caught" : "scheming"), r = recipeFor(s, { state: state });
     var f = document.createElement("figure"); f.className = "pp" + (opts.frame ? " pp-" + opts.frame : ""); f.setAttribute("data-state", state);
     f.style.setProperty("--pp", size + "px"); f.dataset.pp = "1"; f.dataset.suspect = (s && s.id) || "";
-    f.dataset.hair = r.hair.style; f.dataset.haircolor = r.hair.colorKey; f.dataset.eyes = r.eyes.key; f.dataset.beard = r.beard.key; f.dataset.outfit = r.outfit.key; f.dataset.gear = r.gear || "";
+    f.dataset.hair = r.hair.style; f.dataset.haircolor = r.hair.colorKey; f.dataset.eyes = r.eyes.key; f.dataset.beard = r.beard.key; f.dataset.mark = r.mark; f.dataset.facing = r.facing < 0 ? "left" : "right"; f.style.setProperty("--pp-flip", String(r.facing)); f.style.setProperty("--pp-tilt", r.tilt + "deg"); f.dataset.outfit = r.outfit.key; f.dataset.gear = r.gear || "";
     var art = document.createElement("div"); art.className = "pp-art"; art.innerHTML = compose(r); f.appendChild(art);
     if (r.gear && size >= 60) { var gb = document.createElement("span"); gb.className = "pp-gear"; gb.setAttribute("data-gear", r.gear); gb.title = "Carries: " + (r.gearLabel || r.gear); gb.innerHTML = gearSvg(r.gear); f.appendChild(gb); }
     if (opts.badges !== false && size >= 84 && (r.buildLabel || r.heightLabel)) {
@@ -119,5 +132,5 @@
     f.setAttribute("data-state", state); f.querySelector(".pp-art").innerHTML = compose(r);
     if (state === "caught" && !f.querySelector(".pp-stamp")) { var st = document.createElement("span"); st.className = "pp-stamp pp-stamp-caught"; st.textContent = "CAUGHT!"; f.appendChild(st); }
   }
-  global.OpenPeeps = { recipeFor: recipeFor, compose: compose, node: node, setState: setState, gearSvg: gearSvg, available: load, HEAD: HEAD, BEARD: BEARD, OUTFIT: OUTFIT, SKIN: SKIN, HAIR: HAIR, IRIS: IRIS, EXPR: EXPR, GEAR_LABEL: GEAR_LABEL, VB: VB };
+  global.OpenPeeps = { markSvg: markSvg, recipeFor: recipeFor, compose: compose, node: node, setState: setState, gearSvg: gearSvg, available: load, HEAD: HEAD, BEARD: BEARD, OUTFIT: OUTFIT, SKIN: SKIN, HAIR: HAIR, IRIS: IRIS, EXPR: EXPR, GEAR_LABEL: GEAR_LABEL, VB: VB };
 })(typeof window !== "undefined" ? window : globalThis);

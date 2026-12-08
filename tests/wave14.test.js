@@ -56,7 +56,7 @@ const mk = (seed, extra) => { const ctx = Object.assign({ now: T0, rng: seeded(s
     [s.firstName, s.lastName, s.nickName].filter(x => x && x.length > 2).forEach(nm => { if (new RegExp('\\b' + String(nm).toLowerCase().replace(/[^a-z]/g, '') + '\\b').test(f)) bad++; });
     if (/crossword|pigeon|peppermint|octopus|astronomy/.test(f)) silly++; }
   ok(bad === 0 && silly === 0, "150 profile clues: no names, no throwaway quirks (" + bad + "," + silly + ")");
-  const s = U.createFreshSuspect(roster, { rng: seeded(9), tier: 1 }); let hit = 0; for (let sd = 1; sd <= 60; sd++) { const f = U.createIdentityClueFragment(s, seeded(sd)); const bits = [s.appearance.hairColor, s.appearance.hairStyle, s.appearance.eyeColor, s.appearance.facialHair, s.appearance.build, s.appearance.height, s.appearance.complexion].map(x => x && x.clueText).filter(Boolean); if (bits.some(b => f.indexOf(b) >= 0) || /carrying|wearing/.test(f)) hit++; }
+  const s = U.createFreshSuspect(roster, { rng: seeded(9), tier: 1 }); let hit = 0; for (let sd = 1; sd <= 60; sd++) { const f = U.createIdentityClueFragment(s, seeded(sd)); const bits = [s.appearance.hairColor, s.appearance.hairStyle, s.appearance.eyeColor, s.appearance.facialHair, s.appearance.build, s.appearance.height, s.appearance.complexion, s.appearance.mark].map(x => x && x.clueText).filter(Boolean); if (bits.some(b => f.indexOf(b) >= 0) || /carrying|wearing/.test(f)) hit++; }
   ok(hit === 60, "every profile clue repeats a filterable Dossier trait, outfit or gear");
 }
 console.log("wave14 OK - " + n + " checks");

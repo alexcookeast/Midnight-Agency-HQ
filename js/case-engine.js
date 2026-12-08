@@ -51,13 +51,14 @@
     if (key === "height") return /height$/.test(clue) ? "is of " + clue : "is " + clue;
     if (key === "weight") return /weight$/.test(clue) ? "is of " + clue : "is " + clue;
     if (key === "build") return "is " + clue;
+    if (key === "mark") return /patch/i.test(clue) ? "wears " + clue : "has " + (/^(no|a|an|the)\s/i.test(clue) ? "" : "a ") + clue;
     if (key === "complexion" || key === "facialHair") return "has " + (/^(no|a|an|the)\s/i.test(clue) ? "" : "a ") + clue;
     return "has " + clue;
   }
-  var TRAIT_KEYS = ["hairColor", "hairStyle", "build", "height", "complexion", "eyeColor", "facialHair"];
+  var TRAIT_KEYS = ["hairColor", "hairStyle", "build", "height", "complexion", "eyeColor", "facialHair", "mark"];
   var TRAIT_LABELS = {
     hairColor: "Hair colour", hairStyle: "Hair style", build: "Build", height: "Height",
-    complexion: "Complexion", eyeColor: "Eyes", facialHair: "Facial hair"
+    complexion: "Complexion", eyeColor: "Eyes", facialHair: "Facial hair", mark: "Marks"
   };
 
   var DEAD_END_LINES = [
@@ -317,9 +318,9 @@
   // (Reliability.WRONG_RATE), and show a different value that a lineup member really has. Uses its own RNG stream.
   // WHY we know it: a concrete observation (by trait and kind of source) plus how far to trust it, in kid words.
   var PROV_OBS = {
-    lab: { hairColor: "a hair strand on the vault latch", hairStyle: "a cut hair clipping in the lobby bin", build: "a coat sleeve snagged on the door", height: "the smudge marks on the vault door", complexion: "a skin-tone match on a glove print", eyeColor: "a close-up lobby camera still", facialHair: "a whisker sample on the counter" },
-    cam: { hairColor: "a lobby camera frame", hairStyle: "a lobby camera frame", build: "a lobby camera frame at the door", height: "a camera frame beside the door marks", complexion: "a lobby camera frame", eyeColor: "a close-up camera still", facialHair: "a lobby camera frame" },
-    witness: { hairColor: "a witness who saw them up close", hairStyle: "a witness at the counter", build: "a witness who saw them walk away", height: "a witness who stood next to them", complexion: "a witness who saw their face", eyeColor: "a witness who looked them in the eye", facialHair: "a witness at the counter" },
+    lab: { hairColor: "a hair strand on the vault latch", hairStyle: "a cut hair clipping in the lobby bin", build: "a coat sleeve snagged on the door", height: "the smudge marks on the vault door", complexion: "a skin-tone match on a glove print", eyeColor: "a close-up lobby camera still", facialHair: "a whisker sample on the counter", mark: "a bandage wrapper in the lobby bin" },
+    cam: { hairColor: "a lobby camera frame", hairStyle: "a lobby camera frame", build: "a lobby camera frame at the door", height: "a camera frame beside the door marks", complexion: "a lobby camera frame", eyeColor: "a close-up camera still", facialHair: "a lobby camera frame", mark: "a close-up camera still" },
+    witness: { hairColor: "a witness who saw them up close", hairStyle: "a witness at the counter", build: "a witness who saw them walk away", height: "a witness who stood next to them", complexion: "a witness who saw their face", eyeColor: "a witness who looked them in the eye", facialHair: "a witness at the counter", mark: "a witness who saw their face up close" },
     tip: {}
   };
   var PROV_TRUST = { confirmed: "Confirmed evidence, safe to trust.", witness: "A witness saw only part of it, so double-check it.", rumour: "Just a rumour, so don't trust it alone." };

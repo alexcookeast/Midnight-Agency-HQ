@@ -36,6 +36,14 @@ const TIER_TITLES = {
 };
 
 const DEFAULT_STYLE_POOLS = {
+  // Wave 18: distinguishing marks (kid-friendly: scars are thin and old, never gory). "none" is a real answer.
+  marks: [
+    { category: "none", clueText: "no special marks" },
+    { category: "cheek-scar", clueText: "a thin scar on one cheek" },
+    { category: "eyebrow-scar", clueText: "a little scar through one eyebrow" },
+    { category: "eye-patch", clueText: "an eye patch" },
+    { category: "freckles", clueText: "freckles across the nose" }
+  ],
   facialHair: [
     { category: "clean-shaven", clueText: "no facial hair" },
     { category: "stubble", clueText: "short chin stubble" },
@@ -159,6 +167,7 @@ function createIdentityClueFragment(suspect, rng = Math.random) {
   add(ap.hairStyle, (t) => `a witness remembers ${t}`);
   add(ap.eyeColor, (t) => `a shopkeeper noticed ${t} up close`);
   add(ap.facialHair, (t) => `a bystander noticed ${a(t)}`);
+  if (ap.mark && ap.mark.category !== "none") add(ap.mark, (t) => `a clerk could not forget ${t}`);
   add(ap.build, (t) => `a guard described the visitor as ${t}`);
   add(ap.height, (t) => `a doorman said the person was ${t}`);
   add(ap.complexion, (t) => `a clerk recalled ${a(t)}`);
@@ -320,6 +329,7 @@ function createFreshSuspect(rosterData, options = {}) {
 
   const stylePools = rosterData.stylePools || DEFAULT_STYLE_POOLS;
   const facialHair = pickRandom(stylePools.facialHair || DEFAULT_STYLE_POOLS.facialHair, rng);
+  const mark = pickRandom(stylePools.marks || DEFAULT_STYLE_POOLS.marks, rng);
   const outfit = pickRandom(stylePools.outfit || DEFAULT_STYLE_POOLS.outfit, rng);
   const accoutrements = buildAccoutrements(
     stylePools.accoutrements || DEFAULT_STYLE_POOLS.accoutrements,
@@ -376,7 +386,8 @@ function createFreshSuspect(rosterData, options = {}) {
       hairColor: pickRandom(appPools.hairColor, rng) || { category: "dark-brown", clueText: "dark brown hair" },
       hairStyle: pickRandom(appPools.hairStyle, rng) || { category: "short-cropped", clueText: "short-cropped hair" },
       eyeColor: pickRandom(appPools.eyeColor, rng) || { category: "brown", clueText: "dark brown eyes" },
-      facialHair
+      facialHair,
+      mark
     },
     wardrobe: {
       outfit,
@@ -454,6 +465,7 @@ class SuspectEngine {
     s.appearance = s.appearance || {};
     s.appearance.facialHair =
       s.appearance.facialHair || pickRandom(stylePools.facialHair || DEFAULT_STYLE_POOLS.facialHair);
+    s.appearance.mark = s.appearance.mark || pickRandom(stylePools.marks || DEFAULT_STYLE_POOLS.marks);
     s.wardrobe = s.wardrobe || {
       outfit: pickRandom(stylePools.outfit || DEFAULT_STYLE_POOLS.outfit),
       accoutrements: buildAccoutrements(stylePools.accoutrements || DEFAULT_STYLE_POOLS.accoutrements, 1)

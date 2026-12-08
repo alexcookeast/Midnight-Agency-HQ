@@ -1594,7 +1594,7 @@
     return out;
   }
 
-  var TRAIT_NAMES = { hairColor: "Hair colour", hairStyle: "Hair style", build: "Build", height: "Height", complexion: "Skin", eyeColor: "Eyes", facialHair: "Facial hair" };
+  var TRAIT_NAMES = { hairColor: "Hair colour", hairStyle: "Hair style", build: "Build", height: "Height", complexion: "Skin", eyeColor: "Eyes", facialHair: "Facial hair", mark: "Marks" };
   var SKIN = { fair: "#F3D2B8", olive: "#D9B48C", tan: "#C99366", "deep-brown": "#6B4429", "warm-brown": "#9A6A45" };
   var HAIR = { black: "#1b1b1f", "dark-brown": "#3a2518", "light-brown": "#7a5232", blonde: "#E3C36A", "red-auburn": "#A5461F", "silver-gray": "#BFC3CC" };
   var EYE = { brown: "#4a2a12", hazel: "#8a6a2a", green: "#2f7a4a", blue: "#2f6fb0", gray: "#7b8794" };
@@ -1723,6 +1723,7 @@
     var nb = (c.notebook && c.notebook.traits) || {};
     out.push(el("div", { class: "mute", style: "margin-bottom:6px" }, "Your notebook. Turn each ◀ ▶ to try a trait and watch the lineup shrink. Nothing is filled in for you."));
     CE.TRAIT_KEYS.forEach(function (k) {
+      if (!CE.traitOptions(c, k).length) return;          // older saves have no mark on their suspects: no empty row
       var t = nb[k], reps = CE.reportsFor(c, k);
       out.push(el("div", { class: "trow" }, [
         traitScroller(c, k),
