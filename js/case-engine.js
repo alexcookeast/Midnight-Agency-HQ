@@ -904,6 +904,21 @@
     if (cand && cand.parts && cand.parts.length) return true;
     return (c && c.board || []).some(function (b) { return isTravelClue(b) && (b.stopIdx == null || b.stopIdx === c.lead); });
   }
+  // Wave 18: Agent Profile stats (cities visited, arrests made, lab score). Lives on the save state; old saves are backfilled from what they already hold.
+  function profileOf(state) {
+    if (!state) return { cities: {}, arrests: 0, labScore: 0 };
+    if (!state.profile) {
+      var cities = {};
+      (state.cases || []).forEach(function (c) { Object.keys(c.visited || {}).forEach(function (id) { if (c.visited[id]) cities[id] = 1; }); });
+      state.profile = { cities: cities, arrests: (state.stats && state.stats.solved) || 0, labScore: 0 };
+    }
+    return state.profile;
+  }
+  function noteVisit(state, placeId) { if (state && placeId) profileOf(state).cities[placeId] = 1; }
+  function noteArrest(state) { if (state) profileOf(state).arrests += 1; }
+  function noteLab(state, points) { points = Math.max(0, Math.round(Number(points) || 0)); if (state && points) profileOf(state).labScore += points; }
+  function profileStats(state) { var p = profileOf(state); return { cities: Object.keys(p.cities).length, countries: (state.passport || []).length, arrests: p.arrests, labScore: p.labScore }; }
+
   function advanceClock(c, toTs, ctx, events) {
     var dt = Math.max(0, toTs - c.lastTickAt) * Math.max(1, Number(ctx.timeScale) || 1);
     c.lastTickAt = Math.max(c.lastTickAt, toTs);
@@ -1198,7 +1213,7 @@
     agentPositions: agentPositions,
     addPing: addPing,
     toggleRuledOut: toggleRuledOut,
-    bonusClue: bonusClue, cipherLeads: cipherLeads, isTravelClue: isTravelClue, hasTravelClue: hasTravelClue, deliverCipherLead: deliverCipherLead,
+    bonusClue: bonusClue, cipherLeads: cipherLeads, profileOf: profileOf, noteVisit: noteVisit, noteArrest: noteArrest, noteLab: noteLab, profileStats: profileStats, isTravelClue: isTravelClue, hasTravelClue: hasTravelClue, deliverCipherLead: deliverCipherLead,
     currentCandidates: currentCandidates,
     uncoverTrait: uncoverTrait,
     softEscalate: softEscalate,

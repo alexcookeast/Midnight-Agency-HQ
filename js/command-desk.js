@@ -134,7 +134,7 @@
       save();
       evs.forEach(function (e) {
         if (e.type === "deadend" && AP && e.placeId) { var cc = CE.getCase(state, e.caseId); if (cc && AP.checkDecoy(cc, e.placeId)) { var df = AR.byId(e.agentId); speak(e.agentId, "I checked " + cityName(e.placeId) + ". Nothing there, that one was a false lead. Let's look at the others."); e.text = (df ? df.name.split(" ")[0] : "Sofia") + " checked " + cityName(e.placeId) + ": a false lead."; } }
-        if (e.type === "arrived") { arrivalFor(e.placeId); stopBanter(e.agentId, e.placeId); }
+        if (e.type === "arrived") { CE.noteVisit(state, e.placeId); arrivalFor(e.placeId); stopBanter(e.agentId, e.placeId); }
         if (!quiet) toast(e.text);
       });
       render();
@@ -344,9 +344,10 @@
   }
   function arrest(caseId, agentId) {
     var r = WE.attemptBust(state, ctx(), { caseId: caseId, agentId: agentId });
+    if (r.outcome === "clean") holdWrapCall(caseId);          // the Chief's wrap-up arrives as a popup after the report, not as a ring
     save();
     render();
-    if (r.outcome === "clean") captureBeat(CE.getCase(state, caseId), agentId);
+    if (r.outcome === "clean") { CE.noteArrest(state); save(); captureBeat(CE.getCase(state, caseId), agentId); }
     else interceptMiss(r);
   }
 
@@ -449,6 +450,21 @@
       el("button", { class: "btn", style: "margin-top:12px", on: { click: function () { view.dismissed[a.id] = Date.now(); closeLayer(); } } }, "Not yet")
     ]));
   }
+  // Wave 18: the Chief's post-case call is a front-and-center popup (single queue, clocks paused), not a silent entry in the Comms feed.
+  function wrapCallFor(caseId) { return CE.allComms(state).filter(function (m) { return m.caseId === caseId && m.from && m.from.id === "chief" && /^chief-wrap-/.test(String(m.boardId || "")); }).slice(-1)[0] || null; }
+  function holdWrapCall(caseId) { var m = wrapCallFor(caseId); if (m) view.ringed[m.id] = true; }
+  function chiefCallPopup(c, then) {
+    var m = wrapCallFor(c.id);
+    if (!m) { if (then) then(); return; }
+    markRead(m);
+    function done() { stopVoice(); closeLayer(); if (then) then(); }
+    openLayer(el("div", { class: "sheet", id: "chiefCall", role: "dialog", "aria-label": "Call from the Chief" }, [
+      el("div", { class: "cc-top" }, [el("span", { class: "cc-ico", "aria-hidden": "true" }, "📞"), el("div", null, [el("b", null, "The Chief"), el("div", { class: "mute" }, "Midnight Agency HQ · case #" + c.number + " debrief")]), el("button", { class: "btn", id: "chiefCallClose", "aria-label": "Close", on: { click: done } }, "✕")]),
+      el("div", { class: "cc-body", id: "chiefCallBody" }, m.body),
+      el("button", { class: "btn pink big", id: "chiefCallOk", style: "width:100%;margin-top:12px", on: { click: done } }, "Thanks, Chief")
+    ]));
+    chiefSpeak(m.body);
+  }
   function showSummary(c) {
     var s = c.summary; if (!s) return;
     openLayer(el("div", { class: "sheet" }, [
@@ -467,14 +483,20 @@
       s.unlockedAgents.length ? el("div", { class: "pill hold", style: "display:inline-block;margin-top:8px" }, "New agent joins: " + s.unlockedAgents.map(function (id) { return AR.byId(id).name; }).join(", ")) : null,
       s.ring && s.ring.leaderExposed && s.newLeaderCaseId ? el("div", { class: "pill warn", style: "display:block;margin-top:10px" }, "BIG NEWS: the ring leader has been exposed! A new high-stakes case is open.") : null,
       s.ring && s.ring.leaderCaught ? el("div", { class: "pill hold", style: "display:block;margin-top:10px" }, "The ring leader is behind bars!") : null,
-      el("button", { class: "btn pink", style: "margin-top:16px;width:100%", on: { click: function () { closeLayer(); view.caseId = (CE.activeCases(state)[0] || {}).id || null; render(); } } }, "Back to the desk")
+      el("button", { class: "btn pink", style: "margin-top:16px;width:100%", on: { click: function () { closeLayer(); view.caseId = (CE.activeCases(state)[0] || {}).id || null; render(); chiefCallPopup(c); } } }, "Back to the desk")
     ]));
   }
+  // Wave 18: Agent Profile / Passport: who you are, your numbers, and the stamps you have collected.
   function passport() {
-    openLayer(el("div", { class: "sheet" }, [
-      el("h1", null, "Passport"),
-      state.passport.length ? state.passport.map(function (st) { return el("span", { class: "stamp" }, st.city + ", " + st.country); }) : el("div", { class: "mute" }, "No stamps yet. Solve a case to collect your first one."),
-      el("button", { class: "btn", style: "margin-top:14px", on: { click: closeLayer } }, "Close")
+    var pl = MA.read().player, st = CE.profileStats(state), next = MA.nextRankInfo(pl.stars, pl.solved), name = pl.userName ? "Agent " + pl.userName : "New Recruit";
+    function tile(id, ico, n, lbl) { return el("div", { class: "pf-tile", id: id }, [el("span", { class: "pf-ico", "aria-hidden": "true" }, ico), el("b", { class: "pf-n" }, String(n)), el("span", { class: "pf-l" }, lbl)]); }
+    openLayer(el("div", { class: "sheet", id: "profileSheet", role: "dialog", "aria-label": "Agent profile", style: "width:min(640px,100%)" }, [
+      el("div", { class: "row", style: "justify-content:space-between" }, [el("h1", { style: "margin:0" }, "🛂 Agent Profile"), el("button", { class: "btn", id: "profileClose", "aria-label": "Close", on: { click: closeLayer } }, "✕")]),
+      el("div", { class: "pf-head" }, [el("div", { class: "pf-name", id: "pfName" }, name), el("div", { class: "pf-rank", id: "pfRank" }, [pl.rank || "Recruit", " · ★ " + (pl.stars || 0)]),
+        next ? el("div", { class: "mute pf-next" }, "Next rank: " + next.name + (next.starsRemaining ? " (" + next.starsRemaining + " more ★)" : "")) : el("div", { class: "mute pf-next" }, "Top rank!")]),
+      el("div", { class: "pf-tiles" }, [tile("pfCities", "🏙️", st.cities, "Cities visited"), tile("pfArrests", "🚔", st.arrests, "Arrests made"), tile("pfLab", "🧪", st.labScore, "Lab score")]),
+      el("h2", { class: "set-h", style: "margin-top:12px" }, "Passport stamps · " + state.passport.length),
+      el("div", { class: "pf-stamps", id: "pfStamps" }, state.passport.length ? state.passport.map(function (s2) { return el("span", { class: "stamp" }, s2.city + ", " + s2.country); }) : el("div", { class: "mute" }, "No stamps yet. Solve a case to collect your first one."))
     ]));
   }
 
@@ -1101,7 +1123,8 @@
     if (!view.mapPlace && !c) setIntel(null);
     pushMap();
     renderStage(); renderRoster(); renderTravelDock();
-    if (view.dossier) { if ($("layer").querySelector("#dossierSheet")) drawDossier(); else view.dossier = false; }
+    if (view.fileOf) { if ($("layer").querySelector("#suspectFile")) drawSuspectFile(); else view.fileOf = null; }
+    else if (view.dossier) { if ($("layer").querySelector("#dossierSheet")) drawDossier(); else view.dossier = false; }
     if (state) checkIncoming(false);
     if (view.drawer && !view.openMsg) renderDrawer();
   }
@@ -1152,7 +1175,7 @@
 
   // Reference reading (Factbook, dossier, brief) never costs clock: the gauge shows PAUSED and CE.pauseClock parks every case clock.
   function readingNow() { var c = state && curCase(); return referenceOpen() || view.stage === "finale" || (view.stage === "counter" && counterOpen(c)); }
-  function referenceOpen() { var l = $("layer"); return !!(l && l.querySelector(".sheet.fb, #dossierSheet, #briefSheet")); }
+  function referenceOpen() { var l = $("layer"); return !!(l && l.querySelector(".sheet.fb, #dossierSheet, #briefSheet, #suspectFile, #chiefCall, #profileSheet")); }
   function paceChip(c) {
     var g = window.TrailGauge.read(c, { now: Date.now(), speed: ctx().timeScale, reading: readingNow() });
     if (!g) return el("span", { class: "trail", "data-pace": c.id });
@@ -1422,7 +1445,7 @@
     var out = SLOTS.list().map(function (s) {
       return el("div", { class: "cand" }, [
         el("div", null, [el("div", { class: "nm" }, s.title), el("div", { class: "mute" }, s.ready ? s.blurb : s.blurb + " Coming soon.")]),
-        el("div", { class: "acts" }, [el("button", { class: "btn pink", disabled: !s.ready, on: { click: function () { SLOTS.open(s.kind, { state: state, caseId: view.caseId, onFinish: s.kind === "unblur" ? labReward : null, leads: s.kind === "cipher" && curCase() ? CE.cipherLeads(curCase(), ctx()).slice(0, 2) : null, onLead: s.kind === "cipher" ? function (lead) { var cc = curCase(); if (cc && CE.deliverCipherLead(cc, ctx(), lead)) { save(); render(); } } : null }); } } }, s.ready ? "Open" : "Soon")])
+        el("div", { class: "acts" }, [el("button", { class: "btn pink", disabled: !s.ready, on: { click: function () { SLOTS.open(s.kind, { state: state, caseId: view.caseId, onScore: function (pts) { CE.noteLab(state, pts); save(); }, onFinish: s.kind === "unblur" ? labReward : null, leads: s.kind === "cipher" && curCase() ? CE.cipherLeads(curCase(), ctx()).slice(0, 2) : null, onLead: s.kind === "cipher" ? function (lead) { var cc = curCase(); if (cc && CE.deliverCipherLead(cc, ctx(), lead)) { save(); render(); } } : null }); } } }, s.ready ? "Open" : "Soon")])
       ]);
     });
     var qs = query.get("dev") ? "?dev=1" : "";
@@ -1601,6 +1624,23 @@
     return window.SketchOverlay.node(pf.profile, o);
   }
   function tagChip(t) { return t && t !== "confirmed" ? el("span", { class: "rel rel-" + t }, REL_LABEL[t]) : null; }
+  // Wave 18: each trait is a side scroller (? > option > option ...). Turning it narrows the lineup live; nothing is filled in until the player turns it.
+  function traitScroller(c, k) {
+    var nb = (c.notebook && c.notebook.traits) || {}, t = nb[k], opts = CE.traitOptions(c, k), idx = -1;
+    if (t) opts.forEach(function (o, i) { if (o.category === t.category) idx = i; });
+    function step(d) {
+      var n = opts.length + 1, cur = (((idx + 1 + d) % n) + n) % n;
+      if (cur === 0) CE.unpin(c, k); else CE.pinManual(c, k, opts[cur - 1].category);
+      sfx("click"); save(); render();
+    }
+    return el("div", { class: "tscroll" + (t ? " known" : ""), "data-trait": k, role: "group", "aria-label": TRAIT_NAMES[k] }, [
+      el("span", { class: "ts-k" }, TRAIT_NAMES[k]),
+      el("button", { class: "btn ts-prev", "aria-label": "Previous " + TRAIT_NAMES[k], on: { click: function () { step(-1); } } }, "◀"),
+      el("span", { class: "ts-val", "aria-live": "polite" }, [t ? t.clueText : "?", t && t.tag ? tagChip(t.tag) : null, el("small", { class: "ts-n" }, (idx + 1) + "/" + opts.length)]),
+      el("button", { class: "btn ts-next", "aria-label": "Next " + TRAIT_NAMES[k], on: { click: function () { step(1); } } }, "▶"),
+      t ? el("button", { class: "btn ts-clear", "aria-label": "Clear " + TRAIT_NAMES[k], on: { click: function () { CE.unpin(c, k); save(); render(); } } }, "✕") : el("span", { class: "ts-clear-pad" })
+    ]);
+  }
   function traitPicker(c, k) {
     var reps = CE.reportsFor(c, k).filter(function (r) { return true; }), opts = CE.traitOptions(c, k);
     var out = [];
@@ -1638,6 +1678,22 @@
     ]);
   }
   // Dossier pop-up: re-drawn by render() while it is open so pins and reports stay current.
+  // Wave 18: a suspect opens as a full-file popup (single-popup queue, so the clocks pause) instead of an inline drop-down.
+  function openSuspectFile(c, suspectId) { view.fileOf = suspectId; view.dossier = false; drawSuspectFile(); }
+  function closeSuspectFile(back) { view.fileOf = null; if (back) { view.dossier = true; drawDossier(); } else { closeLayer(); render(); } }
+  function drawSuspectFile() {
+    var c = curCase(), m = c && (c.lineup || []).filter(function (x) { return x.id === view.fileOf; })[0]; if (!m) { view.fileOf = null; return; }
+    var picked = view.selected === m.id;
+    openLayer(el("div", { class: "sheet", id: "suspectFile", role: "dialog", "aria-label": "Suspect file: " + m.displayName, style: "width:min(640px,100%)" }, [
+      fileTab(["MIDNIGHT AGENCY", "CASE #" + c.number, "FULL FILE"]),
+      el("div", { class: "row", style: "justify-content:space-between;margin-bottom:6px" }, [el("h1", { style: "margin:0" }, m.displayName), el("button", { class: "btn", id: "fileClose", "aria-label": "Close", on: { click: function () { closeSuspectFile(false); } } }, "✕")]),
+      el("div", { class: "file-body" }, suspectCard(c, m)),
+      el("div", { class: "file-acts" }, [
+        el("button", { class: "btn", id: "fileBack", on: { click: function () { closeSuspectFile(true); } } }, "◀ Back to dossier"),
+        el("button", { class: "btn gold", id: "filePick", on: { click: function () { view.selected = picked ? null : m.id; closeSuspectFile(true); } } }, picked ? "Remove from warrant" : "Choose for warrant")
+      ])
+    ]));
+  }
   function openDossier(tab) { view.dossier = true; view.dtab = tab || view.dtab || "suspect"; drawDossier(); }
   function closeDossier() { view.dossier = false; closeLayer(); render(); }
   function drawDossier() {
@@ -1665,14 +1721,13 @@
   function renderWarrant(c) {
     var out = [];
     var nb = (c.notebook && c.notebook.traits) || {};
-    out.push(el("div", { class: "mute", style: "margin-bottom:6px" }, "Your notebook. Tap a line to write down a clue. Nothing is filled in for you."));
+    out.push(el("div", { class: "mute", style: "margin-bottom:6px" }, "Your notebook. Turn each ◀ ▶ to try a trait and watch the lineup shrink. Nothing is filled in for you."));
     CE.TRAIT_KEYS.forEach(function (k) {
-      var t = nb[k], open = view.pick === k;
+      var t = nb[k], reps = CE.reportsFor(c, k);
       out.push(el("div", { class: "trow" }, [
-        el("button", { class: "trait" + (t ? " known" : ""), "data-trait": k, on: { click: function () { view.pick = open ? null : k; render(); } } }, [el("span", null, TRAIT_NAMES[k] + ": " + (t ? t.clueText : "?")), t ? tagChip(t.tag) : null]),
-        t ? el("button", { class: "btn", "aria-label": "Clear " + TRAIT_NAMES[k], on: { click: function () { CE.unpin(c, k); save(); render(); } } }, "✕") : null,
+        traitScroller(c, k),
         t ? whyLine(c, k, t) : null,
-        open ? traitPicker(c, k) : null
+        reps.length ? el("div", { class: "ts-reports" }, [el("span", { class: "mute" }, "Reports: ")].concat(reps.map(function (r) { return el("button", { class: "pickbtn alt ts-rep", "data-report": r.id, on: { click: function () { CE.pinReport(c, r.id); save(); render(); } } }, [el("span", null, r.clueText), r.shown ? tagChip(r.tag) : null]); }))) : null
       ]));
     });
     var matches = WE.matchingLineup(c);
@@ -1681,12 +1736,12 @@
     else out.push(el("div", { class: "mute", style: "margin:8px 0 6px" }, matches.length === 1 ? "One match. Print the warrant!" : matches.length + " people match. Gather more clues, or gamble and pick one!"));
     matches.forEach(function (m) {
       var extra = CE.TRAIT_KEYS.filter(function (k) { return !nb[k] && m.traits[k]; }).map(function (k) { return (TRAIT_NAMES[k] || k) + ": " + niceCat(m.traits[k].category); });
-      out.push(el("button", { class: "sus" + (sel === m.id ? " sel" : ""), "data-sus": m.id, on: { click: function () { view.selected = m.id; render(); } } }, [
+      out.push(el("button", { class: "sus" + (sel === m.id ? " sel" : ""), "data-sus": m.id, on: { click: function () { openSuspectFile(c, m.id); } } }, [
         window.SketchOverlay ? suspectNode(m, { size: 56, breathe: false }) : mugshot(m, 56), el("div", null, [el("div", { style: "font-weight:800" }, m.displayName), el("div", { class: "tiny" }, extra.length ? "Also: " + extra.join(", ") : "")])
       ]));
     });
     var chosen = sel ? matches.filter(function (m) { return m.id === sel; })[0] : null;
-    if (chosen) out.push(suspectCard(c, chosen));
+    if (chosen) out.push(el("div", { class: "card mute", id: "selectedNote" }, "Selected for the warrant: " + chosen.displayName + ". Tap a name to open the full file."));
     if (matches.length) {
       out.push(el("button", { class: "btn gold", style: "width:100%;margin-bottom:10px", disabled: !sel, on: { click: function () { var r = WE.printWarrant(state, ctx(), c.id, sel); save(); toast(r.ok ? (r.gamble ? "Warrant printed. A gamble!" : "Warrant printed.") : "Pick a suspect first."); if (r.ok) chiefBeat("warrant", c.id); render(); } } }, sel ? "Print warrant" : "Pick a suspect"));
     }

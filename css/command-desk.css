@@ -688,3 +688,25 @@ i.dot { display:inline-block; width:10px; height:10px; margin-left:4px; border-r
 @keyframes noteIn { from { opacity:0; transform:translateY(-14px) scale(.9) rotate(-6deg); } to { opacity:1; } }
 @media (max-height:700px) { .note { padding:12px 16px; margin:6px auto; } .note-text { font-size:18px; } }
 @media (prefers-reduced-motion:reduce) { .note { animation:none; } }
+
+/* ---- Wave 18 slice B: eliminator scrollers, suspect file, Chief debrief, agent profile ---- */
+.tscroll { display:flex; align-items:center; gap:6px; min-height:48px; padding:2px 4px; border-radius:12px; background:rgba(148,163,184,.08); border:1px solid var(--line); }
+.tscroll.known { border-color:var(--pink); background:rgba(45,212,191,.10); }
+.ts-k { flex:0 0 92px; font-weight:800; font-size:14px; color:var(--mute); }
+.ts-val { flex:1 1 auto; min-width:0; text-align:center; font-weight:800; font-size:16px; line-height:1.2; overflow-wrap:anywhere; display:flex; align-items:center; justify-content:center; gap:6px; flex-wrap:wrap; }
+.ts-n { font-weight:600; color:var(--mute); font-size:11px; }
+.ts-prev, .ts-next, .ts-clear { min-width:44px; min-height:44px; padding:0 10px; font-size:18px; } .ts-clear-pad { flex:0 0 44px; }
+.ts-reports { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:4px 0 2px 4px; } .ts-rep { min-height:44px; }
+.trow { margin-bottom:8px; }
+#suspectFile { max-height:calc(100vh - 20px); overflow-y:auto; display:flex; flex-direction:column; }
+#suspectFile .file-body { flex:1 1 auto; min-height:0; overflow-y:auto; }
+.file-acts { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; } .file-acts .btn { flex:1 1 180px; min-height:48px; }
+#chiefCall { width:min(560px,100%); border:2px solid #F59E0B; }
+.cc-top { display:flex; align-items:center; gap:12px; } .cc-top > div { flex:1; } .cc-ico { font-size:30px; }
+.cc-body { margin-top:10px; padding:12px 14px; border-radius:12px; background:#F4EFE2; color:#1C2434; font:600 18px/1.45 Georgia,serif; max-height:42vh; overflow-y:auto; }
+.pf-head { margin:10px 0 8px; } .pf-name { font:800 24px/1.2 Georgia,serif; } .pf-rank { font-weight:800; color:var(--pink); }
+.pf-tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+.pf-tile { display:flex; flex-direction:column; align-items:center; gap:2px; padding:10px 6px; border-radius:14px; background:#F4EFE2; color:#1C2434; border:2px solid #0B1220; }
+.pf-ico { font-size:24px; } .pf-n { font-size:30px; line-height:1; } .pf-l { font-size:13px; font-weight:700; text-align:center; }
+.pf-stamps { display:flex; flex-wrap:wrap; gap:6px; max-height:26vh; overflow-y:auto; }
+@media (max-height:700px) { .ts-k { flex-basis:78px; font-size:13px; } .pf-n { font-size:26px; } .cc-body { font-size:17px; max-height:34vh; } }

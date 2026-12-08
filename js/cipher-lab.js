@@ -196,6 +196,7 @@
       var stars = starsFor(g.solved, ROUNDS), granted = 0;
       if (stars && MA && typeof MA.addStars === "function") { try { MA.addStars(stars); granted = stars; } catch (e) {} }
       api.last = { solved: g.solved, total: ROUNDS, points: g.points, stars: granted };
+      if (typeof ctx.onScore === "function") { try { ctx.onScore(g.points); } catch (e) {} }
       shell([
         el("div", { class: "cl-top" }, [el("h2", null, "Cipher Lab · report")]),
         el("div", { class: "cl-note", id: "clResult" }, g.solved + " of " + ROUNDS + " messages cracked · " + g.points + " points" + (granted ? " · +" + granted + " ⭐" : "")),

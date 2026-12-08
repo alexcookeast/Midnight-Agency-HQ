@@ -210,6 +210,7 @@
       var g = game, stars = starsFor(g.correct, ROUNDS), granted = 0;
       if (stars && MA && typeof MA.addStars === "function") { try { MA.addStars(stars); granted = stars; } catch (e) {} }
       api.last = { correct: g.correct, total: ROUNDS, points: g.points, stars: granted };
+      if (typeof ctx.onScore === "function") { try { ctx.onScore(g.points); } catch (e) {} }
       var notes = []; if (typeof ctx.onFinish === "function") { try { notes = ctx.onFinish(api.last) || []; } catch (e) { notes = []; } }   // reward hook: the desk adds a clue / trust
       shell([
         el("div", { class: "ub-top" }, [el("h2", null, "Flag Unblur · report")]),
