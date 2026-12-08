@@ -3,7 +3,7 @@ const fs = require("fs"), vm = require("vm"), assert = require("assert");
 const store = {}; global.window = global;
 global.localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
 global.CustomEvent = class { constructor(n, o) { this.n = n; this.detail = o && o.detail; } }; global.dispatchEvent = () => {};
-for (const f of ["js/ma-config.js", "js/minigame-slots.js", "js/world-factbook.js", "js/crime-generator.js", "js/suspect-generator.js", "js/agent-roster.js", "js/reliability.js", "js/crumpled-notes.js", "js/chief-calls.js", "js/case-engine.js", "js/cipher-lab.js", "js/clue-quiz.js", "js/alert-pins.js", "js/counter-attack.js", "js/local-geo.js"])
+for (const f of ["js/ma-config.js", "js/dialogue-data.js", "js/minigame-slots.js", "js/world-factbook.js", "js/crime-generator.js", "js/suspect-generator.js", "js/agent-roster.js", "js/reliability.js", "js/crumpled-notes.js", "js/chief-calls.js", "js/case-engine.js", "js/cipher-lab.js", "js/clue-quiz.js", "js/alert-pins.js", "js/counter-attack.js", "js/local-geo.js"])
   vm.runInThisContext(fs.readFileSync(f, "utf8"), { filename: f });
 let n = 0; const ok = (c, m) => { assert(c, m); n++; };
 const CE = CaseEngine, AP = AlertPins; CE.setStarterScope(null);

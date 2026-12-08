@@ -1,10 +1,10 @@
 {
  "version": 1,
- "generatedAt": "2026-12-08T11:35:41.014Z",
+ "generatedAt": "2026-12-08T21:57:20.691Z",
  "kokoro": false,
  "totalBytes": 0,
  "clipCount": 0,
- "pendingCount": 218,
+ "pendingCount": 250,
  "clips": {},
  "pending": {
   "sofia-ttpput": {
@@ -54,6 +54,198 @@
    "lang": "en",
    "voice": "bm_george",
    "text": "CAUGHT! Textbook detective work, Agent."
+  },
+  "chief-8sgvgn": {
+   "role": "chief",
+   "lang": "en",
+   "voice": "bm_george",
+   "text": "Welcome, recruit. This is the Chief of the Midnight Agency. We are always looking for sharp eyes and curious minds. I would like you to prove yourself as a recruit. Do you accept?"
+  },
+  "chief-ftk74r": {
+   "role": "chief",
+   "lang": "en",
+   "voice": "bm_george",
+   "text": "You will sit at a command desk and never leave your chair. Agents around the world follow clues for you, and you choose where they go. Ready to try?"
+  },
+  "chief-y5rfbt": {
+   "role": "chief",
+   "lang": "en",
+   "voice": "bm_george",
+   "text": "Excellent! Welcome to the Midnight Agency. I wish you a long and brilliant career, and every success on your first case. Your partner, Sofia Reyes, will train you at your desk. Good luck, recruit."
+  },
+  "chief-1yfwup8": {
+   "role": "chief",
+   "lang": "en",
+   "voice": "bm_george",
+   "text": "No problem. Call me back whenever you are ready. The desk will be waiting."
+  },
+  "chief-o72iro": {
+   "role": "chief",
+   "lang": "en",
+   "voice": "bm_george",
+   "text": "First lead on the board. Good. Keep your agents moving."
+  },
+  "chief-1j7sa7s": {
+   "role": "chief",
+   "lang": "en",
+   "voice": "bm_george",
+   "text": "I heard about that break. Lucky, maybe. Sharp agents make their own luck."
+  },
+  "chief-1w2jpzz": {
+   "role": "chief",
+   "lang": "en",
+   "voice": "bm_george",
+   "text": "Your agent says the suspect is close. Print the warrant before anyone moves."
+  },
+  "chief-rdc2t9": {
+   "role": "chief",
+   "lang": "en",
+   "voice": "bm_george",
+   "text": "Your agent says the suspect is close, and your warrant is ready. Move in."
+  },
+  "chief-xhg53k": {
+   "role": "chief",
+   "lang": "en",
+   "voice": "bm_george",
+   "text": "Warrant is on file. Now make the arrest in the right city."
+  },
+  "chief-1je8o8z": {
+   "role": "chief",
+   "lang": "en",
+   "voice": "bm_george",
+   "text": "You had a lead on the board early."
+  },
+  "chief-mkyv9t": {
+   "role": "chief",
+   "lang": "en",
+   "voice": "bm_george",
+   "text": "A lucky break helped, and your orders made the most of it."
+  },
+  "chief-1t2u6jb": {
+   "role": "chief",
+   "lang": "en",
+   "voice": "bm_george",
+   "text": "Your agent tracked the suspect down."
+  },
+  "chief-1ud6wyw": {
+   "role": "chief",
+   "lang": "en",
+   "voice": "bm_george",
+   "text": "The warrant was on file before the arrest. That is the right order."
+  },
+  "chief-11r77ek": {
+   "role": "chief",
+   "lang": "en",
+   "voice": "bm_george",
+   "text": "Debrief: no wrong turns on that one. That is how it is done."
+  },
+  "chief-1171qds": {
+   "role": "chief",
+   "lang": "en",
+   "voice": "bm_george",
+   "text": "Debrief: a few wrong turns on that one. Tidy it up next time."
+  },
+  "chief-bclrtg": {
+   "role": "chief",
+   "lang": "en",
+   "voice": "bm_george",
+   "text": "That is your first case solved."
+  },
+  "chief-w0y462": {
+   "role": "chief",
+   "lang": "en",
+   "voice": "bm_george",
+   "text": "Three cases closed. The agency is taking notice."
+  },
+  "chief-6db4ox": {
+   "role": "chief",
+   "lang": "en",
+   "voice": "bm_george",
+   "text": "Five cases closed. That is a real record."
+  },
+  "chief-1qcqx5d": {
+   "role": "chief",
+   "lang": "en",
+   "voice": "bm_george",
+   "text": "Ten cases closed. Few reach that."
+  },
+  "chief-17nbwkl": {
+   "role": "chief",
+   "lang": "en",
+   "voice": "bm_george",
+   "text": "Fifteen cases closed. Legend material."
+  },
+  "chief-ypl2ll": {
+   "role": "chief",
+   "lang": "en",
+   "voice": "bm_george",
+   "text": "The ring leader has shown their face. Expect a big case."
+  },
+  "chief-9sm125": {
+   "role": "chief",
+   "lang": "en",
+   "voice": "bm_george",
+   "text": "The ring leader is behind bars. Outstanding."
+  },
+  "sofia-11btqnb": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Hi! I'm Sofia Reyes, your partner. The Chief asked me to train you on a real case. I'll guide you step by step, and nothing you try can go wrong. Ready?"
+  },
+  "sofia-1jqxern": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Hi, I'm Sofia Reyes, your partner in the field. Let's do this together. First, read your mission briefing. Tap Next until it is done."
+  },
+  "sofia-117ygcz": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Nice. Now tap any city on the map to see what is there."
+  },
+  "sofia-1t78xku": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Good! Now tap my card, pick a city, and press Send. Start with the city where the trail begins."
+  },
+  "sofia-ydf35r": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "I'm on my way! Trips take time, so watch the clock on my card. I'll tell you when I arrive."
+  },
+  "sofia-1bch4ag": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "I'm here! Read the clue I found, then close the scene. It tells us about the suspect or the next stop."
+  },
+  "sofia-1uj706d": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Open the Dossier, tap Suspect, and tap a trait to note it down. Every clue you trust shrinks the list."
+  },
+  "sofia-1ecspsk": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "When the list is short, pick a suspect and print the warrant first. Warrant first, then the arrest."
+  },
+  "sofia-6l9r3e": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "Warrant printed! Now send me to the right city to make the arrest. You've got this, partner. I'll chat along the way."
+  },
+  "sofia-4vh8h1": {
+   "role": "sofia",
+   "lang": "en",
+   "voice": "af_heart",
+   "text": "No problem. I'll be right here whenever you want a refresher."
   },
   "sofia-uijqgq": {
    "role": "sofia",

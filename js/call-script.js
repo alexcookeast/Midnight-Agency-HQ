@@ -14,9 +14,8 @@
 
   function welcome(pl) {
     var premade = pl && pl.kind === "premade", name = pl && pl.name;
-    var open = premade
-      ? "Hello, " + name + ". This is the Chief of the Midnight Agency. I have been watching how you think, and I like what I see. You notice things other people miss. I would like you to prove yourself as a recruit. Do you accept?"
-      : "Welcome, recruit. This is the Chief of the Midnight Agency. We are always looking for sharp eyes and curious minds. I would like you to prove yourself as a recruit. Do you accept?";
+    var D = global.Dialogue, T = function (k, fb, v) { return D ? D.line(k, v) : fb.replace("{name}", (v && v.name) || ""); };
+    var open = premade ? T("chiefWelcomePremade", "Hello, {name}. This is the Chief of the Midnight Agency. Do you accept?", { name: name }) : T("chiefWelcomeGeneral", "Welcome, recruit. This is the Chief of the Midnight Agency. Do you accept?");
     return {
       id: premade ? "welcome-premade" : "welcome-general", caller: { name: "The Chief", badge: "🕶️", portrait: "chief", voice: VOICES.chief }, start: "open",
       nodes: {
@@ -24,11 +23,11 @@
           { id: "yes", label: "I accept!", words: YES, next: "yes", effects: [{ onboardingAccepted: true }, { flag: "accepted-recruit" }] },
           { id: "what", label: "What would I do?", words: WHAT, next: "what" },
           { id: "later", label: "Not yet", words: NO, next: "later" }] },
-        what: { say: "You will sit at a command desk and never leave your chair. Agents around the world follow clues for you. You choose where they go. Ready to try?", listenMs: 8000, replies: [
+        what: { say: T("chiefWelcomeWhat", "You will sit at a command desk. Ready to try?"), listenMs: 8000, replies: [
           { id: "yes", label: "Yes, let's go", words: YES, next: "yes", effects: [{ onboardingAccepted: true }, { flag: "accepted-recruit" }] },
           { id: "later", label: "Not yet", words: NO, next: "later" }] },
-        yes: { say: premade ? "Excellent, " + name + ". Your first training starts right now." : "Excellent. Your first training starts right now.", end: true, replies: [] },
-        later: { say: "No problem. Call me back whenever you are ready. The desk will be waiting.", end: true, replies: [] }
+        yes: { say: premade ? T("chiefSendoffPremade", "Excellent, {name}! Good luck.", { name: name }) : T("chiefSendoffGeneral", "Excellent! Good luck, recruit."), end: true, replies: [] },
+        later: { say: T("chiefWelcomeLater", "No problem. Call me back whenever you are ready."), end: true, replies: [] }
       }
     };
   }

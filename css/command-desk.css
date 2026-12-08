@@ -719,3 +719,15 @@ i.dot { display:inline-block; width:10px; height:10px; margin-left:4px; border-r
 .pp[data-state="caught"] .pp-svg { animation:ppgasp .5s cubic-bezier(.2,1.3,.4,1) 1 both; }
 @keyframes ppgasp { 0% { transform:scaleX(var(--pp-flip,1)) rotate(var(--pp-tilt,0deg)); } 45% { transform:scaleX(calc(var(--pp-flip,1) * 1.07)) scaleY(1.07) rotate(var(--pp-tilt,0deg)); } 100% { transform:scaleX(var(--pp-flip,1)) rotate(var(--pp-tilt,0deg)); } }
 @media (prefers-reduced-motion:reduce) { .pp-svg [data-layer="eyes"], .pp[data-state="caught"] .pp-svg { animation:none !important; } }
+
+/* ---- Wave 18: Sofia's hands-on training card. Small, top-centre under the bar, never covers the map controls or travel dock. ---- */
+.coach { position:fixed; left:50%; top:calc(var(--barh, 56px) + 8px); transform:translateX(-50%); z-index:40; display:flex; align-items:center; gap:10px; max-width:min(560px, calc(100vw - 24px)); padding:8px 10px;
+  background:rgba(18,25,42,.94); color:#F4EFE2; border:2px solid #2DD4BF; border-radius:14px; box-shadow:0 6px 20px rgba(0,0,0,.4); }
+.coach-badge { flex:none; width:44px; height:44px; display:grid; place-items:center; font-size:26px; border-radius:50%; background:#F4EFE2; border:2px solid #2DD4BF; }
+.coach-body { min-width:0; flex:1; }
+.coach-step { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#2DD4BF; font-weight:800; }
+.coach-text { font-size:15px; line-height:1.3; }
+.coach-x { flex:none; min-width:44px; min-height:44px; }
+.coach-glow { outline:3px solid #2DD4BF; outline-offset:3px; animation:coachpulse 1.4s ease-in-out infinite; }
+@keyframes coachpulse { 50% { outline-color:rgba(45,212,191,.25); } }
+@media (prefers-reduced-motion:reduce) { .coach-glow { animation:none; } }

@@ -36,6 +36,7 @@ function add(role, lang, text, extra = {}) {
 const SO = Dialogue.SOFIA, CH = Dialogue.CHIEF, G = Dialogue.GENERIC;
 SO.spotted.forEach((t) => add("sofia", "en", t));
 Object.values(CH).forEach((arr) => arr.forEach((t) => add("chief", "en", t)));
+Object.entries(Dialogue.SCRIPTS).forEach(([k, t]) => { if (!/\{\w+\}/.test(t)) add(k.startsWith("chief") ? "chief" : "sofia", "en", t); });   // Wave 18 scripts; lines with a {name}/{rank}/{first} gap are spoken live
 G.nudge.forEach((t) => add("sofia", "en", t));                                    // city-free banter
 const cityOf = (id) => ((WF && WF.PLACES.filter((p) => p.id === id)[0]) || {}).city || id;
 for (const [id, info] of Object.entries(Dialogue.CITIES)) {

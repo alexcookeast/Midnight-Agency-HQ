@@ -1902,7 +1902,7 @@
     var script = custom || window.CallScript.welcome(pl);
     window.CallUI.open({ script: script, sound: soundOn, sheetId: "obWelcome", idPrefix: "ob", onEnd: function (s) {
       if (custom) { window.CallScript.apply(s, { MA: MA }); applyCharacterFlags(s); }
-      if (custom || window.CallScript.accepted(s)) tutorialSlide(0);
+      if (custom || window.CallScript.accepted(s)) tutorialSlide();
     } });
   }
   function applyCharacterFlags(s) { if (window.CharacterStore) (s.effects || []).forEach(function (e) { if (e && e.flag) window.CharacterStore.setFlag(e.flag); }); }
@@ -1932,22 +1932,68 @@
     script.nodes.routeAck = { say: "Understood, boss. Opening the route map. Show me where to go.", end: true, replies: [] };
     return script;
   }
-  function tutorialSlide(i) {
-    var sl = OB.slides(), cur = sl[i], last = i === sl.length - 1;
+  var PARTNER_ID = "sofia";   // the permanent partner
+  // Wave 18: after the Chief's send-off Sofia takes over with a hands-on training on a real first case (see js/sofia-coach.js).
+  function tutorialSlide() {
+    var D = window.Dialogue;
     openLayer(el("div", { class: "sheet", id: "obTutorial" }, [
-      el("div", { class: "mute" }, "Quick training · " + (i + 1) + " of " + sl.length),
-      el("h1", null, cur.title), el("div", { style: "font-size:17px;line-height:1.5" }, cur.body),
+      el("div", { class: "mute" }, "Field training"),
+      el("div", { style: "display:flex;gap:12px;align-items:center" }, [el("span", { class: "coach-badge", "aria-hidden": "true" }, (AR.byId(PARTNER_ID) || {}).badge || "S"), el("h1", { style: "margin:0" }, "Meet Sofia Reyes")]),
+      el("div", { id: "obHandoff", style: "font-size:17px;line-height:1.5;margin-top:10px" }, D ? D.line("sofiaHandoff") : "Hi! I'm Sofia Reyes, your partner. Ready?"),
       el("div", { style: "display:flex;gap:8px;margin-top:14px" }, [
-        i ? el("button", { class: "btn", on: { click: function () { tutorialSlide(i - 1); } } }, "Back") : null,
-        el("button", { class: "btn pink", id: "obNext", style: "flex:1", on: { click: function () { last ? finishOnboarding() : tutorialSlide(i + 1); } } }, last ? "Start my first mission" : "Next")
+        el("button", { class: "btn", id: "obSkip", on: { click: function () { finishOnboarding(false); } } }, "Skip training"),
+        el("button", { class: "btn pink", id: "obNext", style: "flex:1", on: { click: function () { finishOnboarding(true); } } }, "Start training")
       ])
     ]));
+    if (D) speak(PARTNER_ID, D.line("sofiaHandoff"));
   }
-  function finishOnboarding() {
+  function finishOnboarding(train) {
     MA.writePlayer({ onboarded: true });
     closeLayer();
+    view.firstBriefed = true;
     newCase();
-    var c = curCase(); if (c) showBrief(c, "Your first mission");
+    var c = curCase(); if (!c) return;
+    showBrief(c, "Your first mission");
+    if (train !== false) startCoach(c); else if (window.Dialogue) speak(PARTNER_ID, window.Dialogue.line("sofiaTutorialSkip"));
+  }
+  // ---- Sofia's coach card: a small non-blocking card that follows the recruit's real actions. It never opens a popup and never pauses the clocks.
+  var coach = null, coachTimer = null;
+  function coachSnap() {
+    var c = curCase(), a = state && state.agents[PARTNER_ID];
+    if (!c || !a) return null;
+    var traits = c.notebook && c.notebook.traits ? Object.keys(c.notebook.traits).filter(function (k) { return c.notebook.traits[k]; }).length : 0;
+    if ($("briefSheet")) coach.briefSeen = true; if (view.stage === "scene") coach.sceneSeen = true;
+    return { briefSeen: coach.briefSeen, briefOpen: !!$("briefSheet"), cityTapped: view.mapPlace && view.mapPlace !== coach.base.mapPlace, status: a.status, sceneSeen: coach.sceneSeen, traits: traits, warrant: !!c.warrant, busy: view.stage === "scene" || view.stage === "counter", elapsed: Date.now() - coach.t0 };
+  }
+  function startCoach(c) {
+    if (!window.SofiaCoach || !c) return;
+    stopCoach();
+    coach = { idx: -1, caseId: c.id, t0: Date.now(), briefSeen: false, base: { mapPlace: view.mapPlace, boardLen: (c.board || []).length }, doneAt: 0 };
+    coachTimer = setInterval(coachTick, 450); coachTick();
+  }
+  function stopCoach() { clearInterval(coachTimer); coachTimer = null; coach = null; var n = $("sofiaCoach"); if (n) n.remove(); document.querySelectorAll(".coach-glow").forEach(function (e) { e.classList.remove("coach-glow"); }); }
+  function coachTick() {
+    if (!coach || !state) return;
+    var snap = coachSnap(); if (!snap || curCase().id !== coach.caseId) { stopCoach(); return; }
+    var SC = window.SofiaCoach, next = SC.advance(Math.max(coach.idx, 0), snap);
+    if (next !== coach.idx) { coach.idx = next; coachDraw(); coachSay(); if (next === SC.STEPS.length - 1) coach.doneAt = Date.now(); }
+    if (coach.doneAt && Date.now() - coach.doneAt > 14000) { stopCoach(); return; }
+    coachGlow();
+  }
+  function coachSay() { speak(PARTNER_ID, window.SofiaCoach.text(coach.idx)); }
+  function coachGlow() {
+    var st = window.SofiaCoach.STEPS[coach.idx], want = st && st.glow === "roster" ? ".rcard[data-rid=\"" + PARTNER_ID + "\"]" : st && st.glow === "dossier" ? "#caseBtn" : null;
+    document.querySelectorAll(".coach-glow").forEach(function (e) { if (!want || !e.matches(want)) e.classList.remove("coach-glow"); });
+    if (want && !popupBusy()) { var t = document.querySelector(want); if (t) t.classList.add("coach-glow"); }
+  }
+  function coachDraw() {
+    var SC = window.SofiaCoach, i = coach.idx, last = i === SC.STEPS.length - 1, old = $("sofiaCoach"); if (old) old.remove();
+    var card = el("div", { id: "sofiaCoach", class: "coach", role: "status", "aria-live": "polite" }, [
+      el("span", { class: "coach-badge", "aria-hidden": "true" }, (AR.byId(PARTNER_ID) || {}).badge || "S"),
+      el("div", { class: "coach-body" }, [el("div", { class: "coach-step" }, last ? "Training complete" : "Training · step " + (i + 1) + " of " + SC.count()), el("div", { class: "coach-text", id: "coachText" }, SC.text(i))]),
+      el("button", { class: "btn coach-x", id: "coachSkip", "aria-label": "Skip training", on: { click: function () { var D = window.Dialogue; stopCoach(); if (D) speak(PARTNER_ID, D.line("sofiaTutorialSkip")); } } }, last ? "Got it" : "Skip")
+    ]);
+    document.body.appendChild(card);
   }
   var codenameLater = false;
   function maybeOfferCodename() {
@@ -1997,7 +2043,7 @@
     document.addEventListener("visibilitychange", function () { if (!document.hidden) runTick(false); });
     window.addEventListener("storage", function (e) { if (e.key === MA.STORAGE_KEY) renderBar(); });
     if (window.VoicePlayer) window.VoicePlayer.onDegraded(function (on) { var r = $("roster"); if (r) r.classList.toggle("comms-degraded", !!on); });
-  window.__desk = { roster: function () { return (roster && roster.crimeRings) || {}; }, popupBusy: popupBusy, openSide: function (t) { view.tab = t || "board"; view.sideOpen = true; if (view.stage === "scene" || view.stage === "counter") view.stage = "map"; render(); }, closeSide: function () { view.sideOpen = false; render(); }, startOnboarding: startOnboarding, showBrief: showBrief, state: function () { return state; }, ctx: ctx, render: render, map: function () { return map; }, openFactbook: openFactbook, openDrawer: openDrawer, startPlot: startPlot, startPlotAdvanced: startPlotAdvanced, travel: function () { return travel; }, pickDest: pickDest, agentSheet: agentSheet, plotter: function () { return plotter; }, agentCheckin: agentCheckin, setStage: function (s) { setStage(s); renderStage(); renderRoster(); }, selectAgent: selectAgent, maybeCounter: maybeCounter, forceCounter: function (kind) { var c = curCase(), CA = window.CounterAttack; if (!c || !CA) return null; if (c.counter && c.counter.status === "open") { setStage("counter"); return c.counter; } var k = CA.KINDS; var save0 = c.counterLog; c.counterLog = kind ? [{ kind: k.filter(function (x) { return x !== kind; })[0], stopIdx: -9 }] : (c.counterLog || []); var cx = ctx(); cx.counterOdds = 1; var deps = quizDeps(); deps.pool = WF.PLACES; var r = CA.roll(c, cx, "orders", deps); if (kind && c.counterLog.length && c.counterLog[0].stopIdx === -9) c.counterLog.shift(); if (r) { save(); view.stage = "counter"; render(); } return r; }, view: function () { return view; } };
+  window.__desk = { roster: function () { return (roster && roster.crimeRings) || {}; }, popupBusy: popupBusy, openSide: function (t) { view.tab = t || "board"; view.sideOpen = true; if (view.stage === "scene" || view.stage === "counter") view.stage = "map"; render(); }, closeSide: function () { view.sideOpen = false; render(); }, startOnboarding: startOnboarding, startCoach: startCoach, coachState: function () { return coach && { idx: coach.idx, snap: coachSnap() }; }, showBrief: showBrief, state: function () { return state; }, ctx: ctx, render: render, map: function () { return map; }, openFactbook: openFactbook, openDrawer: openDrawer, startPlot: startPlot, startPlotAdvanced: startPlotAdvanced, travel: function () { return travel; }, pickDest: pickDest, agentSheet: agentSheet, plotter: function () { return plotter; }, agentCheckin: agentCheckin, setStage: function (s) { setStage(s); renderStage(); renderRoster(); }, selectAgent: selectAgent, maybeCounter: maybeCounter, forceCounter: function (kind) { var c = curCase(), CA = window.CounterAttack; if (!c || !CA) return null; if (c.counter && c.counter.status === "open") { setStage("counter"); return c.counter; } var k = CA.KINDS; var save0 = c.counterLog; c.counterLog = kind ? [{ kind: k.filter(function (x) { return x !== kind; })[0], stopIdx: -9 }] : (c.counterLog || []); var cx = ctx(); cx.counterOdds = 1; var deps = quizDeps(); deps.pool = WF.PLACES; var r = CA.roll(c, cx, "orders", deps); if (kind && c.counterLog.length && c.counterLog[0].stopIdx === -9) c.counterLog.shift(); if (r) { save(); view.stage = "counter"; render(); } return r; }, view: function () { return view; } };
   }
   load().then(boot).catch(function (e) {
     $("feed").innerHTML = "";

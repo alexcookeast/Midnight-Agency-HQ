@@ -199,10 +199,10 @@
   function starter(role, name) {
     var d = {};
     if (role === "chief") {
-      d.welcome = { text: "Hello, {name}. This is the Chief. I would like you to prove yourself as a recruit. Do you accept?", cue: "ring", choices: [
+      d.welcome = { text: "Hello, {name}. This is the Chief of the Midnight Agency. I would like you to prove yourself as a recruit. Do you accept?", cue: "ring", choices: [
         { label: "I accept!", matchKeywords: ["yes", "accept", "ready"], nextNodeId: "welcomeYes", effects: { trustDelta: 1, grantClue: false, setFlag: "accepted-recruit" } },
         { label: "Not yet", matchKeywords: ["later", "not yet"], nextNodeId: null, effects: { trustDelta: 0, grantClue: false, setFlag: null } }] };
-      d.welcomeYes = { text: "Excellent. Your first training starts right now.", cue: "none", choices: [] };
+      d.welcomeYes = { text: "Excellent! Welcome to the Midnight Agency. I wish you a long and brilliant career. Your partner, Sofia Reyes, will train you at your desk. Good luck.", cue: "none", choices: [] };
     } else if (role === "agent") {
       d.fieldCheckIn = { text: "Hi boss, it's " + name + " in {city}. Where should I look first?", cue: "ring", choices: [
         { label: "Check the market", matchKeywords: ["market", "shops"], nextNodeId: "good", effects: { trustDelta: 1, grantClue: true, setFlag: null } },

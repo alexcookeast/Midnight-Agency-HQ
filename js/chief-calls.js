@@ -7,13 +7,15 @@
 (function (global) {
   "use strict";
   var CHIEF = { id: "chief", name: "The Chief", voice: { pitch: 0.95, rate: 0.97, gender: "m" }, foley: "chime", prefer: ["ryan", "guy", "daniel", "arthur", "david", "uk english"] };
+  // All wording lives in js/dialogue-data.js (SCRIPTS) so the GM Suite Script Editor can change it. These keep the line / recap pairing and the order.
   var MID = {
-    firstTrail: { once: true, line: "First lead on the board. Good. Keep your agents moving." },
-    lucky: { line: "I heard about that break. Lucky, maybe. Sharp agents make their own luck." },
-    located: { line: "Your agent says the suspect is close. Print the warrant before anyone moves." },
-    warrant: { line: "Warrant is on file. Make the arrest in the right city." }
+    firstTrail: { once: true, order: 1, live: "chiefFirstTrail", recap: "chiefRecapFirstTrail" },
+    lucky: { order: 2, live: "chiefLucky", recap: "chiefRecapLucky" },
+    located: { order: 3, live: "chiefLocated", liveWarrant: "chiefLocatedWarrant", recap: "chiefRecapLocated" },
+    warrant: { order: 4, live: "chiefWarrant", recap: "chiefRecapWarrant" }
   };
-  var MILESTONES = { 1: "That is your first case solved.", 3: "Three cases closed. The agency is taking notice.", 5: "Five cases closed. That is a real record.", 10: "Ten cases closed. Few reach that.", 15: "Fifteen cases closed. Legend material." };
+  var MILESTONES = { 1: "chiefMilestone1", 3: "chiefMilestone3", 5: "chiefMilestone5", 10: "chiefMilestone10", 15: "chiefMilestone15" };
+  function say(key, vars) { var D = global.Dialogue; return D ? D.line(key, vars) : ""; }
 
   function ensure(state) { if (!state.chief) state.chief = { given: {}, queue: [] }; return state.chief; }
   function addCall(c, ctx, text, key) {
@@ -21,29 +23,35 @@
     return CE.addComm(c, ctx, { id: "chief-" + key + "-" + ctx.now, type: "hq", text: text, channel: "call", chief: true });
   }
 
-  // Mid-mission achievement. data: optional extra. Returns the comm when a call went out now.
+  // Mid-mission achievement. In real time the call rings now and must be true now (so "print the warrant" is never said once it is printed).
+  // In mission time it is held and, at wrap-up, replayed as a past-tense recap in the order things happened. Returns the comm when a call went out now.
   function award(state, c, ctx, key, data) {
     var def = MID[key], ch = ensure(state); if (!def) return null;
     var id = def.once ? key : key + ":" + c.id;
     if (ch.given[id]) return null;
     ch.given[id] = true;
-    if (ctx.timeMode === "real") return addCall(c, ctx, def.line, key);
-    ch.queue.push({ caseId: c.id, key: key, line: def.line });
+    var liveKey = key === "located" && c.warrant && def.liveWarrant ? def.liveWarrant : def.live;
+    if (ctx.timeMode === "real") return addCall(c, ctx, say(liveKey), key);
+    ch.queue.push({ caseId: c.id, key: key, at: ctx.now || 0, order: def.order });
     return null;
   }
 
-  // Mission wrap-up: held lines for this case plus the wrap-up achievements, as one call.
+  // Mission wrap-up, one call, always in the order it makes sense to hear it:
+  // 1 result  2 recap of what happened (earliest first)  3 case milestone  4 ring leader  5 promotion  6 new crew and level-ups
   function wrapUp(state, c, ctx, summary, solvedCount) {
-    var ch = ensure(state), lines = [], kept = [];
-    ch.queue.forEach(function (q) { if (q.caseId === c.id) lines.push(q.line); else kept.push(q); });
+    var ch = ensure(state), held = [], kept = [], lines = [];
+    ch.queue.forEach(function (q) { if (q.caseId === c.id) held.push(q); else kept.push(q); });
     ch.queue = kept;
+    held.sort(function (a, b) { return (a.at - b.at) || (a.order - b.order); });
+    if (summary) lines.push(say(summary.falseArrests || summary.wrongTrips ? "chiefClosedMessy" : "chiefClosedClean"));
+    held.forEach(function (q) { var d = MID[q.key]; if (d) lines.push(say(d.recap)); });
     if (summary) {
-      lines.push(summary.rankAfter && summary.rankBefore !== summary.rankAfter ? "Promotion approved. You are now " + summary.rankAfter + "." : (summary.falseArrests || summary.wrongTrips ? "Case closed. Clean it up next time." : "Case closed. No wrong turns. That is how it is done."));
-      (summary.unlockedAgents || []).forEach(function (id) { var d = global.AgentRoster && global.AgentRoster.byId(id); if (d) lines.push(d.name.split(" ")[0] + " is joining your crew. Show them the ropes."); });
-      (summary.agents || []).filter(function (a) { return a && a.leveledUp; }).forEach(function (a) { var d = global.AgentRoster && global.AgentRoster.byId(a.id); if (d) lines.push(d.name.split(" ")[0] + " stepped up a level. Your orders did that."); });
-      if (summary.ring && summary.ring.leaderExposed) lines.push("The ring leader has shown their face. Expect a big case.");
-      if (summary.ring && summary.ring.leaderCaught) lines.push("The ring leader is behind bars. Outstanding.");
-      if (MILESTONES[solvedCount] && !ch.given["m" + solvedCount]) { ch.given["m" + solvedCount] = true; lines.push(MILESTONES[solvedCount]); }
+      if (MILESTONES[solvedCount] && !ch.given["m" + solvedCount]) { ch.given["m" + solvedCount] = true; lines.push(say(MILESTONES[solvedCount])); }
+      if (summary.ring && summary.ring.leaderExposed) lines.push(say("chiefRingExposed"));
+      if (summary.ring && summary.ring.leaderCaught) lines.push(say("chiefRingCaught"));
+      if (summary.rankAfter && summary.rankBefore !== summary.rankAfter) lines.push(say("chiefPromotion", { rank: summary.rankAfter }));
+      (summary.unlockedAgents || []).forEach(function (id) { var d = global.AgentRoster && global.AgentRoster.byId(id); if (d) lines.push(say("chiefJoined", { first: d.name.split(" ")[0] })); });
+      (summary.agents || []).filter(function (a) { return a && a.leveledUp; }).forEach(function (a) { var d = global.AgentRoster && global.AgentRoster.byId(a.id); if (d) lines.push(say("chiefLeveled", { first: d.name.split(" ")[0] })); });
     }
     if (!lines.length) return null;
     return addCall(c, ctx, lines.join(" "), "wrap");

@@ -31,9 +31,8 @@ const U = "http://localhost:8127/", KEY = "midnight_agency_config_v1";
   let w = await page.locator("#obWelcome").innerText();
   ok(/Welcome, recruit/.test(w) && /prove yourself as a recruit/.test(w), "general welcome, not personalised");
   await page.locator("#obWelcome [data-reply=yes]").tap();
-  for (let i = 0; i < 4; i++) { await page.waitForSelector("#obTutorial"); ok(/of 5/.test(await page.locator("#obTutorial").innerText()), "tutorial slide " + (i + 1)); await page.locator("#obNext").tap(); }
-  const lastTxt = await page.locator("#obTutorial").innerText(); ok(/Start my first mission/.test(lastTxt), "last slide starts the mission");
-  await page.locator("#obNext").tap(); await page.waitForSelector(".ds-card.ds-scene");
+  await page.waitForSelector("#obTutorial"); const hand = await page.locator("#obTutorial").innerText(); ok(/Sofia Reyes/.test(hand) && /Start training/.test(hand), "Sofia takes over for hands-on training after the Chief");
+  await page.locator("#obNext").tap(); await page.waitForSelector(".ds-card.ds-scene"); await page.waitForSelector("#sofiaCoach"); ok(/step 1 of/.test(await page.locator("#sofiaCoach").innerText()) && /Sofia Reyes/.test(await page.locator("#coachText").innerText()), "Sofia's coach card starts at step 1 beside the briefing");
   let br = await page.locator(".ds-card").innerText(); ok(/Where:/.test(br) && /What:/.test(br), "beat 1 names where and what");
   await page.locator("#dsNext").tap(); await page.waitForSelector(".ds-card.ds-object"); br = await page.locator(".ds-card").innerText(); ok(/First lead:/.test(br), "beat 2 shows the stolen object and the first lead");
   await page.locator("#dsNext").tap(); await page.waitForSelector(".ds-card.ds-gang"); await page.locator("#dsNext").tap(); await page.waitForSelector(".ds-card.ds-dispatch");

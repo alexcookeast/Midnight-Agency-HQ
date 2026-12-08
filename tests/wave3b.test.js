@@ -4,7 +4,7 @@ const store = {};
 global.window = global;
 global.localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
 global.CustomEvent = class { constructor(n, o) { this.n = n; this.detail = o && o.detail; } }; global.dispatchEvent = () => {};
-for (const f of ["js/ma-config.js", "js/world-factbook.js", "js/crime-generator.js", "js/suspect-generator.js", "js/agent-roster.js", "js/reliability.js", "js/crumpled-notes.js", "js/chief-calls.js", "js/case-engine.js", "js/voice-input.js", "js/call-script.js", "js/sketch-overlay.js", "js/onboarding.js"])
+for (const f of ["js/ma-config.js", "js/dialogue-data.js", "js/world-factbook.js", "js/crime-generator.js", "js/suspect-generator.js", "js/agent-roster.js", "js/reliability.js", "js/crumpled-notes.js", "js/chief-calls.js", "js/case-engine.js", "js/voice-input.js", "js/call-script.js", "js/sketch-overlay.js", "js/onboarding.js"])
   vm.runInThisContext(fs.readFileSync(f, "utf8"), { filename: f });
 let n = 0; const ok = (c, m) => { assert(c, m); n++; };
 const V = VoiceInput, CS = CallScript, SO = SketchOverlay, CE = CaseEngine, MA = MidnightAgencyConfig; CE.setStarterScope(null);
