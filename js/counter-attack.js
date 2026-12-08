@@ -40,10 +40,16 @@
     return true;
   }
 
-  function scrambleRound(c, ctx, rng) {
+  // Case-relevant word: the country of the run the partner is on (single word, 4-8 letters), so the jammed radio is about THIS case.
+  function caseWords(c, deps) {
+    var out = [], p = deps && deps.place && deps.focusPlaceId ? deps.place(deps.focusPlaceId) : null;
+    if (p && p.country) { var w = String(p.country).toUpperCase(); if (/^[A-Z]{4,8}$/.test(w)) out.push(w); }
+    return out;
+  }
+  function scrambleRound(c, ctx, rng, deps) {
     var CL = global.CipherLab && global.CipherLab.core; if (!CL) return null;
     var avoid = log(c).filter(function (x) { return x.plain; }).map(function (x) { return x.plain; });
-    return CL.makeSimple(rng, avoid);               // 4-5 letter word, shift 1-5, shift not told
+    return CL.makeSimple(rng, avoid, caseWords(c, deps));               // 4-8 letter word (this run's country first), shift 1-5, shift not told
   }
   function decoyRound(c, ctx, deps) {
     var CQ = global.ClueQuiz; if (!CQ || !deps || !deps.place) return null;
@@ -56,8 +62,8 @@
     if (!allowed(c, trigger)) return null;
     var rng = (ctx && typeof ctx.rng === "function") ? ctx.rng : Math.random;
     if (rng() >= oddsFor(ctx, trigger)) return null;
-    var kind = pickKind(c, rng), round = kind === "scramble" ? scrambleRound(c, ctx, rng) : decoyRound(c, ctx, deps);
-    if (!round && kind === "decoy") { kind = "scramble"; round = scrambleRound(c, ctx, rng); }
+    var kind = pickKind(c, rng), round = kind === "scramble" ? scrambleRound(c, ctx, rng, deps) : decoyRound(c, ctx, deps);
+    if (!round && kind === "decoy") { kind = "scramble"; round = scrambleRound(c, ctx, rng, deps); }
     if (!round) return null;
     c.counter = { id: "ca" + (seenCount(c) + 1), kind: kind, trigger: trigger, stopIdx: Math.max(0, c.progress || 0), status: "open", tries: 0, hints: 0, at: (ctx && ctx.now) || Date.now(), round: round, reward: null };
     return c.counter;
@@ -114,6 +120,6 @@
     return { ok: true };
   }
 
-  global.CounterAttack = { roll: roll, allowed: allowed, isOpen: isOpen, lines: lines, hint: hint, checkScramble: checkScramble, answerDecoy: answerDecoy, solve: solve, skip: skip,
+  global.CounterAttack = { caseWords: caseWords, roll: roll, allowed: allowed, isOpen: isOpen, lines: lines, hint: hint, checkScramble: checkScramble, answerDecoy: answerDecoy, solve: solve, skip: skip,
     MAX_PER_CASE: MAX_PER_CASE, MIN_BOARD: MIN_BOARD, LEVEL_CAP: LEVEL_CAP, ODDS: ODDS, KINDS: KINDS, oddsFor: oddsFor };
 })(typeof window !== "undefined" ? window : globalThis);

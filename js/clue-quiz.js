@@ -73,11 +73,11 @@
   // "While you wait": an easy practice question so the desk is never dead air. { question, options:[{pid,label}], correctId }
   function bonus(c, deps, pool) {
     c.bonusN = c.bonusN || 0;
-    var ids = (c.route || []).slice(0, Math.max(1, (c.progress || 0) + 1)), pid = ids[hash(c.id + ":b" + c.bonusN) % ids.length], p = deps.place(pid); if (!p) return null;
+    var ids = (c.route || []).slice(0, Math.max(1, (c.progress || 0) + 1)), pid = deps.focusPlaceId && deps.place(deps.focusPlaceId) ? deps.focusPlaceId : ids[hash(c.id + ":b" + c.bonusN) % ids.length], p = deps.place(pid); if (!p) return null;
     var others = (pool || []).filter(function (x) { return x.iso2 !== p.iso2; }), countries = {}, opts = [{ id: p.id, name: p.country }];
     for (var i = 0; i < others.length && opts.length < 3; i += 1) { var o = others[(hash(c.id + ":b" + c.bonusN + ":" + i) + i * 7) % others.length]; if (!countries[o.country] && o.country !== p.country) { countries[o.country] = 1; opts.push({ id: o.id, name: o.country }); } }
     opts.sort(function (a, b) { return hash(a.id + c.bonusN) - hash(b.id + c.bonusN); });
-    return { question: "Quick quiz: which country is " + p.city + " in?", options: opts.map(function (o) { return { pid: o.id, label: o.name }; }), correctId: p.id, bonus: true };
+    return { question: deps.focusPlaceId ? "Quick quiz: this run is headed for " + p.city + ". Which country is " + p.city + " in?" : "Quick quiz: which country is " + p.city + " in?", options: opts.map(function (o) { return { pid: o.id, label: o.name }; }), correctId: p.id, bonus: true };
   }
   function bonusDone(c) { c.bonusN = (c.bonusN || 0) + 1; }
 

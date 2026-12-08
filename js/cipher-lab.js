@@ -9,7 +9,7 @@
   var A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
   // Short, kid-friendly spy + geography words (letters only). A little French is sprinkled in on purpose.
   var WORDS = ["PASSPORT", "HARBOR", "COMPASS", "ISLAND", "RIVER", "MOUNTAIN", "DESERT", "TRAIN", "AIRPORT", "MARKET", "LANTERN", "BRIDGE",
-    "TICKET", "SUITCASE", "DETECTIVE", "SECRET", "SIGNAL", "AGENT", "CLUE", "MAP", "FLAG", "COAST", "VALLEY", "FOREST", "CASTLE", "TOWER",
+    "TICKET", "SUITCASE", "DETECTIVE", "SECRET", "SIGNAL", "MAP", "FLAG", "COAST", "VALLEY", "FOREST", "CASTLE", "TOWER",
     "BONJOUR", "MERCI", "FROMAGE", "BAGUETTE", "VOYAGE", "LUNE"];
   var PHRASES = ["MEET AT THE HARBOR", "THE TRAIN LEAVES AT NOON", "LOOK NEAR THE BRIDGE", "FOLLOW THE RIVER NORTH", "THE FLAG IS RED AND WHITE",
     "BON VOYAGE AGENT", "SECRET MAP IN THE MARKET", "CATCH THE NIGHT FERRY"];
@@ -26,22 +26,24 @@
   function caesarDecode(t, n) { return shiftText(String(t).toUpperCase(), -n); }
   function atbash(t) { return String(t).toUpperCase().replace(/[A-Z]/g, function (ch) { return A[25 - A.indexOf(ch)]; }); }
 
-  function makeRound(level, rng, avoid) {
+  function makeRound(level, rng, avoid, leads) {
     rng = rng || Math.random;
     var s = settings(level), list = s.phrases ? PHRASES.concat(WORDS) : WORDS;
     var fresh = list.filter(function (w) { return !avoid || avoid.indexOf(w) < 0; });
     var pool = fresh.length ? fresh : list;
     if (s.phrases) { var ph = pool.filter(function (w) { return w.indexOf(" ") > 0; }); if (ph.length && rng() < 0.6) pool = ph; }
-    var plain = pool[Math.floor(rng() * pool.length) % pool.length];
-    if (s.mode === "atbash") return { mode: "atbash", plain: plain, cipher: atbash(plain), shift: null, level: s.level };
-    var shift = 1 + Math.floor(rng() * s.maxShift) % s.maxShift;
-    return { mode: s.mode, plain: plain, cipher: caesarEncode(plain, shift), shift: shift, level: s.level };
+    var lead = (leads || []).filter(function (l) { return !avoid || avoid.indexOf(l.word) < 0; })[0], plain = lead ? lead.word : pool[Math.floor(rng() * pool.length) % pool.length], rd;
+    if (s.mode === "atbash") rd = { mode: "atbash", plain: plain, cipher: atbash(plain), shift: null, level: s.level };
+    else { var shift = 1 + Math.floor(rng() * s.maxShift) % s.maxShift; rd = { mode: s.mode, plain: plain, cipher: caesarEncode(plain, shift), shift: shift, level: s.level }; }
+    if (lead) rd.lead = lead;           // case payoff: solving it delivers a real lead (see CaseEngine.cipherLeads)
+    return rd;
   }
   // Counter-attack round: a short 4-5 letter spy/travel word, shift 1-5, and the shift is NOT told (the player turns the dial until it reads as a word).
-  var SIMPLE = ["TRAIN", "AGENT", "CLUE", "FLAG", "COAST", "TOWER", "RIVER", "PLANE", "TAXI", "BOAT", "PORT", "GATE", "CODE", "LAKE", "CAMP", "SHIP", "SAFE", "MAPS", "CAPE", "ROAD"];
-  function makeSimple(rng, avoid) {
+  var SIMPLE = ["TRAIN", "AGENT", "FLAG", "COAST", "TOWER", "RIVER", "PLANE", "TAXI", "BOAT", "PORT", "GATE", "CODE", "LAKE", "CAMP", "SHIP", "SAFE", "MAPS", "CAPE", "ROAD"];
+  function makeSimple(rng, avoid, extra) {
     rng = rng || Math.random;
-    var fresh = SIMPLE.filter(function (w) { return !avoid || avoid.indexOf(w) < 0; }), pool = fresh.length ? fresh : SIMPLE;
+    var mine = (extra || []).filter(function (w) { return /^[A-Z]{4,8}$/.test(w) && (!avoid || avoid.indexOf(w) < 0); });       // Wave 18: case words (e.g. the run's country) come first
+    var fresh = SIMPLE.filter(function (w) { return !avoid || avoid.indexOf(w) < 0; }), pool = mine.length ? mine : fresh.length ? fresh : SIMPLE;
     var plain = pool[Math.floor(rng() * pool.length) % pool.length], shift = 1 + Math.floor(rng() * 5) % 5;
     return { mode: "caesar-hidden", plain: plain, cipher: caesarEncode(plain, shift), shift: shift, level: 1 };
   }
@@ -146,7 +148,7 @@
 
     function next() {
       if (g.n >= ROUNDS) return finish();
-      g.round = makeRound(level, rng, g.seen); g.seen.push(g.round.plain);
+      g.round = makeRound(level, rng, g.seen, ctx.leads); g.seen.push(g.round.plain);
       g.dial = 0; g.flipped = false; g.wrong = 0; g.hinted = false; g.done = false;
       draw();
     }
@@ -182,7 +184,8 @@
       var r = g.round;
       if (isCorrect(r, g.dial, g.flipped)) {
         var pts = pointsFor(g.wrong, g.hinted); g.points += pts; g.solved++; g.done = true;
-        note.textContent = "Cracked! " + r.plain + " · +" + pts + " point" + (pts > 1 ? "s" : "");
+        note.textContent = "Cracked! " + r.plain + " · +" + pts + " point" + (pts > 1 ? "s" : "") + (r.lead ? " · Lead sent to your case file: " + r.lead.text : "");
+        if (r.lead && ctx.onLead) { try { ctx.onLead(r.lead); } catch (e) {} }
         var b = document.getElementById("clSubmit"); b.textContent = g.n + 1 >= ROUNDS ? "See results" : "Next message"; b.id = "clNext";
         b.onclick = function () { g.n++; next(); };
       } else {

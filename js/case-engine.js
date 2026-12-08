@@ -129,7 +129,7 @@
     if (facts) {
       if (facts.currency) rows.push({ label: "Money", text: facts.currency });
       if (facts.languages && facts.languages.length) rows.push({ label: "Languages", text: facts.languages.slice(0, 3).join(", ") });
-      if (facts.geography) rows.push({ label: "Country coast", text: facts.geography === "island" ? "An island nation" : facts.geography === "landlocked" ? "Landlocked country - no ocean coast" : "The country has an ocean coastline" });
+      if (facts.geography) rows.push({ label: "Country coast", text: global.LocalGeo && global.LocalGeo.coastLine ? global.LocalGeo.coastLine(place, facts) : facts.geography === "island" ? "An island nation" : facts.geography === "landlocked" ? "Landlocked country - no ocean coast" : "The country has an ocean coastline" });
       if (facts.landmarks && facts.landmarks.length) rows.push({ label: "Famous for", text: facts.landmarks.map(function (e) { return e.name; }).join("; ") });
       if (facts.region) rows.push({ label: "Continent", text: facts.region });
       if (facts.flagSrc) rows.push({ label: "Flag", text: "Official flag", flagSrc: facts.flagSrc });
@@ -163,9 +163,11 @@
     },
     geography: {
       value: function (f) { return f.geography; },
-      text: function (f) {
+      text: function (f, rng, place) {
+        var inland = place && global.LocalGeo && global.LocalGeo.of(place).coast === "inland";       // Wave 18: never hint at the sea for a city that is nowhere near it
         return f.geography === "island" ? "booked a ferry pass for hopping between islands"
           : f.geography === "landlocked" ? "packed no beach gear, since the country ahead has no sea coast at all"
+          : inland ? "heard the country ahead has ocean coasts, but the next stop is far from any sea"
           : "packed a coastal ferry pass, since the country ahead has a long ocean coastline";
       }
     },
@@ -874,6 +876,34 @@
     return fresh || null;
   }
 
+  // Wave 18: Cipher Lab payoffs. A cracked message is a real lead for THIS case (a trait the player has not pinned yet, or the region the trail is heading to),
+  // never a stock word. The word is the category squashed into one decodable token; the text is what goes on the board.
+  var CIPHER_REGION = { Americas: "the Americas", Europe: "Europe", Africa: "Africa", Asia: "Asia", Oceania: "Oceania" };
+  function cipherLeads(c, ctx) {
+    if (!c || c.status === "solved" || c.status === "failed" || !c.suspect) return [];
+    var nb = (c.notebook && c.notebook.traits) || {}, out = [], rng = (ctx && ctx.rng) || Math.random;
+    TRAIT_KEYS.forEach(function (k) {
+      var t = c.suspect.traits && c.suspect.traits[k]; if (!t || !t.category || nb[k]) return;
+      var word = String(t.category).replace(/[^A-Za-z]/g, "").toUpperCase(); if (word.length < 4 || word.length > 14) return;
+      out.push({ kind: "trait", key: k, word: word, text: "the suspect " + traitSay(k, t.clueText) + "." });
+    });
+    var lead = c.lead != null ? c.stops[c.lead] : null, pl = lead && !lead.revealed ? placeById(lead.placeId) : null;
+    if (pl && CIPHER_REGION[pl.region]) out.push({ kind: "region", word: String(pl.region).toUpperCase(), text: "the trail is heading toward " + CIPHER_REGION[pl.region] + "." });
+    return out.sort(function () { return rng() - 0.5; });
+  }
+  function deliverCipherLead(c, ctx, lead) {
+    if (!c || !lead || c.status === "solved" || c.status === "failed") return null;
+    if (lead.kind === "trait") { var rep = makeReport(c, ctx, lead.key, { confirmed: true, src: "lab" }); return addBoard(c, ctx, { type: "suspect", traitKey: lead.key, reportId: rep.id, text: "Cipher Lab: you cracked it! Word is " + lead.text }); }
+    return addBoard(c, ctx, { type: "trail", stopIdx: c.lead, text: "Cipher Lab: you cracked it! Word is " + lead.text });
+  }
+
+  // Wave 18: does the board hold a clue that really points somewhere (a trail clue about the next stop)? Appearance reports ("curly hair") never do.
+  function isTravelClue(b) { return !!(b && b.type === "trail" && !b.traitKey); }
+  function hasTravelClue(c) {
+    var cand = c && c.lead != null && c.stops ? c.stops[c.lead] : null;
+    if (cand && cand.parts && cand.parts.length) return true;
+    return (c && c.board || []).some(function (b) { return isTravelClue(b) && (b.stopIdx == null || b.stopIdx === c.lead); });
+  }
   function advanceClock(c, toTs, ctx, events) {
     var dt = Math.max(0, toTs - c.lastTickAt) * Math.max(1, Number(ctx.timeScale) || 1);
     c.lastTickAt = Math.max(c.lastTickAt, toTs);
@@ -1168,7 +1198,7 @@
     agentPositions: agentPositions,
     addPing: addPing,
     toggleRuledOut: toggleRuledOut,
-    bonusClue: bonusClue,
+    bonusClue: bonusClue, cipherLeads: cipherLeads, isTravelClue: isTravelClue, hasTravelClue: hasTravelClue, deliverCipherLead: deliverCipherLead,
     currentCandidates: currentCandidates,
     uncoverTrait: uncoverTrait,
     softEscalate: softEscalate,

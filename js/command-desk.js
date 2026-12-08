@@ -770,7 +770,7 @@
   function cluesConnected(c, left) {
     var QZ = window.ClueQuiz; if (left <= 1) return true; if (!QZ) return true;
     var qs = QZ.list(c, CE, quizDeps()).filter(function (q) { return !q.direct; }), done = qs.filter(function (q) { return q.state.done; }).length;
-    if (qs.length === 0) { var hp = AP.activeAll(c).filter(function (v) { return v.state === "hot"; })[0]; return !hp || AP.frac(hp) <= 0.85; }   // nothing to connect: the trail itself brings the leads in shortly
+    if (qs.length === 0) { var hp = AP.activeAll(c).filter(function (v) { return v.state === "hot"; })[0]; return !hp || AP.frac(hp) <= (CE.hasTravelClue(c) ? 0.85 : 0.4); }   // Wave 18: with only appearance clues on file, the flags wait much longer (never a dead end, but no free direction either)   // nothing to connect: the trail itself brings the leads in shortly
     return done >= Math.min(2, qs.length);
   }
   // ---- Wave 15: music mood follows the situation; the radar chime announces new candidate pins -------------------------------------
@@ -855,6 +855,7 @@
     view.pendingCounter = null; closeSide();
     var cx = ctx(); cx.counterOdds = counterOdds();
     var deps = quizDeps(); deps.pool = WF.PLACES;
+    var pa = state.agents[CE.partnerIds(state)[0]]; deps.focusPlaceId = pa ? (pa.status === "traveling" && pa.assignment ? pa.assignment.toPlaceId : pa.stationPlaceId) : null;   // counter-attacks are about the run in progress
     var k = CA.roll(c, cx, trigger, deps); if (!k) return false;
     save(); if (plotter) plotter.cancel(); cancelTravel();
     view.stage = "counter"; sfx("click"); render();
@@ -1421,7 +1422,7 @@
     var out = SLOTS.list().map(function (s) {
       return el("div", { class: "cand" }, [
         el("div", null, [el("div", { class: "nm" }, s.title), el("div", { class: "mute" }, s.ready ? s.blurb : s.blurb + " Coming soon.")]),
-        el("div", { class: "acts" }, [el("button", { class: "btn pink", disabled: !s.ready, on: { click: function () { SLOTS.open(s.kind, { state: state, caseId: view.caseId, onFinish: s.kind === "unblur" ? labReward : null }); } } }, s.ready ? "Open" : "Soon")])
+        el("div", { class: "acts" }, [el("button", { class: "btn pink", disabled: !s.ready, on: { click: function () { SLOTS.open(s.kind, { state: state, caseId: view.caseId, onFinish: s.kind === "unblur" ? labReward : null, leads: s.kind === "cipher" && curCase() ? CE.cipherLeads(curCase(), ctx()).slice(0, 2) : null, onLead: s.kind === "cipher" ? function (lead) { var cc = curCase(); if (cc && CE.deliverCipherLead(cc, ctx(), lead)) { save(); render(); } } : null }); } } }, s.ready ? "Open" : "Soon")])
       ]);
     });
     var qs = query.get("dev") ? "?dev=1" : "";

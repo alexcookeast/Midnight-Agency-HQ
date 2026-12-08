@@ -8,7 +8,9 @@
   function hash(str) { var h = 2166136261; for (var i = 0; i < str.length; i += 1) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 
   var TONES = ["#E9DFC4", "#DCE3E6", "#EFE2A8", "#E4D5D0"];
-  var KINDS = ["ticket", "schedule", "jotting", "reminder", "receipt"];
+  // Wave 18: tickets and receipts are gone. "ADMIT ONE footsteps" / "QTY 2 footsteps ... TOTAL 187.3" can never make sense for an arbitrary clue word,
+  // so every kind now frames the key words as something somebody NOTED, HEARD or must REMEMBER.
+  var KINDS = ["schedule", "jotting", "reminder", "sticky"];
   var FLAVOUR = ["don't forget the milk", "call Mo back", "he owes me lunch", "umbrella?", "cold again tonight", "buy stamps", "ask about the cat", "(do NOT tell Pip)", "lunch at one?", "need spare keys"];
   var FILLER = ["wake up", "breakfast", "call Mo", "pick up parcel", "walk the dog", "meeting", "lunch", "nap", "post office", "back by dark"];
   // Words that never carry the clue, so a scrap does not just repeat the message.
@@ -43,15 +45,15 @@
     var t1 = clock12(5 + Math.floor(rng() * 18), Math.floor(rng() * 12) * 5), t2 = clock12(5 + Math.floor(rng() * 18), Math.floor(rng() * 12) * 5);
     var n = 1 + Math.floor(rng() * 14), L = "ABCDEF".charAt(Math.floor(rng() * 6)), filler = function () { return FILLER[Math.floor(rng() * FILLER.length)]; };
     var rows;                                   // each row: array of [text, isKey]
-    if (kind === "ticket") rows = [[["ADMIT ONE", 0]], [[K1.toUpperCase(), 1]].concat(K2 ? [[K2.toUpperCase(), 1]] : []), [[t1, 0], ["GATE", 0], [String(n), 0]], [["SEAT", 0], [n + L, 0]]];
-    else if (kind === "schedule") rows = [[[t1, 0]].concat(filler().split(" ").map(function (w) { return [w, 0]; })), [[t2, 0], [K1, 1]].concat(K2 ? [[K2, 1]] : []), [[clock12(Math.min(23, 5 + Math.floor(rng() * 18)), 30), 0]].concat(filler().split(" ").map(function (w) { return [w, 0]; }))];
-    else if (kind === "reminder") rows = [[["remember:", 0]], [[K1, 1]].concat(K2 ? [[K2, 1]] : []).concat([["!!", 0]]), [["before", 0], [t1, 0]]];
-    else if (kind === "receipt") rows = [[["QTY", 0], ["2", 0], [K1, 1]], K2 ? [["QTY", 0], ["1", 0], [K2, 1]] : [["thank", 0], ["you", 0]], [["TOTAL", 0], [(2 + Math.floor(rng() * 18)) + "." + pad(Math.floor(rng() * 100)), 0]], [["paid", 0], ["cash", 0]]];
-    else rows = [[[K1 + "!!", 1]].concat(K2 ? [[K2, 1]] : []), [["ask", 0], ["about", 0], ["it", 0]]];
+    var keyRow = function (lead) { return [[lead, 0, 1], [K1, 1]].concat(K2 ? [[K2, 1]] : []); };
+    if (kind === "schedule") rows = [[[t1, 0]].concat(filler().split(" ").map(function (w) { return [w, 0]; })), [[t2, 0]].concat(keyRow("noted:")), [[t2 === t1 ? clock12(23, 30) : clock12(Math.min(23, 5 + Math.floor(rng() * 18)), 0), 0]].concat(filler().split(" ").map(function (w) { return [w, 0]; }))];
+    else if (kind === "reminder") rows = [[["remember:", 0, 1]], [[K1, 1]].concat(K2 ? [[K2, 1]] : []).concat([["!!", 0]]), [["before", 0], [t1, 0]]];
+    else if (kind === "sticky") rows = [keyRow("overheard:"), [["ask", 0], ["Mo", 0], ["about", 0], ["it", 0]]];
+    else rows = [keyRow("saw:").concat([["!!", 0]]), [["tell", 0], ["Pip", 0], ["later", 0]]];
     var total = rows.reduce(function (a, r) { return a + r.length; }, 0), maxS = Math.floor(total * (o.maxSmudge == null ? 0.3 : o.maxSmudge)), smudged = 0;
     var lines = rows.map(function (r) {
       return r.map(function (w) {
-        var sm = !w[1] && smudged < maxS && w[0].length > 2 && rng() < 0.4;
+        var sm = !w[1] && !w[2] && smudged < maxS && w[0].length > 2 && rng() < 0.4;
         if (sm) smudged += 1;
         return { t: w[0], key: !!w[1], smudged: sm, dy: Math.round((rng() - 0.5) * 6), rot: Math.round((rng() - 0.5) * 8) };
       });

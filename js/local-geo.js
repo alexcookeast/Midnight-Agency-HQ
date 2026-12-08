@@ -47,10 +47,16 @@
       if (facts.currency) national.push(["Money", facts.currency]);
       if (facts.languages && facts.languages.length) national.push(["Languages", facts.languages.slice(0, 3).join(", ")]);
       if (facts.capital) national.push(["Capital", facts.capital]);
-      if (facts.geography) national.push(["Country coast", facts.geography === "island" ? "The whole country is islands" : facts.geography === "landlocked" ? "Landlocked country - no ocean coast" : "The country has an ocean coastline somewhere"]);
+      if (facts.geography) national.push(["Country coast", facts.geography === "island" ? "The whole country is islands" : facts.geography === "landlocked" ? "Landlocked country - no ocean coast" : (g.coast === "inland" ? "Has ocean coasts elsewhere, but this city is inland" : "The country has an ocean coastline")]);
       if (facts.region) national.push(["Continent", facts.region]);
     }
     return { local: local, national: national };
   }
-  global.LocalGeo = { load: load, set: set, of: of, describe: describe, rows: rows };
+  // Wave 18: one sentence about the country's coast that stays true for THIS city (an inland target never hears "ocean coastline" as if it were by the sea).
+  function coastLine(place, facts) {
+    if (!facts || !facts.geography) return null; var g = of(place).coast;
+    if (facts.geography === "island") return "An island nation"; if (facts.geography === "landlocked") return "Landlocked country - no ocean coast";
+    return g === "inland" ? "Has ocean coasts elsewhere, but this city is inland" : "The country has an ocean coastline";
+  }
+  global.LocalGeo = { coastLine: coastLine, load: load, set: set, of: of, describe: describe, rows: rows };
 })(typeof window !== "undefined" ? window : globalThis);

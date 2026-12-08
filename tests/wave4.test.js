@@ -178,7 +178,7 @@ load(["js/progress-reset.js"]);
   const kcRows = LocalGeo.rows(kc, usFacts), flat = r => r.map(x => x.join(": ")).join(" | ");
   ok(LocalGeo.of(kc).coast === "inland" && LocalGeo.of(kc).river === "Missouri", "Kansas City is inland, near the Missouri River");
   ok(!/coastal city|has an ocean coast|on the coast/i.test(flat(kcRows.local)) && /Inland/.test(flat(kcRows.local)), "Kansas City's LOCAL rows never claim an ocean coast: " + flat(kcRows.local));
-  ok(/ocean coastline/.test(flat(kcRows.national)) && /US Dollar/.test(flat(kcRows.national)) && /English/.test(flat(kcRows.national)), "the country's coastline lives under NATIONAL facts: " + flat(kcRows.national));
+  ok(/ocean coasts elsewhere, but this city is inland/.test(flat(kcRows.national)) && /US Dollar/.test(flat(kcRows.national)) && /English/.test(flat(kcRows.national)), "the country's coastline lives under NATIONAL facts: " + flat(kcRows.national));
   ok(/inland/.test(LocalGeo.describe(kc)) && !/on the coast/.test(LocalGeo.describe(kc)), "describe() is local: " + LocalGeo.describe(kc));
   const ny = WF.findPlace("new-york"), sd = { id: "c-us-san-diego", city: "San Diego", country: "United States", iso2: "US", lat: 32.7, lon: -117.2 };
   ok(LocalGeo.of(ny).coast === "coastal" && LocalGeo.of(sd).coast === "coastal", "New York and San Diego are coastal");
