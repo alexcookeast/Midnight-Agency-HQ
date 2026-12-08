@@ -59,7 +59,7 @@ const U = "http://localhost:8131/", KEY = "midnight_agency_config_v1";
   ({ page, errs, ctx } = await open({ onboarded: true, stars: 2 }));
   ok(await page.locator(".cm-admin1").count() >= 0 && await page.locator(".cm-river").count() >= 3 * 10, "rivers (state lines depend on admin1 data) are drawn (wrapped 3x)");
   ok(await page.evaluate(() => ["cm-admin", "cm-rivers", "cm-adminlbl"].every(c => getComputedStyle(document.querySelector("." + c)).pointerEvents === "none")), "overlays never take a tap");
-  await page.evaluate(() => { const st = __desk.state(); if (!st.cases.length) document.querySelector(".btn.gold:not(#commsBtn)").click(); });
+  await page.evaluate(() => { const st = __desk.state(); if (!st.cases.length) [...document.querySelectorAll("button")].find(b => /Take a new case/.test(b.textContent)).click(); });
   await page.waitForFunction(() => __desk.state().cases.length > 0 || document.querySelector("#dsNext, .ds-card"), null, { timeout: 8000 }).catch(() => {});
   if (!(await page.evaluate(() => __desk.state().cases.length))) { await page.evaluate(() => { const D = __desk, st = D.state(), ctx = D.ctx(); CaseEngine.createCase(st, ctx, {}); D.render(); }); }
   await page.evaluate(() => { const c = __desk.state().cases[0]; __desk.showBrief(c, "Dossier brief"); });
@@ -73,7 +73,7 @@ const U = "http://localhost:8131/", KEY = "midnight_agency_config_v1";
   await page.locator("#dsMute").tap(); ok(await page.locator("#dsMute").getAttribute("aria-pressed") === "true", "primer can be muted"); await page.locator("#dsMute").tap();
   await page.evaluate(() => { window.CommsAudio && CommsAudio.stop(); document.querySelector(".layer, .scrim, #layer") && document.querySelector(".layer, .scrim, #layer").remove(); });
   await page.evaluate(() => { __desk.state().cases[0].comms = []; document.querySelectorAll("[id^=ds]").forEach(() => {}); });
-  ok(await page.locator("#dossierBtn").count() === 1, "a Dossier Brief button sits in the case bar");
+  ok(await page.locator("#caseBtn").count() === 1, "the Dossier button sits in the case bar");
   const now = Date.now();
   await page.evaluate(t => { const c = __desk.state().cases[0], f = { id: "chief", name: "The Chief", kind: "chief" };
     c.comms.push({ id: "w5-call", channel: "call", state: "read", at: t, from: f, subject: "Call", body: "Hello agent.", transcript: ["Hello agent."], callerId: { label: "The Chief", number: "555-0101" } },

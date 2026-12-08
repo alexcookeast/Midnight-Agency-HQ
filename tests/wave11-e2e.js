@@ -4,7 +4,7 @@ const { chromium } = require("playwright"); const http = require("http"); const 
 const root = path.resolve(__dirname, ".."); const types = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".css": "text/css", ".svg": "image/svg+xml" };
 const srv = http.createServer((q, r) => { let f = path.join(root, decodeURIComponent(q.url.split("?")[0])); if (f.endsWith("/")) f += "index.html"; fs.readFile(f, (e, d) => { if (e) { r.statusCode = 404; r.end(); } else { r.setHeader("content-type", types[path.extname(f)] || "application/octet-stream"); r.end(d); } }); }).listen(8141);
 let n = 0; const ok = (c, m) => { assert(c, m); n++; };
-const BAR_BTNS = ["factbookBtn", "passportBtn", "dossierBtn", "musicBtn", "settingsBtn"];
+const BAR_BTNS = ["factbookBtn", "passportBtn", "caseBtn", "musicBtn", "settingsBtn"];
 (async () => {
   const b = await chromium.launch(); const errs = [];
   async function fresh(vp) {
@@ -64,7 +64,7 @@ const BAR_BTNS = ["factbookBtn", "passportBtn", "dossierBtn", "musicBtn", "setti
   ok(await page.evaluate(() => document.getElementById("trailGauge").dataset.paused) === "0", "closing the Factbook resumes the gauge");
   const r3 = await rem(page); await page.waitForTimeout(3000); const r4 = await rem(page);
   ok(r4 < r3, "the clock runs again once reading is done: " + r3 + " -> " + r4);
-  await page.click("#dossierBtn"); await page.waitForSelector("#briefSheet"); await page.waitForTimeout(1300);
+  await page.click("#caseBtn"); await page.waitForSelector("#dossierSheet"); await page.click('#dossierTabs button:has-text("Clues")'); await page.click("#dossierBriefBtn"); await page.waitForSelector("#briefSheet"); await page.waitForTimeout(1300);
   ok(await page.evaluate(() => document.getElementById("trailGauge").dataset.paused) === "1", "the dossier brief pauses it too");
   await page.evaluate(() => { document.getElementById("layer").innerHTML = ""; }); await page.waitForTimeout(1300);
   // quiet is never a game over

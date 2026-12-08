@@ -59,7 +59,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
         ok(Math.abs(a - bb) < 0.0015, tag + "the ring is paused while " + what + " is open (" + a.toFixed(4) + " -> " + bb.toFixed(4) + ")"); await close(); await page.waitForTimeout(2200);
         ok((await fr()) < bb - 0.0001, tag + "and runs again once it is closed"); }
       await pausedUnder(() => page.click("#caseBtn"), () => page.click("#dossierClose"), "the Dossier");
-      await pausedUnder(() => page.click("#dossierBtn"), () => page.evaluate(() => document.getElementById("layer").innerHTML = ""), "the Briefing");
+      await pausedUnder(async () => { await page.click("#caseBtn"); await page.waitForSelector("#dossierSheet"); await page.click('#dossierTabs button:has-text("Clues")'); await page.click("#dossierBriefBtn"); }, () => page.evaluate(() => document.getElementById("layer").innerHTML = ""), "the Briefing");
       await pausedUnder(() => page.locator("#roster .rcard").first().click(), () => page.click("#sceneClose"), "the City Scene");
       await pausedUnder(() => page.evaluate(() => { const st = __desk.state(), c = st.cases[0]; while (c.board.length < 3) CaseEngine.addBoard(c, {}, { type: "hq", text: "x" + c.board.length }); c.progress = 0; return __desk.forceCounter("decoy"); }), () => page.click("#counterSkip").then(() => page.click("#counterContinue")), "a Counter-Attack");
       ok(await noOverflow(page), tag + "no horizontal overflow");

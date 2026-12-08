@@ -20,7 +20,7 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   const t = await page.evaluate(() => { const c = __desk.state().cases[0], T = Treasures.byId(c.crime.treasure); return { id: T.id, name: T.name, venue: T.venue, city: T.placeId }; });
   ok(t.id && t.venue, "the case is about a real treasure: " + t.name + " at " + t.venue); ok((await page.locator(".card.brief, #nextBar").first().innerText()).length > 0, "desk rendered");
   ok(new RegExp(t.name.replace(/^The /, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).test(await page.evaluate(() => document.body.innerText + " " + __desk.state().cases[0].board.map(b => b.text).join(" "))), "the treasure's name appears in the case text");
-  await page.click("#dossierBtn").catch(() => {}); await page.waitForTimeout(300);
+  await page.click("#caseBtn").catch(() => {}); await page.waitForTimeout(300);
   for (let i = 0; i < 4 && !(await page.locator("#dsObjectArt").count()); i++) { const nx = page.locator("#layer .btn.pink, #layer button:has-text('Next')").first(); if (await nx.count()) await nx.click(); await page.waitForTimeout(200); }
   if (await page.locator("#dsObjectArt").count()) {
     ok(await page.locator("#dsObjectArt .ph").count() === 1 && await page.locator("#dsObjectArt svg").count() === 0, "no photo yet: a plain placeholder shows, not drawn svg art"); ok((await page.locator("#dsObjectName").innerText()) === t.name, "the dossier names the real treasure"); ok(new RegExp(t.venue).test(await page.locator("#layer").innerText()), "the dossier says where it is kept");
