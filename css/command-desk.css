@@ -731,3 +731,7 @@ i.dot { display:inline-block; width:10px; height:10px; margin-left:4px; border-r
 .coach-glow { outline:3px solid #2DD4BF; outline-offset:3px; animation:coachpulse 1.4s ease-in-out infinite; }
 @keyframes coachpulse { 50% { outline-color:rgba(45,212,191,.25); } }
 @media (prefers-reduced-motion:reduce) { .coach-glow { animation:none; } }
+
+/* ---- Wave 19: plot popup ---- */
+.plot-sheet { max-width:min(520px, 92vw); }
+.plot-art { display:block; width:100%; max-height:200px; object-fit:cover; border-radius:10px; margin-bottom:8px; }

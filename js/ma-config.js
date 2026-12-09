@@ -141,7 +141,7 @@
   function defaultConfig() {
     return {
       gm: { userName: 'GM', passCode: 'MIDNIGHT-GM', clearanceKey: 'MIDNIGHT-GM' },
-      player: { rank: 'Recruit', userName: '', passCode: '', realName: '', onboarded: false, stars: 0, solved: 0, trust: 5, charterTokens: 1 },
+      player: { accountId: 'local', rank: 'Recruit', userName: '', passCode: '', realName: '', onboarded: false, stars: 0, solved: 0, trust: 5, charterTokens: 1 },
       passcodeToppings: ['pickles', 'olives', 'mushrooms'],
       secretPhrase: 'pickles, olives, and mushrooms',
       gateUrl: GATE_URL,

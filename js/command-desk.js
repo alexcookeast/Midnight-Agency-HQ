@@ -134,7 +134,7 @@
       save();
       evs.forEach(function (e) {
         if (e.type === "deadend" && AP && e.placeId) { var cc = CE.getCase(state, e.caseId); if (cc && AP.checkDecoy(cc, e.placeId)) { var df = AR.byId(e.agentId); speak(e.agentId, "I checked " + cityName(e.placeId) + ". Nothing there, that one was a false lead. Let's look at the others."); e.text = (df ? df.name.split(" ")[0] : "Sofia") + " checked " + cityName(e.placeId) + ": a false lead."; } }
-        if (e.type === "arrived") { CE.noteVisit(state, e.placeId); arrivalFor(e.placeId); stopBanter(e.agentId, e.placeId); }
+        if (e.type === "arrived") { CE.noteVisit(state, e.placeId); arrivalFor(e.placeId); stopBanter(e.agentId, e.placeId); plotEvent("arrive", { placeId: e.placeId }); }
         if (!quiet) toast(e.text);
       });
       render();
@@ -170,6 +170,7 @@
     view.caseId = created.id; view.tab = "board"; view.selected = null; noteRecent(created.route);
     save(); render();
     if (map) map.focusPlace(created.route[0]);
+    plotEvent("caseStart", {});
     var pp = MA.read().player || {};
     if (window.DossierBrief && !(pp.stars > 0 || pp.solved > 0) && !view.firstBriefed) { view.firstBriefed = true; showBrief(created, "Your first mission"); } else chiefBeat("caseOpen", created.id);   // new players get the paced briefing automatically
   }
@@ -347,7 +348,7 @@
     if (r.outcome === "clean") holdWrapCall(caseId);          // the Chief's wrap-up arrives as a popup after the report, not as a ring
     save();
     render();
-    if (r.outcome === "clean") { CE.noteArrest(state); save(); captureBeat(CE.getCase(state, caseId), agentId); }
+    if (r.outcome === "clean") { CE.noteArrest(state); save(); captureBeat(CE.getCase(state, caseId), agentId); var ac = CE.getCase(state, caseId); if (ac) { var pd = { ringId: ac.ringId || (ac.suspect && ac.suspect.ringId) || null, syndicateRank: window.PlotEngine ? window.PlotEngine.rankOfSuspect(ac.suspect) : null }; plotEvent("arrest", pd); plotEvent("caseClose", pd); } }
     else interceptMiss(r);
   }
 
@@ -846,7 +847,8 @@
   function pinTick() {
     var c = state && curCase(); if (!c || !AP) return;
     var went = AP.tick(c, Date.now(), pinsPaused()); syncPaused(); syncMood();
-    if (went) { save(); toast("The trail in " + cityName(went.placeId) + " has gone cold. Sofia can still go and look."); }
+    if (went) { save(); toast("The trail in " + cityName(went.placeId) + " has gone cold. Sofia can still go and look."); plotEvent("coldTrail", { placeId: went.placeId }); }
+    plotScan();
   }
   function arrivalFor(placeId) { var c = state && curCase(); if (!c || !AP) return; AP.arrive(c, placeId, Date.now()); save(); }
   // Cold at the final stop: the suspect has moved. HQ points the final stop at a fresh sighting (a new hot pin), so there is never a dead end.
@@ -1445,7 +1447,7 @@
     var out = SLOTS.list().map(function (s) {
       return el("div", { class: "cand" }, [
         el("div", null, [el("div", { class: "nm" }, s.title), el("div", { class: "mute" }, s.ready ? s.blurb : s.blurb + " Coming soon.")]),
-        el("div", { class: "acts" }, [el("button", { class: "btn pink", disabled: !s.ready, on: { click: function () { SLOTS.open(s.kind, { state: state, caseId: view.caseId, onScore: function (pts) { CE.noteLab(state, pts); save(); }, onFinish: s.kind === "unblur" ? labReward : null, leads: s.kind === "cipher" && curCase() ? CE.cipherLeads(curCase(), ctx()).slice(0, 2) : null, onLead: s.kind === "cipher" ? function (lead) { var cc = curCase(); if (cc && CE.deliverCipherLead(cc, ctx(), lead)) { save(); render(); } } : null }); } } }, s.ready ? "Open" : "Soon")])
+        el("div", { class: "acts" }, [el("button", { class: "btn pink", disabled: !s.ready, on: { click: function () { SLOTS.open(s.kind, { state: state, caseId: view.caseId, onScore: function (pts) { CE.noteLab(state, pts); save(); if (s.kind === "cipher") plotEvent("cipher", {}); }, onFinish: s.kind === "unblur" ? labReward : null, leads: s.kind === "cipher" && curCase() ? CE.cipherLeads(curCase(), ctx()).slice(0, 2) : null, onLead: s.kind === "cipher" ? function (lead) { var cc = curCase(); if (cc && CE.deliverCipherLead(cc, ctx(), lead)) { save(); render(); } } : null }); } } }, s.ready ? "Open" : "Soon")])
       ]);
     });
     var qs = query.get("dev") ? "?dev=1" : "";
@@ -1932,6 +1934,48 @@
     script.nodes.routeAck = { say: "Understood, boss. Opening the route map. Show me where to go.", end: true, replies: [] };
     return script;
   }
+  // ---- Wave 19: plot threads. A plot (js/plot-engine.js) fires on an event, is queued, and shows as ONE popup at a time once nothing else is open (so the clocks are already paused by openLayer).
+  var plotQueue = [], plotTimer = null;
+  function plotEvent(type, data) {
+    var PE = window.PlotEngine; if (!PE || !state) return;
+    try {
+      var c = curCase(), p = (MA.read().player || {}), pl = data && data.placeId ? place(data.placeId) : null;
+      var snap = PE.snapshot(state, c, p, { placeId: data && data.placeId || null, region: pl ? pl.region : null, country: pl ? pl.country : null, clueKind: data && data.clueKind || null });
+      var store = PE.load(), fired = PE.evaluate(store, { type: type, data: data || {} }, snap);
+      if (!fired.length) return;
+      PE.save(store); fired.forEach(function (f) { plotQueue.push(f); }); plotPump();
+    } catch (e) { if (window.console) console.warn("plot", e); }
+  }
+  function plotScan() {                                   // new clue-board entries become "clue" events (kind: travel / trait / other)
+    var c = state && curCase(), PE = window.PlotEngine; if (!c || !PE) return;
+    view.plotSeen = view.plotSeen || {}; var seen = view.plotSeen[c.id];
+    if (seen == null) { view.plotSeen[c.id] = (c.board || []).length; return; }
+    for (var i = seen; i < (c.board || []).length; i++) { var b = c.board[i]; plotEvent("clue", { clueKind: CE.isTravelClue(b) ? "travel" : b.traitKey ? "trait" : (b.type || "other"), placeId: b.placeId || null }); }
+    view.plotSeen[c.id] = (c.board || []).length;
+  }
+  function plotPump() {
+    if (plotTimer || !plotQueue.length) return;
+    plotTimer = setTimeout(function () {
+      plotTimer = null;
+      if (!plotQueue.length) return;
+      if (popupBusy() || (typeof readingNow === "function" && readingNow()) || view.stage === "finale") { plotPump(); return; }
+      plotShow(plotQueue.shift());
+      if (plotQueue.length) plotPump();
+    }, 700);
+  }
+  function plotShow(p) {
+    var pl = p.payload || {}, who = pl.speaker === "chief" ? "The Chief" : pl.speaker === "sofia" ? "Sofia Reyes" : "The Syndicate";
+    var syn = p.syndicateId && window.PlotEngine ? (window.PlotEngine.syndicates(window.PlotEngine.load(), ctx().roster)[p.syndicateId] || null) : null;
+    var art = pl.art || p.plothookArtId;
+    openLayer(el("div", { class: "sheet plot-sheet", id: "plotSheet", "data-plot": p.id, style: syn ? "border-color:" + syn.accent : "" }, [
+      art ? el("img", { class: "plot-art", alt: "", src: /^(https?:|data:|\.?\/|assets\/)/.test(art) ? art : "assets/plothooks/" + art + ".webp", onerror: "this.remove()" }) : null,
+      el("div", { class: "mute" }, [who, syn ? " · " + syn.name : ""].join("")),
+      pl.title || p.title ? el("h1", { style: "margin:4px 0" }, pl.title || p.title) : null,
+      el("div", { id: "plotText", style: "font-size:17px;line-height:1.5" }, pl.text || ""),
+      el("button", { class: "btn pink big", id: "plotOk", style: "margin-top:12px", on: { click: function () { closeLayer(); } } }, "Got it")
+    ]));
+    if (pl.speaker === "chief") { if (soundOn && voicesOn && window.VoicePlayer) window.VoicePlayer.say({ role: "chief", text: pl.text || "" }); } else speak(PARTNER_ID, pl.text || "");
+  }
   var PARTNER_ID = "sofia";   // the permanent partner
   // Wave 18: after the Chief's send-off Sofia takes over with a hands-on training on a real first case (see js/sofia-coach.js).
   function tutorialSlide() {
@@ -2043,7 +2087,7 @@
     document.addEventListener("visibilitychange", function () { if (!document.hidden) runTick(false); });
     window.addEventListener("storage", function (e) { if (e.key === MA.STORAGE_KEY) renderBar(); });
     if (window.VoicePlayer) window.VoicePlayer.onDegraded(function (on) { var r = $("roster"); if (r) r.classList.toggle("comms-degraded", !!on); });
-  window.__desk = { roster: function () { return (roster && roster.crimeRings) || {}; }, popupBusy: popupBusy, openSide: function (t) { view.tab = t || "board"; view.sideOpen = true; if (view.stage === "scene" || view.stage === "counter") view.stage = "map"; render(); }, closeSide: function () { view.sideOpen = false; render(); }, startOnboarding: startOnboarding, startCoach: startCoach, coachState: function () { return coach && { idx: coach.idx, snap: coachSnap() }; }, showBrief: showBrief, state: function () { return state; }, ctx: ctx, render: render, map: function () { return map; }, openFactbook: openFactbook, openDrawer: openDrawer, startPlot: startPlot, startPlotAdvanced: startPlotAdvanced, travel: function () { return travel; }, pickDest: pickDest, agentSheet: agentSheet, plotter: function () { return plotter; }, agentCheckin: agentCheckin, setStage: function (s) { setStage(s); renderStage(); renderRoster(); }, selectAgent: selectAgent, maybeCounter: maybeCounter, forceCounter: function (kind) { var c = curCase(), CA = window.CounterAttack; if (!c || !CA) return null; if (c.counter && c.counter.status === "open") { setStage("counter"); return c.counter; } var k = CA.KINDS; var save0 = c.counterLog; c.counterLog = kind ? [{ kind: k.filter(function (x) { return x !== kind; })[0], stopIdx: -9 }] : (c.counterLog || []); var cx = ctx(); cx.counterOdds = 1; var deps = quizDeps(); deps.pool = WF.PLACES; var r = CA.roll(c, cx, "orders", deps); if (kind && c.counterLog.length && c.counterLog[0].stopIdx === -9) c.counterLog.shift(); if (r) { save(); view.stage = "counter"; render(); } return r; }, view: function () { return view; } };
+  window.__desk = { roster: function () { return (roster && roster.crimeRings) || {}; }, popupBusy: popupBusy, openSide: function (t) { view.tab = t || "board"; view.sideOpen = true; if (view.stage === "scene" || view.stage === "counter") view.stage = "map"; render(); }, closeSide: function () { view.sideOpen = false; render(); }, newCase: newCase, plotEvent: plotEvent, plotQueue: function () { return plotQueue.length; }, startOnboarding: startOnboarding, startCoach: startCoach, coachState: function () { return coach && { idx: coach.idx, snap: coachSnap() }; }, showBrief: showBrief, state: function () { return state; }, ctx: ctx, render: render, map: function () { return map; }, openFactbook: openFactbook, openDrawer: openDrawer, startPlot: startPlot, startPlotAdvanced: startPlotAdvanced, travel: function () { return travel; }, pickDest: pickDest, agentSheet: agentSheet, plotter: function () { return plotter; }, agentCheckin: agentCheckin, setStage: function (s) { setStage(s); renderStage(); renderRoster(); }, selectAgent: selectAgent, maybeCounter: maybeCounter, forceCounter: function (kind) { var c = curCase(), CA = window.CounterAttack; if (!c || !CA) return null; if (c.counter && c.counter.status === "open") { setStage("counter"); return c.counter; } var k = CA.KINDS; var save0 = c.counterLog; c.counterLog = kind ? [{ kind: k.filter(function (x) { return x !== kind; })[0], stopIdx: -9 }] : (c.counterLog || []); var cx = ctx(); cx.counterOdds = 1; var deps = quizDeps(); deps.pool = WF.PLACES; var r = CA.roll(c, cx, "orders", deps); if (kind && c.counterLog.length && c.counterLog[0].stopIdx === -9) c.counterLog.shift(); if (r) { save(); view.stage = "counter"; render(); } return r; }, view: function () { return view; } };
   }
   load().then(boot).catch(function (e) {
     $("feed").innerHTML = "";
