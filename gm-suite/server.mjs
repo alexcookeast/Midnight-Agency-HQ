@@ -17,10 +17,24 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
-const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, "..");
-const PE = require(path.join(ROOT, "js/plot-engine.js")) && globalThis.PlotEngine, GA = require(path.join(HERE, "accounts.js"));
+const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT0 = path.resolve(HERE, "..");
+const PE = require(path.join(ROOT0, "js/plot-engine.js")) && globalThis.PlotEngine, GA = require(path.join(HERE, "accounts.js")), IP = require(path.join(HERE, "image-processor.js")) && globalThis.ImageProcessor;
+
+
+// ---- processed pictures: the GM Suite sends a WebP/PNG already sized and compressed; the server re-checks everything before filing it
+function imageInfo(buf) {
+  if (buf.length > 24 && buf.slice(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return { type: "image/png", ext: "png", w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
+  if (buf.length > 30 && buf.slice(0, 4).toString() === "RIFF" && buf.slice(8, 12).toString() === "WEBP") {
+    const f = buf.slice(12, 16).toString();
+    if (f === "VP8X") return { type: "image/webp", ext: "webp", w: 1 + buf.readUIntLE(24, 3), h: 1 + buf.readUIntLE(27, 3) };
+    if (f === "VP8L") { const b = buf.readUInt32LE(21); return { type: "image/webp", ext: "webp", w: (b & 0x3fff) + 1, h: ((b >> 14) & 0x3fff) + 1 }; }
+    if (f === "VP8 ") return { type: "image/webp", ext: "webp", w: buf.readUInt16LE(26) & 0x3fff, h: buf.readUInt16LE(28) & 0x3fff };
+  }
+  return null;
+}
 
 export function createServer(opts = {}) {
+  const ROOT = opts.root ? path.resolve(opts.root) : ROOT0;
   const DATA = opts.dataDir || process.env.MA_GM_DATA || path.join(ROOT, "gm-data");
   const SESSION_MS = 8 * 3600 * 1000, FREE = 3, BASE = 15000, MAXCD = 15 * 60000;
   fs.mkdirSync(DATA, { recursive: true });
@@ -48,6 +62,7 @@ export function createServer(opts = {}) {
   const send = (res, code, body, headers = {}) => { const b = typeof body === "string" || Buffer.isBuffer(body) ? body : JSON.stringify(body); res.writeHead(code, { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", ...(typeof body === "object" && !Buffer.isBuffer(body) ? { "Content-Type": "application/json" } : {}), ...headers }); res.end(b); };
   const readBody = (req) => new Promise((ok, no) => { let n = 0, chunks = []; req.on("data", (c) => { n += c.length; if (n > 1e6) { no(new Error("too big")); req.destroy(); } else chunks.push(c); }); req.on("end", () => { try { ok(chunks.length ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : {}); } catch (e) { no(e); } }); req.on("error", no); });
 
+  const readRootJson = (rel, d) => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, rel), "utf8")); } catch { return d; } };
   const accounts = () => readJson("accounts.json", []);
   const plotsDoc = () => readJson("plots.json", { plots: [], syndicates: [] });
   const publicAcc = (a) => a;       // GM-only: includes the sync code
@@ -109,6 +124,28 @@ export function createServer(opts = {}) {
         GA.inject(list[i], body.plotId); writeJson("accounts.json", list); return send(res, 200, { ok: true, account: list[i] });
       }
       if (mm[2] === "reset" && m === "POST") { const f = GA.normalize({ id: list[i].id, name: list[i].name, class: list[i].class, rank: body.rank || (list[i].class === "random" ? "Recruit" : list[i].rank), syncCode: list[i].syncCode, createdAt: list[i].createdAt, injectedPlots: list[i].class === "tailored" ? list[i].injectedPlots : [] }); list[i] = f; writeJson("accounts.json", list); return send(res, 200, { ok: true, account: f }); }
+    }
+    if (p === "/api/assets" && m === "GET") {
+      const idx = readRootJson("assets/asset-index.json", { version: 1, assets: [] }), man = readRootJson("sw-manifest.json", { bytes: 0 });
+      return send(res, 200, { ok: true, assets: idx.assets, manifestBytes: man.bytes || 0, budget: IP.budget(man.bytes || 0, 0, 0) });
+    }
+    if (p === "/api/assets" && m === "PUT") {
+      const k = IP.KINDS[body.kind]; if (!k || !/^[a-z0-9][a-z0-9-]{0,39}$/.test(String(body.id || ""))) return send(res, 400, { ok: false, reason: "kind or id" });
+      const buf = Buffer.from(String(body.data || ""), "base64"), info = imageInfo(buf);
+      if (!info) return send(res, 400, { ok: false, reason: "That is not a WebP or PNG picture." });
+      if (buf.length > k.maxBytes) return send(res, 413, { ok: false, reason: "Over the " + Math.round(k.maxBytes / 1024) + " KB limit for this kind." });
+      if (info.w > k.w || info.h > k.h || info.w < 16 || info.h < 16) return send(res, 400, { ok: false, reason: "Picture must be at most " + k.w + "x" + k.h + "." });
+      const rel = k.dir + "/" + body.id + "." + info.ext, full = path.join(ROOT, rel), idx = readRootJson("assets/asset-index.json", { version: 1, assets: [] }), man = readRootJson("sw-manifest.json", { bytes: 0 });
+      const prev = idx.assets.find((a) => a.path === rel), bud = IP.budget(man.bytes || 0, buf.length, prev ? prev.bytes : 0);
+      if (!bud.ok) return send(res, 413, { ok: false, reason: "That would push the offline bundle to " + bud.mb + " MB (limit 24 MB).", budget: bud });
+      fs.mkdirSync(path.dirname(full), { recursive: true }); const t = full + "." + process.pid + ".tmp"; fs.writeFileSync(t, buf); fs.renameSync(t, full);
+      const entry = { id: body.id, kind: body.kind, path: rel, w: info.w, h: info.h, bytes: buf.length, type: info.type, updatedAt: now() };
+      idx.assets = idx.assets.filter((a) => a.path !== rel).concat([entry]); fs.mkdirSync(path.join(ROOT, "assets"), { recursive: true }); fs.writeFileSync(path.join(ROOT, "assets/asset-index.json"), JSON.stringify(idx, null, 1));
+      return send(res, 201, { ok: true, asset: entry, budget: bud });
+    }
+    if (p === "/api/assets" && m === "DELETE") {
+      const idx = readRootJson("assets/asset-index.json", { version: 1, assets: [] }), a = idx.assets.find((x) => x.path === q.get("path")); if (!a) return send(res, 404, { ok: false });
+      try { fs.unlinkSync(path.join(ROOT, a.path)); } catch {} idx.assets = idx.assets.filter((x) => x !== a); fs.writeFileSync(path.join(ROOT, "assets/asset-index.json"), JSON.stringify(idx, null, 1)); return send(res, 200, { ok: true });
     }
     if (p === "/api/plots" && m === "GET") return send(res, 200, { ok: true, ...plotsDoc() });
     if (p === "/api/plots" && m === "PUT") {

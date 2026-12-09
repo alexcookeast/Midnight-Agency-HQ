@@ -15,7 +15,7 @@ const U = "http://localhost:8135/", KEY = "midnight_agency_config_v1", CK = "mid
   await page.goto(U + "gm-suite/midnight-agency-backend.html");
   ok(!(await page.locator("#charGenPanel").isVisible()), "Character Generator is hidden while the GM session is locked");
   await page.fill("#gmLoginUser", "GM"); await page.fill("#gmLoginCode", "MIDNIGHT-GM"); await page.fill("#gmClearanceCode", "MIDNIGHT-GM"); await page.click("#gmUnlockBtn");
-  await page.waitForSelector("#charGenPanel", { state: "visible" }); ok(true, "visible once unlocked");
+  await page.click("#tabCrew"); await page.waitForSelector("#charGenPanel", { state: "visible" }); ok(true, "visible once unlocked (inside Plot Threads & Syndicates)");
   await page.selectOption("#cgRole", "agent"); await page.click("#cgRandom"); await page.waitForSelector("#cgPreview .sk svg");
   ok(await page.locator("#cgPreview .sk svg").count() === 1, "live portrait preview draws"); ok(/agent/.test(await page.locator("#cgPName").innerText()), "preview caption shows role");
   let store = await page.evaluate(k => JSON.parse(localStorage.getItem(k)), CK); ok(store.characters.length === 1 && store.characters[0].role === "agent", "random agent saved at once");
@@ -62,13 +62,13 @@ const U = "http://localhost:8135/", KEY = "midnight_agency_config_v1", CK = "mid
   await page.fill("#cgJson", json); await page.click("#cgImportMerge"); ok(/Imported: 3 new/.test(await page.locator(".cg-msg").innerText()), "import restores all three"); ok(await page.locator(".cg-row").count() === 3, "list shows them");
   await page.fill("#cgJson", "this is not json"); await page.click("#cgImportMerge"); ok(/Nothing imported/.test(await page.locator(".cg-msg").innerText()) && await page.locator(".cg-row").count() === 3, "bad import changes nothing and says so");
   const f = path.join(root, ".tmp-chars.json"); fs.writeFileSync(f, json); await page.setInputFiles("#cgFile", f); await page.waitForFunction(() => document.querySelector("#cgJson").value.length > 50); fs.unlinkSync(f); ok(true, "file chooser loads JSON into the box");
-  await page.reload(); await page.fill("#gmLoginUser", "GM"); await page.fill("#gmLoginCode", "MIDNIGHT-GM"); await page.fill("#gmClearanceCode", "MIDNIGHT-GM"); await page.click("#gmUnlockBtn"); await page.waitForSelector(".cg-row");
+  await page.reload(); await page.fill("#gmLoginUser", "GM"); await page.fill("#gmLoginCode", "MIDNIGHT-GM"); await page.fill("#gmClearanceCode", "MIDNIGHT-GM"); await page.click("#gmUnlockBtn"); await page.waitForSelector("#gmApp:not(.locked)"); await page.click("#tabCrew"); await page.waitForSelector(".cg-row");
   ok(await page.locator(".cg-row").count() === 3, "characters survive a reload");
   ok(errs.length === 0, "no page errors in GM suite: " + errs.join("|")); await ctx.close();
 
   // ---------- A2. Test Line with a fake speechSynthesis: uses this character's pitch / rate / volume / language
   ({ ctx, page, errs } = await mk(null, `window.__spoken=[]; window.SpeechSynthesisUtterance=function(t){this.text=t}; Object.defineProperty(window,"speechSynthesis",{configurable:true,value:{cancel(){},getVoices(){return [{lang:"en-GB",name:"B"},{lang:"fr-CA",name:"F"}]},speak(u){window.__spoken.push(u)}}});`));
-  await page.goto(U + "gm-suite/midnight-agency-backend.html"); await page.fill("#gmLoginUser", "GM"); await page.fill("#gmLoginCode", "MIDNIGHT-GM"); await page.fill("#gmClearanceCode", "MIDNIGHT-GM"); await page.click("#gmUnlockBtn");
+  await page.goto(U + "gm-suite/midnight-agency-backend.html"); await page.fill("#gmLoginUser", "GM"); await page.fill("#gmLoginCode", "MIDNIGHT-GM"); await page.fill("#gmClearanceCode", "MIDNIGHT-GM"); await page.click("#gmUnlockBtn"); await page.waitForSelector("#gmApp:not(.locked)"); await page.click("#tabCrew");
   await page.click("#cgRandom"); await page.locator("summary:has-text('Voice')").click(); await page.fill('[data-f="pitch"]', "0.7"); await page.fill('[data-f="rate"]', "1.3"); await page.fill('[data-f="volume"]', "0.5"); await page.fill('[data-f="preferredLang"]', "fr-CA");
   await page.fill('[data-f="testText"]', "Hello {name} in {city}"); await page.click("#cgTestLine"); let sp = await page.evaluate(() => window.__spoken[0]);
   ok(sp && Math.abs(sp.pitch - 0.94) < 0.01 && Math.abs(sp.rate - 1.03) < 0.01 && sp.volume === 0.5 && sp.lang === "fr-CA" && sp.voice.name === "F" && sp.text === "Hello recruit in Paris", "Test line speaks with the character voice, tuned the same way the game tunes it");

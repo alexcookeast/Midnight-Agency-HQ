@@ -179,10 +179,20 @@
     <div class="hint-note" id="acctMsg" role="status" aria-live="polite"></div>
   </section>
 
-  <section class="panel gm-secret" id="charGenPanel" style="margin-top:16px">
-    <h2>Character Generator</h2>
-    <div class="sub">Make suspects, agents, the Chief and contacts: portrait, traits, voice and phone-call dialogue. Saved in this browser the moment you change something; the game reads it from here. Use Export to back up or move to another device. Give a character the same id as an existing agent or suspect to replace them in the game; turn them off to get the built-in one back.</div>
-    <div id="charGenMount"></div>
+  <section class="panel gm-secret" id="plotPanel" style="margin-top:16px">
+    <h2>Plot Threads &amp; Syndicates</h2>
+    <div class="sub">Build the story: gangs and their crews, the plot beats that pop up during a case, and the characters who star in them. Saved in this browser as you go.</div>
+    <div class="btns" role="tablist" aria-label="Plot builder sections" style="flex-wrap:wrap;margin:8px 0">
+      <button type="button" class="sec" role="tab" data-tab="syn" id="tabSyn">Syndicates</button>
+      <button type="button" class="sec" role="tab" data-tab="plots" id="tabPlots">Plot threads</button>
+      <button type="button" class="sec" role="tab" data-tab="crew" id="tabCrew">Crew (Character Generator)</button>
+    </div>
+    <div id="ptSyn" role="tabpanel" aria-labelledby="tabSyn"></div>
+    <div id="ptPlots" role="tabpanel" aria-labelledby="tabPlots" hidden></div>
+    <div id="charGenPanel" role="tabpanel" aria-labelledby="tabCrew" hidden>
+      <div class="sub">Make suspects, agents, the Chief and contacts: portrait, traits, voice and phone-call dialogue. Saved in this browser the moment you change something; the game reads it from here. Use Export to back up or move to another device. Give a character the same id as an existing agent or suspect to replace them in the game; turn them off to get the built-in one back.</div>
+      <div id="charGenMount"></div>
+    </div>
   </section>
 
   <section class="panel gm-secret" id="scriptPanel" style="margin-top:16px">
@@ -308,9 +318,12 @@
 <script src="gm-server.js"></script>
 <script src="../js/plot-engine.js"></script>
 <script src="accounts.js"></script>
+<script src="image-processor.js"></script>
+<script src="art-attach.js"></script>
 <script src="character-generator.js"></script>
 <script src="../js/dialogue-data.js"></script>
 <script src="script-editor.js"></script>
+<script src="plot-builder.js"></script>
 <script src="gm-gate.js"></script>
 <script src="../js/offline.js"></script>
 <script>

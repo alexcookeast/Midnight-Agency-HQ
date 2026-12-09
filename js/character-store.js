@@ -79,6 +79,7 @@
     Object.keys(d).slice(0, LIMITS.nodes).forEach(function (k) { if (/^[A-Za-z0-9_-]{1,32}$/.test(k)) dialogue[k] = normaliseNode(d[k], problems, name + "." + k); else problems.push(name + ": dialogue key '" + str(k, 20) + "' not allowed, dropped"); });
     return {
       id: id, displayName: name, realName: str(raw.realName, 40), role: role, active: raw.active !== false,
+      syndicateId: /^[a-z0-9][a-z0-9-]{1,39}$/.test(String(raw.syndicateId || "")) ? String(raw.syndicateId) : "", syndicateRank: ["operative", "enforcer", "lieutenant", "boss"].indexOf(raw.syndicateRank) >= 0 ? raw.syndicateRank : "",   // Wave 19: which syndicate (and rung) a suspect belongs to
       portrait: { mode: mode, customImage: img, slots: slots, frame: pick(p.frame, FRAMES, role === "suspect" ? "dossier" : "call"), stamp: pick(p.stamp, STAMPS, null),
         skin: pick(p.skin, SKINS, "tan"), hairColor: pick(p.hairColor, HAIRCOLORS, "dark-brown"), eyeColor: pick(p.eyeColor, EYES, "brown") },
       traits: { visual: tags(t.visual, LIMITS.tags, 30), personality: tags(t.personality, LIMITS.tags, 30), region: str(t.region, 40), languages: tags(t.languages, 8, 30), currencies: tags(t.currencies, 6, 30), notes: str(t.notes, 500) },

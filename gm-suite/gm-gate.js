@@ -50,6 +50,7 @@
     $("acctList").innerHTML = ""; acctCache = []; $("acctMsg").textContent = ""; $("acctName").value = "";
     [].forEach.call(document.querySelectorAll("#scriptEditMount details, #charGenMount details"), function (d) { d.open = false; });
     $("gmDefaultsWarn").hidden = true;
+    if (window.PlotBuilder) window.PlotBuilder.refresh();
     S.logout(); P.setUnlocked(false); say("GM session locked.");
     return true;
   }
@@ -158,5 +159,5 @@
     return A.ensure(custom ? { userName: gm.userName || "GM", passCode: gm.passCode, clearanceKey: gm.clearanceKey } : null).then(function () { if (gm.passCode || gm.clearanceKey) { MA.write({ gm: { userName: gm.userName || "GM", passCode: "", clearanceKey: "" } }); P.sync(); } });
   });
   window.addEventListener("pagehide", function () { clearSecrets(); });
-  window.GMGate = { lock: lock, mode: function () { return mode; }, unsaved: unsaved, renderAccounts: renderAccounts };
+  window.GMGate = { cachedAccounts: function () { return acctCache; }, lock: lock, mode: function () { return mode; }, unsaved: unsaved, renderAccounts: renderAccounts };
 })();

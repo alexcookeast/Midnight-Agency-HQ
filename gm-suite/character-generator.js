@@ -82,11 +82,21 @@
     var i = text("slot-" + slotKey, get, function (v) { cur.portrait.slots[slotKey] = multi ? list(v) : (v.trim() || null); }, { list: id, ph: multi ? "ids, comma separated (or leave empty)" : "part id (or leave empty)", max: 120 });
     return h("div", null, [field(slotKey === "head" ? "Head" : slotKey.charAt(0).toUpperCase() + slotKey.slice(1), i, "Pick from the list or type any id, even one for art you have not added yet."), dl]);
   }
+  // syndicates: built-in rings plus the ones made in Plot Threads & Syndicates (same browser store)
+  function synSelect() {
+    var ids = [""], names = { "": "None" };
+    try { var store = window.PlotEngine ? window.PlotEngine.load() : null; (window.__maRings || []).forEach(function (r) { ids.push(r.id); names[r.id] = r.name; }); (store ? store.syndicates : []).forEach(function (x) { if (ids.indexOf(x.id) < 0) { ids.push(x.id); names[x.id] = x.name; } }); } catch (e) {}
+    if (cur && cur.syndicateId && ids.indexOf(cur.syndicateId) < 0) { ids.push(cur.syndicateId); names[cur.syndicateId] = cur.syndicateId; }
+    var sl = h("select", { "data-f": "syndicateId", on: { change: function () { cur.syndicateId = sl.value; touch(); } } }, ids.map(function (i) { return h("option", { value: i, text: names[i] }); }));
+    sl.value = (cur && cur.syndicateId) || ""; return sl;
+  }
   function identity() {
     return h("details", { open: "" }, [h("summary", { text: "Who" }), h("div", { class: "cg-grid" }, [
       field("Display name", text("displayName", function () { return cur.displayName; }, function (v) { cur.displayName = v; })),
       field("Real name (optional)", text("realName", function () { return cur.realName; }, function (v) { cur.realName = v; })),
       field("Role", select("role", CS.ROLES, function () { return cur.role; }, function (v) { cur.role = v; })),
+      field("Syndicate (suspects)", synSelect()),
+      field("Rank in the syndicate", select("syndicateRank", ["", "operative", "enforcer", "lieutenant", "boss"], function () { return cur.syndicateRank || ""; }, function (v) { cur.syndicateRank = v || ""; }), "Operative, Enforcer, Lieutenant or Boss"),
       h("label", { class: "check" }, [h("input", { type: "checkbox", "data-f": "active", checked: cur.active, on: { change: function (e) { cur.active = e.target.checked; touch(); } } }), "Active (when off, the game uses its built-in version)"])
     ])]);
   }
@@ -94,6 +104,7 @@
     var P = cur.portrait;
     return h("details", { open: "" }, [h("summary", { text: "Portrait" }), h("div", { class: "cg-grid" }, [
       field("Mode", select("mode", [["composite", "Composite sketch (parts)"], ["image", "Custom picture"], ["fallback", "File Missing folder"]], function () { return P.mode; }, function (v) { P.mode = v; })),
+      window.GMArt ? h("div", { class: "cg-f" }, [h("span", { text: "Attach a picture (resized and compressed for you)" }), window.GMArt.picker("portrait", { name: "char-" + (cur && cur.id || "new"), value: P.customImage, label: "Character portrait", onChange: function (ref) { P.customImage = ref || null; var t = mount.querySelector('[data-f="customImage"]'); if (t && ref && ref.length < 400) t.value = ref; touch(); } })]) : null,
       field("Custom picture path or https link", text("customImage", function () { return P.customImage; }, function (v) { P.customImage = v.trim() || null; }, { max: 400, ph: "assets/heroes/luca.webp" }), "If it does not load, the sketch is drawn instead."),
       field("Frame", select("frame", [["dossier", "Dossier"], ["call", "Phone call"]], function () { return P.frame; }, function (v) { P.frame = v; })),
       field("Default stamp", select("stamp", [["", "None"]].concat(CS.STAMPS), function () { return P.stamp || ""; }, function (v) { P.stamp = v; })),
