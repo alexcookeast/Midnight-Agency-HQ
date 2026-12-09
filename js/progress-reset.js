@@ -6,7 +6,7 @@
   "use strict";
   var PROGRESS_KEYS = ["midnight_agency_cases_v1", "midnight_agency_flags_v1", "midnight_agency_wx_v1", "ma_desk_sound"];
   var CONFIG_KEY = "midnight_agency_config_v1";
-  var KEEP_KEYS = ["midnight_agency_gate_v1", "midnight_agency_settings_v1", "midnight_agency_characters_v1"];
+  var KEEP_KEYS = ["midnight_agency_gate_v1", "midnight_agency_settings_v1", "midnight_agency_characters_v1", "midnight_agency_plots_v1", "midnight_agency_dialogue_v1", "ma_gm_auth_v1", "ma_plot_sync_v1"];
   function reset(storage) {
     var st = storage || global.localStorage, cleared = [];
     PROGRESS_KEYS.forEach(function (k) {
@@ -17,6 +17,8 @@
       var raw = st.getItem(CONFIG_KEY);
       if (raw) { var cfg = JSON.parse(raw); if (cfg && cfg.player) { delete cfg.player; st.setItem(CONFIG_KEY, JSON.stringify(cfg)); cleared.push(CONFIG_KEY + ":player"); } }
     } catch (e) { try { st.removeItem(CONFIG_KEY); cleared.push(CONFIG_KEY); } catch (e2) {} }
+    // Wave 19: a new game replays the story plots (the plots and accounts themselves are the GM's and stay)
+    try { var pr = st.getItem("midnight_agency_plots_v1"); if (pr) { var po = JSON.parse(pr); if (po && po.fired && Object.keys(po.fired).length) { po.fired = {}; st.setItem("midnight_agency_plots_v1", JSON.stringify(po)); cleared.push("midnight_agency_plots_v1:fired"); } } } catch (e) {}
     return cleared;
   }
   // Two-step confirmation sheet; calls done() after the reset. `el` is the desk's element helper.

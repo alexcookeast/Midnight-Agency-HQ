@@ -396,10 +396,20 @@
       A ? row("Ambience & effects volume", slider("volAmb", "ambience", "Ambience and effects volume")) : null,
       el("h2", { class: "set-h" }, "Display"),
       CV ? toggle("setMotion", "Motion effects (recon pan, scanlines)", function () { return CV.motionOn(); }, function () { CV.setMotion(!CV.motionOn()); }) : null,
+      el("h2", { class: "set-h" }, "Story updates"),
+      window.PlotSync ? storyRow() : null,
       el("h2", { class: "set-h" }, "Game"),
       row("Start over", el("button", { class: "btn pink", id: "setReset", on: { click: resetSheet } }, "↺ Reset Progress / New Game")),
       el("div", { style: "margin-top:14px" }, el("button", { class: "btn", id: "setClose", style: "width:100%", on: { click: closeLayer } }, "Done"))
     ]));
+  }
+  // Story updates: a story file from the GM (pasted) or a pull from the companion server. Both are optional; the game never waits on them.
+  function storyRow() {
+    var PS = window.PlotSync, ta = el("textarea", { id: "storyText", rows: "2", placeholder: "Paste a story file here", "aria-label": "Story file", style: "width:100%;box-sizing:border-box" }), msg = el("div", { id: "storyMsg", class: "mute", role: "status" });
+    return el("div", null, [ta,
+      el("div", { style: "display:flex;gap:8px;margin-top:6px;flex-wrap:wrap" }, [
+        el("button", { class: "btn", id: "storyAdd", on: { click: function () { var r = PS.importText(ta.value); msg.textContent = r.ok ? "Added " + r.count + " story part" + (r.count === 1 ? "" : "s") + "." : r.reason || "Nothing to add."; if (r.ok) ta.value = ""; } } }, "Add story"),
+        PS.cfg() ? el("button", { class: "btn", id: "storyPull", on: { click: function () { msg.textContent = "Checking..."; PS.pull().then(function (r) { msg.textContent = r.ok ? "Up to date (" + r.count + " story parts)." : "Could not reach HQ. Your stories are still here."; }); } } }, "Check for updates") : null]), msg]);
   }
   // Reset Progress / New Game: simple two-step confirmation, then a clean reload into a fresh North America start.
   function resetSheet() {
