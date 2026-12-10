@@ -740,3 +740,39 @@ i.dot { display:inline-block; width:10px; height:10px; margin-left:4px; border-r
 .cast-face { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
 .cast-face.call { width: 96px; height: 96px; border-radius: 50%; border: 2px solid #2DD4BF; }
 .coach-badge .cast-face, .cc-ico .cast-face { min-width: 44px; min-height: 44px; }
+
+/* ---- Wave 20: Map FX (js/map-fx.js). Decorative only: every layer ignores taps so pins and countries hit exactly as before. */
+.cm-fx { position:absolute; inset:0; pointer-events:none; border-radius:inherit; overflow:hidden; }
+.cm-fx * { pointer-events:none; }
+.cm-fx-sky { position:absolute; inset:0; }
+.cm-cloud { position:absolute; width:var(--cw,180px); height:calc(var(--cw,180px) * .38); border-radius:50%;
+  background:radial-gradient(closest-side, rgba(226,236,248,.95), rgba(226,236,248,.55) 55%, rgba(226,236,248,0)); filter:blur(6px); }
+.cm-cloud::before, .cm-cloud::after { content:""; position:absolute; border-radius:50%; background:inherit; }
+.cm-cloud::before { width:55%; height:120%; left:14%; top:-45%; } .cm-cloud::after { width:45%; height:100%; left:48%; top:-28%; }
+.cm-cloud.drift { animation:cmCloud linear infinite; }
+@keyframes cmCloud { from { transform:translateX(-30vw); } to { transform:translateX(130vw); } }
+/* CRT glass: curved-monitor vignette + faint edge halo; soft blur only round the rim, the middle of the map stays sharp */
+.cm-crt-edge { position:absolute; inset:0; -webkit-backdrop-filter:blur(1.6px); backdrop-filter:blur(1.6px);
+  -webkit-mask-image:radial-gradient(ellipse 72% 70% at 50% 50%, transparent 74%, #000 100%); mask-image:radial-gradient(ellipse 72% 70% at 50% 50%, transparent 74%, #000 100%); }
+.cm-crt-glass { position:absolute; inset:0; border-radius:inherit;
+  background:radial-gradient(ellipse 85% 80% at 50% 50%, transparent 62%, rgba(4,8,16,.42) 100%),
+             radial-gradient(ellipse 60% 40% at 30% 18%, rgba(45,212,191,.05), transparent 70%);
+  box-shadow:inset 0 0 0 1px rgba(45,212,191,.10), inset 0 0 42px 6px rgba(45,212,191,.07), inset 0 0 120px rgba(0,0,0,.45); }
+.cm-scanlines { position:absolute; inset:0; opacity:.5;
+  background:repeating-linear-gradient(to bottom, rgba(255,255,255,.035) 0 1px, transparent 1px 3px); mix-blend-mode:overlay; }
+.cm-scanbar { position:absolute; left:0; right:0; top:0; height:18%;
+  background:linear-gradient(to bottom, transparent, rgba(45,212,191,.03) 45%, rgba(45,212,191,.045) 55%, transparent);
+  animation:cmScan 9s linear infinite; }
+@keyframes cmScan { from { transform:translateY(-100%); } to { transform:translateY(560%); } }
+/* boats on the sea lanes (map units) */
+.cm-fx-sea, .cm-fx-city { pointer-events:none; }
+.cm-fx-sea.off { display:none; }
+.cm-hull { fill:#CBD5E1; stroke:#0B1220; stroke-width:.6; } .cm-cabin { fill:#F59E0B; } .cm-wake { fill:rgba(203,213,225,.32); }
+/* landmark silhouettes over cities: chunky, flat, a little exaggerated */
+.cm-lm-shape { fill:rgba(45,212,191,.22); stroke:#2DD4BF; stroke-width:2.2; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
+.cm-lm-ground { stroke:#2DD4BF; stroke-width:1.4; opacity:.6; vector-effect:non-scaling-stroke; }
+.cm-lm.route .cm-lm-shape { fill:rgba(245,158,11,.20); stroke:#F59E0B; } .cm-lm.route .cm-lm-ground { stroke:#F59E0B; }
+.cm-lm.sel .cm-lm-shape { fill:rgba(244,239,226,.22); stroke:#F4EFE2; }
+.cmap[data-fx-tier="tablet"] .cm-lm-shape { stroke-width:2.6; }
+@media (prefers-reduced-motion:reduce) { .cm-cloud, .cm-cloud.drift, .cm-scanbar { animation:none !important; } .cm-scanbar { display:none; } }
+.cmap.cm-fx-still .cm-cloud { animation:none !important; }

@@ -18,7 +18,7 @@
     var home = { x: 0, y: 12, w: 720, h: 290 };          // default crop: skips most of Antarctica
     var view = { x: home.x, y: home.y, w: home.w, h: home.h };
     var minW = 22, state = { selectedIso: null, selectedPlace: null, agents: [], pings: [], caseRoute: [] };
-    var markers = {}, card = null, viewHook = null, plotMode = false, plotNodes = {}, plotState = null, plotHandlers = null;
+    var markers = {}, card = null, viewHook = null, fxHooks = [], plotMode = false, plotNodes = {}, plotState = null, plotHandlers = null;
 
     host.classList.add("cmap");
     host.innerHTML = "";
@@ -30,7 +30,7 @@
     function mk(cls) { var g = s("g", { "class": cls }, svg); g.copies = OFFS.map(function (o) { return s("g", { transform: "translate(" + o + " 0)" }, g); }); return g; }
     function clear(layer) { layer.copies.forEach(function (c) { c.innerHTML = ""; }); }
     function mod(x) { return ((x % W) + W) % W; }
-    var gLand = mk("cm-land"), gAdmin = mk("cm-admin"), gLakes = mk("cm-lakes"), gRivers = mk("cm-rivers"), gAdminLbl = mk("cm-adminlbl"), gTz = mk("cm-tz"), gTracks = mk("cm-tracks"), gCities = mk("cm-cities"), gPins = mk("cm-pins"), gPings = mk("cm-pings"), gPlot = mk("cm-plot"), gAgents = mk("cm-agents"), gAlerts = mk("cm-alerts"), alertMarkers = {};
+    var gLand = mk("cm-land"), gAdmin = mk("cm-admin"), gLakes = mk("cm-lakes"), gRivers = mk("cm-rivers"), gFxSea = mk("cm-fx-sea"), gFxCity = mk("cm-fx-city"), gAdminLbl = mk("cm-adminlbl"), gTz = mk("cm-tz"), gTracks = mk("cm-tracks"), gCities = mk("cm-cities"), gPins = mk("cm-pins"), gPings = mk("cm-pings"), gPlot = mk("cm-plot"), gAgents = mk("cm-agents"), gAlerts = mk("cm-alerts"), alertMarkers = {};
     function nearestOff(x) { var cx = view.x + view.w / 2, best = 0, bd = Infinity; OFFS.forEach(function (o) { var d = Math.abs(x + o - cx); if (d < bd) { bd = d; best = o; } }); return best; }
 
     var zoomBox = document.createElement("div");
@@ -46,8 +46,9 @@
       svg.setAttribute("viewBox", x + " " + y + " " + w + " " + h);
       // zoom classes drive which detail layers show: states/provinces and rivers fade in as you zoom, labels last
       svg.setAttribute("class", (k() > 0.55 ? "cm-far" : "") + (view.w <= 420 ? " cm-z1" : "") + (view.w <= 260 ? " cm-z2" : "") + (view.w <= 130 ? " cm-z3" : ""));
-      scalePins(); cityVisibility(); if (tzOn) placeTzLabels(); if (card) placeCard(); if (viewHook) { try { viewHook(); } catch (e) {} }
+      scalePins(); cityVisibility(); if (tzOn) placeTzLabels(); if (card) placeCard(); if (viewHook) { try { viewHook(); } catch (e) {} } fxEmit("view");
     }
+    function fxEmit(kind) { fxHooks.forEach(function (fn) { try { fn(kind); } catch (e) {} }); }
     function zoomBy(f, cx, cy) {
       var px = cx == null ? view.x + view.w / 2 : cx, py = cy == null ? view.y + view.h / 2 : cy;
       var w = view.w * f, h = view.h * f;
@@ -224,6 +225,7 @@
         pinNodes[id].gs.forEach(function (g) { g.setAttribute("class", cls); });
       });
       cityNodes.forEach(function (c) { var on = c.id === state.selectedPlace; c.gs.forEach(function (g) { g.setAttribute("class", "cm-city" + (c.isl ? " cm-isl" : "") + (on ? " cm-chosen" : "") + (c.hidden ? " cm-off" : "")); }); });
+      fxEmit("select");
     }
 
     // ---- cities: every capital + major cities. Tier 1 shows on the whole-world view, more appear as you zoom in.
@@ -501,7 +503,17 @@
       view: function () { return Object.assign({}, view); },
       setTimeZones: function (on) { tzOn = !!on; var b = zoomBox.querySelector(".cm-tzbtn"); if (b) { b.setAttribute("aria-pressed", tzOn ? "true" : "false"); b.className = "cm-tzbtn" + (tzOn ? " on" : ""); } host.classList.toggle("cm-tzon", tzOn); tzMinute = -1; drawTz(); },
       timeZonesOn: function () { return tzOn; }, redrawTimeZones: drawTz,
-      tickPings: function () { drawPings(Date.now()); }
+      tickPings: function () { drawPings(Date.now()); },
+      // ---- hooks for MapFx (js/map-fx.js): decorative layers that pan/zoom with the map but never take taps
+      fx: {
+        sea: gFxSea, city: gFxCity, offsets: OFFS,
+        listen: function (fn) { fxHooks.push(fn); },
+        zoomK: function () { return k(); },
+        unitsPerPx: function () { var r = svg.getBoundingClientRect(); return r.width ? Math.max(view.w / r.width, view.h / (r.height || 1)) : 1; },
+        selectedPlace: function () { return state.selectedPlace; },
+        routeIds: function () { return (state.caseRoute || []).slice(); },
+        pinIds: function () { return Object.keys(pinNodes).filter(function (id) { return id !== "__hq"; }); }
+      }
     };
     return api;
   }

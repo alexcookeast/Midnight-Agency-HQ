@@ -117,5 +117,5 @@
     if (opts.label !== false && place.city) o += '<g><rect x="8" y="8" height="22" rx="11" width="' + Math.min(W - 16, 28 + String(place.city).length * 8) + '" fill="rgba(10,8,30,.66)"/><text x="19" y="23" font-size="13" font-weight="700" fill="#fff" font-family="system-ui,Segoe UI,sans-serif">' + esc(place.city) + "</text></g>";
     return o + "</svg>";
   }
-  global.CityHero = { isFamous: function (place) { return !!FAMOUS[String((place && place.city) || "").toLowerCase()]; }, bandName: function (lat, iso) { return BANDS[bandFor(lat, iso)].name; }, svg: svg, landmarkFor: landmarkFor, bandFor: bandFor, hash: hash, LANDMARKS: Object.keys(LM), FAMOUS: FAMOUS };
+  global.CityHero = { isFamous: function (place) { return !!FAMOUS[String((place && place.city) || "").toLowerCase()]; }, bandName: function (lat, iso) { return BANDS[bandFor(lat, iso)].name; }, svg: svg, landmarkFor: landmarkFor, landmarkPath: function (name) { return LM[name] || null; }, bandFor: bandFor, hash: hash, LANDMARKS: Object.keys(LM), FAMOUS: FAMOUS };
 })(typeof window !== "undefined" ? window : globalThis);
