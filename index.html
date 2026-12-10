@@ -1,9 +1,12 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <link rel="icon" type="image/svg+xml" href="./assets/pizza-parlour-logo.svg">
+<link rel="icon" href="./assets/pizza-parlour.ico">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Uncle Alex's Pizza Parlour</title>
+<script src="./js/ma-config.js"></script>
 <script src="./js/holiday-overlay.js" defer></script>
 <style>
   * { box-sizing: border-box; }
@@ -184,6 +187,16 @@
   .pz-clear { padding: 0 20px; border: 2px solid #B8260F; background: #fff; color: #B8260F; }
   .pz-go { flex: 1; border: none; background: #B8260F; color: #fff; }
 
+  /* mom-and-pop shop front: red-and-white gingham trim under the header */
+  .pz-top { position: relative; }
+  .pz-top::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -10px; height: 7px; pointer-events: none;
+    background-color: #fff;
+    background-image: linear-gradient(90deg, rgba(184,38,15,.55) 50%, transparent 50%), linear-gradient(rgba(184,38,15,.55) 50%, transparent 50%);
+    background-size: 12px 12px; opacity: .7;
+  }
+  .pz-xmas { display: none; font-size: 13px; color: #2F7D3A; font-style: italic; margin-top: 2px; }
+  .ma-holiday-active .pz-xmas { display: block; }
   .ma-holiday-active .pz-shell {
     background: linear-gradient(180deg, #FFF7E8 0%, #FFF4E0 65%, #F8EFE0 100%);
   }
@@ -201,11 +214,12 @@
   /* Phone Call Modal */
   #avPhoneModal {
     display: none; position: fixed; inset: 0; z-index: 200;
-    background: rgba(10, 14, 24, 0.78); align-items: center; justify-content: center; padding: 16px;
+    background: rgba(10, 14, 24, 0.78); align-items: flex-start; justify-content: center; padding: 16px;
+    overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;   /* short screens scroll instead of clipping */
   }
   #avPhoneModal.open { display: flex; }
   .ph-box {
-    width: 100%; max-width: 440px; background: #FFF4E0; color: #3A1F10;
+    margin: auto; width: 100%; max-width: 440px; background: #FFF4E0; color: #3A1F10;
     border: 4px double #B8260F; border-radius: 16px; padding: 18px;
     box-shadow: 0 18px 40px rgba(0,0,0,0.45); font-family: Georgia, serif;
   }
@@ -238,28 +252,76 @@
       box-shadow: 0 -6px 14px rgba(58,31,16,.18);
     }
   }
+
+  /* Dialer (matches the in-game phone) */
+  .ph-box { max-width: 340px; background: #1B1830; color: #F6F2FF; border: 1px solid #3B2F70; border-radius: 28px; padding: 18px 18px 20px; font-family: system-ui, Arial, sans-serif; }
+  .ph-top { border-bottom: 0; padding: 0 0 6px; justify-content: center; }
+  .ph-title { color: #B9B0DD; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; }
+  .ph-screen { background: #14102B; border: 1px solid #3B2F70; border-radius: 16px; text-align: center; min-height: 112px; }
+  .ph-who { color: #6FE3B0; }
+  .ph-num { font-size: 26px; font-weight: 700; letter-spacing: 1px; margin: 4px 0; min-height: 34px; }
+  .ph-line { font-size: 14px; color: #B9B0DD; }
+  .ph-heard { color: #B9B0DD; }
+  .ph-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 6px 6px 10px; }
+  .ph-key { min-height: 56px; border-radius: 50%; aspect-ratio: 1 / 1; border: 1px solid #3B2F70; background: #2D2359; color: #F6F2FF; font: 700 24px system-ui, Arial, sans-serif; cursor: pointer; justify-self: center; width: 64px; }
+  .ph-key:active { background: #47448A; }
+  .ph-act { display: flex; justify-content: center; align-items: center; gap: 22px; }
+  .ph-round { width: 64px; height: 64px; min-height: 64px; border-radius: 50%; border: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; color: #fff; }
+  .ph-call { background: #2FB36B; } .ph-call:active { background: #238A52; }
+  .ph-end { background: #E5484D; } .ph-end:active { background: #B83A3E; }
+  .ph-del { background: transparent; color: #B9B0DD; font-size: 26px; width: 52px; height: 52px; min-height: 52px; }
+  .ph-round[disabled] { opacity: .45; cursor: default; }
+  .ph-mic { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin-top: 8px; border-radius: 24px; border: 2px solid #5B4FA8; background: #2D2359; color: #F6F2FF; font: 800 16px system-ui, Arial, sans-serif; cursor: pointer; }
+  .ph-mic[disabled] { opacity: .5; cursor: default; }
+  .ph-mic.listening { background: #E5484D; border-color: #FFB4B7; }
+  .ph-mic-ico { font-size: 20px; }
+  @media (prefers-reduced-motion: no-preference) { .ph-mic.listening .ph-mic-ico { animation: phMicPulse 1s ease-in-out infinite; } }
+  @keyframes phMicPulse { 50% { transform: scale(1.25); } }
+  @media (max-height: 700px) {
+    #avPhoneModal { padding: 8px; }
+    .ph-box { padding: 12px 14px 14px; border-radius: 22px; }
+    .ph-screen { min-height: 78px; padding: 6px 10px; } .ph-num { font-size: 22px; margin: 2px 0; min-height: 28px; }
+    .ph-pad { gap: 6px; margin: 4px 14px 8px; }
+    .ph-key { min-height: 46px; font-size: 21px; }
+    .ph-round { width: 56px; height: 56px; min-height: 56px; }
+  }
+
+  /* Gentle modernising pass: softer cards and pills, logo and colours kept */
+  .pz-top { border-bottom: 0; box-shadow: 0 2px 12px rgba(58,31,16,.12); }
+  .pz-name { letter-spacing: -.3px; }
+  .pz-call { border-radius: 999px; padding: 6px 22px; box-shadow: 0 3px 10px rgba(184,38,15,.35); }
+  .pz-order { border-left: 0; margin: 10px 12px 12px 0; border-radius: 18px; box-shadow: 0 4px 18px rgba(58,31,16,.16); background: #fff9ee; }
+  .pz-banner { border-radius: 14px; background: #fff; }
+  h2 { border-bottom: 2px solid #f0d9bd; font-family: system-ui, Arial, sans-serif; letter-spacing: -.2px; }
+  .pz-item { border-bottom: 0; background: #fff; border-radius: 12px; padding: 10px 12px; margin: 6px 0; box-shadow: 0 1px 4px rgba(58,31,16,.08); }
+  .pz-item b { font-family: system-ui, Arial, sans-serif; }
+  .pz-sb button, .pz-sz, .pz-tp, .pz-btns button { border-radius: 999px; }
+  .pz-sb button { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+  .pz-sz { min-height: 44px; }
+  @media (orientation: portrait), (max-width: 700px) { .pz-order { margin: 0; border-radius: 18px 18px 0 0; } }
 </style>
 </head>
 <body>
 <div class="pz-shell" id="pizza" role="region" aria-label="Uncle Alex's Pizza Parlour">
   <header class="pz-top">
     <div class="pz-head">
-      <svg width="60" height="60" viewBox="0 0 64 64" aria-hidden="true">
-        <circle cx="32" cy="32" r="30" fill="#B8260F" stroke="#FFF4E0" stroke-width="3"/>
-        <path d="M13 21 Q32 7 51 21 L32 55 Z" fill="#FFC857" stroke="#F0A830" stroke-width="2"/>
-        <path d="M13 21 Q32 7 51 21" fill="none" stroke="#C97A1E" stroke-width="5" stroke-linecap="round"/>
-        <circle cx="26" cy="25" r="3.2" fill="#B8260F"/><circle cx="38" cy="25" r="3.2" fill="#B8260F"/><circle cx="32" cy="46" r="3" fill="#B8260F"/>
-        <circle cx="27" cy="31" r="2.4" fill="#3A1F10"/><circle cx="37" cy="31" r="2.4" fill="#3A1F10"/>
-        <path d="M19 40 Q26 33 32 39 Q38 33 45 40 Q38 46 32 41 Q26 46 19 40Z" fill="#3A1F10"/>
-      </svg>
+      <svg id="pzLogo" width="60" height="60" viewBox="0 0 64 64" aria-label="Uncle Alex's Pizza Parlour logo" style="outline:none;-webkit-tap-highlight-color:transparent">
+          <circle cx="32" cy="32" r="30" fill="#B8260F" stroke="#FFF4E0" stroke-width="3"/>
+          <path d="M13 21 Q32 7 51 21 L32 55 Z" fill="#FFC857" stroke="#F0A830" stroke-width="2"/>
+          <path d="M13 21 Q32 7 51 21" fill="none" stroke="#C97A1E" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="26" cy="25" r="3.2" fill="#B8260F"/><circle cx="38" cy="25" r="3.2" fill="#B8260F"/><circle cx="32" cy="46" r="3" fill="#B8260F"/>
+          <circle cx="27" cy="31" r="2.4" fill="#3A1F10"/><circle cx="37" cy="31" r="2.4" fill="#3A1F10"/>
+          <path class="pz-stache" d="M19 40 Q26 33 32 39 Q38 33 45 40 Q38 46 32 41 Q26 46 19 40Z" fill="#3A1F10"/>
+        </svg>
       <div>
         <div class="pz-name">Uncle Alex's</div>
         <div class="pz-sub">PIZZA PARLOUR</div>
         <div class="pz-est">Family owned since 1987 &middot; Saint John, NB</div>
+        <div class="pz-xmas">Happy holidays from our family to yours!</div>
       </div>
     </div>
-    <button class="pz-call" id="callBtn" type="button" aria-label="Call Parlour, (506) 555-0142">
-      <b>Call Parlour</b><span>(506) 555-0142</span>
+    <button class="pz-call" id="callBtn" type="button" aria-label="Call Now, (506) 555-0142">
+      <b>Call Now</b><span>(506) 555-0142</span>
     </button>
   </header>
 
@@ -292,25 +354,25 @@
 
 <div id="avPhoneModal" role="dialog" aria-modal="true" aria-label="Call Pizza Parlour">
   <div class="ph-box">
-    <div class="ph-top">
-      <div class="ph-title">Pizza Parlour Line 1</div>
-      <button class="ph-chip" id="phHangup" type="button" style="background:#B8260F;color:#fff;border-color:#B8260F">Hang Up</button>
-    </div>
+    <div class="ph-top"><div class="ph-title">Phone</div></div>
     <div class="ph-screen">
-      <div class="ph-who" id="phWho">Connecting</div>
-      <div id="phLine" style="margin-top:4px">Ringing (506) 555-0142.</div>
-      <div class="ph-heard" id="phHeard"></div>
+      <div class="ph-who" id="phWho">Ready to call</div>
+      <div class="ph-num" id="phNum" aria-live="polite">(506) 555-0142</div>
+      <div id="phLine" class="ph-line">Tap the green button to call.</div>
+      <div class="ph-heard" id="phHeard" role="status" aria-live="polite"></div>
+      <button class="ph-mic" id="phMic" type="button" aria-label="Speak your order" disabled><span class="ph-mic-ico" aria-hidden="true">&#127908;</span><span id="phMicTxt">Speak</span></button>
     </div>
-    <div class="ph-actions">
-      <button class="ph-gate-btn" id="phGateBtn" type="button">Proceed to Agent Passcode Gate &rarr;</button>
-      <button class="ph-chip" id="phListenBtn" type="button" style="background:#2F7D3A;color:#fff;border-color:#2F7D3A">Tap to Speak Pizza Order (Mic)</button>
-      <div style="font-size:12px;color:#7a5a46;text-align:center">Or select a quick pizza reply below:</div>
-      <div class="ph-chips">
-        <button class="ph-chip" type="button" data-say="One large pepperoni pizza">One Large Pepperoni</button>
-        <button class="ph-chip" type="button" data-say="Pickles, olives, and mushrooms">Pickles, Olives, and Mushrooms</button>
-        <button class="ph-chip" type="button" data-say="Two medium pepperoni pizzas and garlic fingers">Tuesday Special &amp; Garlic Fingers</button>
-      </div>
+    <div class="ph-pad" id="phPad" role="group" aria-label="Number pad"></div>
+    <div class="ph-act">
+      <button class="ph-round ph-del" id="phDel" type="button" aria-label="Delete a digit">&#9003;</button>
+      <button class="ph-round ph-call" id="phCall" type="button" aria-label="Call">
+        <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="#fff" d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg>
+      </button>
+      <button class="ph-round ph-end" id="phHangup" type="button" aria-label="Hang up">
+        <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" style="transform:rotate(135deg)"><path fill="#fff" d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg>
+      </button>
     </div>
+    <button class="ph-gate-btn" id="phGateBtn" type="button" style="display:none"></button>
   </div>
 </div>
 
@@ -353,28 +415,9 @@
   function rnd(n){ return Math.floor(Math.random()*n); }
   function money(c){ return '$'+(c/100).toFixed(2); }
 
+  // Config lives in js/ma-config.js (single source of truth).
   function readSharedConfig() {
-    var fallback = {
-      passcodeToppings: ['pickles', 'olives', 'mushrooms'],
-      secretPhrase: 'pickles, olives, and mushrooms',
-      dashboardUrl: PASSCODE_URL,
-      player: { rank: 'Rookie', userName: '', passCode: '', stars: 0 },
-      npcs: {},
-      christmasEnabled: true,
-      snowDensity: 45,
-      snowSpeed: 1.0
-    };
-    try {
-      var raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return fallback;
-      var parsed = JSON.parse(raw);
-      return Object.assign({}, fallback, parsed, {
-        player: Object.assign({}, fallback.player, parsed && parsed.player),
-        npcs: Object.assign({}, fallback.npcs, parsed && parsed.npcs)
-      });
-    } catch (e) {
-      return fallback;
-    }
+    return window.MidnightAgencyConfig.read();
   }
 
   function teardownHolidayCover() {
@@ -392,8 +435,7 @@
   function goToPasscodeGate() {
     teardownHolidayCover();
     var cfg = readSharedConfig();
-    var target = cfg.dashboardUrl || PASSCODE_URL;
-    if (target === './player-dashboard.html') target = PASSCODE_URL;
+    var target = cfg.gateUrl || PASSCODE_URL;
     window.location.href = target;
   }
 
@@ -563,7 +605,6 @@
   var activeDualNodes = [];
   var activeFoleyNodes = [];
   var timers = [];
-  var recog = null;
   var voices = [];
   var speakGen = 0;
   var roleState = {};
@@ -665,14 +706,14 @@
     function oneCycle() {
       current++;
       var stopRing = startDualTone(440, 480, 0.14);
-      if (typeof onStep === 'function') onStep('Ringing (' + current + ' of ' + ringCount + ')...');
+      if (typeof onStep === 'function') onStep(current === 1 ? 'Ringing...' : 'Still ringing...');
       timers.push(setTimeout(function () {
         stopRing(0.015);
         if (current >= ringCount) {
           if (typeof onComplete === 'function') onComplete();
           return;
         }
-        if (typeof onStep === 'function') onStep('Ringing... pause before ring ' + (current + 1) + '.');
+        if (typeof onStep === 'function') onStep('Ringing...');
         timers.push(setTimeout(oneCycle, 1800));
       }, 1300));
     }
@@ -724,14 +765,14 @@
       pitch: 1.0,
       rate: 0.98,
       volume: 1.0,
-      voicemailChance: 0.2,
+      voicemailChance: 0.05,
       foley: 'beep',
       prefer: ['aria', 'jenny', 'sonia', 'natasha', 'libby', 'samantha', 'allison', 'zira', 'google us english'],
       scripts: {
         greeting: 'Uncle Alex\'s Pizza Parlour, what will it be?',
         nearPhone: 'Uncle Alex\'s, go ahead.',
         ranToPhone: 'Sorry, I was out back. What can I get you?',
-        voicemail: 'You have reached Uncle Alex\'s Pizza Parlour. Leave your pizza order and size after the tone.',
+        voicemail: 'You have reached Uncle Alex\u2019s Pizza Parlour. Sorry, no one is available to take your call. Try again later.',
         secretConfirm: 'Got it, I\'ll put that right through for you.',
         normalReply: 'Sure thing. Would you like any sides, drinks, or extra toppings with that?'
       }
@@ -744,60 +785,19 @@
       pitch: 0.95,
       rate: 0.96,
       volume: 1.0,
-      voicemailChance: 0.2,
+      voicemailChance: 0.05,
       foley: 'beep',
       prefer: ['guy', 'ryan', 'davis', 'william', 'daniel', 'david', 'google uk english male'],
       scripts: {
         greeting: 'Uncle Alex\'s Pizza Parlour. What can I get for you?',
         nearPhone: 'Fresh pizza! What will it be?',
         ranToPhone: 'Sorry. Stepped away from the ovens for a sec. What pizza are we making?',
-        voicemail: 'You have reached the pizza parlour kitchen line. Leave your pizza or topping order after the tone.',
+        voicemail: 'You have reached Uncle Alex\u2019s Pizza Parlour. Sorry, no one is available to take your call. Try again later.',
         secretConfirm: 'Special toppings. Got it.',
         normalReply: 'Heard you loud and clear. Want extra cheese or garlic fingers on that?'
       }
-    },
-    chief: {
-      name: 'The Chief',
-      number: '5065550142',
-      voiceName: '',
-      lang: 'en',
-      pitch: 0.95,
-      rate: 0.97,
-      volume: 1.0,
-      voicemailChance: 0,
-      foley: 'chime',
-      prefer: ['ryan', 'guy', 'daniel', 'arthur', 'david', 'uk english'],
-      scripts: {
-        greeting: 'Order confirmed on the board. Heading to the passcode gate now.',
-        nearPhone: 'Line is clear. State your order or head to the passcode gate.',
-        ranToPhone: 'Line is active. Keep it brief. What is the order?',
-        voicemail: 'Field office line is unavailable. Leave your code word.',
-        secretConfirm: 'Confirmed. Opening the passcode gate.',
-        normalReply: 'Noted. Let me know if you need anything else.'
-      }
-    },
-    santa: {
-      name: 'Santa',
-      number: '5065550142',
-      voiceName: '',
-      lang: 'en',
-      pitch: 0.9,
-      rate: 0.92,
-      volume: 1.0,
-      voicemailChance: 0,
-      foley: 'chime',
-      prefer: ['davis', 'william', 'guy', 'daniel', 'david', 'arthur'],
-      scripts: {
-        greeting: 'Ho, ho, ho! Even up north we love a hot pizza from Uncle Alex\'s.',
-        nearPhone: 'Right by the sleigh bell! What are we ordering tonight?',
-        ranToPhone: 'Reindeer were getting restless, so make it quick! What are we ordering?',
-        voicemail: 'Santa and the elves are out checking the list. Leave a message after the chime.',
-        secretConfirm: 'That secret order made the nice list. Onward to the passcode gate!',
-        normalReply: 'Sounds delicious! Make sure to save a slice for the workshop.'
-      }
     }
   };
-
   function getNpcConfig(npcId) {
     var key = npcId || 'waitress';
     var base = DEFAULT_NPCS[key] || {
@@ -872,6 +872,12 @@
     voices = window.speechSynthesis.getVoices() || [];
   }
 
+  function appendLineChunk(chunk) {
+    var el = $('phLine');
+    if (!el || !chunk) return;
+    el.textContent = el.textContent ? (el.textContent + ' ' + chunk) : chunk;
+  }
+
   function speak(npcId, spokenText, captionText, onDone, sOpts) {
     sOpts = sOpts || {};
     var cfg = getNpcConfig(npcId);
@@ -880,31 +886,59 @@
     if (!sOpts.skipFoley) {
       try { runFoley(cfg.foley); } catch (e) {}
     }
-    if (!window.speechSynthesis || !text) {
-      if (typeof onDone === 'function') timers.push(setTimeout(onDone, 900));
+    var parts = text
+      ? (text.match(/[^.!?]+[.!?]*/g) || [text]).map(function (p) { return p.trim(); }).filter(Boolean)
+      : [];
+    if (!parts.length && text) parts = [text];
+
+    function revealChunk(idx) {
+      if (typeof sOpts.onChunk === 'function') {
+        sOpts.onChunk(parts[idx] || '', idx, parts);
+      }
+    }
+
+    if (!window.speechSynthesis || !parts.length) {
+      var fallbackIdx = 0;
+      function stepFallback() {
+        if (fallbackIdx >= parts.length) {
+          if (typeof onDone === 'function') onDone();
+          return;
+        }
+        revealChunk(fallbackIdx);
+        fallbackIdx++;
+        timers.push(setTimeout(stepFallback, 950));
+      }
+      stepFallback();
       return;
     }
+
     var v = resolveVoice(cfg);
     var basePitch = typeof sOpts.pitchOverride === 'number' ? sOpts.pitchOverride : (typeof cfg.pitch === 'number' ? cfg.pitch : 1.0);
     var baseRate = typeof sOpts.rateOverride === 'number' ? sOpts.rateOverride : (typeof cfg.rate === 'number' ? cfg.rate : 1.0);
     var vol = typeof cfg.volume === 'number' ? cfg.volume : 1.0;
-    var parts = (text.match(/[^.!?,;:]+[.!?,;:]*/g) || [text]).map(function (p) { return p.trim(); }).filter(Boolean);
     var gen = ++speakGen, idx = 0;
 
     function jitter(x, amt) { return x + (Math.random() - 0.5) * amt; }
     function finish() { if (typeof onDone === 'function') onDone(); }
     function next() {
-      if (gen !== speakGen) return;                    // a newer line replaced this one
+      if (gen !== speakGen) return;
       if (idx >= parts.length) { finish(); return; }
-      var part = parts[idx++];
+      var currentIdx = idx++;
+      var part = parts[currentIdx];
       var utt = new SpeechSynthesisUtterance(part);
       if (v) utt.voice = v;
       utt.pitch = Math.max(0, Math.min(2, jitter(basePitch, 0.06)));
       utt.rate = Math.max(0.1, Math.min(3, jitter(baseRate, 0.06)));
       utt.volume = vol;
+      utt.onstart = function () {
+        if (gen !== speakGen) return;
+        revealChunk(currentIdx);
+      };
       utt.onend = function () {
         if (gen !== speakGen) return;
-        var pause = (/[.!?]$/.test(part) ? 230 : 110) + Math.random() * 100;
+        var basePause = /[.!?]$/.test(part) ? 230 : 110;
+        if (/,$/.test(part)) basePause = Math.round(basePause * 0.5);
+        var pause = basePause + Math.random() * 100;
         timers.push(setTimeout(next, pause));
       };
       utt.onerror = function (ev) {
@@ -912,7 +946,12 @@
         if (ev && (ev.error === 'canceled' || ev.error === 'interrupted')) return;
         finish();
       };
-      try { window.speechSynthesis.speak(utt); } catch (e) { finish(); }
+      try {
+        window.speechSynthesis.speak(utt);
+      } catch (e) {
+        revealChunk(currentIdx);
+        finish();
+      }
     }
     timers.push(setTimeout(next, sOpts.skipFoley ? 20 : 180));
   }
@@ -926,67 +965,13 @@
 
   function closePhoneModal(keepAudio) {
     if (!keepAudio) stopAudioOnly();
-    if (recog) { try { recog.abort(); } catch (e) {} }
+    if (typeof disarmMic === 'function') disarmMic();
     $('avPhoneModal').classList.remove('open');
     $('phGateBtn').classList.remove('on');
+    $('phCall').disabled = false;
+    dialed = PARLOUR_DIGITS;
   }
 
-  function handleCallerPhrase(raw) {
-  var txt = (raw || '').toLowerCase();
-  var cfg = readSharedConfig();
-  var waitressCfg = getNpcConfig('waitress');
-  var reqToppings = Array.isArray(cfg.passcodeToppings) && cfg.passcodeToppings.length
-    ? cfg.passcodeToppings.map(function (t) { return String(t).toLowerCase().trim(); })
-    : ['pickles', 'olives', 'mushrooms'];
-
-  $('phHeard').textContent = 'You ordered: "' + raw + '"';
-
-  var matchesSecret = reqToppings.every(function (t) { return txt.indexOf(t) !== -1; });
-  if (matchesSecret) {
-    var confirmLine = waitressCfg.scripts.secretConfirm || 'Got that order down. I will get that right in for you.';
-    setPhoneUI(waitressCfg.name, confirmLine, 'You ordered: "' + raw + '"', true);
-    speak('waitress', confirmLine, confirmLine, function () {
-      closePhoneModal(true);
-      goToPasscodeGate();
-    });
-    return;
-  }
-
-  var reply = waitressCfg.scripts.normalReply;
-  setPhoneUI(waitressCfg.name, reply, 'You ordered: "' + raw + '"', false);
-  speak('waitress', reply, reply);
-}
-
-  function startSpeechInput() {
-    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) {
-      setPhoneUI('Waitress', 'Microphone input is not supported in this browser. Select one of the pizza replies below.');
-      return;
-    }
-    stopAudioOnly();
-    try {
-      recog = new SR();
-      recog.lang = 'en-US';
-      recog.interimResults = false;
-      recog.maxAlternatives = 1;
-      $('phListenBtn').textContent = 'Listening... Speak your pizza order';
-      recog.onresult = function (ev) {
-        $('phListenBtn').textContent = 'Tap to Speak Pizza Order (Mic)';
-        handleCallerPhrase(ev.results[0][0].transcript);
-      };
-      recog.onerror = function (ev) {
-        $('phListenBtn').textContent = 'Tap to Speak Pizza Order (Mic)';
-        var err = ev && ev.error ? ev.error : 'unknown';
-        $('phHeard').textContent = 'Mic error: ' + err + ' (protocol: ' + window.location.protocol + ')';
-      };
-      recog.onend = function () {
-        $('phListenBtn').textContent = 'Tap to Speak Pizza Order (Mic)';
-      };
-      recog.start();
-    } catch (e) {
-      $('phListenBtn').textContent = 'Tap to Speak Pizza Order (Mic)';
-    }
-  }
 
   function openPhoneModal(roleKey, mode) {
     var key = roleKey || 'waitress';
@@ -994,25 +979,89 @@
     var scripts = person.scripts || {};
     var baseRate = typeof person.rate === 'number' ? person.rate : 1.0;
     var basePitch = typeof person.pitch === 'number' ? person.pitch : 1.0;
-    var spoken = scripts.greeting;
+    var spoken = scripts.greeting || '';
     var rateOverride = null;
     var pitchOverride = null;
 
     if (mode === 'near') {
-      spoken = scripts.nearPhone || scripts.greeting;
+      spoken = scripts.nearPhone || scripts.greeting || '';
       rateOverride = Math.max(0.75, baseRate * 0.96);
       pitchOverride = Math.max(0.55, basePitch - 0.03);
     } else if (mode === 'curt') {
-      spoken = scripts.ranToPhone || scripts.greeting;
+      spoken = scripts.ranToPhone || scripts.greeting || '';
       rateOverride = Math.min(1.4, baseRate * 1.18);
       pitchOverride = Math.min(1.6, basePitch + 0.06);
     }
 
     $('avPhoneModal').classList.add('open');
-    setPhoneUI(person.name, spoken, '', false);
-    speak(key, spoken, spoken, null, {
+    setPhoneUI(person.name, '', '', false);
+    armMic(person.name);
+    var micGo = false, micTries = 0;
+    function startMic() { if (micGo || !micOn) return; micGo = true; listenForOrder(person.name, true); }
+    // Some tablets never report that the greeting finished; if so, start listening anyway once the voice has gone quiet.
+    function micWatch() { if (micGo || !micOn) return; var ss = window.speechSynthesis; if (ss && ss.speaking && micTries++ < 8) { timers.push(setTimeout(micWatch, 1500)); return; } startMic(); }
+    timers.push(setTimeout(micWatch, 8000));
+    speak(key, spoken, spoken, startMic, {
       rateOverride: rateOverride,
-      pitchOverride: pitchOverride
+      pitchOverride: pitchOverride,
+      onChunk: appendLineChunk
+    });
+  }
+
+  // ---- voice ordering: once the greeting is done the phone listens (when the tablet can), and a big Speak button works any time on the call.
+  var micOn = false, listening = false, micWho = '';
+  var SAYS = { marg: ['margherita', 'margarita'], pep: ['pepperoni'], haw: ['hawaiian'], veg: ['veggie', 'vegetable', 'garden'], meat: ['meat lovers', 'meat lover'], don: ['donair'], plain: ['plain', 'cheese'],
+    gf: ['garlic fingers', 'garlic'], cs: ['caesar', 'salad'], wg: ['wings', 'chicken wings'], pop: ['pop', 'soda', 'cola'], rbf: ['root beer', 'float'], wat: ['water'] };
+  function sayWords(it) { return SAYS[it.id] || [it.n.toLowerCase().replace(/\(.*\)/, '')]; }
+  function micReason(r) {
+    return r === 'unsupported' ? 'Voice ordering is not on this tablet. Hang up and tap the menu instead.'
+      : r === 'offline' ? 'No internet, so voice is off. Hang up and tap the menu instead.'
+      : r === 'denied' ? 'The microphone is blocked. Allow it for this page, or hang up and tap the menu.'
+      : r === 'silent' ? 'I did not hear anything. Tap Speak to try again.'
+      : r === 'nomatch' ? 'I did not catch a menu item. Tap Speak and try again.'
+      : 'Voice did not work. Tap Speak to try again, or tap the menu.';
+  }
+  function setMic(state) {
+    var b = $('phMic'), t = $('phMicTxt'); if (!b) return;
+    b.classList.toggle('listening', state === 'listening');
+    b.disabled = state === 'off';
+    t.textContent = state === 'listening' ? 'Listening...' : 'Speak';
+    b.setAttribute('aria-label', state === 'listening' ? 'Listening. Say what you would like.' : 'Speak your order');
+  }
+  function armMic(who) {
+    micOn = true; micWho = who || micWho; listening = false;
+    var VI = window.VoiceInput;
+    if (!VI || !VI.supported()) { setMic('idle'); $('phHeard').textContent = micReason('unsupported'); return; }   // the button stays tappable and explains itself
+    setMic('idle');
+  }
+  function disarmMic() {
+    micOn = false; listening = false;
+    try { if (window.VoiceInput) window.VoiceInput.cancel(); } catch (e) {}
+    setMic('off');
+  }
+  function addSpoken(heard) {
+    var VI = window.VoiceInput, added = [], large = VI.match(heard, [{ id: 'large', words: ['large', 'big', 'sixteen inch'] }]);
+    Object.keys(BYID).forEach(function (id) {
+      var it = BYID[id], hit = VI.match(heard, [{ id: id, words: sayWords(it) }]); if (!hit) return;
+      if (it.top) { cart[id + '|0'] = 1; }
+      else { if (it.sizes && large) sizeSel[id] = 1; var key = curKey(id); cart[key] = Math.min(9, (cart[key] || 0) + 1); }
+      syncItem(id); added.push(it.n);
+    });
+    if (added.length) { drawTally(); hideMsg(); beep(520, 0.05); }
+    return added;
+  }
+  function listenForOrder(who, auto) {
+    var VI = window.VoiceInput; if (!micOn || listening) return;
+    if (!VI || !VI.supported()) { setMic('idle'); $('phHeard').textContent = micReason('unsupported'); return; }
+    listening = true; setMic('listening'); $('phHeard').textContent = 'Listening... say what you would like, like "a large pepperoni and a pop".';
+    var intents = [{ id: 'bye', words: ['bye', 'goodbye', 'hang up', 'that is all', 'thanks'] }];
+    VI.listen(intents.concat(Object.keys(BYID).map(function (id) { return { id: id, words: sayWords(BYID[id]) }; })), { ms: 8000, lang: 'en-US' }).then(function (res) {
+      if (!micOn) return; listening = false; setMic('idle');
+      var heard = (res && res.heard) || '';
+      if (res && res.ok && res.id === 'bye') { setPhoneUI(micWho || 'Pizza Parlour', 'Thanks for calling!', 'You said: "' + heard + '"', false); timers.push(setTimeout(function () { closePhoneModal(false); }, 900)); return; }
+      var added = heard ? addSpoken(heard) : [];
+      if (added.length) { $('phHeard').textContent = 'You said: "' + heard + '". Added: ' + added.join(', ') + '. Anything else? Tap Speak, or hang up and place your order.'; return; }
+      $('phHeard').textContent = (heard ? 'You said: "' + heard + '". ' : '') + micReason(res && res.reason || 'nomatch');
     });
   }
 
@@ -1047,8 +1096,13 @@
               var tone = startDualTone(1000, 1000, 0.11);
               timers.push(setTimeout(function () {
                 tone(0.01);
-                setPhoneUI('Answering Machine', vmText);
-                speak(key, vmText, vmText, null, { skipFoley: true, pitchOverride: 0.98, rateOverride: 1.0 });
+                setPhoneUI('Answering Machine', '', '', false);
+                speak(key, vmText, vmText, null, {
+                  skipFoley: true,
+                  pitchOverride: 0.98,
+                  rateOverride: 1.0,
+                  onChunk: appendLineChunk
+                });
               }, 450));
             } else {
               openPhoneModal(key, mode);
@@ -1059,20 +1113,50 @@
     }, 800));
   }
 
+  var PARLOUR_DIGITS = '5065550142';
+  var dialed = PARLOUR_DIGITS;
+  function fmtDigits(d) {
+    if (d.length <= 3) return d;
+    if (d.length <= 6) return '(' + d.slice(0, 3) + ') ' + d.slice(3);
+    return '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6);
+  }
+  function showDialed() { $('phNum').textContent = fmtDigits(dialed); }
+  function resetDialer() {
+    dialed = PARLOUR_DIGITS; showDialed();
+    setPhoneUI('Ready to call', 'Tap the green button to call.', '', false);
+    disarmMic();
+    $('phCall').disabled = false;
+  }
+  (function buildPad() {
+    var pad = $('phPad');
+    ['1','2','3','4','5','6','7','8','9','*','0','#'].forEach(function (k) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'ph-key'; b.textContent = k; b.setAttribute('aria-label', 'Key ' + k);
+      b.onclick = function () {
+        var f = DTMF[k]; if (f) { var stop = startDualTone(f[0], f[1], 0.08); timers.push(setTimeout(function () { stop(0.01); }, 110)); }
+        if (/\d/.test(k) && dialed.length < 10) { dialed += k; showDialed(); }
+      };
+      pad.appendChild(b);
+    });
+  })();
+
   $('callBtn').onclick = function () {
     beep(440, 0.08);
+    resetDialer();
+    $('avPhoneModal').classList.add('open');
+  };
+  $('phDel').onclick = function () { dialed = dialed.slice(0, -1); showDialed(); };
+  $('phCall').onclick = function () {
+    if (dialed !== PARLOUR_DIGITS) {
+      setPhoneUI('Wrong number', 'That is not the Pizza Parlour. Tap the delete key and try again.', '', false);
+      return;
+    }
+    $('phCall').disabled = true;
     callPizzaPlace('waitress');
   };
   $('phHangup').onclick = function () { closePhoneModal(false); };
+  $('phMic').onclick = function () { if (micOn && !listening) listenForOrder(micWho, false); };
   $('phGateBtn').onclick = function () { closePhoneModal(true); goToPasscodeGate(); };
-  $('phListenBtn').onclick = startSpeechInput;
-
-  var chips = document.querySelectorAll('.ph-chip[data-say]');
-  for (var c = 0; c < chips.length; c++) {
-    chips[c].onclick = function () {
-      handleCallerPhrase(this.getAttribute('data-say'));
-    };
-  }
 
   loadVoices();
   if (window.speechSynthesis && 'onvoiceschanged' in window.speechSynthesis) {
@@ -1091,6 +1175,38 @@
     closePhoneModal: closePhoneModal
   };
 })();
+
+(function () {
+    var logo = document.getElementById('pzLogo');
+    var stache = logo ? logo.querySelector('.pz-stache') : null;
+    if (!logo || !stache) return;
+
+    stache.style.transformBox = 'fill-box';
+    stache.style.transformOrigin = 'center';
+
+    logo.addEventListener('click', function () {
+      logo.blur();
+      if (typeof stache.animate === 'function') {
+        stache.animate([
+          { transform: 'rotate(0deg) scale(1, 1)' },
+          { transform: 'rotate(-8deg) scale(1.07, 0.93)', offset: 0.2 },
+          { transform: 'rotate(9deg) scale(1.09, 0.92)', offset: 0.45 },
+          { transform: 'rotate(-5deg) scale(1.04, 0.96)', offset: 0.7 },
+          { transform: 'rotate(3deg) scale(1.01, 0.99)', offset: 0.85 },
+          { transform: 'rotate(0deg) scale(1, 1)' }
+        ], {
+          duration: 420,
+          easing: 'cubic-bezier(0.36, 0.07, 0.19, 0.97)'
+        });
+      }
+      try {
+        if (typeof beep === 'function') beep(620, 0.04);
+      } catch (e) {}
+    });
+  })();
+
 </script>
+<script src="./js/voice-input.js"></script>
+<script src="./js/offline.js"></script>
 </body>
 </html>

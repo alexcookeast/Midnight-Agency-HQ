@@ -254,6 +254,13 @@
     ]
   },
   "stylePools": {
+    "marks": [
+      { "category": "none", "clueText": "no special marks" },
+      { "category": "cheek-scar", "clueText": "a thin scar on one cheek" },
+      { "category": "eyebrow-scar", "clueText": "a little scar through one eyebrow" },
+      { "category": "eye-patch", "clueText": "an eye patch" },
+      { "category": "freckles", "clueText": "freckles across the nose" }
+    ],
     "facialHair": [
       { "category": "clean-shaven", "clueText": "clean-shaven face" },
       { "category": "stubble", "clueText": "neat five-o'clock shadow" },

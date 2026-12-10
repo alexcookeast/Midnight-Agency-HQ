@@ -1,0 +1,89 @@
+/* Map geometry for the Command Desk: equirectangular 720x360 projection + land loader.
+   Land comes from data/geo/land.json (scripts/build-map.mjs). No dependencies, works offline. */
+(function (global) {
+  "use strict";
+  var W = 720, H = 360;
+  var land = null;
+
+  function project(lon, lat) { return [(lon + 180) * (W / 360), (90 - lat) * (H / 180)]; }
+  function unproject(x, y) { return { lon: x * (360 / W) - 180, lat: 90 - y * (180 / H) }; }
+
+  // SVG path for one country's rings; skips rings that jump across the antimeridian.
+  function ringPath(flat) {
+    var d = "", prevX = null;
+    for (var i = 0; i < flat.length; i += 2) {
+      var p = project(flat[i], flat[i + 1]);
+      d += (i === 0 ? "M" : "L") + p[0].toFixed(1) + " " + p[1].toFixed(1);
+      prevX = p[0];
+    }
+    return d + "Z";
+  }
+
+  function load(url) {
+    if (land) return Promise.resolve(land);
+    return fetch(url || "data/geo/land.json").then(function (r) {
+      if (!r.ok) throw new Error("land.json " + r.status);
+      return r.json();
+    }).then(function (j) {
+      land = (j.countries || []).map(function (c) { return { iso2: c.iso2 || null, name: c.name || null, d: c.rings.map(ringPath).join("") }; });
+      return land;
+    });
+  }
+
+  // State/province lines + rivers (data/geo/admin1.json, rivers.json). Optional: the map works without them.
+  var overlays = null;
+  function flatPath(a) { var d = ""; for (var i = 0; i < a.length; i += 2) { var p = project(a[i], a[i + 1]); d += (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); } return d; }
+  function loadOverlays(base) {
+    if (overlays) return Promise.resolve(overlays);
+    base = base || "data/geo/";
+    function get(f) { return fetch(base + f).then(function (r) { if (!r.ok) throw new Error(f + " " + r.status); return r.json(); }).catch(function () { return null; }); }
+    return Promise.all([get("admin1.json"), get("rivers.json"), get("lakes.json")]).then(function (r) {
+      var a = r[0], v = r[1], w = r[2];
+      overlays = {
+        admin: a ? a.lines.map(flatPath).join("") : "",
+        labels: a ? labelPriority((a.labels || []).map(function (l) { var p = project(l[2], l[3]); return { abbr: l[0], name: l[1], x: p[0], y: p[1] }; })) : [],
+        rivers: v ? v.rivers.map(function (x) { return { name: x.n, d: flatPath(x.r) }; }) : [],
+        lakes: w ? (w.lakes || []).map(function (x) { return { name: x.n, d: flatPath(x.r) + "Z" }; }) : [],
+        channels: w ? (w.channels || []).map(function (x) { return { name: x.n, w: x.w, d: flatPath(x.r) }; }) : []
+      };
+      return overlays;
+    });
+  }
+
+  // ---- state / province label culling (pure, so it can be tested)
+  // Labels are small watermark text. Isolated (big) states get priority; dense clusters only appear when zoomed in close.
+  // viewW = map units across the screen (720 = whole world). Returns the share of labels allowed at that zoom.
+  function labelShare(viewW) { return viewW > 300 ? 0 : viewW > 160 ? 0.45 : 1; }
+  function labelPriority(labels) {
+    labels.forEach(function (a, i) { var best = Infinity; labels.forEach(function (b, j) { if (i !== j) { var d = Math.hypot(a.x - b.x, a.y - b.y); if (d < best) best = d; } }); a.pri = best; });
+    return labels;
+  }
+  function overlaps(a, b) { return Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.y - b.y) < (a.h + b.h) / 2; }
+  // items: [{id,x,y,w,h,pri}] boxes centred on x,y; avoid: boxes of city dots / labels / pins. Returns ids that may show.
+  function cullLabels(items, avoid, share) {
+    var sorted = items.slice().sort(function (a, b) { return b.pri - a.pri || (a.id < b.id ? -1 : 1); }), allow = Math.ceil(sorted.length * share), keep = [], shown = {};
+    for (var i = 0; i < sorted.length && keep.length < allow; i += 1) {
+      var it = sorted[i], hit = false, j;
+      for (j = 0; j < avoid.length && !hit; j += 1) if (overlaps(it, avoid[j])) hit = true;
+      for (j = 0; j < keep.length && !hit; j += 1) if (overlaps(it, keep[j])) hit = true;
+      if (!hit) { keep.push(it); shown[it.id] = 1; }
+    }
+    return shown;
+  }
+
+  // Great-circle polyline between two {lat,lon}, split wherever it wraps the antimeridian.
+  function arcSegments(a, b, steps) {
+    var AR = global.AgentRoster, n = steps || 24, segs = [[]], last = null;
+    for (var i = 0; i <= n; i += 1) {
+      var q = AR.interpolate(a, b, i / n), p = project(q.lon, q.lat);
+      if (last && Math.abs(p[0] - last[0]) > W / 2) segs.push([]);
+      segs[segs.length - 1].push(p); last = p;
+    }
+    return segs;
+  }
+  function segsToPath(segs) {
+    return segs.map(function (s) { return s.map(function (p, i) { return (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(""); }).join("");
+  }
+
+  global.MapGeo = { W: W, H: H, project: project, unproject: unproject, load: load, loadOverlays: loadOverlays, getOverlays: function () { return overlays; }, getLand: function () { return land; }, arcSegments: arcSegments, labelShare: labelShare, cullLabels: cullLabels, segsToPath: segsToPath };
+})(typeof window !== "undefined" ? window : globalThis);

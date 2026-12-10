@@ -1,9 +1,12 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <link rel="icon" type="image/svg+xml" href="./assets/midnight-agency-logo.svg">
+<link rel="icon" href="./assets/midnight-agency.ico">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Midnight Agency — GM Suite</title>
+<script src="../js/ma-config.js"></script>
 <style>
   :root {
     --bg: #0f141f;
@@ -76,18 +79,18 @@
       <div class="sub">Restricted GM console · Separate from Player Dashboard</div>
     </div>
     <div class="btns" style="margin-top:0">
-      <a class="btn sec" href="../player-dashboard.html">Player HQ</a>
+      <a class="btn sec" href="../player-dashboard.html">Command Desk</a>
       <a class="btn sec" href="../midnight-agency-passcode.html">Passcode Gate</a>
       <button class="sec" id="lockGmBtn" type="button">Lock GM Session</button>
     </div>
   </header>
 
   <div class="gate-banner">
-    <div>GM Clearance: <strong id="gmSessionState">Locked</strong> · Clearance Key: <strong id="gmClearanceBadge">MIDNIGHT-GM</strong></div>
+    <div>GM Clearance: <strong id="gmSessionState">Locked</strong> · <strong id="gmMode" title="Checking for the companion server...">Checking...</strong></div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-      <input type="text" id="gmLoginUser" placeholder="GM userName" autocomplete="off" style="width:140px;padding:7px 9px">
-      <input type="password" id="gmLoginCode" placeholder="GM passCode" autocomplete="off" style="width:140px;padding:7px 9px">
-      <input type="password" id="gmClearanceCode" placeholder="Clearance key" autocomplete="off" style="width:140px;padding:7px 9px">
+      <input type="text" id="gmLoginUser" placeholder="GM userName" autocomplete="off" aria-label="GM userName" style="width:140px;padding:7px 9px">
+      <input type="password" id="gmLoginCode" placeholder="GM passCode" autocomplete="current-password" aria-label="GM passCode" style="width:140px;padding:7px 9px">
+      <input type="password" id="gmClearanceCode" placeholder="Clearance key" autocomplete="off" aria-label="Clearance key" style="width:140px;padding:7px 9px">
       <button class="gold" id="gmUnlockBtn" type="button" style="padding:8px 12px">Verify Clearance</button>
     </div>
   </div>
@@ -96,12 +99,18 @@
     <section class="panel">
       <h2>GM Suite Credentials</h2>
       <div class="sub">Requires GM userName, GM passCode, and clearance key.</div>
+      <div class="hint-note" id="gmDefaultsWarn" hidden style="color:#EF4444">These are still the starting credentials. Set your own below.</div>
       <label for="gmUserName">GM userName</label>
-      <input type="text" id="gmUserName" placeholder="GM userName">
-      <label for="gmPassCode">GM passCode</label>
-      <input type="password" id="gmPassCode" placeholder="GM passCode">
-      <label for="gmKeyCode">Clearance Key</label>
-      <input type="text" id="gmKeyCode" placeholder="e.g. MIDNIGHT-GM">
+      <input type="text" id="gmUserName" placeholder="GM userName" autocomplete="off">
+      <label for="gmCurPass">Current passCode (to confirm it is you)</label>
+      <input type="password" id="gmCurPass" placeholder="Current passCode" autocomplete="current-password">
+      <label for="gmCurKey">Current clearance key</label>
+      <input type="password" id="gmCurKey" placeholder="Current clearance key" autocomplete="off">
+      <label for="gmPassCode">New passCode (6+ characters)</label>
+      <input type="password" id="gmPassCode" placeholder="New passCode" autocomplete="new-password">
+      <label for="gmKeyCode">New clearance key (4+ characters)</label>
+      <input type="password" id="gmKeyCode" placeholder="New clearance key" autocomplete="off">
+      <div class="hint-note">Secrets are never shown again after saving.</div>
       <div class="btns">
         <button class="mint" id="saveGmCredsBtn" type="button">Save GM Credentials</button>
       </div>
@@ -111,14 +120,21 @@
       <h2>Player Dashboard Rules</h2>
       <div class="sub">First-time players set a 4-digit passCode; codename unlocks after Rookie.</div>
       <label for="playerRank">Player Rank</label>
-      <select id="playerRank">
-        <option value="Rookie">Rookie (No codename yet)</option>
-        <option value="Operative">Operative (Promoted — codename unlocked)</option>
-        <option value="Field Agent">Field Agent (Promoted — codename unlocked)</option>
+      <select id="playerRank"></select>
+      <div class="hint-note" id="rankProgress"></div>
+      <label for="timeMode">Travel time</label>
+      <select id="timeMode">
+        <option value="mission">Mission time (scaled, kid-friendly: 15 min to 6 h)</option>
+        <option value="real">Real time (true flight, rail and road times)</option>
       </select>
+      <div class="hint-note">Real time makes cross-world trips take many hours. Saved with the player rules.</div>
       <label for="playerUserName">Player Codename (userName)</label>
       <input type="text" id="playerUserName" placeholder="Unlocked when promoted past Rookie">
       <div class="hint-note" id="userNameLockNote">Rookies do not have a codename until promoted.</div>
+      <label for="playerRealName">Player real first name (premade accounts)</label>
+      <input type="text" id="playerRealName" maxlength="30" placeholder="Leave blank for a general welcome">
+      <div class="hint-note">With a name and a preset passcode, the Chief greets them by name on their first login.</div>
+      <label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="playerReplayWelcome"> Replay the first-time welcome call</label>
       <label for="playerPassCode">Player passCode (4 digits)</label>
       <input type="text" id="playerPassCode" maxlength="4" inputmode="numeric" placeholder="4-digit passCode">
       <div class="btns">
@@ -128,10 +144,10 @@
 
     <section class="panel">
       <h2>Holiday Overlay Config</h2>
-      <div class="sub">Controls the snow &amp; Santa sleigh on the Pizza Parlour page (<code>index.html</code>) only. They never appear on this page.</div>
+      <div class="sub">Controls the light snow and holiday greeting on the Pizza Parlour page (<code>index.html</code>) only. They never appear on this page.</div>
       <label class="check">
         <input type="checkbox" id="xmasEnabled">
-        Enable Christmas snow &amp; Santa sleigh
+        Enable Christmas snow &amp; greeting
       </label>
       <label for="snowDensity">Snow Density (<span id="snowDensityVal">45</span>%)</label>
       <input type="range" id="snowDensity" min="0" max="100" step="5" value="45">
@@ -143,69 +159,81 @@
     </section>
   </div>
 
+  <section class="panel" id="resetPanel" style="margin-top:16px">
+    <h2>Playtest: Reset Progress</h2>
+    <p class="hint-note">Clears cases, stars, rank, passport and onboarding on this device so the next run starts fresh in North America. Keeps the passcode, these GM settings and your characters.</p>
+    <button type="button" id="resetProgressBtn">Reset Progress</button>
+    <span id="resetProgressMsg" class="hint-note" role="status" aria-live="polite"></span>
+  </section>
+
+  <section class="panel gm-secret" id="accountsPanel" style="margin-top:16px">
+    <h2>Accounts</h2>
+    <div class="sub">Random accounts are for quick testing and resets. Tailored accounts are named players with their own story threads. <span id="acctMode"></span></div>
+    <div id="acctList" role="list"></div>
+    <div class="btns" style="margin-top:10px;flex-wrap:wrap">
+      <button class="sec" id="acctAddRandom" type="button">+ Random test account</button>
+      <input type="text" id="acctName" placeholder="Name for a tailored account" maxlength="30" aria-label="Tailored account name" style="width:200px">
+      <select id="acctRank" aria-label="Starting rank"></select>
+      <button class="mint" id="acctAddTailored" type="button">+ Tailored account</button>
+    </div>
+    <div class="hint-note" id="acctMsg" role="status" aria-live="polite"></div>
+  </section>
+
+  <section class="panel gm-secret" id="plotPanel" style="margin-top:16px">
+    <h2>Plot Threads &amp; Syndicates</h2>
+    <div class="sub">Build the story: gangs and their crews, the plot beats that pop up during a case, and the characters who star in them. Saved in this browser as you go.</div>
+    <div class="btns" role="tablist" aria-label="Plot builder sections" style="flex-wrap:wrap;margin:8px 0">
+      <button type="button" class="sec" role="tab" data-tab="syn" id="tabSyn">Syndicates</button>
+      <button type="button" class="sec" role="tab" data-tab="plots" id="tabPlots">Plot threads</button>
+      <button type="button" class="sec" role="tab" data-tab="crew" id="tabCrew">Crew (Character Generator)</button>
+    </div>
+    <div id="ptSyn" role="tabpanel" aria-labelledby="tabSyn"></div>
+    <div id="ptPlots" role="tabpanel" aria-labelledby="tabPlots" hidden></div>
+    <div id="charGenPanel" role="tabpanel" aria-labelledby="tabCrew" hidden>
+      <div class="sub">Make suspects, agents, the Chief and contacts: portrait, traits, voice and phone-call dialogue. Saved in this browser the moment you change something; the game reads it from here. Use Export to back up or move to another device. Give a character the same id as an existing agent or suspect to replace them in the game; turn them off to get the built-in one back.</div>
+      <div id="charGenMount"></div>
+    </div>
+  </section>
+
+  <section class="panel gm-secret" id="scriptPanel" style="margin-top:16px">
+    <h2>Chief &amp; Sofia Scripts</h2>
+    <div class="sub">Edit what the Chief and Sofia say: the welcome call and send-off, the wrap-up debrief, Sofia's hands-on training and their quick lines. Saved in this browser as you type; the game reads it from here. Edited lines are spoken by the device voice until new audio is baked.</div>
+    <div id="scriptEditMount"></div>
+  </section>
+
+  <section class="panel gm-secret" id="castPanel" style="margin-top:16px">
+    <h2>Cast Studio: The Chief, Sofia &amp; Agents</h2>
+    <div class="sub">Pictures for each mood, the voice, the lines and the triggers for each character. Saved in this browser as you go. With the companion server running, changed lines can be recorded with Kokoro; until then the device voice and the Comms Down cue cover them.</div>
+    <div id="castMount"></div>
+  </section>
+
   <div class="status" id="gmStatus">Restricted GM Suite: enter GM userName, GM passCode, and clearance key to unlock.</div>
 </div>
 
 <script>
 (function () {
   'use strict';
-  var STORAGE_KEY = 'midnight_agency_config_v1';
-  var EVENT_NAME = 'ma:config-updated';
+  var MA = window.MidnightAgencyConfig;
+  var STORAGE_KEY = MA.STORAGE_KEY;
+  var EVENT_NAME = MA.EVENT_NAME;
   var unlocked = false;
 
   function $(id) { return document.getElementById(id); }
 
-  function defaultConfig() {
-    return {
-      gm: { userName: 'GM', passCode: 'MIDNIGHT-GM', clearanceKey: 'MIDNIGHT-GM' },
-      player: { rank: 'Rookie', userName: '', passCode: '', stars: 0 },
-      passcodeToppings: ['pickles', 'olives', 'mushrooms'],
-      secretPhrase: 'pickles, olives, and mushrooms',
-      dashboardUrl: './midnight-agency-passcode.html',
-      christmasEnabled: true,
-      snowDensity: 45,
-      snowSpeed: 1.0
-    };
-  }
-
-  function readConfig() {
-    var base = defaultConfig();
-    try {
-      var raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return base;
-      var parsed = JSON.parse(raw);
-      return Object.assign({}, base, parsed, {
-        gm: Object.assign({}, base.gm, parsed && parsed.gm),
-        player: Object.assign({}, base.player, parsed && parsed.player)
-      });
-    } catch (e) {
-      return base;
-    }
-  }
-
-  function writeConfig(patch) {
-    var cur = readConfig();
-    var next = Object.assign({}, cur, patch || {}, {
-      gm: Object.assign({}, cur.gm, patch && patch.gm),
-      player: Object.assign({}, cur.player, patch && patch.player)
-    });
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      window.dispatchEvent(new CustomEvent(EVENT_NAME, { detail: next }));
-    } catch (e) {}
-    return next;
-  }
+  // Config + rank rules live in ../js/ma-config.js (single source of truth).
+  var readConfig = MA.read;
+  var writeConfig = MA.write;
 
   function setStatus(msg) {
     $('gmStatus').innerHTML = msg;
   }
 
   function syncRankUserNameState() {
-    var isRookie = $('playerRank').value === 'Rookie';
+    var isRookie = !MA.canClaimCodename($('playerRank').value);
     $('playerUserName').disabled = isRookie;
     if (isRookie) {
       $('playerUserName').value = '';
-      $('userNameLockNote').textContent = 'Rookie rank: no codename assigned until promoted.';
+      $('userNameLockNote').textContent = 'Recruit and Rookie ranks: no codename until promoted.';
     } else {
       $('userNameLockNote').textContent = 'Promoted rank: player can set or confirm a codename.';
     }
@@ -213,14 +241,24 @@
 
   function syncInputsFromConfig() {
     var cfg = readConfig();
-    var rank = cfg.player.rank || 'Rookie';
+    var rank = MA.effectiveRank(cfg);
+    var sel = $('playerRank');
+    if (!sel.options.length) {
+      MA.RANKS.forEach(function (r) {
+        var o = document.createElement('option');
+        o.value = r.name;
+        o.textContent = r.name + ' (' + r.minStars + '★, ' + r.minSolved + ' solved' + (r.codenameUnlocked ? ', codename' : '') + ')';
+        sel.appendChild(o);
+      });
+    }
+    $('rankProgress').textContent = 'Now: ' + cfg.player.stars + ' stars, ' + (cfg.player.solved || 0) + ' cases solved. Rank needs both.';
+    $('timeMode').value = cfg.timeMode === 'real' ? 'real' : 'mission';
     $('gmUserName').value = cfg.gm.userName || '';
-    $('gmPassCode').value = cfg.gm.passCode || '';
-    $('gmKeyCode').value = cfg.gm.clearanceKey || 'MIDNIGHT-GM';
-    $('gmClearanceBadge').textContent = cfg.gm.clearanceKey || 'MIDNIGHT-GM';
     $('playerRank').value = rank;
-    $('playerUserName').value = rank === 'Rookie' ? '' : (cfg.player.userName || '');
+    $('playerUserName').value = !MA.canClaimCodename(rank) ? '' : (cfg.player.userName || '');
     $('playerPassCode').value = cfg.player.passCode || '';
+    $('playerRealName').value = cfg.player.realName || '';
+    $('playerReplayWelcome').checked = false;
     $('xmasEnabled').checked = !!cfg.christmasEnabled;
     $('snowDensity').value = cfg.snowDensity;
     $('snowDensityVal').textContent = cfg.snowDensity;
@@ -234,39 +272,9 @@
     $('gmApp').classList.toggle('locked', !unlocked);
     $('gmSessionState').textContent = unlocked ? 'Unlocked' : 'Locked';
   }
+  window.GMPage = { setUnlocked: setUnlocked, isUnlocked: function () { return unlocked; }, setStatus: setStatus, readConfig: readConfig, writeConfig: writeConfig, sync: function () { syncInputsFromConfig(); } };
 
   $('playerRank').onchange = syncRankUserNameState;
-
-  $('gmUnlockBtn').onclick = function () {
-    var cfg = readConfig();
-    var u = ($('gmLoginUser').value || '').trim();
-    var p = ($('gmLoginCode').value || '').trim();
-    var k = ($('gmClearanceCode').value || '').trim();
-    if (u === cfg.gm.userName && p === cfg.gm.passCode && k === (cfg.gm.clearanceKey || 'MIDNIGHT-GM')) {
-      setUnlocked(true);
-      $('gmLoginCode').value = '';
-      $('gmClearanceCode').value = '';
-      setStatus('Clearance verified for <strong>' + cfg.gm.userName + '</strong>.');
-    } else {
-      setUnlocked(false);
-      setStatus('Clearance check failed.');
-    }
-  };
-
-  $('lockGmBtn').onclick = function () {
-    setUnlocked(false);
-    setStatus('GM session locked.');
-  };
-
-  $('saveGmCredsBtn').onclick = function () {
-    if (!unlocked) return;
-    var u = ($('gmUserName').value || '').trim() || 'GM';
-    var p = ($('gmPassCode').value || '').trim() || 'MIDNIGHT-GM';
-    var k = ($('gmKeyCode').value || '').trim() || 'MIDNIGHT-GM';
-    writeConfig({ gm: { userName: u, passCode: p, clearanceKey: k } });
-    $('gmClearanceBadge').textContent = k;
-    setStatus('Saved GM credentials and clearance key.');
-  };
 
   $('savePlayerCredsBtn').onclick = function () {
     if (!unlocked) return;
@@ -278,12 +286,15 @@
       setStatus('Player passCode must be 4 digits.');
       return;
     }
-    var u = rank === 'Rookie' ? '' : ($('playerUserName').value || '').trim();
-    var stars = rank === 'Rookie'
-      ? 0
-      : Math.max(Number((cur.player && cur.player.stars) || 0), rank === 'Field Agent' ? 5 : 2);
-    writeConfig({ player: { rank: rank, userName: u, passCode: rawCode, stars: stars } });
-    setStatus('Saved player rules for rank <strong>' + rank + '</strong>.');
+    var u = !MA.canClaimCodename(rank) ? '' : ($('playerUserName').value || '').trim();
+    // Keep current stars if they already map to the chosen rank; otherwise snap to that rank's
+    // threshold (so the GM can demote too). Thresholds come from the shared module.
+    var pp = { userName: u, passCode: rawCode, realName: ($('playerRealName').value || '').trim().slice(0, 30) };
+    if ($('playerReplayWelcome').checked) pp.onboarded = false;
+    writeConfig({ player: pp, timeMode: $('timeMode').value });
+    MA.gmSetRank(rank);   // sets stars AND the solved-cases floor so the derived rank matches
+    syncInputsFromConfig();
+    setStatus('Saved player rules: rank <strong>' + rank + '</strong>, ' + ($('timeMode').value === 'real' ? 'real' : 'mission') + ' travel time.');
   };
 
   $('snowDensity').oninput = function () {
@@ -303,6 +314,36 @@
   };
 
   syncInputsFromConfig();
+})();
+</script>
+<script src="../js/sketch-overlay.js"></script>
+<script src="../js/comms-audio.js"></script>
+<script src="../js/character-store.js"></script>
+<script src="../js/progress-reset.js"></script>
+<script src="gm-auth.js"></script>
+<script src="gm-server.js"></script>
+<script src="../js/plot-engine.js"></script>
+<script src="accounts.js"></script>
+<script src="image-processor.js"></script>
+<script src="art-attach.js"></script>
+<script src="character-generator.js"></script>
+<script src="../js/dialogue-data.js"></script>
+<script src="../js/cast-store.js"></script>
+<script src="../js/voice-cast.js"></script>
+<script src="../js/voice-player.js"></script>
+<script src="script-editor.js"></script>
+<script src="cast-studio.js"></script>
+<script src="plot-builder.js"></script>
+<script src="gm-gate.js"></script>
+<script src="../js/offline.js"></script>
+<script>
+(function () {
+  var b = document.getElementById("resetProgressBtn"), m = document.getElementById("resetProgressMsg"), armed = false, t;
+  b.addEventListener("click", function () {
+    if (!armed) { armed = true; b.textContent = "Tap again to confirm"; clearTimeout(t); t = setTimeout(function () { armed = false; b.textContent = "Reset Progress"; }, 5000); return; }
+    armed = false; b.textContent = "Reset Progress";
+    var n = ProgressReset.reset(); m.textContent = " Done - progress cleared (" + n.length + " saved items). Open the player desk for a fresh start.";
+  });
 })();
 </script>
 </body>

@@ -36,6 +36,14 @@ const TIER_TITLES = {
 };
 
 const DEFAULT_STYLE_POOLS = {
+  // Wave 18: distinguishing marks (kid-friendly: scars are thin and old, never gory). "none" is a real answer.
+  marks: [
+    { category: "none", clueText: "no special marks" },
+    { category: "cheek-scar", clueText: "a thin scar on one cheek" },
+    { category: "eyebrow-scar", clueText: "a little scar through one eyebrow" },
+    { category: "eye-patch", clueText: "an eye patch" },
+    { category: "freckles", clueText: "freckles across the nose" }
+  ],
   facialHair: [
     { category: "clean-shaven", clueText: "no facial hair" },
     { category: "stubble", clueText: "short chin stubble" },
@@ -93,7 +101,11 @@ function resolveStartingPlace(options = {}, rng = Math.random) {
   const wf = typeof window !== "undefined" ? window.WorldFactbook : null;
   if (wf && typeof wf.findPlace === "function") {
     const explicit = wf.findPlace(
-      options.currentPlaceId || options.placeId || options.currentCity || options.city
+      options.currentPlaceId ||
+        options.placeId ||
+        options.currentCity ||
+        options.city ||
+        (options.origin && (options.origin.placeId || options.origin.city))
     );
     if (explicit) return explicit;
 
@@ -141,51 +153,28 @@ function buildLastName(pool, rng = Math.random) {
   };
 }
 
-function createSurnameClueFragment(suspect, rng = Math.random) {
-  const fullLast = String(suspect?.lastName || "").trim();
-  const parts = Array.isArray(suspect?.surnameParts) && suspect.surnameParts.length
-    ? suspect.surnameParts
-    : fullLast.split("-");
-  const initial = fullLast ? fullLast.charAt(0).toUpperCase() : "";
-
-  const templates = [];
-
-  if (parts.length > 1 && rng() < NAME_RULES.partialHyphenClueChance) {
-    const half = parts[Math.floor(rng() * parts.length)];
-    templates.push(`a witness only caught part of a hyphenated last name—something like "${half}"`);
-    templates.push(`a torn ticket only showed the "${half}" half of a hyphenated name`);
-  }
-
-  if (initial) {
-    templates.push(`a lost luggage tag only had the initial "${initial}" for the last name`);
-    templates.push(`a hurried note had the letter "${initial}" scratched next to a train time`);
-  }
-
-  if (fullLast) {
-    templates.push(`a library slip left behind had the name "${fullLast}" stamped on it`);
-    templates.push(`someone overheard a guard say "${fullLast}" right before the door clicked shut`);
-  }
-
-  return pickRandom(templates, rng) || "a witness caught a quick name at the scene";
-}
-
+// Wave 14: profile clues are traits, accessories and gear that match filterable Dossier fields (hair, eyes, build, height, facial hair, outfit, gear).
+// They never carry the suspect's first name, last name or nickname.
+function describeStyle(piece) { const t = piece && (piece.clueText || piece.category || piece); return t ? String(t) : ""; }
+function createSurnameClueFragment(suspect, rng = Math.random) { return createIdentityClueFragment(suspect, rng); }
 function createIdentityClueFragment(suspect, rng = Math.random) {
+  const ap = suspect && suspect.appearance || {}, wd = suspect && suspect.wardrobe || {};
+  const a = (t) => (/^(a|an|the)\s/i.test(t) ? t : (/^[aeiou]/i.test(t) ? "an " : "a ") + t);
+  const T = (v) => describeStyle(v);
   const options = [];
-  const nick = suspect?.nickName || suspect?.nickname;
-
-  if (nick) {
-    options.push(`someone called out "${nick}" while rushing down the hall`);
-    options.push(`a secret note was signed with just "${nick}"`);
-    options.push(`two helpers whispered the nickname "${nick}" near the exit`);
-  }
-
-  if (suspect?.nameDisplayMode === "mononym") {
-    options.push(`the boat pass only listed one name: "${suspect.firstName}"`);
-    options.push(`nobody knew a last name—everyone just called them "${suspect.firstName}"`);
-  } else {
-    options.push(createSurnameClueFragment(suspect, rng));
-  }
-
+  const add = (v, fn) => { const t = T(v); if (t) options.push(fn(t)); };
+  add(ap.hairColor, (t) => `a camera caught someone with ${t}`);
+  add(ap.hairStyle, (t) => `a witness remembers ${t}`);
+  add(ap.eyeColor, (t) => `a shopkeeper noticed ${t} up close`);
+  add(ap.facialHair, (t) => `a bystander noticed ${a(t)}`);
+  if (ap.mark && ap.mark.category !== "none") add(ap.mark, (t) => `a clerk could not forget ${t}`);
+  add(ap.build, (t) => `a guard described the visitor as ${t}`);
+  add(ap.height, (t) => `a doorman said the person was ${t}`);
+  add(ap.complexion, (t) => `a clerk recalled ${a(t)}`);
+  add(wd.outfit, (t) => `someone wearing ${a(t)} slipped out of the building`);
+  const gearRaw = wd.accoutrements || wd.accoutrement || (suspect && suspect.accoutrements), gear = Array.isArray(gearRaw) ? pickRandom(gearRaw, rng) : gearRaw;
+  add(gear, (t) => `a bystander noticed someone carrying ${a(t)}`);
+  if (!options.length) return "a witness noticed someone in a long coat";
   return pickRandom(options, rng);
 }
 
@@ -244,6 +233,46 @@ function pickUniqueNickname(pool, usedNicknames = new Set(), rng = Math.random) 
   return pickRandom(available, rng);
 }
 
+const DEFAULT_TRAITS = [
+  "Carries a folded train map in a coat pocket",
+  "Always checks the clock before sneaking off"
+];
+
+const DEFAULT_CALL_STYLE = {
+  habit: "Makes quick calls from payphones or lobby phones",
+  clueTemplates: [
+    "A quick phone call came from a {callingCode} line near {capitalName}."
+  ]
+};
+
+// Pools in suspects.json split first names into female / male / neutral lists.
+// Legacy single `firstNames` lists are still honoured if present.
+function pickFirstName(pool, rng = Math.random) {
+  const lists = [pool?.femaleFirstNames, pool?.maleFirstNames, pool?.neutralFirstNames]
+    .filter((l) => Array.isArray(l) && l.length);
+  if (!lists.length) {
+    return pickRandom(pool?.firstNames, rng) || null;
+  }
+  // Pick a list first (so a long list doesn't swamp a short one), then a name.
+  const list = pickRandom(lists, rng);
+  return pickRandom(list, rng) || null;
+}
+
+// Prefer ethnicity pools the ring actually recruits from (recruitingRoots).
+function pickEthnicityKey(pools, ring, requested, rng = Math.random) {
+  if (requested && pools[requested]) return requested;
+  const roots = Array.isArray(ring?.recruitingRoots)
+    ? ring.recruitingRoots.filter((k) => pools[k])
+    : [];
+  if (roots.length) return pickRandom(roots, rng);
+  return pickRandom(Object.keys(pools), rng);
+}
+
+function pickRingHub(ring, rng = Math.random) {
+  const hubs = Array.isArray(ring?.homeHubs) ? ring.homeHubs : [];
+  return pickRandom(hubs, rng) || null;
+}
+
 function createFreshSuspect(rosterData, options = {}) {
   const rng = options.rng || Math.random;
   const rules = { ...GENERATION_RULES, ...(options.rules || {}) };
@@ -251,11 +280,16 @@ function createFreshSuspect(rosterData, options = {}) {
   const tier = Math.min(Math.max(Number(options.tier) || 1, 1), rules.ringleaderTier);
 
   const pools = rosterData.namePoolsByEthnicity || {};
-  const ethnicityKeys = Object.keys(pools);
-  const ethnicityKey =
-    options.ethnicity && pools[options.ethnicity]
-      ? options.ethnicity
-      : pickRandom(ethnicityKeys, rng);
+
+  // Ring first, so its recruitingRoots can steer the ethnicity pool.
+  const rings = Object.keys(rosterData.crimeRings || {});
+  const ringId =
+    options.ringId && rosterData.crimeRings?.[options.ringId]
+      ? options.ringId
+      : pickRandom(rings.length ? rings : ["night-shift"], rng);
+  const ring = rosterData.crimeRings?.[ringId] || null;
+
+  const ethnicityKey = pickEthnicityKey(pools, ring, options.ethnicity, rng);
 
   const namePool = pools[ethnicityKey] || {
     firstNames: ["Alex", "Sam", "Jordan", "Morgan"],
@@ -263,7 +297,7 @@ function createFreshSuspect(rosterData, options = {}) {
     nickNames: ["Shadow", "Cipher", "Fox"]
   };
 
-  const firstName = pickRandom(namePool.firstNames, rng) || "Alex";
+  const firstName = pickFirstName(namePool, rng) || "Alex";
   const lastNameCandidates = (namePool.lastNames || []).filter((n) => n !== firstName);
   const { lastName, surnameParts, isHyphenated } = buildLastName(
     { ...namePool, lastNames: lastNameCandidates.length ? lastNameCandidates : namePool.lastNames },
@@ -295,6 +329,7 @@ function createFreshSuspect(rosterData, options = {}) {
 
   const stylePools = rosterData.stylePools || DEFAULT_STYLE_POOLS;
   const facialHair = pickRandom(stylePools.facialHair || DEFAULT_STYLE_POOLS.facialHair, rng);
+  const mark = pickRandom(stylePools.marks || DEFAULT_STYLE_POOLS.marks, rng);
   const outfit = pickRandom(stylePools.outfit || DEFAULT_STYLE_POOLS.outfit, rng);
   const accoutrements = buildAccoutrements(
     stylePools.accoutrements || DEFAULT_STYLE_POOLS.accoutrements,
@@ -302,15 +337,16 @@ function createFreshSuspect(rosterData, options = {}) {
     rng
   );
 
-  const rings = Object.keys(rosterData.crimeRings || {});
-  const ringId =
-    options.ringId && rosterData.crimeRings?.[options.ringId]
-      ? options.ringId
-      : pickRandom(rings.length ? rings : ["night-shift"], rng);
-
   const isOutlier = options.isOutlier ?? (rng() < 0.08);
   const favoriteRegions = options.favoriteRegions || ["Europe", "Americas", "Asia", "Africa", "Oceania"];
-  const startPlace = resolveStartingPlace({ ...options, favoriteRegions }, rng);
+  const originHub = options.origin || pickRingHub(ring, rng);
+  const startPlace = resolveStartingPlace(
+    { ...options, origin: originHub, favoriteRegions },
+    rng
+  );
+  const origin = originHub
+    ? { ...originHub, placeId: startPlace.id }
+    : { city: startPlace.city, country: startPlace.country, region: startPlace.region, placeId: startPlace.id };
 
   const id = `${firstName}-${lastName}-${Date.now().toString(36)}-${randomInt(10, 99, rng)}`
     .toLowerCase()
@@ -328,6 +364,7 @@ function createFreshSuspect(rosterData, options = {}) {
     nameDisplayMode,
     displayName,
     ringId,
+    origin,
     tier,
     rankTitle: TIER_TITLES[tier] || "Operative",
     superiorId: options.superiorId || null,
@@ -349,22 +386,15 @@ function createFreshSuspect(rosterData, options = {}) {
       hairColor: pickRandom(appPools.hairColor, rng) || { category: "dark-brown", clueText: "dark brown hair" },
       hairStyle: pickRandom(appPools.hairStyle, rng) || { category: "short-cropped", clueText: "short-cropped hair" },
       eyeColor: pickRandom(appPools.eyeColor, rng) || { category: "brown", clueText: "dark brown eyes" },
-      facialHair
+      facialHair,
+      mark
     },
     wardrobe: {
       outfit,
       accoutrements
     },
-    traits: [
-      "Carries a folded train map in a coat pocket",
-      "Always checks the clock before sneaking off"
-    ],
-    callStyle: {
-      habit: "Makes quick calls from payphones or lobby phones",
-      clueTemplates: [
-        "A quick phone call came from a {callingCode} line near {capitalName}."
-      ]
-    },
+    traits: DEFAULT_TRAITS.slice(),
+    callStyle: cloneObj(DEFAULT_CALL_STYLE),
     favoriteRegions,
     history: {
       casesAppeared: 0,
@@ -435,11 +465,22 @@ class SuspectEngine {
     s.appearance = s.appearance || {};
     s.appearance.facialHair =
       s.appearance.facialHair || pickRandom(stylePools.facialHair || DEFAULT_STYLE_POOLS.facialHair);
+    s.appearance.mark = s.appearance.mark || pickRandom(stylePools.marks || DEFAULT_STYLE_POOLS.marks);
     s.wardrobe = s.wardrobe || {
       outfit: pickRandom(stylePools.outfit || DEFAULT_STYLE_POOLS.outfit),
       accoutrements: buildAccoutrements(stylePools.accoutrements || DEFAULT_STYLE_POOLS.accoutrements, 1)
     };
     s.history = s.history || { casesAppeared: 0, lastSeenIso2: null, notes: [] };
+    // Recurring records carry origin / traits / callStyle; keep them, and fill gaps for anyone else.
+    s.origin = s.origin || {
+      city: place.city,
+      country: place.country,
+      region: place.region,
+      placeId: place.id
+    };
+    if (s.origin && !s.origin.placeId) s.origin.placeId = place.id;
+    s.traits = Array.isArray(s.traits) && s.traits.length ? s.traits : DEFAULT_TRAITS.slice();
+    s.callStyle = s.callStyle || cloneObj(DEFAULT_CALL_STYLE);
     return s;
   }
 

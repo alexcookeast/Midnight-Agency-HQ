@@ -1,0 +1,3 @@
+Open Peeps artwork: Pablo Stanley (https://openpeeps.com), released under CC0 1.0 Universal (public domain).
+SVG data extracted from @opeepsfun/open-peeps (https://github.com/opeepsfun/open-peeps), MIT License, (c) Emre Cakir.
+Only the parts used by the game are bundled; nothing is fetched at runtime.
