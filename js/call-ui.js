@@ -22,7 +22,10 @@
       veil.remove();
       if (o.onEnd) o.onEnd(s, finished ? s.fx || [] : []);
     }
+    function castVoice() { var v = window.CastStore ? window.CastStore.voice(String(caller.portrait || "").toLowerCase()) : null, r = {}; if (v && v.pitch) r.pitch = v.pitch; if (v && v.rate) r.rate = v.rate; return r; }
     function avatar(speaking) {
+      var CS0 = window.CastStore, pic = CS0 && CS0.portrait(String(caller.portrait || "").toLowerCase(), caller.mood || "briefing");
+      if (pic) { var im = h("img", { class: "cast-face call", src: pic, alt: caller.name || "" }); im.addEventListener("error", function () { im.replaceWith(h("span", { class: "mug" }, caller.badge || "📞")); }); return im; }
       var node = SO && SO.node ? SO.node(caller.profile || { portrait: caller.portrait || caller.name, displayName: caller.name }, { size: 96, frame: caller.frame || "call", label: caller.name, layers: caller.layers || [], breathe: true }) : h("span", { class: "mug" }, caller.badge || "📞");
       if (speaking && node.setSpeaking) node.setSpeaking(true);
       return node;
@@ -49,7 +52,7 @@
       veil.appendChild(sheet); showReplies();   // answers are tappable straight away; a child never has to wait out the speech
       var ended = function () { if (closed) return; if (av.setSpeaking) av.setSpeaking(false); if (s.ended) setTimeout(finish, 500); };   // last line done: hang up by itself
       var guard = setTimeout(ended, 600 + text.length * 90);                                   // never hang if audio does not call back
-      if (sound && CA) { try { CA.play({ id: o.script.id + ":" + s.at, body: text, voice: Object.assign({}, caller.voice, o.gender ? { gender: o.gender } : {}), voiceSeed: o.voiceId || caller.voiceId || caller.characterId || caller.portrait || caller.name }, { canvas: wave, mode: "live", onEnd: function () { clearTimeout(guard); ended(); } }); } catch (e) { clearTimeout(guard); ended(); } }
+      if (sound && CA) { try { CA.play({ id: o.script.id + ":" + s.at, body: text, voice: Object.assign({}, caller.voice, castVoice(), o.gender ? { gender: o.gender } : {}), voiceSeed: o.voiceId || caller.voiceId || caller.characterId || caller.portrait || caller.name }, { canvas: wave, mode: "live", onEnd: function () { clearTimeout(guard); ended(); } }); } catch (e) { clearTimeout(guard); ended(); } }
       else { clearTimeout(guard); setTimeout(ended, 250); }
     }
     function showReplies() {

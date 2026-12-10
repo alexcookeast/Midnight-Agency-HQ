@@ -170,5 +170,5 @@
   }
   [].forEach.call(document.querySelectorAll("#plotPanel [data-tab]"), function (b) { b.addEventListener("click", function () { showTab(b.getAttribute("data-tab")); }); });
   loadData().then(function () { renderSyn(); renderPlots(); showTab("syn"); });
-  window.PlotBuilder = { showTab: showTab, reset: function () { curPlot = null; curSyn = null; synMount.innerHTML = ""; plotMount.innerHTML = ""; }, refresh: function () { renderSyn(); renderPlots(); showTab("syn"); } };
+  window.PlotBuilder = { dirty: function () { if (!curPlot) return false; var sv = PE.load().plots.filter(function (x) { return x.id === curPlot.id; })[0], t = (curPlot.payload && curPlot.payload.text || "").trim(), ti = curPlot.title || ""; if (!sv) return !!(t || ti); return (sv.payload.text || "").trim() !== t || (sv.title || "") !== ti; }, showTab: showTab, reset: function () { curPlot = null; curSyn = null; synMount.innerHTML = ""; plotMount.innerHTML = ""; }, refresh: function () { renderSyn(); renderPlots(); showTab("syn"); } };
 })();

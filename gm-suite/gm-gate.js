@@ -38,6 +38,7 @@
     if (pl) out.push("player rules");
     var env = $("xmasEnabled").checked !== !!cfg.christmasEnabled || Number($("snowDensity").value) !== Number(cfg.snowDensity) || Number($("snowSpeed").value).toFixed(1) !== Number(cfg.snowSpeed).toFixed(1);
     if (env) out.push("holiday settings");
+    if (window.PlotBuilder && window.PlotBuilder.dirty && window.PlotBuilder.dirty()) out.push("plot thread");
     return out;
   }
   function lock(opts) {
@@ -51,6 +52,7 @@
     [].forEach.call(document.querySelectorAll("#scriptEditMount details, #charGenMount details"), function (d) { d.open = false; });
     $("gmDefaultsWarn").hidden = true;
     if (window.PlotBuilder) window.PlotBuilder.refresh();
+    if (window.CastStudio) window.CastStudio.refresh();
     S.logout(); P.setUnlocked(false); say("GM session locked.");
     return true;
   }

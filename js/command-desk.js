@@ -470,7 +470,7 @@
     markRead(m);
     function done() { stopVoice(); closeLayer(); if (then) then(); }
     openLayer(el("div", { class: "sheet", id: "chiefCall", role: "dialog", "aria-label": "Call from the Chief" }, [
-      el("div", { class: "cc-top" }, [el("span", { class: "cc-ico", "aria-hidden": "true" }, "📞"), el("div", null, [el("b", null, "The Chief"), el("div", { class: "mute" }, "Midnight Agency HQ · case #" + c.number + " debrief")]), el("button", { class: "btn", id: "chiefCallClose", "aria-label": "Close", on: { click: done } }, "✕")]),
+      el("div", { class: "cc-top" }, [el("span", { class: "cc-ico", "aria-hidden": "true" }, castFace("chief", "caught") || "📞"), el("div", null, [el("b", null, "The Chief"), el("div", { class: "mute" }, "Midnight Agency HQ · case #" + c.number + " debrief")]), el("button", { class: "btn", id: "chiefCallClose", "aria-label": "Close", on: { click: done } }, "✕")]),
       el("div", { class: "cc-body", id: "chiefCallBody" }, m.body),
       el("button", { class: "btn pink big", id: "chiefCallOk", style: "width:100%;margin-top:12px", on: { click: done } }, "Thanks, Chief")
     ]));
@@ -1992,7 +1992,7 @@
     var D = window.Dialogue;
     openLayer(el("div", { class: "sheet", id: "obTutorial" }, [
       el("div", { class: "mute" }, "Field training"),
-      el("div", { style: "display:flex;gap:12px;align-items:center" }, [el("span", { class: "coach-badge", "aria-hidden": "true" }, (AR.byId(PARTNER_ID) || {}).badge || "S"), el("h1", { style: "margin:0" }, "Meet Sofia Reyes")]),
+      el("div", { style: "display:flex;gap:12px;align-items:center" }, [el("span", { class: "coach-badge", "aria-hidden": "true" }, castFace("sofia", "briefing") || (AR.byId(PARTNER_ID) || {}).badge || "S"), el("h1", { style: "margin:0" }, "Meet Sofia Reyes")]),
       el("div", { id: "obHandoff", style: "font-size:17px;line-height:1.5;margin-top:10px" }, D ? D.line("sofiaHandoff") : "Hi! I'm Sofia Reyes, your partner. Ready?"),
       el("div", { style: "display:flex;gap:8px;margin-top:14px" }, [
         el("button", { class: "btn", id: "obSkip", on: { click: function () { finishOnboarding(false); } } }, "Skip training"),
@@ -2040,10 +2040,12 @@
     document.querySelectorAll(".coach-glow").forEach(function (e) { if (!want || !e.matches(want)) e.classList.remove("coach-glow"); });
     if (want && !popupBusy()) { var t = document.querySelector(want); if (t) t.classList.add("coach-glow"); }
   }
+  // Cast Studio pictures (Wave 19 slice D): a custom portrait for a role and mood, or null so the drawn badge stays
+  function castFace(role, mood) { var CS = window.CastStore, src = CS ? CS.portrait(role, mood) : ""; if (!src) return null; var i = el("img", { class: "cast-face", src: src, alt: "" }); i.addEventListener("error", function () { i.remove(); }); return i; }
   function coachDraw() {
     var SC = window.SofiaCoach, i = coach.idx, last = i === SC.STEPS.length - 1, old = $("sofiaCoach"); if (old) old.remove();
     var card = el("div", { id: "sofiaCoach", class: "coach", role: "status", "aria-live": "polite" }, [
-      el("span", { class: "coach-badge", "aria-hidden": "true" }, (AR.byId(PARTNER_ID) || {}).badge || "S"),
+      el("span", { class: "coach-badge", "aria-hidden": "true" }, castFace("sofia", last ? "caught" : "idle") || (AR.byId(PARTNER_ID) || {}).badge || "S"),
       el("div", { class: "coach-body" }, [el("div", { class: "coach-step" }, last ? "Training complete" : "Training · step " + (i + 1) + " of " + SC.count()), el("div", { class: "coach-text", id: "coachText" }, SC.text(i))]),
       el("button", { class: "btn coach-x", id: "coachSkip", "aria-label": "Skip training", on: { click: function () { var D = window.Dialogue; stopCoach(); if (D) speak(PARTNER_ID, D.line("sofiaTutorialSkip")); } } }, last ? "Got it" : "Skip")
     ]);

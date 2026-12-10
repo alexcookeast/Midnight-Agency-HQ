@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Midnight Agency - on-demand voice clip generator (Wave 17).
- *   node scripts/generate-voice-clips.mjs [--force] [--only sofia|chief|suspect] [--limit N] [--dry-run]
+ *   node scripts/generate-voice-clips.mjs [--force] [--only sofia|chief|suspect] [--limit N] [--dry-run] [--overrides file.json] [--cast file.json]
  * Reads the editable catalog (js/dialogue-data.js, js/suspect-quips.js), looks every line up in the locked voice cast (js/voice-cast.js)
  * and renders it with Kokoro into assets/audio/voices/<role>/<key>.mp3 (mono, loudness-normalised, ~32 kbps). It ALWAYS writes
  * assets/audio/voices/index.json (the lookup the game uses), even when Kokoro is missing: clips that are not baked yet stay "pending",
@@ -16,6 +16,16 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(root, "assets/audio/voices");
 const require = createRequire(import.meta.url);
 globalThis.window = globalThis;
+// --overrides <file>: the GM Suite's edited lines ({scripts,pools}); --cast <file>: its voice settings ({roles:{chief:{voice:{...}}}}). Both go in through the same
+// localStorage keys the browser uses, so the catalog and voice cast read them exactly as the game does.
+{
+  const a = process.argv.slice(2), val = (n) => { const i = a.indexOf("--" + n); return i >= 0 ? a[i + 1] : null; };
+  const mem = {}, rd = (f) => (f && fs.existsSync(f) ? fs.readFileSync(f, "utf8") : null);
+  const ov = rd(val("overrides")), cs = rd(val("cast"));
+  if (ov) mem["midnight_agency_dialogue_v1"] = ov; if (cs) mem["midnight_agency_cast_v1"] = cs;
+  globalThis.localStorage = { getItem: (k) => (k in mem ? mem[k] : null), setItem() {}, removeItem() {} };
+  require(path.join(root, "js/cast-store.js"));
+}
 const Dialogue = require(path.join(root, "js/dialogue-data.js"));
 const Quips = require(path.join(root, "js/suspect-quips.js"));
 const Cast = require(path.join(root, "js/voice-cast.js"));

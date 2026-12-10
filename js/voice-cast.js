@@ -29,7 +29,7 @@
   function localeOf(lang) { return String(lang || "en").toLowerCase().split("-")[0]; }
   // role + (optional) language + suspect id -> the locked profile used by both the generator and the runtime fallback
   function profileFor(role, lang, suspectId) {
-    if (role === "sofia" || role === "chief") { var c = CAST[role]; return { role: role, voice: c.kokoro.voice, kLang: c.kokoro.lang, speed: c.kokoro.speed, speech: c.speech, native: true, locale: "en" }; }
+    if (role === "sofia" || role === "chief") { var c = CAST[role], ov = (global.CastStore && global.CastStore.voice(role)) || {}, sp0 = c.speech, sp = { gender: sp0.gender, pitch: ov.pitch || sp0.pitch, rate: ov.rate || sp0.rate, lang: sp0.lang, prefer: sp0.prefer }; return { role: role, voice: ov.kokoro || c.kokoro.voice, kLang: ov.kokoro ? (ov.kokoro.charAt(0) === "a" ? "a" : "b") : c.kokoro.lang, speed: ov.speed || c.kokoro.speed, speech: sp, native: true, locale: "en" }; }
     var loc = localeOf(lang), L = LOCALES[loc] || LOCALES.en, native = L.voices.length > 0, use = native ? L : LOCALES[L.fallback || "en"], v = use.voices[hash(suspectId || "x") % use.voices.length];
     return { role: "suspect", voice: v.voice, kLang: v.lang, speed: 1.0, speech: { gender: v.g, pitch: L.speech.pitch, rate: L.speech.rate, lang: L.speech.lang, prefer: [] }, native: native, locale: loc, fallbackLocale: native ? null : (L.fallback || "en") };
   }

@@ -13,6 +13,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
+import { spawn, spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
@@ -46,7 +47,7 @@ export function createServer(opts = {}) {
   const joined = (c) => [c.userName, c.passCode, c.clearanceKey].map((x) => String(x ?? "").trim()).join("\u0000");
   const scrypt = (secret, salt) => crypto.scryptSync(secret, salt, 32).toString("hex");
   const same = (a, b) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && crypto.timingSafeEqual(x, y); };
-  let auth = readJson("auth.json", null), firstRun = null;
+  let baking = false, auth = readJson("auth.json", null), firstRun = null;
   const envCreds = (opts.credentials || (process.env.MA_GM_PASS ? { userName: process.env.MA_GM_USER || "GM", passCode: process.env.MA_GM_PASS, clearanceKey: process.env.MA_GM_KEY || process.env.MA_GM_PASS } : null));
   function setCreds(c) { const salt = crypto.randomBytes(16).toString("hex"); auth = { v: 1, salt, hash: scrypt(joined(c), salt), user: String(c.userName).trim(), updatedAt: Date.now() }; writeJson("auth.json", auth); }
   if (envCreds && (!auth || opts.credentials)) setCreds(envCreds);
@@ -146,6 +147,26 @@ export function createServer(opts = {}) {
     if (p === "/api/assets" && m === "DELETE") {
       const idx = readRootJson("assets/asset-index.json", { version: 1, assets: [] }), a = idx.assets.find((x) => x.path === q.get("path")); if (!a) return send(res, 404, { ok: false });
       try { fs.unlinkSync(path.join(ROOT, a.path)); } catch {} idx.assets = idx.assets.filter((x) => x !== a); fs.writeFileSync(path.join(ROOT, "assets/asset-index.json"), JSON.stringify(idx, null, 1)); return send(res, 200, { ok: true });
+    }
+    // ---- voices: which lines are baked, and a one-at-a-time Kokoro bake of the GM's edited lines (the game falls back to speechSynthesis for the rest)
+    if (p === "/api/voices" && m === "GET") {
+      const idx = readRootJson("assets/audio/voices/index.json", null), py = spawnSync("python3", ["-c", "import kokoro, soundfile, numpy"], { encoding: "utf8" }).status === 0, ff = spawnSync("ffmpeg", ["-version"], { encoding: "utf8" }).status === 0;
+      return send(res, 200, { ok: true, kokoro: py && ff, python: py, ffmpeg: ff, baking, clipCount: idx ? idx.clipCount : 0, pendingCount: idx ? idx.pendingCount : 0, clips: idx ? Object.keys(idx.clips || {}) : [], pending: idx ? Object.keys(idx.pending || {}) : [] });
+    }
+    if (p === "/api/voices/bake" && m === "POST") {
+      if (baking) return send(res, 409, { ok: false, reason: "A bake is already running." });
+      const only = body.only == null || body.only === "" ? null : String(body.only), limit = body.limit == null ? 0 : Number(body.limit);
+      if (only && !["chief", "sofia", "suspect"].includes(only)) return send(res, 400, { ok: false, reason: "only" });
+      if (!Number.isInteger(limit) || limit < 0 || limit > 500) return send(res, 400, { ok: false, reason: "limit" });
+      const ov = body.overrides && typeof body.overrides === "object" ? body.overrides : {}, cs = body.cast && typeof body.cast === "object" ? body.cast : {};
+      const fOv = file("bake-overrides.json"), fCs = file("bake-cast.json"); fs.writeFileSync(fOv, JSON.stringify(ov)); fs.writeFileSync(fCs, JSON.stringify(cs));
+      const args = [opts.bakeScript || path.join(ROOT, "scripts/generate-voice-clips.mjs"), "--overrides", fOv, "--cast", fCs]; if (only) args.push("--only", only); if (limit) args.push("--limit", String(limit)); if (body.force) args.push("--force");
+      baking = true;
+      return await new Promise((resolve) => {
+        let out = "", done = false; const child = spawn(process.execPath, args, { cwd: ROOT }), kill = setTimeout(() => { try { child.kill(); } catch {} }, 9 * 60 * 1000);
+        const fin = (code) => { if (done) return; done = true; clearTimeout(kill); baking = false; const idx = readRootJson("assets/audio/voices/index.json", {}); resolve(send(res, 200, { ok: code === 0, kokoro: !!idx.kokoro, clipCount: idx.clipCount || 0, pendingCount: idx.pendingCount || 0, log: out.split("\n").filter(Boolean).slice(-8).join("\n") })); };
+        child.stdout.on("data", (d) => { out += d; }); child.stderr.on("data", (d) => { out += d; }); child.on("error", () => fin(1)); child.on("close", fin);
+      });
     }
     if (p === "/api/plots" && m === "GET") return send(res, 200, { ok: true, ...plotsDoc() });
     if (p === "/api/plots" && m === "PUT") {
