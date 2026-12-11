@@ -1,9 +1,10 @@
 /* Midnight Agency - Map FX (Wave 20): tactical CRT overlay, ambient map life and exaggerated city landmarks on the Command Desk map.
  * One engine, two looks, picked by screen size (the "tier"):
- *   tablet (Fire, 1024x600 and smaller) - streamlined: no CRT, no scan bar, two faint still clouds, no boats,
+ *   tablet (Fire, 1024x600 and smaller) - streamlined: no CRT, no scan bar, a few faint parked clouds, no boats or planes,
  *                                          landmark silhouettes only on the tapped city and the active case's route (max 4, zoomed in).
  *   desk   (1280x800 and bigger)        - full tactical desk: curved-glass vignette + soft edge blur, faint scanlines and a slow
- *                                          scan bar, drifting clouds, boats on real sea lanes when zoomed in, landmark silhouettes on
+ *                                          scan bar, clouds that drift with real wind belts, boats on sea lanes and airliners on long-haul
+ *                                          routes when zoomed in, landmark silhouettes on
  *                                          case cities when zoomed in.
  * Testing override: ?mapfx=tablet|desk|off in the URL, or localStorage "ma_mapfx" = auto|tablet|desk|off.
  * prefers-reduced-motion (or the Settings "recon motion" switch set to off) stops every moving part: no scan bar, clouds stand still,
@@ -27,9 +28,9 @@
   // What each tier shows. reduced = prefers-reduced-motion or motion switched off.
   function settingsFor(tier, reduced) {
     var still = !!reduced;
-    if (tier === "off") return { tier: "off", crt: false, scanlines: false, scanBar: false, clouds: 0, cloudsMove: false, boats: false, cityArt: "none" };
-    if (tier === "desk") return { tier: "desk", crt: true, scanlines: true, scanBar: !still, clouds: 5, cloudsMove: !still, boats: !still, cityArt: "zoom" };
-    return { tier: "tablet", crt: false, scanlines: false, scanBar: false, clouds: 2, cloudsMove: false, boats: false, cityArt: "active" };
+    if (tier === "off") return { tier: "off", crt: false, scanlines: false, scanBar: false, clouds: 0, cloudsMove: false, boats: false, planes: false, cityArt: "none" };
+    if (tier === "desk") return { tier: "desk", crt: true, scanlines: true, scanBar: !still, clouds: 18, cloudsMove: !still, boats: !still, planes: !still, cityArt: "zoom" };
+    return { tier: "tablet", crt: false, scanlines: false, scanBar: false, clouds: 7, cloudsMove: false, boats: false, planes: false, cityArt: "active" };
   }
 
   // ---- zoom gates (pure). viewW = map units across the screen (720 = whole world, 260 = a continent, 130 = a region).
@@ -56,14 +57,14 @@
     { id: "n-atlantic", pts: [[-69, 40.2], [-60, 41.5], [-50, 43], [-40, 45], [-30, 46.5], [-20, 47.5], [-11, 48]] },
     { id: "us-east", pts: [[-79.2, 28.5], [-78.5, 31], [-76, 33.6], [-74.2, 36.5], [-73.6, 38.8], [-71, 40]] },
     { id: "us-west", pts: [[-126, 47.5], [-126, 44], [-125.5, 41], [-124, 37.5], [-121.5, 34], [-119.5, 32.5]] },
-    { id: "caribbean", pts: [[-60, 14.2], [-66, 14.5], [-72, 14.5], [-78, 14], [-82, 13.5]] },
+    { id: "caribbean", pts: [[-62.6, 14.3], [-66, 14.5], [-72, 14.5], [-78, 14], [-82, 13.5]] },
     { id: "gulf", pts: [[-85, 25.5], [-88, 26], [-91, 26.3], [-94, 26.6]] },
     { id: "mediterranean", pts: [[-1, 36.5], [2, 37.4], [6, 37.9], [9.5, 38.2], [11.6, 38], [12.1, 36.7], [14.5, 35.7], [18, 34.6], [22, 34.2], [26, 34], [30, 33.4]] },
-    { id: "w-africa", pts: [[-18.8, 12], [-19.5, 17], [-19.8, 22], [-19.6, 27], [-14.8, 31.8], [-12, 35]] },
+    { id: "w-africa", pts: [[-18.8, 12], [-19.5, 17], [-19.8, 22], [-19.6, 27], [-19.4, 30], [-14.5, 32.4], [-12, 35]] },
     { id: "s-atlantic", pts: [[-37, -24], [-28, -27], [-18, -30], [-8, -32.5], [2, -35], [12, -37], [20, -38.5], [28, -36.5], [36, -33]] },
     { id: "brazil", pts: [[-41.5, -25.5], [-38.5, -19], [-36.5, -13], [-34.2, -9.5], [-33.2, -6.5]] },
     { id: "indian", pts: [[50, 12.6], [56, 13], [62, 11.5], [68, 9], [74, 6.5], [79, 4.5], [86, 5], [92, 5.6]] },
-    { id: "arabian", pts: [[59.5, 21], [63, 20.3], [66.5, 19.2], [70, 17.5]] },
+    { id: "arabian", pts: [[60.4, 21], [63, 20.3], [66.5, 19.2], [70, 17.5]] },
     { id: "s-china-sea", pts: [[105.5, 5.5], [108, 8.5], [111, 12], [113.5, 16], [115.5, 19.2]] },
     { id: "tasman", pts: [[155.5, -29], [156, -33], [158, -37], [162, -40], [167, -41]] },
     { id: "pacific-east", pts: [[-122, 31.5], [-132, 30.5], [-142, 28.5], [-152, 25.5], [-160, 24.5], [-170, 27], [-179.5, 29.5]] },
@@ -115,6 +116,55 @@
     return out;
   }
 
+  // ---- weather: cloud systems that live on the map (lon/lat), drift with the prevailing wind for their latitude band and wrap round
+  // the world. Wind is sped up ~2000x so it reads as movement (real clouds would look frozen): trade winds blow west near the equator,
+  // westerlies blow east in the mid-latitudes, polar easterlies blow west near the poles.
+  function windAt(lat) {                                   // degrees of longitude per second
+    var a = Math.abs(lat);
+    if (a < 28) return -0.07;
+    if (a < 60) return 0.1;
+    return -0.04;
+  }
+  function seeded(seed) { var x = seed >>> 0; return function () { x = (x * 1664525 + 1013904223) >>> 0; return x / 4294967296; }; }
+  // Cloud systems: where weather really bunches up (storm tracks, the tropics, monsoon belts). Each gets a few puffs for its shape.
+  var CLOUD_BANDS = [[-55, -40], [-40, -25], [-15, 5], [5, 18], [35, 50], [50, 62], [-8, 12], [42, 58]];
+  function makeClouds(n) {
+    var rnd = seeded(20251225), out = [];
+    for (var i = 0; i < n; i += 1) {
+      var band = CLOUD_BANDS[i % CLOUD_BANDS.length], lat = band[0] + rnd() * (band[1] - band[0]);
+      var w = 7 + rnd() * 9, h = w * (0.32 + rnd() * 0.18), puffs = [], np = 4 + Math.floor(rnd() * 3);
+      for (var j = 0; j < np; j += 1) {
+        var f = np === 1 ? 0.5 : j / (np - 1), bump = Math.sin(f * Math.PI);
+        puffs.push([(f - 0.5) * w, -bump * h * 0.35 + (rnd() - 0.5) * h * 0.2, (w / np) * (0.75 + rnd() * 0.5) + bump * w * 0.08, h * (0.35 + bump * 0.35)]);
+      }
+      out.push({ id: "c" + i, lon0: -180 + rnd() * 360, lat: lat, w: w, h: h, puffs: puffs });
+    }
+    return out;
+  }
+  var CLOUDS = makeClouds(18);
+  function wrapLon(lon) { return ((lon + 180) % 360 + 360) % 360 - 180; }
+  // Where every cloud is now. moving=false (tablet, reduced motion) keeps them parked where they start.
+  function cloudsAt(nowMs, n, moving) {
+    return CLOUDS.slice(0, n).map(function (c) { return { id: c.id, lat: c.lat, lon: moving ? wrapLon(c.lon0 + windAt(c.lat) * nowMs / 1000) : c.lon0, w: c.w, h: c.h, puffs: c.puffs }; });
+  }
+  // Clouds thin out as you zoom in, so the city you are looking at never sits under a white blob.
+  function cloudOpacity(viewW) { var w = Number(viewW); if (w >= 420) return 0.16; if (w <= 60) return 0.05; return 0.05 + (w - 60) / 360 * 0.11; }
+
+  // ---- airliners on long-haul routes (desk only, continent zoom and closer): a tiny plane and a short contrail
+  var PLANE_MAX_VIEW_W = 260;
+  var ROUTES = [[-73.8, 40.6, -0.5, 51.5], [-118.4, 33.9, 139.8, 35.6], [2.5, 49, 55.4, 25.3], [-43.2, -22.8, -3.6, 40.5], [151.2, -33.9, 103.9, 1.4],
+    [-79.6, 43.7, -0.5, 51.5], [28.8, 41.3, 116.6, 40.1], [-99.1, 19.4, -73.8, 40.6], [18.6, -33.9, 55.4, 25.3], [-122.4, 37.6, -157.9, 21.3]];
+  function planesVisible(viewW) { return Number(viewW) <= PLANE_MAX_VIEW_W; }
+  function planesAt(nowMs) {
+    return ROUTES.map(function (r, i) {
+      var period = 300000 + (i % 4) * 60000, t = ((nowMs / period) + i * 0.29) % 1, back = Math.floor((nowMs / period) + i * 0.29) % 2 === 1;
+      var a = back ? [r[2], r[3]] : [r[0], r[1]], b = back ? [r[0], r[1]] : [r[2], r[3]];
+      var dx = b[0] - a[0]; if (dx > 180) dx -= 360; if (dx < -180) dx += 360;      // the short way round
+      var arc = Math.sin(t * Math.PI) * Math.min(12, Math.abs(dx) * 0.12) * (a[1] + b[1] >= 0 ? 1 : -1);   // bow toward the pole, like real routes
+      return { id: "p" + i, lon: wrapLon(a[0] + dx * t), lat: a[1] + (b[1] - a[1]) * t + arc, heading: Math.atan2(-((b[1] - a[1]) + Math.cos(t * Math.PI) * Math.PI * Math.min(12, Math.abs(dx) * 0.12) * (a[1] + b[1] >= 0 ? 1 : -1)), dx) * 180 / Math.PI };
+    });
+  }
+
   // ---- browser side
   function readOverride() {
     try { var q = (global.location && global.location.search || "").match(/[?&]mapfx=(\w+)/); if (q) return q[1]; } catch (e) {}
@@ -133,7 +183,7 @@
     opts = opts || {};
     if (!map || !map.fx || !map.host) return null;
     var host = map.host, fx = map.fx, G = global.MapGeo, WF = global.WorldFactbook, CH = global.CityHero;
-    var cur = null, overlay = null, boatNodes = {}, raf = 0, lastTick = 0, artKey = "";
+    var cur = null, overlay = null, boatNodes = {}, cloudNodes = {}, planeNodes = {}, raf = 0, lastTick = 0, artKey = "";
 
     function build() {
       var tier = tierFor(global.innerWidth, global.innerHeight, readOverride());
@@ -144,23 +194,14 @@
       if (overlay) overlay.remove();
       overlay = el("div", "cm-fx", null);
       overlay.setAttribute("aria-hidden", "true");
-      // clouds first (under the glass), then the CRT glass on top
-      var sky = el("div", "cm-fx-sky", overlay);
-      for (var i = 0; i < set.clouds; i += 1) {
-        var c = el("div", "cm-cloud" + (set.cloudsMove ? " drift" : ""), sky);
-        c.style.top = (8 + ((i * 37) % 70)) + "%";
-        c.style.left = set.cloudsMove ? "0" : (10 + i * 55) + "%";
-        c.style.opacity = (0.08 + ((i * 0.03) % 0.08)).toFixed(2);       // 0.08 - 0.16
-        c.style.setProperty("--cw", (140 + (i * 53) % 120) + "px");
-        if (set.cloudsMove) { c.style.animationDuration = (140 + i * 37) + "s"; c.style.animationDelay = (-i * 41) + "s"; }
-      }
+      // clouds and planes live inside the map (fx.sky); the overlay is only the CRT glass
       if (set.crt) { el("div", "cm-crt-edge", overlay); el("div", "cm-crt-glass", overlay); }
       if (set.scanlines) el("div", "cm-scanlines", overlay);
       if (set.scanBar) el("div", "cm-scanbar", overlay);
       // overlay sits above the map picture but below the zoom buttons and the city card
       var zoom = host.querySelector(".cm-zoom");
       host.insertBefore(overlay, zoom || null);
-      clearBoats(); artKey = ""; drawCityArt(); tick(true);
+      clearBoats(); clearSky(); artKey = ""; drawCityArt(); tick(true);
     }
 
     // ---- boats (map units, inside the SVG so they pan and zoom with the sea)
@@ -185,6 +226,46 @@
           g.setAttribute("transform", "translate(" + xy[0].toFixed(2) + " " + xy[1].toFixed(2) + ") scale(" + sc + ")");
           g.firstChild.setAttribute("transform", "rotate(" + b.heading.toFixed(1) + ")");
         });
+      });
+    }
+
+    // ---- clouds + planes (map units in fx.sky: they pan and zoom with the world)
+    function ensureDefs() {
+      var svg = map.svg || host.querySelector("svg"); if (!svg || svg.querySelector("#cmCloudFill")) return;
+      var defs = svg.querySelector("defs") || s("defs", {}, null); if (!defs.parentNode) svg.insertBefore(defs, svg.firstChild);
+      var g = s("radialGradient", { id: "cmCloudFill", cx: "50%", cy: "50%", r: "50%" }, defs);
+      s("stop", { offset: "0%", "stop-color": "#CBD5E1", "stop-opacity": "1" }, g); s("stop", { offset: "70%", "stop-color": "#CBD5E1", "stop-opacity": "1" }, g); s("stop", { offset: "100%", "stop-color": "#CBD5E1", "stop-opacity": "0" }, g);
+    }
+    function clearSky() { cloudNodes = {}; planeNodes = {}; fx.sky.copies.forEach(function (c) { c.innerHTML = ""; }); }
+    function drawSky(now) {
+      if (!cur) return;
+      var v = map.view(), op = cloudOpacity(v.w).toFixed(3);
+      fx.sky.setAttribute("style", "--cloud-op:" + op);
+      cloudsAt(now, cur.clouds, cur.cloudsMove).forEach(function (c) {
+        var xy = G.project(c.lon, c.lat), gs = cloudNodes[c.id];
+        if (!gs) {
+          var sx = G.project(c.w, 0)[0] - G.project(0, 0)[0], u = sx / c.w;            // degrees -> map units
+          gs = cloudNodes[c.id] = fx.sky.copies.map(function (copy) {
+            // abstract: one flat, soft-edged shape per weather system (no shading, no highlights), like a blob on a weather radar
+            var g = s("g", { "class": "cm-cloud" }, copy);
+            c.puffs.forEach(function (p) { s("ellipse", { cx: (p[0] * u).toFixed(2), cy: (p[1] * u).toFixed(2), rx: (p[2] * u * 1.1).toFixed(2), ry: (p[3] * u * 0.85).toFixed(2), fill: "url(#cmCloudFill)" }, g); });
+            return g;
+          });
+        }
+        gs.forEach(function (g) { g.setAttribute("transform", "translate(" + xy[0].toFixed(2) + " " + xy[1].toFixed(2) + ")"); });
+      });
+      var showP = cur.planes && planesVisible(v.w), upx = fx.unitsPerPx();
+      Object.keys(planeNodes).forEach(function (id) { planeNodes[id].forEach(function (g) { g.style.display = showP ? "" : "none"; }); });
+      if (!showP) return;
+      planesAt(now).forEach(function (p) {
+        var xy = G.project(p.lon, p.lat), gs = planeNodes[p.id];
+        if (!gs) gs = planeNodes[p.id] = fx.sky.copies.map(function (copy) {
+          var g = s("g", { "class": "cm-plane" }, copy), r = s("g", {}, g);
+          s("path", { d: "M-34 0 L-6 -0.7 L-6 0.7 Z", "class": "cm-contrail" }, r);
+          s("path", { d: "M6 0 L-5 -1 L-6 0 L-5 1 Z M1 0 L-2 -5 L-3.5 -5 L-2 0 L-3.5 5 L-2 5 Z M-4.5 0 L-6 -2.2 L-6.8 -2.2 L-6 0 L-6.8 2.2 L-6 2.2 Z", "class": "cm-jet" }, r);
+          return g;
+        });
+        gs.forEach(function (g) { g.style.display = ""; g.setAttribute("transform", "translate(" + xy[0].toFixed(2) + " " + xy[1].toFixed(2) + ") scale(" + (upx * 1.1).toFixed(4) + ")"); g.firstChild.setAttribute("transform", "rotate(" + p.heading.toFixed(1) + ")"); });
       });
     }
 
@@ -213,12 +294,13 @@
     // Only the desk tier animates boats; ~12 fps is plenty for ships and keeps a laptop cool. Paused when the tab is hidden.
     function tick(force) {
       var now = Date.now();
-      if (force || now - lastTick > 80) { lastTick = now; drawBoats(now); }
-      if (raf || !cur || !cur.boats) return;
+      if (force || now - lastTick > 80) { lastTick = now; drawBoats(now); drawSky(now); }
+      if (raf || !cur || !(cur.boats || cur.cloudsMove || cur.planes)) return;
       raf = (global.requestAnimationFrame || function (f) { return setTimeout(f, 80); })(function () { raf = 0; if (!document.hidden) tick(false); else setTimeout(function () { tick(false); }, 1000); });
     }
 
-    fx.listen(function (kind) { if (kind === "view") drawBoats(Date.now()); drawCityArt(); });
+    fx.listen(function (kind) { if (kind === "view") { drawBoats(Date.now()); drawSky(Date.now()); } drawCityArt(); });
+    ensureDefs();
     var rt = 0;
     global.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(build, 200); });
     try { var mq = global.matchMedia("(prefers-reduced-motion: reduce)"); (mq.addEventListener ? mq.addEventListener.bind(mq, "change") : mq.addListener.bind(mq))(build); } catch (e) {}
@@ -234,6 +316,8 @@
   global.MapFx = {
     KEY: KEY, LANES: LANES, BOAT_MAX_VIEW_W: BOAT_MAX_VIEW_W, CITY_ART_MAX_VIEW_W: CITY_ART_MAX_VIEW_W,
     tierFor: tierFor, settingsFor: settingsFor, boatsVisible: boatsVisible, cityArtVisible: cityArtVisible, cityArtIds: cityArtIds,
-    lanePoint: lanePoint, isWater: isWater, boatsAt: boatsAt, attach: attach
+    lanePoint: lanePoint, isWater: isWater, boatsAt: boatsAt, attach: attach,
+    CLOUDS: CLOUDS, windAt: windAt, cloudsAt: cloudsAt, cloudOpacity: cloudOpacity, wrapLon: wrapLon,
+    ROUTES: ROUTES, PLANE_MAX_VIEW_W: PLANE_MAX_VIEW_W, planesVisible: planesVisible, planesAt: planesAt
   };
 })(typeof window !== "undefined" ? window : globalThis);

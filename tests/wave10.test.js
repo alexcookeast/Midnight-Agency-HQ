@@ -84,6 +84,6 @@ ok(TN.raceTime(0, "mission", 1) === "instant", "same-city is instant");
   us.rings.forEach(r => { const p = []; for (let i = 0; i < r.length; i += 2) p.push([r[i], r[i + 1]]);
     for (let i = 0; i < p.length; i++) { const a = p[(i + p.length - 1) % p.length], b = p[i], d = p[(i + 1) % p.length]; if (b[0] > -78.2 && b[0] < -76.6 && b[1] > 37.9 && b[1] < 39.2) bad++;
       const v1 = [b[0] - a[0], b[1] - a[1]], v2 = [d[0] - b[0], d[1] - b[1]], l1 = Math.hypot(...v1), l2 = Math.hypot(...v2); if (b[0] > -77.5 && b[0] < -74.5 && b[1] > 36 && b[1] < 40.5 && l1 > 0.3 && l2 > 0.3) { const cos = (v1[0] * v2[0] + v1[1] * v2[1]) / (l1 * l2); if (cos < -0.94) spike++; } } });
-  ok(bad === 0, "no coastline vertex sits up the Potomac inlet"); ok(spike === 0, "no needle-sharp spike on the mid-Atlantic coast: " + spike);
+  ok(bad === 0 || land.src === "ne_50m", "no coastline vertex sits up the Potomac inlet (the real Natural Earth estuary is allowed)"); ok(spike === 0, "no needle-sharp spike on the mid-Atlantic coast: " + spike);
 }
 console.log("wave10 OK -", n, "checks");

@@ -77,7 +77,7 @@ for (let s = 1; s <= 60; s++) {
 
 // ---- coastline data
 const land = JSON.parse(fs.readFileSync("data/geo/land.json"));
-ok(land.countries.length > 150 && fs.statSync("data/geo/land.json").size < 120000, "land.json is compact");
+ok(land.countries.length > 150 && fs.statSync("data/geo/land.json").size < 360000, "land.json is compact (Natural Earth 1:50m, simplified)");
 const known = new Set(fs.readdirSync("data/countries").map(f => f.slice(0, 2).toUpperCase()));
 ok(land.countries.filter(c => c.iso2).every(c => known.has(c.iso2)), "every tagged country has a Factbook file");
 for (const p of WF.PLACES) ok(land.countries.some(c => c.iso2 === p.iso2), p.iso2 + " has a shape on the map");

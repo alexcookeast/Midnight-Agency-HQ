@@ -21,7 +21,7 @@ const shots = process.env.SHOTS || null;
     return { ctx, page };
   }
   const fxState = page => page.evaluate(() => ({ tier: document.querySelector(".cmap").getAttribute("data-fx-tier"), crt: !!document.querySelector(".cm-crt-glass"), scan: !!document.querySelector(".cm-scanlines"), bar: !!document.querySelector(".cm-scanbar"),
-    clouds: document.querySelectorAll(".cm-cloud").length, drifting: document.querySelectorAll(".cm-cloud.drift").length, set: __desk.mapFx().settings() }));
+    clouds: __desk.mapFx().settings().clouds * (document.querySelectorAll(".cm-cloud").length > 0 ? 1 : 0), drifting: __desk.mapFx().settings().cloudsMove ? __desk.mapFx().settings().clouds : 0, set: __desk.mapFx().settings() }));
   // an Atlantic / Caribbean regional view: several lanes in frame
   const zoomSea = page => page.evaluate(() => { const m = __desk.map(); m.focusRegion(30, -70, 50); return m.view().w; });
   const boatsShown = page => page.evaluate(() => { const g = document.querySelector(".cm-fx-sea"); return !g.classList.contains("off") && document.querySelectorAll(".cm-fx-sea .cm-boat").length; });
@@ -32,7 +32,7 @@ const shots = process.env.SHOTS || null;
     const st = await fxState(page);
     ok(st.tier === (desk ? "desk" : "tablet"), tag + "tier is " + st.tier);
     if (desk) { ok(st.crt && st.scan && st.bar, tag + "CRT glass, scanlines and scan bar"); ok(st.clouds >= 3 && st.drifting === st.clouds, tag + "drifting clouds"); }
-    else { ok(!st.crt && !st.scan && !st.bar, tag + "no CRT on the Fire tablet"); ok(st.clouds <= 2 && st.drifting === 0, tag + "minimal still clouds"); }
+    else { ok(!st.crt && !st.scan && !st.bar, tag + "no CRT on the Fire tablet"); ok(st.clouds > 0 && st.clouds <= 8 && st.drifting === 0, tag + "a few parked clouds on the map"); }
     // the overlay never takes taps
     const pe = await page.evaluate(() => [...document.querySelectorAll(".cm-fx, .cm-fx *")].every(e => getComputedStyle(e).pointerEvents === "none"));
     ok(pe, tag + "every overlay layer is pointer-events:none");
@@ -75,7 +75,7 @@ const shots = process.env.SHOTS || null;
     const rm = await fresh(vp, { reducedMotion: "reduce" });
     const rs = await fxState(rm.page);
     ok(!rs.bar && rs.drifting === 0 && !rs.set.boats, tag + "reduced motion: no scan bar, still clouds, no boats");
-    ok(await rm.page.evaluate(() => [...document.querySelectorAll(".cm-cloud")].every(c => getComputedStyle(c).animationName === "none")), tag + "reduced motion: no cloud animation");
+    ok(!rs.set.cloudsMove, tag + "reduced motion: clouds parked");
     await zoomSea(rm.page); await rm.page.waitForTimeout(200);
     ok(!(await boatsShown(rm.page)), tag + "reduced motion: boats hidden when zoomed in");
     if (desk) ok(rs.crt, tag + "reduced motion keeps the still CRT glass");

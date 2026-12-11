@@ -30,7 +30,7 @@
     function mk(cls) { var g = s("g", { "class": cls }, svg); g.copies = OFFS.map(function (o) { return s("g", { transform: "translate(" + o + " 0)" }, g); }); return g; }
     function clear(layer) { layer.copies.forEach(function (c) { c.innerHTML = ""; }); }
     function mod(x) { return ((x % W) + W) % W; }
-    var gLand = mk("cm-land"), gAdmin = mk("cm-admin"), gLakes = mk("cm-lakes"), gRivers = mk("cm-rivers"), gFxSea = mk("cm-fx-sea"), gFxCity = mk("cm-fx-city"), gAdminLbl = mk("cm-adminlbl"), gTz = mk("cm-tz"), gTracks = mk("cm-tracks"), gCities = mk("cm-cities"), gPins = mk("cm-pins"), gPings = mk("cm-pings"), gPlot = mk("cm-plot"), gAgents = mk("cm-agents"), gAlerts = mk("cm-alerts"), alertMarkers = {};
+    var gLand = mk("cm-land"), gAdmin = mk("cm-admin"), gLakes = mk("cm-lakes"), gRivers = mk("cm-rivers"), gFxSea = mk("cm-fx-sea"), gFxCity = mk("cm-fx-city"), gFxSky = mk("cm-fx-sky"), gAdminLbl = mk("cm-adminlbl"), gTz = mk("cm-tz"), gTracks = mk("cm-tracks"), gCities = mk("cm-cities"), gPins = mk("cm-pins"), gPings = mk("cm-pings"), gPlot = mk("cm-plot"), gAgents = mk("cm-agents"), gAlerts = mk("cm-alerts"), alertMarkers = {};
     function nearestOff(x) { var cx = view.x + view.w / 2, best = 0, bd = Infinity; OFFS.forEach(function (o) { var d = Math.abs(x + o - cx); if (d < bd) { bd = d; best = o; } }); return best; }
 
     var zoomBox = document.createElement("div");
@@ -506,7 +506,7 @@
       tickPings: function () { drawPings(Date.now()); },
       // ---- hooks for MapFx (js/map-fx.js): decorative layers that pan/zoom with the map but never take taps
       fx: {
-        sea: gFxSea, city: gFxCity, offsets: OFFS,
+        sea: gFxSea, city: gFxCity, sky: gFxSky, offsets: OFFS,
         listen: function (fn) { fxHooks.push(fn); },
         zoomK: function () { return k(); },
         unitsPerPx: function () { var r = svg.getBoundingClientRect(); return r.width ? Math.max(view.w / r.width, view.h / (r.height || 1)) : 1; },

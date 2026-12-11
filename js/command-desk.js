@@ -628,7 +628,7 @@
     var linkBar = fbState.link && FL && FL.ready() ? el("div", { class: "fb-linkbar", id: "fbLinkBar" }, [el("span", null, FL.ICONS[fbState.link.kind] + " " + FL.labelFor(fbState.link.kind, fbState.link.value)), el("button", { class: "fb-chip", "aria-label": "Clear filter", on: { click: clearLink } }, "✕ Clear")]) : null;
     var left = el("div", { class: "fb-left" }, [tabs, fbState.tab === "countries" ? [search, linkBar, regionRow] : null, list]);
     openLayer(el("div", { class: "sheet fb" }, [
-      el("div", { class: "row", style: "justify-content:space-between" }, [el("h1", { style: "margin:0" }, "📖 World Factbook"), el("button", { class: "btn", on: { click: closeLayer } }, "Close")]),
+      el("div", { class: "row", style: "justify-content:space-between" }, [el("h1", { style: "margin:0;display:flex;align-items:center;gap:8px" }, [fbIcon(28), "World Factbook"]), el("button", { class: "btn", on: { click: closeLayer } }, "Close")]),
       el("div", { class: "fb-body" }, [left, detail])
     ]));
     fillList();
@@ -729,10 +729,16 @@
       el("button", { class: "btn detailbtn", id: "detailBtn", "aria-expanded": view.intelOpen ? "true" : "false", on: { click: function () { if (view.intelOpen) closeIntel(); else { if (view.drawer) closeDrawer(); view.intelOpen = true; ensureIntelClose(); this.setAttribute("aria-expanded", "true"); } } } }, "ⓘ City details"),
       el("div", { class: "cc-hint mute" }, "To send someone, ask an agent to plot a route."),
       el("div", { class: "cc-btns" }, [
-        el("button", { class: "btn", on: { click: function () { openFactbook(p.iso2); } } }, "📖 Factbook"),
+        el("button", { class: "btn", on: { click: function () { openFactbook(p.iso2); } } }, [fbIcon(20), " Factbook"]),
         el("button", { class: "btn", "aria-label": "Close", on: { click: function () { map.closeCard(); } } }, "✕")
       ])
     ]);
+  }
+  // Agency Factbook icon: a dossier cover with a teal globe (inline SVG, no image file)
+  function fbIcon(size) {
+    var d = document.createElement("span"); d.className = "fb-ico"; d.setAttribute("aria-hidden", "true");
+    d.innerHTML = '<svg viewBox="0 0 24 24" width="' + (size || 22) + '" height="' + (size || 22) + '"><rect x="4" y="2.5" width="16" height="19" rx="2.5" fill="#12192A" stroke="#F4EFE2" stroke-width="1.6"/><circle cx="12" cy="11" r="5" fill="none" stroke="#2DD4BF" stroke-width="1.5"/><ellipse cx="12" cy="11" rx="2.2" ry="5" fill="none" stroke="#2DD4BF" stroke-width="1.2"/><path d="M7 11h10" stroke="#2DD4BF" stroke-width="1.2"/><path d="M8 18h8" stroke="#F4EFE2" stroke-width="1.6" stroke-linecap="round"/></svg>';
+    return d;
   }
   var mapFx = null;
   function initMap() {
@@ -1091,7 +1097,7 @@
     ]));
     sc.appendChild(el("div", { class: "sc-foot" }, [
       el("button", { class: "btn", id: "sceneMapBtn", on: { click: function () { setStage("map"); render(); } } }, "🗺 World Map"),
-      el("button", { class: "btn", id: "sceneFactbook", on: { click: function () { openFactbook(pl.iso2); } } }, "📖 About " + pl.country),
+      el("button", { class: "btn", id: "sceneFactbook", on: { click: function () { openFactbook(pl.iso2); } } }, [fbIcon(20), " About " + pl.country]),
       flavor ? el("span", { class: "sc-flavor mute" }, flavor.label + ": " + flavor.text) : null
     ]));
   }
@@ -1178,7 +1184,7 @@
       MA.timeMode() === "real" ? el("span", { class: "chip", title: "GM Suite: real travel times" }, "⏱ Real time") : null,
       query.get("dev") ? el("button", { class: "btn", id: "devBtn", "aria-label": "Dev tools", title: "Dev tools", on: { click: devPanel } }, "🛠") : null,
       el("button", { class: "btn iconbtn" + (unread ? " gold has-new" : ""), id: "commsBtn", title: "Comms", "aria-label": "Comms" + (unread ? ", " + unread + " unread" : ""), on: { click: function () { view.drawer ? closeDrawer() : openDrawer(); } } }, ["📨", unread ? el("i", { class: "ndot" }, String(unread)) : null]),
-      el("button", { class: "btn iconbtn", id: "factbookBtn", title: "World Factbook", "aria-label": "World Factbook", on: { click: function () { openFactbook(null); } } }, "📖"),
+      el("button", { class: "btn iconbtn", id: "factbookBtn", title: "World Factbook", "aria-label": "World Factbook", on: { click: function () { openFactbook(null); } } }, fbIcon(26)),
       el("button", { class: "btn", id: "passportBtn", "aria-label": "Passport, " + state.passport.length + " stamps", on: { click: passport } }, ["🛂", lbl(" Passport"), " " + state.passport.length]),
       el("button", { class: "btn", id: "labsBtn", "aria-label": "Labs", on: { click: function () { closeSide(); if (cur) { view.dtab = "labs"; openDossier(); } else { view.tab = "labs"; view.sideOpen = true; render(); } } } }, ["🧪", lbl(" Labs")]),
       cur ? el("button", { class: "btn", id: "caseBtn", "aria-label": "Open the suspect dossier: notebook, clues, labs and history" + (pendingQuiz(cur) ? ". A clue question is waiting" : ""), on: { click: function () { if (!view.dossier) { closeSide(); openDossier(); } } } }, ["🗂", lbl(" Case"), pendingQuiz(cur) ? el("i", { class: "dot", "aria-hidden": "true" }) : null]) : null,

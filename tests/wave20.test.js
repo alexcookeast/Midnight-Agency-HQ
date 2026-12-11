@@ -21,7 +21,7 @@ ok(F.tierFor(1920, 1080, "auto") === "desk" && F.tierFor(1920, 1080, "junk") ===
 // what each tier shows
 const tab = F.settingsFor("tablet", false), desk = F.settingsFor("desk", false), deskStill = F.settingsFor("desk", true), off = F.settingsFor("off", false);
 ok(!tab.crt && !tab.scanlines && !tab.scanBar, "tablet: no CRT, scanlines or scan bar");
-ok(tab.clouds <= 2 && !tab.cloudsMove, "tablet: few, still clouds");
+ok(tab.clouds <= 8 && !tab.cloudsMove, "tablet: a few parked clouds");
 ok(!tab.boats && tab.cityArt === "active", "tablet: no boats, landmarks only on the tapped city + case route");
 ok(desk.crt && desk.scanlines && desk.scanBar && desk.cloudsMove && desk.boats && desk.cityArt === "zoom", "desk: full tactical look");
 ok(deskStill.crt && !deskStill.scanBar && !deskStill.cloudsMove && !deskStill.boats, "desk + reduced motion: nothing moves");
