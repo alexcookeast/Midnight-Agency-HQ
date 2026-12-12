@@ -11,7 +11,7 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}✈⛴\u{1F680}-\u{1F6FF}️]/u;
   await page.route(/open-meteo/, r => r.abort()); await page.addInitScript(() => { try { localStorage.setItem("ma_desk_sound", "off"); } catch (e) {} });
   const U = "http://localhost:8131/";
   await page.goto(U + "player-dashboard.html?dev=1&layout=classic&speed=30&crew=all"); await page.waitForSelector(".cm-country"); await page.addStyleTag({ content: ".cm-alert { pointer-events: none !important; }" });   // alert pins must not steal taps from the route nodes under test
-  await page.evaluate(() => MidnightAgencyConfig.writePlayer({ onboarded: true })); await page.click("text=Take a new case"); await page.waitForTimeout(200);
+  await page.evaluate(() => (MidnightAgencyConfig.writePlayer({ onboarded: true }), (() => { if (document.getElementById("obRing")) document.getElementById("layer").innerHTML = ""; })())); await page.click("text=Take a new case"); await page.waitForTimeout(200);
   await page.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; });
   // a lit node whose centre is really tappable (not under the route bar or HUD)
   const litNode = async () => { const r = await page.evaluate(() => { for (const el of document.querySelectorAll(".cm-plotnode.cm-pn-opt .cm-pdot")) { const b = el.getBoundingClientRect(), x = b.x + b.width / 2, y = b.y + b.height / 2; if (x < 0 || x > innerWidth || y < 0 || y > innerHeight) continue; let t = document.elementFromPoint(x, y); while (t && !(t.getAttribute && t.getAttribute("data-plot"))) t = t.parentNode; if (t) return { x, y, id: t.getAttribute("data-plot") }; } return null; }); return r; };

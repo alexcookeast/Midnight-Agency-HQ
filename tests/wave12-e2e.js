@@ -11,7 +11,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     page.on("pageerror", e => errs.push(e.message)); page.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
     await page.route(/open-meteo|googleapis/, r => r.abort()); await page.addInitScript(() => { try { localStorage.setItem("ma_desk_sound", "off"); } catch (e) {} });
     await page.goto("http://localhost:8143/player-dashboard.html?dev=1&speed=30" + (qs || "")); await page.waitForSelector(".cm-country");
-    await page.evaluate(() => MidnightAgencyConfig.writePlayer({ onboarded: true })); await page.click("text=Take a new case"); await page.waitForSelector(".rcard");
+    await page.evaluate(() => (MidnightAgencyConfig.writePlayer({ onboarded: true }), (() => { if (document.getElementById("obRing")) document.getElementById("layer").innerHTML = ""; })())); await page.click("text=Take a new case"); await page.waitForSelector(".rcard");
     await page.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; const r = document.querySelector(".ring"); if (r) r.remove(); }); await page.waitForTimeout(800);
     return { ctx, page };
   }

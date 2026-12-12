@@ -37,6 +37,18 @@
   var BOAT_MAX_VIEW_W = 140;      // boats only at regional zoom or closer: never at world or continent zoom
   var CITY_ART_MAX_VIEW_W = 260;  // landmark silhouettes from continent zoom inwards
   function boatsVisible(viewW) { return Number(viewW) <= BOAT_MAX_VIEW_W; }
+  // City badge geometry (unit space, base circle radius 26): 5-10 local buildings whose roofs poke ABOVE the circle's top rim.
+  var BADGE_R = 26;
+  function hash32(str) { var h = 2166136261; str = String(str); for (var i = 0; i < str.length; i += 1) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function badgeBuildings(id, tier) {
+    var h = hash32(id), n = tier === "desk" ? 5 + (h % 6) : 5, out = [], span = 40, w = span / n;      // tablet keeps it to 5 so it stays readable
+    for (var i = 0; i < n; i += 1) {
+      h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+      var x = -span / 2 + w * i, cx = x + w / 2, rim = -Math.sqrt(Math.max(0, BADGE_R * BADGE_R - cx * cx)), poke = 4 + (h % 9);   // 4-12 units above the rim
+      out.push({ x: +x.toFixed(2), w: +(w - 0.8).toFixed(2), top: +(rim - poke).toFixed(2), bottom: 12, poke: poke });
+    }
+    return out;
+  }
   function cityArtVisible(viewW) { return Number(viewW) <= CITY_ART_MAX_VIEW_W; }
 
   // Which cities get a landmark silhouette, most important first: the tapped city, then the active case's route, then (desk only) every
@@ -277,16 +289,20 @@
       var upx = fx.unitsPerPx(), key = ids.join(",") + "|" + (sel || "") + "|" + route.join(",") + "|" + upx.toFixed(4) + "|" + cur.tier;
       if (key === artKey) return; artKey = key;
       fx.city.copies.forEach(function (c) { c.innerHTML = ""; });
-      var px = cur.tier === "desk" ? 30 : 34;                          // on-screen height of a silhouette, in css px
+      var px = cur.tier === "desk" ? 56 : 60;                          // on-screen diameter of a city badge, in css px (bigger on the tablet for small fingers and eyes)
       ids.forEach(function (id) {
         var p = WF.findPlace(id); if (!p) return;
         var xy = G.project(p.lon, p.lat), d = CH.landmarkPath(CH.landmarkFor(p)); if (!d) return;
-        var sc = (upx * px / 74).toFixed(4);                             // CityHero shapes are ~74 units tall
-        var lift = (upx * 19).toFixed(3);                               // stand above the pin label
+        var sc = (upx * px / (BADGE_R * 2)).toFixed(4);
+        var lift = (upx * (px / 2 + 22)).toFixed(3);                    // sit above the pin and its label
+        var blds = badgeBuildings(id, cur.tier);
         fx.city.copies.forEach(function (copy) {
           var g = s("g", { "class": "cm-lm" + (id === sel ? " sel" : route.indexOf(id) !== -1 ? " route" : ""), transform: "translate(" + xy[0].toFixed(2) + " " + (xy[1] - lift).toFixed(2) + ") scale(" + sc + ")" }, copy);
-          s("path", { d: d, "class": "cm-lm-shape" }, g);
-          s("path", { d: "M-34 0 H34", "class": "cm-lm-ground" }, g);
+          s("circle", { r: BADGE_R, cx: 0, cy: 0, "class": "cm-lm-base" }, g);
+          blds.forEach(function (b) { s("rect", { x: b.x, y: b.top, width: b.w, height: b.bottom - b.top, rx: 1, "class": "cm-lm-bld" }, g); });
+          var hg = s("g", { transform: "translate(0 12) scale(.6)" }, g);       // hero landmark: standing in front, taller than every building
+          s("path", { d: d, "class": "cm-lm-shape" }, hg);
+          s("path", { d: "M-26 0 H26", "class": "cm-lm-ground" }, hg);
         });
       });
     }
@@ -315,6 +331,7 @@
 
   global.MapFx = {
     KEY: KEY, LANES: LANES, BOAT_MAX_VIEW_W: BOAT_MAX_VIEW_W, CITY_ART_MAX_VIEW_W: CITY_ART_MAX_VIEW_W,
+    badgeBuildings: badgeBuildings, BADGE_R: BADGE_R,
     tierFor: tierFor, settingsFor: settingsFor, boatsVisible: boatsVisible, cityArtVisible: cityArtVisible, cityArtIds: cityArtIds,
     lanePoint: lanePoint, isWater: isWater, boatsAt: boatsAt, attach: attach,
     CLOUDS: CLOUDS, windAt: windAt, cloudsAt: cloudsAt, cloudOpacity: cloudOpacity, wrapLon: wrapLon,

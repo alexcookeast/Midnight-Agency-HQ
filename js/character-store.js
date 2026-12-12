@@ -180,7 +180,7 @@
       }) };
       if (!n.choices.length) { nodes[k].end = true; }
     }
-    return { id: "char:" + ch.id + ":" + nodeId, caller: { name: ch.displayName, badge: ch.role === "chief" ? "🕶️" : "📞", portrait: ch.id, characterId: ch.id, voice: voice, profile: portraitFor(ch).profile, layers: portraitFor(ch).opts.layers, frame: ch.portrait.frame }, start: nodeId, nodes: nodes };
+    return { id: "char:" + ch.id + ":" + nodeId, caller: { name: ch.displayName, badge: ch.role === "chief" ? "C" : "HQ", portrait: ch.id, characterId: ch.id, voice: voice, profile: portraitFor(ch).profile, layers: portraitFor(ch).opts.layers, frame: ch.portrait.frame }, start: nodeId, nodes: nodes };
   }
   // Flags set by dialogue (setFlag) live here so quests and other characters can read them later.
   function flags() { var s = store(); try { return JSON.parse((s && s.getItem(FLAGS_KEY)) || "{}") || {}; } catch (e) { return {}; } }

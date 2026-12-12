@@ -4,15 +4,15 @@ const { chromium } = require("playwright"); const http = require("http"); const 
 const root = path.resolve(__dirname, ".."); const types = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".css": "text/css", ".svg": "image/svg+xml" };
 const srv = http.createServer((q, r) => { let f = path.join(root, decodeURIComponent(q.url.split("?")[0])); if (f.endsWith("/")) f += "index.html"; fs.readFile(f, (e, d) => { if (e) { r.statusCode = 404; r.end(); } else { r.setHeader("content-type", types[path.extname(f)] || "application/octet-stream"); r.end(d); } }); }).listen(8141);
 let n = 0; const ok = (c, m) => { assert(c, m); n++; };
-const BAR_BTNS = ["factbookBtn", "passportBtn", "caseBtn", "musicBtn", "settingsBtn"];
+const BAR_BTNS = ["factbookBtn", "agentChip", "caseBtn", "settingsBtn"];
 (async () => {
   const b = await chromium.launch(); const errs = [];
   async function fresh(vp) {
     const ctx = await b.newContext({ viewport: vp, hasTouch: true, serviceWorkers: "block" }); const page = await ctx.newPage();
     page.on("pageerror", e => errs.push(e.message)); page.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
     await page.route(/open-meteo|googleapis/, r => r.abort()); await page.addInitScript(() => { try { localStorage.setItem("ma_desk_sound", "off"); } catch (e) {} });
-    await page.goto("http://localhost:8141/player-dashboard.html?dev=1&speed=30"); await page.waitForSelector(".cm-country");
-    await page.evaluate(() => MidnightAgencyConfig.writePlayer({ onboarded: true })); await page.click("text=Take a new case"); await page.waitForSelector(".rcard");
+    await page.goto("http://localhost:8141/player-dashboard.html?dev=1&speed=30"); await page.waitForSelector(".cm-country"); await page.waitForTimeout(700); await page.evaluate(() => { const l = document.getElementById("obLater"); if (l) l.click(); }); 
+    await page.evaluate(() => (MidnightAgencyConfig.writePlayer({ onboarded: true }), (() => { if (document.getElementById("obRing")) document.getElementById("layer").innerHTML = ""; })())); await page.click("text=Take a new case"); await page.waitForSelector(".rcard");
     await page.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; const r = document.querySelector(".ring"); if (r) r.remove(); }); await page.waitForTimeout(1300);
     return { ctx, page };
   }
@@ -26,7 +26,7 @@ const BAR_BTNS = ["factbookBtn", "passportBtn", "caseBtn", "musicBtn", "settings
       const hits = ids.map(id => { const e = document.getElementById(id); if (!e) return { id, missing: true }; const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { id, covered: !(t && e.contains(t)), h: r.height, w: r.width }; });
       return { barBottom: bar.bottom, drawerTop: d.top, hits, sw: document.documentElement.scrollWidth, iw: innerWidth }; }, BAR_BTNS);
     ok(geo.drawerTop >= geo.barBottom - 1, tag + "the Comms drawer starts below the top bar: " + Math.round(geo.drawerTop) + " >= " + Math.round(geo.barBottom));
-    ok(geo.hits.every(h => !h.missing && !h.covered), tag + "Passport / Dossier Brief / Music / Factbook / Settings stay uncovered while Comms is open: " + JSON.stringify(geo.hits.filter(h => h.covered || h.missing)));
+    ok(geo.hits.every(h => !h.missing && !h.covered), tag + "Agent / Case file / Factbook / Settings stay uncovered while Comms is open: " + JSON.stringify(geo.hits.filter(h => h.covered || h.missing)));
     ok(geo.hits.every(h => h.h >= 44 && h.w >= 44), tag + "top-bar buttons are 44px+");
     ok(geo.sw <= geo.iw + 1, tag + "no sideways scroll");
     await page.click("#commsBtn"); await page.waitForTimeout(150);

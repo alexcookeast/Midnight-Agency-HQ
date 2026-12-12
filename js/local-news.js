@@ -27,10 +27,10 @@
     if (cur && cur.name) flavour.push("Shops in " + place.city + " take " + cur.name + (cur.symbol ? " (" + cur.symbol + ")" : "") + ". Visitors keep some change handy.");
     if (geo.climate) flavour.push("Weather desk: " + lower(String(geo.climate).replace(/\.$/, "")) + ".");
     if (!flavour.length) flavour.push("A quiet day in " + place.city + ". The cafes are busy.");
-    items.push({ kind: "flavour", icon: "📰", text: flavour[Math.floor(r() * flavour.length) % flavour.length] });
-    if (flavour.length > 1) { var second = flavour[Math.floor(r() * flavour.length) % flavour.length]; if (second !== items[0].text) items.push({ kind: "flavour", icon: "📰", text: second }); }
+    items.push({ kind: "flavour", icon: "news", text: flavour[Math.floor(r() * flavour.length) % flavour.length] });
+    if (flavour.length > 1) { var second = flavour[Math.floor(r() * flavour.length) % flavour.length]; if (second !== items[0].text) items.push({ kind: "flavour", icon: "news", text: second }); }
 
-    if (ex.didYouKnow) items.push({ kind: "trivia", icon: "💡", text: "Did you know? " + ex.didYouKnow });
+    if (ex.didYouKnow) items.push({ kind: "trivia", icon: "idea", text: "Did you know? " + ex.didYouKnow });
 
     // where to look: a type of place to ask around, never a person or an answer
     var modes = place.modes || [], spot = [];
@@ -38,15 +38,15 @@
     if (modes.indexOf("rail") >= 0) spot.push("The main station is packed. Ticket sellers remember faces.");
     if (modes.indexOf("flight") >= 0 || place.isHub) spot.push("The airport has been busy. Travellers talk while they wait.");
     spot.push(lm.length ? "Locals gather around the " + pick(lm, r) + ". Good for gossip." : "The market is where locals swap gossip.");
-    items.push({ kind: "where", icon: "🔎", text: pick(spot, r) });
+    items.push({ kind: "where", icon: "search", text: pick(spot, r) });
 
     // past cases here
     var past = (opts.cases || []).filter(function (c) { return c.status === "solved" && (c.route || []).indexOf(place.id) >= 0; })[0];
-    if (past) items.push({ kind: "past", icon: "🗂️", text: "Locals still talk about Case #" + past.number + ": " + past.title + "." });
+    if (past) items.push({ kind: "past", icon: "folder", text: "Locals still talk about Case #" + past.number + ": " + past.title + "." });
 
     // trail breadcrumb, only for stops the player has already reached
     var ac = opts.activeCase;
-    if (ac && ac.route) { var at = ac.route.indexOf(place.id); if (at >= 0 && at <= ac.progress) items.push({ kind: "trail", icon: "👣", text: "Someone left " + place.city + " in a hurry not long ago. Your trail goes on from here." }); }
+    if (ac && ac.route) { var at = ac.route.indexOf(place.id); if (at >= 0 && at <= ac.progress) items.push({ kind: "trail", icon: "map", text: "Someone left " + place.city + " in a hurry not long ago. Your trail goes on from here." }); }
 
     var max = opts.max || 4;
     var order = { trail: 0, past: 1, where: 2, flavour: 3, trivia: 4 };

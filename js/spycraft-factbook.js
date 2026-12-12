@@ -5,7 +5,6 @@
     { id: "all", label: "All Field Notes" },
     { id: "ciphers", label: "Ciphers & Secret Codes" },
     { id: "tradecraft", label: "Spy Tradecraft" },
-    { id: "syndicates", label: "Syndicate Intelligence" },
     { id: "countries", label: "Countries & Regions" }
   ];
 
@@ -196,58 +195,6 @@
       tip: "Good tradecraft is quiet: if everyone acts normal, nobody notices the handoff.",
       tags: ["dead-drop", "cover", "tradecraft", "fieldcraft"],
       labHook: "fieldcraft"
-    },
-    {
-      id: "corroboration-routes",
-      category: "tradecraft",
-      title: "Corroborating Clues & Reading Routes",
-      summary: "Matching independent clues against maps, travel modes, and timelines.",
-      origin: "Great detectives—from classic armchair sleuths to modern intelligence analysts—verify leads rather than guessing off one hint.",
-      howItWorks: "One clue might be a coincidence or a bad rumor, while two or three matching clues lock in a pattern. Checking geography, ports, rail lines, and travel times tells you where a suspect can realistically go next.",
-      steps: [
-        "Gather more than one clue before locking in a suspect or destination.",
-        "Check geography and travel modes—could someone actually reach that city in time?",
-        "Watch out for non-syndicate mix-ups like grumpy locals or plain accidents."
-      ],
-      example: {
-        plain: "Winter boots + night rail note",
-        cipher: "Cold northern route toward a rail hub",
-        key: "Clue Corroboration"
-      },
-      drill: {
-        prompt: "What should you do if a clue points one way but a timing clue does not fit?",
-        hint: "Don't rush a bad warrant.",
-        answer: "Double-check your clues and look for another lead before making an arrest."
-      },
-      tip: "A single clue starts a hunch; matching clues build a case.",
-      tags: ["clues", "routes", "geography", "deduction", "fieldcraft"],
-      labHook: "deduction"
-    },
-    {
-      id: "syndicate-tiers",
-      category: "syndicates",
-      title: "How Syndicate Rings Are Structured (Tiers 1–5)",
-      summary: "Crime rings use rank ladders and regional styles to protect their leaders.",
-      origin: "Real-world syndicates vary by history and region, but most separate street-level workers from middle managers and top bosses.",
-      howItWorks: "In the agency's 5-tier model, Tier 1 covers street runners or initiates, Tiers 2–4 cover crew members, specialists, and lieutenants, and Tier 5 is the syndicate head. Different crews and regions use distinct titles for those same tiers.",
-      steps: [
-        "Check the ring's archetype and region to understand its rank titles.",
-        "Nabbing lower-tier operatives uncovers intel that points up the chain.",
-        "Track patterns across a ring's hubs and tactics to expose the boss."
-      ],
-      example: {
-        plain: "Tier 1 -> Tier 3 -> Tier 5",
-        cipher: "Runner -> Lieutenant -> Kingpin",
-        key: "5-Tier Syndicate Ladder"
-      },
-      drill: {
-        prompt: "Why do bosses stay hidden early in a syndicate investigation?",
-        hint: "Leaders try to stay behind middle ranks.",
-        answer: "They rely on lower and middle tiers to take the risks and run operations."
-      },
-      tip: "Even when two rings use different rank names, their internal tier tells you how high up the ladder you are.",
-      tags: ["syndicate", "ranks", "tiers", "cartel", "mob", "triad", "yakuza", "smugglers"],
-      labHook: "deduction"
     }
   ];
 

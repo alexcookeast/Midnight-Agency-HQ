@@ -25,21 +25,21 @@
   };
 
   var AGENTS = [
-    { id: "mika", name: "Mika Tanaka", gender: "f", badge: "🦊", homeRegion: "Asia", specialty: "transit", unlock: { start: true },
+    { id: "mika", name: "Mika Tanaka", gender: "f", badge: "M", homeRegion: "Asia", specialty: "transit", unlock: { start: true },
       quirk: "Keeps every train ticket she has ever bought in a tin.", voice: { pitch: 1.2, rate: 1.05, gender: "f" } },
-    { id: "priya", name: "Priya Nair", gender: "f", badge: "🦉", homeRegion: "Asia", specialty: "records", unlock: { rank: 2 },
+    { id: "priya", name: "Priya Nair", gender: "f", badge: "P", homeRegion: "Asia", specialty: "records", unlock: { rank: 2 },
       quirk: "Reads the small print on everything, even cereal boxes.", voice: { pitch: 1.15, rate: 0.97, gender: "f" } },
-    { id: "amara", name: "Amara Diallo", gender: "f", badge: "🦁", homeRegion: "Africa", specialty: "locals", unlock: { start: true },
+    { id: "amara", name: "Amara Diallo", gender: "f", badge: "A", homeRegion: "Africa", specialty: "locals", unlock: { start: true },
       quirk: "Can make friends with a market stall in under a minute.", voice: { pitch: 1.1, rate: 1.0, gender: "f" } },
-    { id: "kofi", name: "Kofi Mensah", gender: "m", badge: "🐢", homeRegion: "Africa", specialty: "transit", unlock: { rank: 3 },
+    { id: "kofi", name: "Kofi Mensah", gender: "m", badge: "K", homeRegion: "Africa", specialty: "transit", unlock: { rank: 3 },
       quirk: "Always knows which bus is running late.", voice: { pitch: 0.85, rate: 0.95, gender: "m" } },
-    { id: "luca", name: "Luca Ferrari", gender: "m", badge: "🐺", homeRegion: "Europe", specialty: "records", unlock: { start: true },
+    { id: "luca", name: "Luca Ferrari", gender: "m", badge: "L", homeRegion: "Europe", specialty: "records", unlock: { start: true },
       quirk: "Sketches every suspect in the margin of his notebook.", voice: { pitch: 0.9, rate: 1.0, gender: "m" } },
-    { id: "elsa", name: "Elsa Lindqvist", gender: "f", badge: "❄️", homeRegion: "Europe", specialty: "locals", unlock: { rank: 4 },
+    { id: "elsa", name: "Elsa Lindqvist", gender: "f", badge: "E", homeRegion: "Europe", specialty: "locals", unlock: { rank: 4 },
       quirk: "Never takes off her bright red scarf.", voice: { pitch: 1.18, rate: 0.93, gender: "f" } },
-    { id: "sofia", name: "Sofia Reyes", gender: "f", badge: "🦋", homeRegion: "Americas", specialty: "locals", unlock: { start: true },
+    { id: "sofia", name: "Sofia Reyes", gender: "f", badge: "S", homeRegion: "Americas", specialty: "locals", unlock: { start: true },
       quirk: "Hums a different song in every city.", voice: { pitch: 1.22, rate: 1.05, gender: "f" } },
-    { id: "diego", name: "Diego Castillo", gender: "m", badge: "🦅", homeRegion: "Americas", specialty: "transit", unlock: { solved: 8 },
+    { id: "diego", name: "Diego Castillo", gender: "m", badge: "D", homeRegion: "Americas", specialty: "transit", unlock: { solved: 8 },
       quirk: "Packs one tiny umbrella for every kind of weather.", voice: { pitch: 0.82, rate: 1.0, gender: "m" } }
   ];
 

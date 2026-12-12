@@ -13,7 +13,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     await page.addInitScript(() => { try { localStorage.setItem("ma_desk_sound", "on"); } catch (e) {} window.__spoken = []; window.SpeechSynthesisUtterance = function (t) { this.text = t; };
       Object.defineProperty(window, "speechSynthesis", { configurable: true, value: { speak: u => window.__spoken.push(u.text), cancel() {}, getVoices() { return []; }, speaking: false, addEventListener() {} } }); });
     await page.goto("http://localhost:8144/player-dashboard.html?dev=1&speed=30&counter=0"); await page.waitForSelector(".cm-country");
-    await page.evaluate(() => { MidnightAgencyConfig.writePlayer({ onboarded: true }); AgentRoster.luckyBreakChance = () => 0; }); await page.click("text=Take a new case"); await page.waitForSelector(".rcard");
+    await page.evaluate(() => { (MidnightAgencyConfig.writePlayer({ onboarded: true }), (() => { if (document.getElementById("obRing")) document.getElementById("layer").innerHTML = ""; })()); AgentRoster.luckyBreakChance = () => 0; }); await page.click("text=Take a new case"); await page.waitForSelector(".rcard");
     await page.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; document.querySelectorAll(".ring,#callVeil").forEach(e => e.remove()); }); await page.waitForTimeout(800);
     return { ctx, page };
   }
@@ -53,10 +53,10 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     await page.click("#filePick"); await page.waitForSelector("#dossierSheet"); ok(await page.locator("#selectedNote").count() === 1, tag + "choosing from the file returns to the dossier with the suspect selected");
     await page.locator(".sus").first().click(); await page.waitForSelector("#suspectFile"); await page.click("#fileBack"); await page.waitForSelector("#dossierSheet"); await page.evaluate(() => { document.getElementById("layer").innerHTML = ""; });
     // ---- profile (before the arrest)
-    await page.click("#passportBtn"); await page.waitForSelector("#profileSheet");
-    const p0 = await page.evaluate(() => ({ name: document.getElementById("pfName").textContent, c: document.getElementById("pfCities").innerText, a: document.getElementById("pfArrests").innerText, l: document.getElementById("pfLab").innerText }));
-    ok(/New Recruit|Agent/.test(p0.name) && /Cities visited/.test(p0.c) && /Arrests made/.test(p0.a) && /Lab score/.test(p0.l), tag + "the Agent Profile shows cities visited, arrests made and lab score");
-    ok(await fits(page, "#profileSheet"), tag + "the profile fits the screen"); await page.click("#profileClose");
+    await page.click("#agentChip"); await page.waitForSelector("#passportPop");
+    const p0 = await page.evaluate(() => ({ name: document.querySelector("#agentChip .who-name").textContent + " " + document.querySelector("#agentChip .who-rank").textContent, c: document.getElementById("pfCities").innerText, a: document.getElementById("pfArrests").innerText, l: document.getElementById("pfLab").innerText }));
+    ok(/recruit|agent/i.test(p0.name) && /Cities visited/.test(p0.c) && /Arrests made/.test(p0.a) && /Lab score/.test(p0.l), tag + "the Agent Profile shows cities visited, arrests made and lab score");
+    ok(await fits(page, "#passportPop"), tag + "the passport fits the screen"); await page.click("#ppClose");
     // ---- arrest -> report -> the Chief's call is a popup
     await toCaught(page); await page.click("#captureNext"); await page.waitForSelector("text=Back to the desk");
     await page.evaluate(() => { document.querySelectorAll(".ring").forEach(e => e.remove()); });
@@ -65,7 +65,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     ok(cc.body.length > 10 && cc.centred && cc.fits && cc.busy, tag + "the Chief's debrief is a front-and-centre popup: " + cc.body);
     ok(cc.ring === 0 && cc.unread === 0, tag + "no ring banner, and the call is already marked read");
     await page.click("#chiefCallOk"); await page.waitForTimeout(250); ok(await page.locator("#chiefCall").count() === 0 && !(await page.evaluate(() => __desk.popupBusy())), tag + "it closes cleanly and the clocks are free again");
-    await page.click("#passportBtn"); await page.waitForSelector("#pfArrests");
+    await page.click("#agentChip"); await page.waitForSelector("#pfArrests");
     ok(await page.evaluate(() => /^1\b/.test(document.querySelector("#pfArrests .pf-n").textContent.trim())), tag + "the arrest shows up in the profile"); await ctx.close();
   }
   ok(errs.length === 0, "no page errors: " + errs.slice(0, 3).join(" | "));

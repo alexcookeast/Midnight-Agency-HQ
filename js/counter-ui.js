@@ -16,8 +16,8 @@
     var title = k.kind === "scramble" ? "RADIO JAMMED" : "FAKE TIP";
     var card = h("div", { class: "ca-card ca-" + k.kind, id: "counterCard" }, [
       o.fileTab ? o.fileTab(["COUNTER-ATTACK", title], k.status === "open" ? "NO TIMER" : "DONE") : h("div", { class: "ftab" }, title),
-      h("div", { class: "ca-talk" }, [h("div", { class: "ca-av", "aria-hidden": "true" }, "🕵️"), say,
-        h("button", { class: "btn", id: "counterHear", "aria-label": "Hear it", on: { click: function () { if (o.speak) o.speak(say.textContent); } } }, "🔊 Hear it")]),
+      h("div", { class: "ca-talk" }, [h("div", { class: "ca-av", "aria-hidden": "true" }, "A"), say,
+        h("button", { class: "btn", id: "counterHear", "aria-label": "Hear it", on: { click: function () { if (o.speak) o.speak(say.textContent); } } }, "Hear it")]),
       body]);
     host.appendChild(card);
     function setSay(t) { say.textContent = t; }
@@ -58,7 +58,7 @@
       body.appendChild(box); body.appendChild(msg);
       body.appendChild(h("div", { class: "cl-acts" }, [
         h("button", { class: "btn", id: "counterHint", on: { click: function () { var hh = CA.hint(c); if (hh) { msg.textContent = hh.text; if (hh.eliminated != null) { var t = box.querySelector('[data-pid="' + hh.eliminated + '"]'); if (t) { t.classList.add("out"); t.disabled = true; } } } if (o.onChange) o.onChange(); } } }, "Hint"),
-        h("button", { class: "btn gold", id: "counterBook", on: { click: function () { if (o.openFactbook) o.openFactbook(); } } }, "📖 Open Factbook"),
+        h("button", { class: "btn gold", id: "counterBook", on: { click: function () { if (o.openFactbook) o.openFactbook(); } } }, "Open Factbook"),
         h("button", { class: "btn", id: "counterSkip", on: { click: doSkip } }, "Ask HQ")]));
     }
     return true;

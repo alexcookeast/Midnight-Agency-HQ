@@ -77,7 +77,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   { const ctx = await b.newContext({ viewport: { width: 1024, height: 600 }, serviceWorkers: "block" }), page = await ctx.newPage(), api = []; page.on("request", r => { if (/\/api\//.test(r.url())) api.push(r.url()); }); page.on("pageerror", e => errs.push(e.message));
     await page.goto("http://localhost:8148/player-dashboard.html?dev=1"); await page.waitForSelector(".cm-country");
     ok(api.length === 0 && await page.locator("input[type=password]").count() === 0, "the player desk makes no server calls and shows no login");
-    await page.evaluate(() => MidnightAgencyConfig.writePlayer({ onboarded: true })); await page.click("#settingsBtn"); await page.waitForSelector("#storyText");
+    await page.evaluate(() => (MidnightAgencyConfig.writePlayer({ onboarded: true }), (() => { if (document.getElementById("obRing")) document.getElementById("layer").innerHTML = ""; })())); await page.click("#settingsBtn"); await page.waitForSelector("#storyText");
     const bundle = { version: 1, plots: [{ id: "tablet-plot", targetAccountId: null, when: { event: "caseStart" }, payload: { speaker: "chief", text: "A story for the tablet." } }], syndicates: [], account: { id: "niece-mia", class: "tailored", name: "Niece Mia" } };
     await page.fill("#storyText", "garbage"); await page.click("#storyAdd"); ok(/not a story file/i.test(await page.locator("#storyMsg").innerText()), "Settings: a bad file is explained kindly");
     await page.fill("#storyText", JSON.stringify(bundle)); await page.click("#storyAdd"); ok(/Added 1 story part/.test(await page.locator("#storyMsg").innerText()), "Settings: a story file is added");

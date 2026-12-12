@@ -8,7 +8,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   page.on("pageerror", e => errs.push(e.message)); page.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
   await page.route(/open-meteo|googleapis/, r => r.abort()); await page.addInitScript(() => { try { localStorage.setItem("ma_desk_sound", "off"); } catch (e) {} });
   await page.goto("http://localhost:8140/player-dashboard.html?dev=1&layout=classic&speed=30"); await page.waitForSelector(".cm-country");
-  await page.evaluate(() => MidnightAgencyConfig.writePlayer({ onboarded: true })); await page.click("text=Take a new case"); await page.waitForSelector("#nextBar");
+  await page.evaluate(() => (MidnightAgencyConfig.writePlayer({ onboarded: true }), (() => { if (document.getElementById("obRing")) document.getElementById("layer").innerHTML = ""; })())); await page.click("text=Take a new case"); await page.waitForSelector("#nextBar");
   // 1. 2-3 big choices in the What-next bar: with one partner the Send choice is gone (the big button does it), so the orders are the choices
   await page.evaluate(() => { const st = __desk.state(), c = st.cases[0], a = Object.values(st.agents)[0]; a.stationPlaceId = c.route[0]; a.status = "onScene"; a.assignment = { caseId: c.id, toPlaceId: c.route[0], arrived: true, legs: [] }; c.pings.push(a.id); c.holdSince = Date.now(); __desk.render(); __desk.setStage("map"); }); await page.waitForTimeout(200);
   const nChoices = await page.locator("#choices .choice").count(); ok(nChoices >= 2 && nChoices <= 3, "2-3 big choice buttons right in the flow: " + nChoices);
@@ -18,9 +18,11 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   const phTxt = await page.locator("#phTest").innerText(); ok(!/[\u{1F300}-\u{1FAFF}]/u.test(phTxt) && await page.locator("#phTest img, #phTest svg").count() === 0, "placeholders have no emoji, flag or svg: " + phTxt.replace(/\n/g, "|"));
   await page.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; });
   // 5. music toggle
-  const mb = page.locator("#musicBtn"); ok(await mb.count() === 1, "music toggle in the top bar");
-  await mb.click(); ok(await page.locator("#musicBtn").getAttribute("aria-pressed") === "true", "tap turns music on (and unlocks audio)");
-  ok(await page.evaluate(() => Ambience.state().music && Ambience.state().enabled), "music is enabled"); await page.locator("#musicBtn").click(); ok(await page.locator("#musicBtn").getAttribute("aria-pressed") === "false", "tap turns music off");
+  await page.click("#settingsBtn"); await page.waitForSelector("#setMusic"); ok(await page.locator("#musicBtn").count() === 0, "music toggle lives in Settings, not the top bar");
+  const musicOn = () => page.evaluate(() => Ambience.state().music), pressed = () => page.locator("#setMusic").getAttribute("aria-pressed");
+  const m0 = await musicOn(); await page.click("#setMusic"); ok((await musicOn()) === !m0 && (await pressed()) === String(!m0), "tapping the Settings toggle flips music");
+  await page.locator("#setMusic").click(); ok((await musicOn()) === m0 && (await pressed()) === String(m0), "tapping again flips it back");
+  await page.keyboard.press("Escape");
   // 2/3. provenance + comms chains + typing indicator
   await page.evaluate(() => { const st = __desk.state(), c = st.cases[0], now = Date.now(); c.comms = c.comms || [];
     const f = { id: "sofia", kind: "agent", name: "Sofia Reyes" };

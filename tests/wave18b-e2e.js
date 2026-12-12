@@ -13,7 +13,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
       page.on("pageerror", e => errs.push(e.message)); page.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
       await page.route(/open-meteo|googleapis/, r => r.abort());
       await page.goto("http://localhost:8144/player-dashboard.html?dev=1&speed=30&counter=0"); await page.waitForSelector(".cm-country");
-      await page.evaluate(() => { MidnightAgencyConfig.writePlayer({ onboarded: true }); AgentRoster.luckyBreakChance = () => 0; }); await page.click("text=Take a new case"); await page.waitForSelector(".rcard");
+      await page.evaluate(() => { (MidnightAgencyConfig.writePlayer({ onboarded: true }), (() => { if (document.getElementById("obRing")) document.getElementById("layer").innerHTML = ""; })()); AgentRoster.luckyBreakChance = () => 0; }); await page.click("text=Take a new case"); await page.waitForSelector(".rcard");
       await page.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; document.querySelectorAll(".ring,#callVeil").forEach(e => e.remove()); }); await page.waitForTimeout(600);
       // ---- crumpled notes: tactile, readable, inside the screen, coherent
       const nt = await page.evaluate(() => { const out = [];

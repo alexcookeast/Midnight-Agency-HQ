@@ -13,7 +13,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     await page.addInitScript(() => { try { localStorage.setItem("ma_desk_sound", "on"); } catch (e) {} window.__spoken = []; window.SpeechSynthesisUtterance = function (t) { this.text = t; };
       Object.defineProperty(window, "speechSynthesis", { configurable: true, value: { speak: u => window.__spoken.push(u.text), cancel() {}, getVoices() { return []; }, speaking: false, addEventListener() {} } }); });
     await page.goto("http://localhost:8147/player-dashboard.html?dev=1&speed=30&counter=0"); await page.waitForSelector(".cm-country");
-    await page.evaluate(() => { MidnightAgencyConfig.writePlayer({ onboarded: true }); AgentRoster.luckyBreakChance = () => 0; }); await page.click("text=Take a new case"); await page.waitForSelector(".rcard");
+    await page.evaluate(() => { (MidnightAgencyConfig.writePlayer({ onboarded: true }), (() => { if (document.getElementById("obRing")) document.getElementById("layer").innerHTML = ""; })()); AgentRoster.luckyBreakChance = () => 0; }); await page.click("text=Take a new case"); await page.waitForSelector(".rcard");
     await page.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; document.querySelectorAll(".ring,#callVeil").forEach(e => e.remove()); }); await page.waitForTimeout(800);
     return { ctx, page };
   }

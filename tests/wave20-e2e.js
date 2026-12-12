@@ -16,7 +16,7 @@ const shots = process.env.SHOTS || null;
     await page.addInitScript(() => { window.SpeechSynthesisUtterance = function (t) { this.text = t; };
       Object.defineProperty(window, "speechSynthesis", { configurable: true, value: { speak() {}, cancel() {}, getVoices() { return []; }, speaking: false, addEventListener() {} } }); });
     await page.goto("http://localhost:8152/player-dashboard.html?dev=1&counter=0" + (query || "")); await page.waitForSelector(".cm-country");
-    await page.evaluate(() => { MidnightAgencyConfig.writePlayer({ onboarded: true }); const l = document.getElementById("layer"); if (l) l.innerHTML = ""; document.querySelectorAll(".ring,#callVeil").forEach(e => e.remove()); });
+    await page.evaluate(() => { (MidnightAgencyConfig.writePlayer({ onboarded: true }), (() => { if (document.getElementById("obRing")) document.getElementById("layer").innerHTML = ""; })()); const l = document.getElementById("layer"); if (l) l.innerHTML = ""; document.querySelectorAll(".ring,#callVeil").forEach(e => e.remove()); });
     await page.waitForFunction(() => window.__desk && __desk.mapFx && __desk.mapFx());
     return { ctx, page };
   }

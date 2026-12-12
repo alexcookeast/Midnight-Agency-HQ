@@ -5,7 +5,7 @@
 (function (global) {
   "use strict";
   var KINDS = ["language", "currency", "region", "subregion"];
-  var ICONS = { language: "🗣️", currency: "💰", region: "🌍", subregion: "🧭" };
+  var ICONS = { language: "", currency: "", region: "", subregion: "" };
   var LABELS = { language: "Languages", currency: "Money", region: "Region", subregion: "Part of the world" };
   var data = null, idx = null;
 

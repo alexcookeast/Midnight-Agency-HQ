@@ -12,7 +12,7 @@ const NOREC = "delete window.SpeechRecognition; delete window.webkitSpeechRecogn
 
   // ---------- 1. the briefing gate
   let { ctx, page, errs } = await open({ passCode: "4321", realName: "Maya Chen" }, NOREC);
-  await page.waitForSelector("#obRing"); await page.locator("#obRing button").last().tap().catch(() => {}); await page.evaluate(() => document.getElementById("obRing") && document.getElementById("obRing").remove());   // dismiss the ring without answering
+  await page.waitForSelector("#obRing"); await page.evaluate(() => { const l = document.getElementById("obLater"); if (l) l.click(); });   // dismiss the ring without answering
   const cases0 = () => page.evaluate(() => window.__desk.state().cases.length);
   await page.click("text=Take a new case"); await page.waitForSelector("#obGate"); ok(/Chief is waiting/.test(await page.locator("#obGate").innerText()) && (await cases0()) === 0, "dismissing the call does not let you take a case: the gate asks first");
   for (const sel of ["#gateCall", "#gateSkip"]) { const bx = await page.locator(sel).boundingBox(); ok(bx.height >= 43.5, sel + " is 44px+"); }
@@ -20,7 +20,7 @@ const NOREC = "delete window.SpeechRecognition; delete window.webkitSpeechRecogn
   await page.locator("#gateBack").tap(); await page.waitForSelector("#gateCall"); ok(true, "Go back returns to the choice");
   await page.locator("#gateCall").tap(); await page.waitForSelector("#obWelcome, #obRing, .callveil", { timeout: 8000 }); ok((await cases0()) === 0, "'Take the Chief's call' starts the briefing, no case yet"); await ctx.close();
   ({ ctx, page, errs } = await open({ passCode: "4321", realName: "Maya Chen" }, NOREC));
-  await page.waitForSelector("#obRing"); await page.evaluate(() => document.getElementById("obRing").remove()); await page.click("text=Take a new case"); await page.waitForSelector("#gateSkip"); await page.locator("#gateSkip").tap(); await page.locator("#gateSkipYes").tap();
+  await page.waitForSelector("#obRing"); await page.evaluate(() => { const l = document.getElementById("obLater"); if (l) l.click(); }); await page.click("text=Take a new case"); await page.waitForSelector("#gateSkip"); await page.locator("#gateSkip").tap(); await page.locator("#gateSkipYes").tap();
   await page.waitForFunction(() => window.__desk.state().cases.length === 1); ok(await page.evaluate(() => MidnightAgencyConfig.read().player.onboarded === true), "explicit skip marks you onboarded and the case starts"); ok(!(await page.locator("#obGate").count()), "gate closes");
   ok(errs.length === 0, "no errors: " + errs.join("|")); await ctx.close();
   // someone who finished the briefing is never gated

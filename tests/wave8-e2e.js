@@ -11,7 +11,7 @@ const hit = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + 
     page.on("pageerror", e => errs.push(e.message)); page.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
     await page.route(/open-meteo|googleapis/, r => r.abort()); await page.addInitScript(() => { try { localStorage.setItem("ma_desk_sound", "off"); } catch (e) {} });
     await page.goto("http://localhost:8138/player-dashboard.html?dev=1&layout=classic&speed=30"); await page.waitForSelector(".cm-country");
-    await page.evaluate(() => MidnightAgencyConfig.writePlayer({ onboarded: true })); await page.click("text=Take a new case"); await page.waitForSelector("#nextBar"); await page.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; }); await page.waitForTimeout(250);
+    await page.evaluate(() => (MidnightAgencyConfig.writePlayer({ onboarded: true }), (() => { if (document.getElementById("obRing")) document.getElementById("layer").innerHTML = ""; })())); await page.click("text=Take a new case"); await page.waitForSelector("#nextBar"); await page.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; }); await page.waitForTimeout(250);
     const tag = vp.width + "px: ";
     // ---- hierarchy: the map is front and centre; the details panel is tucked away; one history-free strip
     const L = await page.evaluate(() => { const r = s => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, width: b.width, height: b.height, vis: getComputedStyle(e).visibility !== "hidden" && b.width > 0 }; }; return { map: r("#map"), intel: r("#intel"), side: r("#side"), feed: r("#feed"), vw: innerWidth, vh: innerHeight, entries: document.querySelectorAll("#feed .entry").length, histPop: !!document.getElementById("histPop") }; });
@@ -38,8 +38,8 @@ const hit = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + 
     ok(await page.locator(".cchip.out").count() === 1, tag + "Rule Out crosses the chip out");
     // quiz: wrong tap friendly, hint on demand, right tap solves
     const q = page.locator("#focusCard .quiz:not(.done)").first(), qk = await q.getAttribute("data-qk");
-    ok(!/💡/.test(await q.innerText()), tag + "no hint until asked");
-    await q.locator(".q-hint").click(); ok(/💡/.test(await page.locator(`.quiz[data-qk="${qk}"] .q-msg`).innerText()), tag + "Need a Hint? gives a nudge");
+    ok((await page.locator(`.quiz[data-qk="${qk}"] .q-msg`).innerText()).trim() === "", tag + "no hint until asked");
+    await q.locator(".q-hint").click(); ok((await page.locator(`.quiz[data-qk="${qk}"] .q-msg`).innerText()).trim().length > 8, tag + "Need a Hint? gives a nudge");
     for (const pid of await q.locator(".q-opt").evaluateAll(els => els.map(e => e.dataset.pid))) { const bt = page.locator(`.quiz[data-qk="${qk}"] .q-opt[data-pid="${pid}"]`); if (!(await bt.count()) || await bt.isDisabled()) continue; await bt.click(); await page.waitForTimeout(120); if (await page.locator(`.quiz.done[data-qk="${qk}"]`).count()) break; }
     ok(await page.locator(`.quiz.done[data-qk="${qk}"]`).count() === 1, tag + "the question gets solved without lockouts");
     // ---- history is one tap away, not stacked

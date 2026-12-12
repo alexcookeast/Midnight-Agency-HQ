@@ -21,7 +21,7 @@ const U = "http://localhost:8131/", KEY = "midnight_agency_config_v1";
   ok(await page.locator("#obRing").count() === 1, "the Chief rings on a fresh start instead of dumping messages");
   ok(await page.locator("#commsBtn").innerText().then(t => !/[1-9]/.test(t)), "no wall of unread messages before the briefing");
   // ---- reset control: two steps, wipes progress, restarts clean
-  await page.evaluate(() => { MidnightAgencyConfig.writePlayer({ onboarded: true, stars: 3 }); });
+  await page.evaluate(() => { (MidnightAgencyConfig.writePlayer({ onboarded: true, stars: 3 }), (() => { if (document.getElementById("obRing")) document.getElementById("layer").innerHTML = ""; })()); });
   await page.locator("#settingsBtn").tap(); await page.locator("#setReset").tap(); ok(await page.locator("#resetSheet").count() === 1, "reset asks first");
   await page.locator("#resetNo").tap(); ok(await page.locator("#resetSheet").count() === 0 && (await page.evaluate(() => MidnightAgencyConfig.read().player.stars)) === 3, "Keep playing changes nothing");
   await page.locator("#settingsBtn").tap(); await page.locator("#setReset").tap(); await Promise.all([page.waitForNavigation(), page.locator("#resetYes").tap()]); await page.waitForFunction(() => window.__desk && __desk.state());

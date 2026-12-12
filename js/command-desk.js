@@ -164,7 +164,7 @@
     ask(); openLayer(el("div", { class: "sheet", id: "obGate" }, box));
   }
   function newCase() {
-    if (briefingPending()) { if (obRing) obRing.remove(); obRing = null; briefingGate(); return; }
+    if (briefingPending()) { if (obRing) { closeLayer(); obRing = null; } briefingGate(); return; }
     if (CE.activeCases(state).length >= CE.RULES.maxActiveCases) { toast("Three open cases is plenty. Solve one first!"); return; }
     var created = CE.createCase(state, ctx(), {});
     view.caseId = created.id; view.tab = "board"; view.selected = null; noteRecent(created.route);
@@ -326,7 +326,7 @@
       el("div", { class: "mute" }, (a.status === "onScene" ? "Waiting for orders in " : "Ready in ") + cityName(a.stationPlaceId) + " · " + d.quirk),
       el("div", { class: "row", style: "margin-top:12px;gap:8px;flex-wrap:wrap" }, [
         el("button", { class: "btn pink", id: "agentPlot", on: { click: function () { startPlot(id, null); } } }, "Plot Route"),
-        c ? el("button", { class: "btn", id: "agentCall", on: { click: function () { closeLayer(); agentCheckin(id); } } }, "📞 Call") : null,
+        c ? el("button", { class: "btn", id: "agentCall", on: { click: function () { closeLayer(); agentCheckin(id); } } }, [ico("phone", 18), " Call"]) : null,
         el("button", { class: "btn", on: { click: closeLayer } }, "Close")
       ])
     ]));
@@ -355,7 +355,7 @@
   // ------------------------------------------------------------------ sheets
   function stopVoice() { if (window.VoicePlayer) window.VoicePlayer.cancel(); }
   function closeLayer() { stopVoice(); parkClock(); $("layer").innerHTML = ""; setTimeout(syncPaused, 0); var sc0 = $("scene"); if (sc0) sc0.style.visibility = ""; updateGauge(); }
-  // ⚙️ Settings: every audio / display control and Reset Progress live here, not in the header.
+  // Settings: every audio / display control and Reset Progress live here, not in the header.
   function applyAudioPrefs() {
     if (!window.Ambience) return;
     window.Ambience.setEnabled(soundOn);
@@ -377,7 +377,7 @@
       return row(label, b);
     }
     openLayer(el("div", { class: "sheet", id: "settingsSheet", role: "dialog", "aria-label": "Settings" }, [
-      el("h1", null, "⚙️ Settings"),
+      el("h1", null, [ico("gear", 22), " Settings"]),
       el("h2", { class: "set-h" }, "Sound"),
       toggle("setSound", "Sound (voices, ambience, effects)", function () { return soundOn; }, function () {
         soundOn = !soundOn; writeSound(soundOn);
@@ -470,7 +470,7 @@
     markRead(m);
     function done() { stopVoice(); closeLayer(); if (then) then(); }
     openLayer(el("div", { class: "sheet", id: "chiefCall", role: "dialog", "aria-label": "Call from the Chief" }, [
-      el("div", { class: "cc-top" }, [el("span", { class: "cc-ico", "aria-hidden": "true" }, castFace("chief", "caught") || "📞"), el("div", null, [el("b", null, "The Chief"), el("div", { class: "mute" }, "Midnight Agency HQ · case #" + c.number + " debrief")]), el("button", { class: "btn", id: "chiefCallClose", "aria-label": "Close", on: { click: done } }, "✕")]),
+      el("div", { class: "cc-top" }, [el("span", { class: "cc-ico", "aria-hidden": "true" }, castFace("chief", "caught") || ico("phone", 22)), el("div", null, [el("b", null, "The Chief"), el("div", { class: "mute" }, "Midnight Agency HQ · case #" + c.number + " debrief")]), el("button", { class: "btn", id: "chiefCallClose", "aria-label": "Close", on: { click: done } }, "✕")]),
       el("div", { class: "cc-body", id: "chiefCallBody" }, m.body),
       el("button", { class: "btn pink big", id: "chiefCallOk", style: "width:100%;margin-top:12px", on: { click: done } }, "Thanks, Chief")
     ]));
@@ -498,18 +498,7 @@
     ]));
   }
   // Wave 18: Agent Profile / Passport: who you are, your numbers, and the stamps you have collected.
-  function passport() {
-    var pl = MA.read().player, st = CE.profileStats(state), next = MA.nextRankInfo(pl.stars, pl.solved), name = pl.userName ? "Agent " + pl.userName : "New Recruit";
-    function tile(id, ico, n, lbl) { return el("div", { class: "pf-tile", id: id }, [el("span", { class: "pf-ico", "aria-hidden": "true" }, ico), el("b", { class: "pf-n" }, String(n)), el("span", { class: "pf-l" }, lbl)]); }
-    openLayer(el("div", { class: "sheet", id: "profileSheet", role: "dialog", "aria-label": "Agent profile", style: "width:min(640px,100%)" }, [
-      el("div", { class: "row", style: "justify-content:space-between" }, [el("h1", { style: "margin:0" }, "🛂 Agent Profile"), el("button", { class: "btn", id: "profileClose", "aria-label": "Close", on: { click: closeLayer } }, "✕")]),
-      el("div", { class: "pf-head" }, [el("div", { class: "pf-name", id: "pfName" }, name), el("div", { class: "pf-rank", id: "pfRank" }, [pl.rank || "Recruit", " · ★ " + (pl.stars || 0)]),
-        next ? el("div", { class: "mute pf-next" }, "Next rank: " + next.name + (next.starsRemaining ? " (" + next.starsRemaining + " more ★)" : "")) : el("div", { class: "mute pf-next" }, "Top rank!")]),
-      el("div", { class: "pf-tiles" }, [tile("pfCities", "🏙️", st.cities, "Cities visited"), tile("pfArrests", "🚔", st.arrests, "Arrests made"), tile("pfLab", "🧪", st.labScore, "Lab score")]),
-      el("h2", { class: "set-h", style: "margin-top:12px" }, "Passport stamps · " + state.passport.length),
-      el("div", { class: "pf-stamps", id: "pfStamps" }, state.passport.length ? state.passport.map(function (s2) { return el("span", { class: "stamp" }, s2.city + ", " + s2.country); }) : el("div", { class: "mute" }, "No stamps yet. Solve a case to collect your first one."))
-    ]));
-  }
+  function passport() { openPassportPop(); }
 
   // ------------------------------------------------------------------ Factbook overlay (countries + field notes)
   var fbState = { tab: "countries", iso2: null, q: "", region: "All", note: null, link: null, linkView: false };
@@ -546,7 +535,7 @@
     var FL = window.FactbookLinks, L = fbState.link; box.innerHTML = "";
     if (!L || !FL || !FL.ready()) { box.appendChild(el("div", { class: "mute" }, "Pick a country, or tap one on the map.")); return; }
     var list = FL.matching(L.kind, L.value);
-    box.appendChild(el("h1", { style: "margin:0" }, FL.ICONS[L.kind] + " " + FL.labelFor(L.kind, L.value)));
+    box.appendChild(el("h1", { style: "margin:0" }, FL.labelFor(L.kind, L.value)));
     box.appendChild(el("div", { class: "mute", id: "fbLinkHead" }, FL.headline(L.kind, L.value) + " (" + list.length + ")"));
     box.appendChild(el("div", { class: "row", style: "margin:8px 0" }, [
       fbState.iso2 ? el("button", { class: "btn", id: "fbBack", on: { click: function () { fbState.linkView = false; renderFactbook(); } } }, "← Back to " + ((SF.findCountry(fbState.iso2) || {}).title || "country")) : null,
@@ -573,7 +562,7 @@
       ]));
       var here = WF.placesByIso2 ? WF.placesByIso2(iso2) : [];
       if (here.length) box.appendChild(el("div", { class: "row", style: "margin:8px 0" }, [el("span", { class: "mute" }, "Agency cities:")].concat(here.map(function (p) {
-        return el("button", { class: "btn", on: { click: function () { closeLayer(); view.mapPlace = p.id; if (map) { map.focusPlace(p.id); map.selectPlace(p.id); } } } }, "📍 " + p.city);
+        return el("button", { class: "btn", on: { click: function () { closeLayer(); view.mapPlace = p.id; if (map) { map.focusPlace(p.id); map.selectPlace(p.id); } } } }, [ico("map", 16), " " + p.city]);
       }))));
       [row("Population", c.population && c.population.display), linkChips("Languages", "language", cult.languages, iso2), linkChips("Money", "currency", cult.currency && cult.currency.code ? [cult.currency.code] : null, iso2) || row("Money", cult.currency && (cult.currency.name + " (" + cult.currency.symbol + ")")),
         linkChips("Region", "region", c.region ? [c.region] : null, iso2), linkChips("Part of the world", "subregion", c.subregion ? [c.subregion] : null, iso2),
@@ -625,7 +614,7 @@
       return el("button", { class: "chipbtn" + (fbState.region === r ? " on" : ""), on: { click: function () { fbState.region = r; renderFactbook(); } } }, r);
     }));
     var FL = window.FactbookLinks;
-    var linkBar = fbState.link && FL && FL.ready() ? el("div", { class: "fb-linkbar", id: "fbLinkBar" }, [el("span", null, FL.ICONS[fbState.link.kind] + " " + FL.labelFor(fbState.link.kind, fbState.link.value)), el("button", { class: "fb-chip", "aria-label": "Clear filter", on: { click: clearLink } }, "✕ Clear")]) : null;
+    var linkBar = fbState.link && FL && FL.ready() ? el("div", { class: "fb-linkbar", id: "fbLinkBar" }, [el("span", null, FL.labelFor(fbState.link.kind, fbState.link.value)), el("button", { class: "fb-chip", "aria-label": "Clear filter", on: { click: clearLink } }, "✕ Clear")]) : null;
     var left = el("div", { class: "fb-left" }, [tabs, fbState.tab === "countries" ? [search, linkBar, regionRow] : null, list]);
     openLayer(el("div", { class: "sheet fb" }, [
       el("div", { class: "row", style: "justify-content:space-between" }, [el("h1", { style: "margin:0;display:flex;align-items:center;gap:8px" }, [fbIcon(28), "World Factbook"]), el("button", { class: "btn", on: { click: closeLayer } }, "Close")]),
@@ -672,9 +661,9 @@
         loadCountry(pl.iso2).catch(function () { return null; }).then(function (ct) {
           if (!box.isConnected) return;
           var lg = window.LocalGeo && window.LocalGeo.describe(pl);
-        if (lg) box.appendChild(el("div", { class: "ic-news-item ic-geo" }, [el("span", { class: "ic-news-ico" }, "🧭"), el("span", null, "Local geography: " + lg)]));
+        if (lg) box.appendChild(el("div", { class: "ic-news-item ic-geo" }, [el("span", { class: "ic-news-ico" }, ico("map", 16)), el("span", null, "Local geography: " + lg)]));
         window.LocalNews.build({ place: pl, country: ct, cases: state ? state.cases : [], activeCase: curCase() }).forEach(function (it) {
-            box.appendChild(el("div", { class: "ic-news-item ic-" + it.kind }, [el("span", { class: "ic-news-ico" }, it.icon), el("span", null, it.text)]));
+            box.appendChild(el("div", { class: "ic-news-item ic-" + it.kind }, [el("span", { class: "ic-news-ico" }, ico(it.icon, 16)), el("span", null, it.text)]));
           });
         });
       } : null,
@@ -722,7 +711,7 @@
       heroFor(p, 80),
       el("div", { class: "cc-title" }, p.city + ", " + p.country),
       el("div", { class: "cc-meta mute" }, [
-        el("span", null, t.text + (t.isDay ? " ☀️" : " 🌙")),
+        el("span", null, t.text + (t.isDay ? " · Day" : " · Night")),
         tier ? el("span", { class: "tier-chip", id: "tierChip" }, "Tier " + tier + " · " + TN.TIER_NAME[tier]) : null
       ]),
       boardNode(p),
@@ -740,6 +729,68 @@
     d.innerHTML = '<svg viewBox="0 0 24 24" width="' + (size || 22) + '" height="' + (size || 22) + '"><rect x="4" y="2.5" width="16" height="19" rx="2.5" fill="#12192A" stroke="#F4EFE2" stroke-width="1.6"/><circle cx="12" cy="11" r="5" fill="none" stroke="#2DD4BF" stroke-width="1.5"/><ellipse cx="12" cy="11" rx="2.2" ry="5" fill="none" stroke="#2DD4BF" stroke-width="1.2"/><path d="M7 11h10" stroke="#2DD4BF" stroke-width="1.2"/><path d="M8 18h8" stroke="#F4EFE2" stroke-width="1.6" stroke-linecap="round"/></svg>';
     return d;
   }
+  // ---- vector icons (no emoji in the chrome)
+  function svgIcon(path, size, cls) { var d = document.createElement("span"); d.className = "ui-ico" + (cls ? " " + cls : ""); d.setAttribute("aria-hidden", "true"); d.innerHTML = '<svg viewBox="0 0 24 24" width="' + (size || 22) + '" height="' + (size || 22) + '" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + path + '</svg>'; return d; }
+  var ICONS = {
+    inbox: '<path d="M3 13l2.5-7h13L21 13v6H3z"/><path d="M3 13h5l1.5 2.5h5L16 13h5"/>',
+    gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>',
+    city: '<path d="M4 21V9l5-3v15M9 21V4l6 3v14M15 21v-8l5 2v6M3 21h18"/>',
+    cuffs: '<circle cx="8" cy="14" r="4"/><circle cx="16" cy="14" r="4"/><path d="M10.5 11l3-4M13.5 11l-3-4"/>',
+    flask: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 18l-5-9V3"/><path d="M7.5 15h9"/>',
+    stamp: '<path d="M9 14h6l1 3H8zM8 17h8v3H8z"/><path d="M10 14c-1-3 0-7 2-7s3 4 2 7"/>',
+    help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 1 1 3.6 2.4c-.8.4-1.1.9-1.1 1.7M12 17h.01"/>',
+    phone: '<path d="M6.5 3.5h3l1.5 4-2 1.3a11 11 0 0 0 5.2 5.2l1.3-2 4 1.5v3a2 2 0 0 1-2.2 2A15.5 15.5 0 0 1 4.5 5.7 2 2 0 0 1 6.5 3.5z"/>',
+    folder: '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18z"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>',
+    talk: '<path d="M4 5h16v11H9l-5 4z"/>',
+    train: '<rect x="6" y="3" width="12" height="14" rx="3"/><path d="M6 11h12M9 21l2-4M15 21l-2-4M9 14h.01M15 14h.01"/>',
+    map: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>',
+    scroll: '<path d="M6 4h11a2 2 0 0 1 2 2v12H8a2 2 0 0 1-2-2zM6 4a2 2 0 0 0-2 2v1h2"/><path d="M10 9h6M10 13h6"/>',
+    lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    clip: '<path d="M16 7l-7 7a2 2 0 0 0 3 3l7-8a4 4 0 0 0-6-5L6 12a6 6 0 0 0 9 8"/>',
+    alert: '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
+    moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',
+    radio: '<circle cx="12" cy="12" r="2"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9M4.5 4.5a10.6 10.6 0 0 0 0 15M19.5 4.5a10.6 10.6 0 0 1 0 15"/>',
+    badge: '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>',
+    wrench: '<path d="M14.5 6.5a4 4 0 0 0 5 5L10 21l-4-4 9.5-9.5z"/>',
+    mask: '<path d="M3 8h18v3c0 4-3 6-5 6-1.5 0-2-1-4-1s-2.5 1-4 1c-2 0-5-2-5-6z"/><path d="M8 11h.01M16 11h.01"/>',
+    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+    news: '<path d="M5 4h12a2 2 0 0 1 2 2v13H7a2 2 0 0 1-2-2zM9 8h6M9 12h6M9 16h4"/>',
+    idea: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5L12 13l8.5-6.5"/>'
+  };
+  function ico(name, size, cls) { return svgIcon(ICONS[name] || "", size, cls); }
+  function inboxIcon() { return ico("inbox", 24); }
+  function gearIcon() { return ico("gear", 24); }
+  // ---- Passport popover: stats live right under the agent name/rank
+  function closePassportPop() { view.passportPop = false; var n = document.getElementById("passportPop"); if (n) n.remove(); var b = $("agentChip"); if (b) b.setAttribute("aria-expanded", "false"); }
+  function openPassportPop() {
+    closePassportPop(); view.passportPop = true;
+    var pl = MA.read().player, st = CE.profileStats(state), next = MA.nextRankInfo(pl.stars, pl.solved);
+    function tile(id, ic, n, lbl) { return el("div", { class: "pf-tile", id: id }, [ico(ic, 22, "pf-ico"), el("b", { class: "pf-n" }, String(n)), el("span", { class: "pf-l" }, lbl)]); }
+    var node = el("div", { class: "passpop", id: "passportPop", role: "dialog", "aria-label": "Passport" }, [
+      el("div", { class: "ph-row" }, [el("b", null, "Passport"), el("button", { class: "btn", id: "ppClose", "aria-label": "Close", on: { click: closePassportPop } }, "Close")]),
+      el("div", { class: "pf-tiles" }, [tile("pfCities", "city", st.cities, "Cities visited"), tile("pfArrests", "cuffs", st.arrests, "Arrests made"), tile("pfLab", "flask", st.labScore, "Lab score")]),
+      next ? el("div", { class: "mute pf-next" }, "Next rank: " + next.name + (next.starsRemaining ? " (" + next.starsRemaining + " more stars)" : "")) : el("div", { class: "mute pf-next" }, "Top rank!"),
+      el("div", { class: "pass-st" }, [ico("stamp", 18), el("b", null, " Stamps · " + state.passport.length)]),
+      el("div", { class: "pf-stamps", id: "pfStamps" }, state.passport.length ? state.passport.map(function (s2) { return el("span", { class: "stamp" }, s2.city + ", " + s2.country); }) : el("div", { class: "mute" }, "No stamps yet. Solve a case to get one."))
+    ]);
+    document.body.appendChild(node); var b = $("agentChip"); if (b) b.setAttribute("aria-expanded", "true");
+  }
+  // ---- Escape closes the top-most thing: Passport pop-over, side panel, comms drawer, any sheet
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape" || e.defaultPrevented) return;
+    var tag = (e.target && e.target.tagName || "").toLowerCase(); if (tag === "input" || tag === "textarea") { if (e.target.blur) e.target.blur(); }
+    if (view.passportPop) { closePassportPop(); e.preventDefault(); return; }
+    var l = $("layer");
+    if (l && l.children.length) { if (l.querySelector("#callVeil, #obWelcome")) return; closeLayer(); if (view.dossier) view.dossier = false; e.preventDefault(); return; }   // a live call is ended with its own button
+    if (view.intelOpen) { closeIntel(); e.preventDefault(); return; }
+    if (view.drawer) { closeDrawer(); e.preventDefault(); return; }
+    if (typeof sideShown === "function" && sideShown()) { closeSide(); render(); e.preventDefault(); return; }
+    if (map && view.selected) { try { map.closeCard(); } catch (er) {} e.preventDefault(); }
+  });
   var mapFx = null;
   function initMap() {
     map = CM.create($("map"), {
@@ -789,11 +840,11 @@
   // ------------------------------------------------------------------ Wave 11: center stage (City Scene / World Map) + agent roster
   // The three scene actions are the three existing on-scene orders (AR.FOCUS), so they reuse CE.giveOrders and its clue generation unchanged.
   var SCENE_ACTS = [
-    { focus: "locals", label: "Question Local Witness", hint: "Ask around. What did the suspect look like?", icon: "🗣️" },
-    { focus: "records", label: "Search the Scene", hint: "Look over the scene and the records.", icon: "🔎" },
-    { focus: "transit", label: "Check Transit Hub", hint: "Tickets and stations. Where did they go?", icon: "🚉" }
+    { focus: "locals", label: "Question Local Witness", hint: "Ask around. What did the suspect look like?", icon: "talk" },
+    { focus: "records", label: "Search the Scene", hint: "Look over the scene and the records.", icon: "search" },
+    { focus: "transit", label: "Check Transit Hub", hint: "Tickets and stations. Where did they go?", icon: "train" }
   ];
-  var SPEC_ICON = { transit: "🚉", locals: "🗣️", records: "🔎" };
+  var SPEC_ICON = { transit: "train", locals: "talk", records: "search" };
   function setStage(s) { stopVoice(); view.stage = s === "scene" || s === "counter" || s === "finale" ? s : "map"; renderStage(); syncPaused(); }
   // ---- Wave 12: suspect counter-attacks (scrambled radio / fake tip). Logic in counter-attack.js, card in counter-ui.js.
   function counterOdds() {
@@ -860,7 +911,7 @@
   function syncPaused() { var on = !!(state && pinsPaused()), dk = document.querySelector(".desk"); if (dk) dk.classList.toggle("pins-paused", on); document.body.classList.toggle("pins-paused", on); }   // body too: popups live outside .desk
   var URGENT_FRAC = 0.25;
   function alertList(c) {
-    return !c || !AP ? [] : AP.view(c).map(function (v) { return { id: v.id, placeId: v.placeId, frac: v.frac, state: v.state, urgent: v.state === "hot" && v.frac > 0 && v.frac <= URGENT_FRAC, icon: v.state === "cold" ? "💨" : v.kind === "lead" && c.progress < 0 ? "🔍" : "❗" }; });
+    return !c || !AP ? [] : AP.view(c).map(function (v) { return { id: v.id, placeId: v.placeId, frac: v.frac, state: v.state, urgent: v.state === "hot" && v.frac > 0 && v.frac <= URGENT_FRAC, icon: v.state === "cold" ? "…" : v.kind === "lead" && c.progress < 0 ? "?" : "!" }; });
   }
   function pinTick() {
     var c = state && curCase(); if (!c || !AP) return;
@@ -946,21 +997,21 @@
       var hearts = new Array(a.rapport + 1).join("♥") + new Array(6 - a.rapport).join("♡"), spec = d.specialty ? d.specialty.toUpperCase() : "";
       box.appendChild(el("button", { class: "rcard r-" + st.key + (sel ? " on" : ""), "data-rid": id, "data-status": st.key, "aria-pressed": sel ? "true" : "false", "aria-label": d.name + ", " + st.text.toLowerCase(), on: { click: function () { selectAgent(id); } } }, [
         el("span", { class: "r-badge" }, a.status === "traveling" ? el("span", { "data-reta": id }, st.text) : st.text),
-        el("span", { class: "r-comms", "aria-hidden": "true", title: "Voice link is fuzzy: speaking over a backup channel" }, "📡 COMMS DEGRADED"),
+        el("span", { class: "r-comms", "aria-hidden": "true", title: "Voice link is fuzzy: speaking over a backup channel" }, [ico("radio", 16), " COMMS DEGRADED"]),
         el("span", { class: "r-row" }, [
           el("span", { class: "r-port", "aria-hidden": "true" }, d.badge || d.name.charAt(0)),
           el("span", { class: "r-main" }, [
             el("b", { class: "r-name" }, d.name.split(" ")[0]),
             el("span", { class: "r-meta" }, [el("span", { class: "r-lv" }, "LV " + a.level), el("span", { class: "r-hearts", "aria-hidden": "true" }, hearts)])
           ]),
-          el("span", { class: "r-spec", title: "Best at " + AR.FOCUS[d.specialty].label }, [el("span", { class: "r-spec-ico", "aria-hidden": "true" }, SPEC_ICON[d.specialty] || "★"), el("small", null, spec)])
+          el("span", { class: "r-spec", title: "Best at " + AR.FOCUS[d.specialty].label }, [el("span", { class: "r-spec-ico", "aria-hidden": "true" }, SPEC_ICON[d.specialty] ? ico(SPEC_ICON[d.specialty], 16) : "★"), el("small", null, spec)])
         ]),
         bn ? el("span", { class: "r-banter", "data-kind": bn.kind, title: bn.text }, "“" + bn.text + "”") : null
       ]));
     });
   }
   function wxFor(pl) {
-    if (!view.wx[pl.id]) view.wx[pl.id] = IC.fetchWeather(pl).then(function (w) { var cu = w.current, d = IC.wx(cu.code); return (w.estimate ? "≈ " : "") + cu.temp + "°C · " + d[1] + " " + d[0]; }).catch(function () { return ""; });
+    if (!view.wx[pl.id]) view.wx[pl.id] = IC.fetchWeather(pl).then(function (w) { var cu = w.current, d = IC.wx(cu.code); return (w.estimate ? "≈ " : "") + cu.temp + "°C · " + d[0]; }).catch(function () { return ""; });
     return view.wx[pl.id];
   }
   function sceneHero(pl, isDay) {
@@ -976,9 +1027,9 @@
   function sceneLine(c, ag) {
     var board = c.board || [], b = board.slice().reverse().filter(function (x) { return x.agentId === ag.id; })[0] || board[board.length - 1];
     if (!b) return null;
-    var def = b.agentId ? AR.byId(b.agentId) : null, text = b.text;
+    var def = b.agentId ? AR.byId(b.agentId) : (AR.byId("sofia") || null), text = b.text;   // on-scene findings come from Sofia, never an anonymous "HQ"
     if (def) { try { text = CE.firstPerson(b.text, def); } catch (e) {} }
-    return { b: b, def: def, name: def ? def.name : "HQ", badge: def ? def.badge : "🎖️", text: text, label: ENTRY_LABEL[b.type] || "Report" };
+    return { b: b, def: def, name: def ? def.name : "HQ", badge: def ? def.badge : "HQ", text: text, label: b.type === "scene" ? "On the scene" : (ENTRY_LABEL[b.type] || "Report") };
   }
   // ---- Wave 11: warrant progress + INTERCEPT SUSPECT. The button is always there while the partner is on scene; pressing it early gets a friendly nudge, never a dead end.
   function warrantSteps(c) {
@@ -990,7 +1041,7 @@
     var w = warrantSteps(c), valid = !!(c.warrant && c.suspect && c.warrant.suspectId === c.suspect.id), step = w.warrant ? 3 : w.matches === 1 ? 2 : w.pinned ? 1 : 0;
     var line = w.warrant ? "Warrant ready for " + w.name : !w.pinned ? "Warrant: add clues in the Case" : w.matches === 1 ? "One match! Print the warrant" : "Warrant: " + w.matches + " match your notes";
     return el("button", { class: "sc-wpill" + (w.warrant ? " ready" : ""), id: "warrantPill", "data-step": String(step), "aria-label": line + ". Open the dossier.", on: { click: function () { openDossier("suspect"); } } },
-      [el("span", { class: "sc-wico", "aria-hidden": "true" }, "📁"), el("span", { id: "warrantLine" }, line), el("span", { class: "sc-wsteps", "aria-hidden": "true" }, [1, 2, 3].map(function (n) { return el("i", { class: step >= n ? "on" : "" }); }))]);
+      [el("span", { class: "sc-wico", "aria-hidden": "true" }, ico("folder", 18)), el("span", { id: "warrantLine" }, line), el("span", { class: "sc-wsteps", "aria-hidden": "true" }, [1, 2, 3].map(function (n) { return el("i", { class: step >= n ? "on" : "" }); }))]);
   }
   // Sofia calls it in only when ALL are true: the trail was still hot when she arrived, she is in the suspect's current city, and the warrant in the Dossier is for the right person.
   function apprehendReady(c) {
@@ -1000,7 +1051,7 @@
   }
   function spottedCard(c, ag, first) {
     return el("div", { class: "sc-spotted", id: "spottedCard", role: "alert" }, [
-      el("div", { class: "sc-sp-h" }, "🚨 SUSPECT SPOTTED!"),
+      el("div", { class: "sc-sp-h" }, [ico("alert", 22), " SUSPECT SPOTTED!"]),
       window.OpenPeeps && c.suspect ? el("div", { class: "sc-sp-p" }, window.OpenPeeps.node(c.suspect, { size: 84, state: "scheming", badges: false })) : null,
       el("div", { class: "sc-sp-t" }, first + ": Suspect spotted. Your warrant matches! Ready to move in?"),
       el("button", { class: "btn pink big", id: "moveInBtn", on: { click: function () { view.stage = "finale"; render(); } } }, "Move In ▶")]);
@@ -1059,13 +1110,13 @@
     view.sceneAgent = ag.id;
     var d = AR.byId(ag.id), trav = ag.status === "traveling" && ag.assignment, here = trav ? (ag.assignment.fromPlaceId || ag.stationPlaceId) : ag.stationPlaceId, pl = place(here); if (!pl) return;
     var onScene = ag.status === "onScene" && ag.assignment && ag.assignment.caseId === c.id, t = IC.localTime(pl.tz), st = agentStatus(c, ag.id), line = sceneLine(c, ag);
-    if (line && c.board.length) { var sk = c.id + ":" + c.board.length + ":" + ag.id; if (!view.spoke) view.spoke = {}; if (!view.spoke[sk]) { view.spoke[sk] = true; view.sceneSpokeAt = Date.now(); if (line.def) speak(line.b.agentId, line.text); else chiefSpeak(line.text); } }   // Sofia reports what she found out loud: no "Hear it" button
+    if (line && c.board.length) { var sk = c.id + ":" + c.board.length + ":" + ag.id; if (!view.spoke) view.spoke = {}; if (!view.spoke[sk]) { view.spoke[sk] = true; view.sceneSpokeAt = Date.now(); if (line.def) speak(line.b.agentId || line.def.id, line.text); else chiefSpeak(line.text); } }   // Sofia reports what she found out loud: no "Hear it" button
     var wx = el("span", { class: "sc-wx", id: "sceneWx" }, ""); wxFor(pl).then(function (txt) { wx.textContent = txt; });
     var flavor = (CE.factSummary(countries[pl.iso2] || null, pl) || []).filter(function (r) { return !r.flagSrc && r.text && !/^where/i.test(r.label); })[0];
     var first = d.name.split(" ")[0];
     var acts = SCENE_ACTS.map(function (x) {
       return el("button", { class: "sc-act" + (d.specialty === x.focus ? " fav" : ""), "data-focus": x.focus, disabled: !onScene, on: { click: function () { orders(c.id, ag.id, x.focus); } } }, [
-        el("span", { class: "sc-ico", "aria-hidden": "true" }, x.icon),
+        el("span", { class: "sc-ico", "aria-hidden": "true" }, ico(x.icon, 22)),
         el("span", { class: "sc-at" }, [el("b", null, x.label), el("small", null, x.hint)]),
         d.specialty === x.focus ? el("span", { class: "sc-star", title: first + "'s specialty" }, "★") : null
       ]);
@@ -1073,12 +1124,11 @@
     var tip = onScene ? first + " is here and waiting. Pick one!" : trav ? first + " is on the way to " + cityName(ag.assignment.toPlaceId) + ". Hang tight!" : first + " is ready. Send them to a city to start looking.";
     sc.innerHTML = "";
     sc.appendChild(el("button", { class: "btn sc-close", id: "sceneClose", "aria-label": "Close City Scene", on: { click: function () { setStage("map"); renderRoster(); } } }, "✕"));
-    sc.appendChild(fileTab(["MIDNIGHT AGENCY", "CASE #" + c.number, pl.city.toUpperCase()], st.key === "waiting" ? "ON SCENE" : st.key === "enroute" ? "EN ROUTE" : null));
     sc.appendChild(el("div", { class: "sc-hero" }, [
       sceneHero(pl, t.isDay),
       el("div", { class: "sc-cap" }, [
         el("div", { class: "sc-city", id: "sceneCity" }, pl.city),
-        el("div", { class: "sc-sub" }, [pl.country, " · ", el("span", { "data-sceneclock": pl.id }, t.text), t.isDay ? " ☀️" : " 🌙", " · ", wx])
+        el("div", { class: "sc-sub" }, [pl.country, " · ", el("span", { "data-sceneclock": pl.id }, t.text), ico(t.isDay ? "sun" : "moon", 16), " · ", wx])
       ]),
       el("div", { class: "sc-stamp sc-" + st.key }, st.key === "waiting" ? "ON SCENE" : st.key === "enroute" ? "EN ROUTE" : st.key === "clue" ? "CLUE FOUND" : "READY")
     ]));
@@ -1091,12 +1141,12 @@
         apprehendReady(c) ? spottedCard(c, ag, first) : null,
         el("div", { class: "sc-tip" }, tip),
         acts,
-        warrantPill(c),
         onScene ? null : el("button", { class: "btn pink sc-go", id: "scenePlot", disabled: !!trav, on: { click: function () { startPlot(ag.id, null); } } }, trav ? "On the way…" : "Plot route for " + first)
       ])
     ]));
+    sc.appendChild(el("div", { class: "sc-warrant", id: "sceneWarrant" }, [warrantPill(c)]));
     sc.appendChild(el("div", { class: "sc-foot" }, [
-      el("button", { class: "btn", id: "sceneMapBtn", on: { click: function () { setStage("map"); render(); } } }, "🗺 World Map"),
+      el("button", { class: "btn", id: "sceneMapBtn", on: { click: function () { setStage("map"); render(); } } }, [ico("map", 18), " World Map"]),
       el("button", { class: "btn", id: "sceneFactbook", on: { click: function () { openFactbook(pl.iso2); } } }, [fbIcon(20), " About " + pl.country]),
       flavor ? el("span", { class: "sc-flavor mute" }, flavor.label + ": " + flavor.text) : null
     ]));
@@ -1127,7 +1177,7 @@
     var feed = $("feed"), side = $("side"); feed.innerHTML = ""; side.innerHTML = "";
     if (!c) {
       feed.appendChild(el("div", { class: "empty" }, [
-        el("div", { class: "big" }, "🕵️"), el("h2", { style: "font-size:22px" }, "No open cases"),
+        el("div", { class: "big" }, ico("badge", 56, "empty-ico")), el("h2", { style: "font-size:22px" }, "No open cases"),
         el("div", { class: "mute", style: "margin-bottom:12px" }, "Something sneaky is always going on somewhere. Ready?"),
         el("button", { class: "btn pink", on: { click: newCase } }, "Take a new case")
       ]));
@@ -1149,18 +1199,10 @@
     if (view.drawer && !view.openMsg) renderDrawer();
   }
   // One-tap music toggle in the top bar. The tap itself is the user gesture that unlocks audio (works offline: the music is synthesised or bundled).
-  function musicButton() {
-    var A = window.Ambience, on = soundOn && A.musicOn();
-    return el("button", { class: "btn music-btn" + (on ? " on" : ""), id: "musicBtn", "aria-pressed": on ? "true" : "false", "aria-label": on ? "Music on. Tap to turn off" : "Music off. Tap to turn on", title: "Music", on: { click: function () {
-      if (soundOn && A.musicOn()) A.setMusic(false);
-      else { if (!soundOn) { soundOn = true; writeSound(true); A.setEnabled(true); } A.setMusic(true); A.unlock && A.unlock(); }
-      renderBar();
-    } } }, [on ? "🎵" : "🔇", el("span", { class: "lbl" }, " Music")]);
-  }
   // Dev tools live behind ?dev=1: the old "+ Case" shortcut sits here instead of in the player's header.
   function devPanel() {
     openLayer(el("div", { class: "sheet", id: "devPanel", role: "dialog", "aria-label": "Dev tools" }, [
-      el("div", { class: "row", style: "justify-content:space-between" }, [el("h1", { style: "margin:0" }, "🛠 Dev tools"), el("button", { class: "btn", "aria-label": "Close", on: { click: closeLayer } }, "✕")]),
+      el("div", { class: "row", style: "justify-content:space-between" }, [el("h1", { style: "margin:0" }, "Dev tools"), el("button", { class: "btn", "aria-label": "Close", on: { click: closeLayer } }, "✕")]),
       el("div", { class: "mute", style: "margin:8px 0" }, "For grown-ups testing the game."),
       el("button", { class: "btn gold", id: "devNewCase", style: "width:100%", on: { click: function () { closeLayer(); newCase(); } } }, "+ Case")
     ]));
@@ -1169,27 +1211,26 @@
     var p = MA.read().player;
     var next = MA.nextRankInfo(p.stars, p.solved);
     var tabs = el("div", { class: "tabs" }, CE.activeCases(state).map(function (c) {
-      return el("button", { class: "casetab" + (c.id === view.caseId ? " on" : ""), on: { click: function () { view.caseId = c.id; view.selected = null; render(); if (map) map.focusPlace(c.route[Math.max(0, c.progress)]); } } }, "#" + c.number + " " + c.title);
+      return el("button", { class: "casetab" + (c.id === view.caseId ? " on" : ""), on: { click: function () { view.caseId = c.id; view.selected = null; render(); if (map) map.focusPlace(c.route[Math.max(0, c.progress)]); } } }, "Case #" + c.number);
     }));
+    if (CE.activeCases(state).length < 2) tabs = el("div", { class: "tabs" });
     var unread = CE.unreadCounts(state).all, cur = curCase();
     function lbl(t) { return el("span", { class: "lbl" }, t); }
     var bar = $("bar"); bar.innerHTML = "";
     [
-      el("span", { class: "brandcluster" }, [
-      el("img", { class: "brand", id: "brandLogo", src: "./assets/midnight-agency-logo.svg", alt: "Midnight Agency HQ" }),
-      el("span", { class: "chip who", id: "agentChip", title: next ? "Next: " + next.name + " (" + (next.starsRemaining ? next.starsRemaining + " more ★" : "") + (next.starsRemaining && next.solvedRemaining ? ", " : "") + (next.solvedRemaining ? next.solvedRemaining + " more solved" : "") + ")" : "Top rank" }, [el("b", { class: "who-name" }, p.userName || p.realName || "New recruit"), el("span", { class: "who-rank" }, p.rank + " · " + p.stars + " ★")])
+      el("button", { class: "brandcluster", id: "agentChip", "aria-haspopup": "true", "aria-expanded": view.passportPop ? "true" : "false", title: next ? "Next: " + next.name + (next.starsRemaining ? " (" + next.starsRemaining + " more stars)" : "") : "Top rank", on: { click: function () { view.passportPop ? closePassportPop() : openPassportPop(); } } }, [
+        el("img", { class: "brand", id: "brandLogo", src: "./assets/midnight-agency-logo.svg", alt: "" }),
+        el("span", { class: "who" }, [el("b", { class: "who-name" }, p.userName || p.realName || "New recruit"), el("span", { class: "who-rank" }, p.rank + " · " + p.stars + " ★")])
       ]),
       tabs,
       cur ? paceChip(cur) : null,
-      MA.timeMode() === "real" ? el("span", { class: "chip", title: "GM Suite: real travel times" }, "⏱ Real time") : null,
-      query.get("dev") ? el("button", { class: "btn", id: "devBtn", "aria-label": "Dev tools", title: "Dev tools", on: { click: devPanel } }, "🛠") : null,
-      el("button", { class: "btn iconbtn" + (unread ? " gold has-new" : ""), id: "commsBtn", title: "Comms", "aria-label": "Comms" + (unread ? ", " + unread + " unread" : ""), on: { click: function () { view.drawer ? closeDrawer() : openDrawer(); } } }, ["📨", unread ? el("i", { class: "ndot" }, String(unread)) : null]),
+      MA.timeMode() === "real" ? el("span", { class: "chip", title: "GM Suite: real travel times" }, "Real time") : null,
+      query.get("dev") ? el("button", { class: "btn", id: "devBtn", "aria-label": "Dev tools", title: "Dev tools", on: { click: devPanel } }, "Dev") : null,
+      el("button", { class: "btn iconbtn" + (unread ? " gold has-new" : ""), id: "commsBtn", title: "Comms", "aria-label": "Comms" + (unread ? ", " + unread + " unread" : ""), on: { click: function () { view.drawer ? closeDrawer() : openDrawer(); } } }, [inboxIcon(), unread ? el("i", { class: "ndot" }, String(unread)) : null]),
       el("button", { class: "btn iconbtn", id: "factbookBtn", title: "World Factbook", "aria-label": "World Factbook", on: { click: function () { openFactbook(null); } } }, fbIcon(26)),
-      el("button", { class: "btn", id: "passportBtn", "aria-label": "Passport, " + state.passport.length + " stamps", on: { click: passport } }, ["🛂", lbl(" Passport"), " " + state.passport.length]),
-      el("button", { class: "btn", id: "labsBtn", "aria-label": "Labs", on: { click: function () { closeSide(); if (cur) { view.dtab = "labs"; openDossier(); } else { view.tab = "labs"; view.sideOpen = true; render(); } } } }, ["🧪", lbl(" Labs")]),
-      cur ? el("button", { class: "btn", id: "caseBtn", "aria-label": "Open the suspect dossier: notebook, clues, labs and history" + (pendingQuiz(cur) ? ". A clue question is waiting" : ""), on: { click: function () { if (!view.dossier) { closeSide(); openDossier(); } } } }, ["🗂", lbl(" Case"), pendingQuiz(cur) ? el("i", { class: "dot", "aria-hidden": "true" }) : null]) : null,
-      window.Ambience ? musicButton() : null,
-      el("button", { class: "btn", id: "settingsBtn", "aria-label": "Settings", on: { click: settingsSheet } }, "⚙️")
+      el("button", { class: "btn", id: "labsBtn", "aria-label": "Labs", on: { click: openLabs } }, [ico("flask", 22), lbl(" Labs")]),
+      cur ? el("button", { class: "btn", id: "caseBtn", "aria-label": "Open the suspect dossier: notebook, clues, labs and history" + (pendingQuiz(cur) ? ". A clue question is waiting" : ""), on: { click: function () { if (!view.dossier) { closeSide(); openDossier(); } } } }, [ico("folder", 22), lbl(" Case file"), pendingQuiz(cur) ? el("i", { class: "dot", "aria-hidden": "true" }) : null]) : null,
+      el("button", { class: "btn", id: "settingsBtn", "aria-label": "Settings", on: { click: settingsSheet } }, gearIcon())
     ].forEach(function (n) { if (n) bar.appendChild(n); });
   }
 
@@ -1226,7 +1267,7 @@
     var left = cand ? cand.candidateIds.filter(function (id) { return !c.ruledOut[id]; }) : [];
     if (counterOpen(c)) return { kind: "counter", tone: "go", text: partnerFirst() + " needs your help with a message.", btn: "Help " + partnerFirst(), run: function () { setStage("counter"); renderRoster(); } };
     if (waiting) { var wd = AR.byId(waiting.id); return { kind: "orders", tone: "go", text: wd.name + " is ready in " + cityName(waiting.stationPlaceId) + ". What should they do?", btn: "More options", choices: Object.keys(AR.FOCUS).map(function (k) { return { id: "ord-" + k, label: AR.FOCUS[k].label, run: function () { orders(c.id, waiting.id, k); } }; }), run: function () { delete view.dismissed[waiting.id]; focusSheet(c, waiting); } }; }
-    if (pendingQ) return { kind: "clue", tone: "think", text: "Answer the clue question to rule countries out.", btn: "Show the clue", choices: [{ id: "clue-hint", label: "Need a hint?", run: function () { var q1 = QZ.list(c, CE, quizDeps()).filter(function (q) { return !q.direct && !q.state.done; })[0]; var h = q1 && QZ.hint(c, CE, quizDeps(), q1.qk); if (h) { quizMsg(c, q1.qk, "💡 " + h.text); save(); } view.tab = "board"; view.sideOpen = true; render(); } }], run: function () { view.tab = "board"; view.sideOpen = true; render(); var q = document.querySelector(".quiz:not(.done)"); if (q && q.scrollIntoView) q.scrollIntoView({ block: "center" }); } };
+    if (pendingQ) return { kind: "clue", tone: "think", text: "Answer the clue question to rule countries out.", btn: "Show the clue", choices: [{ id: "clue-hint", label: "Need a hint?", run: function () { var q1 = QZ.list(c, CE, quizDeps()).filter(function (q) { return !q.direct && !q.state.done; })[0]; var h = q1 && QZ.hint(c, CE, quizDeps(), q1.qk); if (h) { quizMsg(c, q1.qk, "" + h.text); save(); } view.tab = "board"; view.sideOpen = true; render(); } }], run: function () { view.tab = "board"; view.sideOpen = true; render(); var q = document.querySelector(".quiz:not(.done)"); if (q && q.scrollIntoView) q.scrollIntoView({ block: "center" }); } };
     if (c.progress < 0 || (cand && left.length === 1) || (!cand && idle.length)) {
       var tgt = c.progress < 0 ? place(c.route[0]) : left.length === 1 ? place(left[0]) : null, who = tgt ? fastest(tgt)[0] : idle[0], wn = who ? AR.byId(who.id).name : "";
       if (who) return { kind: "plot", tone: "go", text: tgt ? "Send " + wn + " to " + tgt.city + "." : "Pick an agent and plot a route.", btn: "Plot route", choices: (tgt ? fastest(tgt).slice(0, 3) : idle.slice(0, 3)).length < 2 ? [] : (tgt ? fastest(tgt).slice(0, 3) : idle.slice(0, 3)).map(function (ag) { return { id: "send-" + ag.id, label: "Send " + AR.byId(ag.id).name.split(" ")[0], run: function () { startPlot(ag.id, tgt ? tgt.id : null); } }; }), run: function () { startPlot(who.id, tgt ? tgt.id : null); } };
@@ -1240,9 +1281,9 @@
     var na = nextAction(c), latest = c.board.length ? c.board[c.board.length - 1] : null;
     return el("div", { class: "strip" }, [
       el("div", { class: "strip-top" }, [el("div", { class: "strip-title" }, (c.isLeaderCase ? "★ " : "") + c.title), el("div", { class: "stagesw", role: "group", "aria-label": "Center stage" }, [
-        el("button", { class: "chipbtn" + (view.stage === "scene" ? " on" : ""), id: "stageScene", "aria-pressed": view.stage === "scene" ? "true" : "false", on: { click: function () { selectAgent(view.sceneAgent || defaultSceneAgent(c)); } } }, "🏙 City Scene"),
-        el("button", { class: "chipbtn" + (view.stage === "map" ? " on" : ""), id: "stageMap", "aria-pressed": view.stage === "map" ? "true" : "false", on: { click: function () { setStage("map"); renderStage(); renderRoster(); } } }, "🗺 World Map"),
-        c.board.length ? el("button", { class: "chipbtn", id: "histBtn", on: { click: function () { view.history = !view.history; render(); } } }, "📜 History (" + c.board.length + ")") : null])]),
+        el("button", { class: "chipbtn" + (view.stage === "scene" ? " on" : ""), id: "stageScene", "aria-pressed": view.stage === "scene" ? "true" : "false", on: { click: function () { selectAgent(view.sceneAgent || defaultSceneAgent(c)); } } }, [ico("city", 18), " City Scene"]),
+        el("button", { class: "chipbtn" + (view.stage === "map" ? " on" : ""), id: "stageMap", "aria-pressed": view.stage === "map" ? "true" : "false", on: { click: function () { setStage("map"); renderStage(); renderRoster(); } } }, [ico("map", 18), " World Map"]),
+        c.board.length ? el("button", { class: "chipbtn", id: "histBtn", on: { click: function () { view.history = !view.history; render(); } } }, [ico("scroll", 18), " History (" + c.board.length + ")"]) : null])]),
       el("div", { class: "nextbar " + na.tone, id: "nextBar", "data-next": na.kind }, [
         el("div", { class: "nx-t" }, [el("div", { class: "nx-h" }, "What next?"), el("div", { class: "nx-s" }, na.text)]),
         na.choices && na.choices.length ? el("div", { class: "choices", id: "choices" }, na.choices.slice(0, 3).map(function (ch) { return el("button", { class: "btn choice", "data-choice": ch.id, on: { click: ch.run } }, ch.label); })) : null,
@@ -1257,7 +1298,7 @@
   }
   function renderSide(c) {
     // The country board is the home view. Agents and Labs switch to their own view; tap again to go back. Dossier is a pop-up.
-    var list = CLASSIC ? [["agents", "Agents"], ["dossier", "Dossier"], ["labs", "Labs"]] : [["board", "Clues"], ["agents", "Agents"], ["dossier", "Dossier"], ["labs", "Labs"]];
+    var list = CLASSIC ? [["agents", "Agents"], ["dossier", "Dossier"]] : [["board", "Clues"], ["agents", "Agents"], ["dossier", "Dossier"]];
     var tabs = el("div", { class: "seg", id: "sideTabs" }, list.map(function (t) {
       return el("button", { class: (view.tab === t[0] && (CLASSIC || view.sideOpen)) ? "on" : "", "data-tab": t[0], on: { click: function () {
         if (t[0] === "dossier") { if (curCase()) { closeSide(); openDossier(); render(); } else toast("Take a case first."); return; }
@@ -1268,17 +1309,18 @@
     }));
     if (!CLASSIC) tabs.appendChild(el("button", { class: "sidex", id: "sideClose", "aria-label": "Close panel", on: { click: function () { view.sideOpen = false; render(); } } }, "Close"));
     var dk0 = document.querySelector(".desk"); if (dk0) { dk0.classList.toggle("classic", CLASSIC); dk0.classList.toggle("side-open", sideShown()); }
-    var body = view.tab === "labs" ? renderLabs() : !c ? el("div", { class: "mute", style: "padding:10px" }, "Take a case to use the country board, agents and dossier.") :
+    var body = !c ? el("div", { class: "mute", style: "padding:10px" }, "Take a case to use the country board, agents and dossier.") :
       view.tab === "agents" ? renderAgents(c) : renderBoard(c);
     return el("div", { class: "colfill", id: "sidePanel" }, [tabs, el("div", { class: "scroll", id: "sideBody", style: "flex:1" }, body)]);
   }
   // ------------------------------------------------------------------ comms inbox
   var CH_LABEL = { all: "All", call: "Calls", email: "Emails", text: "Texts", voicemail: "Voicemails", evidence: "Evidence" };
-  var CH_ICON = { call: "📞", email: "✉️", text: "💬", voicemail: "📼" };
+  var CH_ICON = { call: "phone", email: "mail", text: "talk", voicemail: "radio" };
+  function chIco(c) { return ico(CH_ICON[c] || "mail", 20); }
   var REL_LABEL = { confirmed: "Confirmed", witness: "Witness", rumour: "Rumour" };
   function ago(at) { var m = Math.max(0, Math.round((Date.now() - at) / 60000)); return m < 1 ? "now" : m < 60 ? m + " min" : Math.round(m / 60) + " h"; }
   function snippet(t) { t = String(t || ""); return t.length > 70 ? t.slice(0, 67) + "…" : t; }
-  function who(m) { return (m.from.id === "chief" ? "🎖️ " : m.from.badge ? m.from.badge + " " : "") + m.from.name; }
+  function who(m) { return m.from.name; }
   function clearTyping() { (view.typingTimers || []).forEach(function (t) { clearTimeout(t); }); view.typingTimers = []; }
   function reducedMotion() { try { return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { return false; } }
   function closeCityPanels() { if (map) map.closeCard(); view.intelOpen = false; var ie = $("intel"); if (ie) ie.classList.remove("open"); var bd = $("intelBackdrop"); if (bd) bd.classList.remove("on"); if (view.sideOpen) { view.sideOpen = false; render(); } }
@@ -1301,7 +1343,7 @@
     }
     var m = view.openMsg ? CE.allComms(state).filter(function (x) { return x.id === view.openMsg; })[0] : null;
     d.appendChild(el("div", { class: "drawer-h" }, [
-      m ? el("button", { class: "btn", on: { click: function () { CA.stop(); view.openMsg = null; renderDrawer(); renderBar(); } } }, "← Back") : el("h2", null, "📨 Comms"),
+      m ? el("button", { class: "btn", on: { click: function () { CA.stop(); view.openMsg = null; renderDrawer(); renderBar(); } } }, "← Back") : el("h2", null, [ico("inbox", 24), " Comms"]),
       el("button", { class: "btn", "aria-label": "Close comms", on: { click: closeDrawer } }, "Close")
     ]));
     d.appendChild(el("div", { class: "drawer-b" }, m ? commDetail(m) : commList()));
@@ -1317,7 +1359,7 @@
       var crow = cs.map(function (ch) {
         return el("div", { class: "chainrow", "data-chain": ch.key }, [
           el("button", { class: "mrow ch-" + ch.channel + (ch.unread ? " unread" : ""), on: { click: function () { view.openChain = ch.key; ch.msgs.forEach(markRead); renderDrawer(); renderBar(); } } }, [
-            el("span", { class: "mico" }, CH_ICON[ch.channel]),
+            el("span", { class: "mico" }, chIco(ch.channel)),
             el("span", { class: "mbody" }, [el("b", null, who(ch.latest) + (ch.msgs.length > 1 ? " · " + ch.msgs.length + " messages" : "")), el("span", { class: "mute" }, snippet(ch.latest.body))]),
             el("span", { class: "mmeta" }, ago(ch.latest.at))
           ]),
@@ -1329,7 +1371,7 @@
     var list = all.filter(function (m) { return view.chan === "all" || m.channel === view.chan; });
     var rows = list.slice(0, 40).map(function (m) {
       return el("button", { class: "mrow ch-" + m.channel + (m.state === "new" ? " unread" : ""), on: { click: function () { markRead(m); view.openMsg = m.id; renderDrawer(); renderBar(); } } }, [
-        el("span", { class: "mico" }, CH_ICON[m.channel]),
+        el("span", { class: "mico" }, chIco(m.channel)),
         el("span", { class: "mbody" }, [el("b", null, who(m) + " · " + m.subject), el("span", { class: "mute" }, snippet(m.body))]),
         el("span", { class: "mmeta" }, [ago(m.at), m.reliability && m.reliability !== "confirmed" ? el("span", { class: "rel rel-" + m.reliability }, REL_LABEL[m.reliability]) : null])
       ]);
@@ -1369,7 +1411,7 @@
     var head = el("div", { class: "chain-h" }, [el("b", null, who(ch.latest)), el("span", { class: "mute" }, ch.msgs.length + (ch.msgs.length === 1 ? " message" : " messages")),
       el("button", { class: "btn pink", id: "chainDismiss", on: { click: function () { CE.dismissChain(state, ch.key); save(); view.openChain = null; renderDrawer(); renderBar(); } } }, ch.channel === "email" ? "Clear this chain" : "Clear this thread")]);
     if (ch.channel === "text") {
-      var thread = el("div", { class: "cc cc-text thread" }, [el("div", { class: "cc-chathead" }, [el("span", { class: "cc-lock" }, "🔒 ENCRYPTED CHAT"), el("span", { class: "mute" }, who(ch.latest))])]);
+      var thread = el("div", { class: "cc cc-text thread" }, [el("div", { class: "cc-chathead" }, [el("span", { class: "cc-lock" }, [ico("lock", 16), " ENCRYPTED CHAT"]), el("span", { class: "mute" }, who(ch.latest))])]);
       ch.msgs.forEach(function (m) { thread.appendChild(textBubble(m, new Date(m.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true }), ago(m.at) + " ago")); });
       return [head, thread];
     }
@@ -1405,7 +1447,7 @@
       start = function () { baseStart(); t0 = Date.now(); status.textContent = m.channel === "voicemail" ? "● Playing" : "● Connected"; status.classList.add("live"); clearInterval(tick); tick = setInterval(function () { var sec = Math.floor((Date.now() - t0) / 1000); timer.textContent = Math.floor(sec / 60) + ":" + ("0" + (sec % 60)).slice(-2); if (!playing || !document.body.contains(timer)) { clearInterval(tick); status.textContent = "● Call ended"; status.classList.remove("live"); } }, 500); };
       return el("div", { class: "cc cc-call" }, [
         el("div", { class: "cc-callhead" }, [
-          el("div", { class: "cc-avatar" + (cid.anonymous ? " anon" : ""), "aria-hidden": "true" }, cid.anonymous ? "🕶️" : String(who(m)).charAt(0)),
+          el("div", { class: "cc-avatar" + (cid.anonymous ? " anon" : ""), "aria-hidden": "true" }, cid.anonymous ? ico("mask", 22) : String(who(m)).charAt(0)),
           el("div", { class: "cc-who" }, [el("div", { class: "cc-name" }, cid.anonymous ? "Unknown caller" : who(m)), cid.anonymous ? el("div", { class: "pill hold", style: "display:inline-block" }, "Anonymous tip") : el("div", { class: "mute" }, cid.number || (m.channel === "voicemail" ? "Voicemail" : "Secure line")), el("div", { class: "mute" }, m.subject)]),
           el("div", { class: "cc-side" }, [status, timer])
         ]),
@@ -1415,13 +1457,13 @@
     if (m.channel === "text") {
       // TEXT: compact encrypted-chat bubble with sender tag, timestamp, quick-action chips
       return el("div", { class: "cc cc-text" }, [
-        el("div", { class: "cc-chathead" }, [el("span", { class: "cc-lock" }, "🔒 ENCRYPTED CHAT"), el("span", { class: "mute" }, who(m))]),
+        el("div", { class: "cc-chathead" }, [el("span", { class: "cc-lock" }, [ico("lock", 16), " ENCRYPTED CHAT"]), el("span", { class: "mute" }, who(m))]),
         relLine,
         textBubble(m, whenTxt, stamp),
         el("div", { class: "sms-chips" }, [
           m.from && m.from.kind === "agent" && state.agents[m.from.id] ? el("button", { class: "chipbtn", id: "chipPlot", "data-plot": m.from.id, on: { click: function () { closeDrawer(); startPlot(m.from.id, null); } } }, "Plot Route") : null,
-          kase ? el("button", { class: "chipbtn", on: { click: function () { showBrief(kase, "Dossier brief"); } } }, "📋 Dossier brief") : null,
-          kase ? el("button", { class: "chipbtn", on: { click: function () { var pid = kase.route[Math.max(0, Math.min(kase.route.length - 1, kase.progress + 1))]; if (map && map.selectPlace) map.selectPlace(pid); closeLayer(); } } }, "🗺 Show on map") : null
+          kase ? el("button", { class: "chipbtn", on: { click: function () { showBrief(kase, "Dossier brief"); } } }, [ico("folder", 18), " Dossier brief"]) : null,
+          kase ? el("button", { class: "chipbtn", on: { click: function () { var pid = kase.route[Math.max(0, Math.min(kase.route.length - 1, kase.progress + 1))]; if (map && map.selectPlace) map.selectPlace(pid); closeLayer(); } } }, [ico("map", 18), " Show on map"]) : null
         ]),
         evidence
       ]);
@@ -1434,7 +1476,7 @@
       el("div", { class: "em-head" }, [hrow("FROM", cid.anonymous ? "Unknown sender" : who(m)), hrow("TO", "HQ Analyst"), hrow("SUBJECT", m.subject), hrow("CLASSIFICATION", cls), hrow("DATE", whenTxt)]),
       relLine,
       el("div", { class: "em-memo", id: "emailMemo" }, m.body),
-      evidence ? el("div", { class: "em-attach" }, [el("div", { class: "em-attach-h" }, "📎 Evidence attached"), evidence]) : null
+      evidence ? el("div", { class: "em-attach" }, [el("div", { class: "em-attach-h" }, [ico("clip", 18), " Evidence attached"]), evidence]) : null
     ]);
   }
   var ringEl = null;
@@ -1453,7 +1495,7 @@
     if (ringEl) ringEl.remove();
     var cid = m.callerId || { label: m.from.name }, anon = !!cid.anonymous;
     var node = el("div", { class: "ring" + (anon ? " anon" : ""), role: "alert" }, [
-      el("div", { class: "ring-t" }, [anon ? "🕶️ Incoming call · anonymous tip" : "📞 Incoming call", el("b", null, anon ? "Unknown caller" : who(m)), el("span", null, anon ? "Number withheld" : [cid.sub, cid.number].filter(Boolean).join(" · "))]),
+      el("div", { class: "ring-t" }, [[ico(anon ? "mask" : "phone", 18), anon ? " Incoming call · anonymous tip" : " Incoming call"], el("b", null, anon ? "Unknown caller" : who(m)), el("span", null, anon ? "Number withheld" : [cid.sub, cid.number].filter(Boolean).join(" · "))]),
       el("button", { class: "btn pink", on: { click: function () { node.remove(); ringEl = null; view.autoplay = m.id; markRead(m); openDrawer(m.id); } } }, "Answer"),
       el("button", { class: "btn", on: { click: function () { node.remove(); ringEl = null; render(); } } }, "Later")
     ]);
@@ -1461,13 +1503,29 @@
     setTimeout(function () { if (node.parentNode) { node.remove(); if (ringEl === node) ringEl = null; } }, 20000);
   }
 
-  function renderLabs() {
-    var out = SLOTS.list().map(function (s) {
+  function cipherHelp() {
+    var notes = SF.getEntries("ciphers"), box = el("div", { class: "fb-detail scroll", id: "cipherHelpBody" });
+    var list = el("div", { class: "fb-list scroll" }, notes.map(function (n) { return el("button", { class: "focusbtn", "data-note": n.id, on: { click: function () { noteDetail(box, n.id); } } }, n.title); }));
+    openLayer(el("div", { class: "sheet wide", id: "cipherHelp" }, [
+      el("div", { class: "ph-row" }, [el("h1", { style: "margin:0" }, "Ciphers: how they work"), el("button", { class: "btn", id: "cipherHelpClose", on: { click: closeLayer } }, "Close")]),
+      el("div", { class: "fb-split" }, [list, box])
+    ]));
+    if (notes[0]) noteDetail(box, notes[0].id);
+  }
+  // Labs is its own pop-up: it opens the same way with or without a case, and Esc / Close dismiss it.
+  function openLabs() {
+    closeSide(); if (view.drawer) closeDrawer(); closeCityPanels();
+    openLayer(el("div", { class: "sheet wide", id: "labsSheet", role: "dialog", "aria-label": "Labs" }, renderLabs(true)));
+  }
+  function renderLabs(withClose) {
+    var helpBtn = el("button", { class: "btn q-help", id: "labsHelp", "aria-label": "Help with ciphers", title: "Ciphers help", on: { click: cipherHelp } }, [ico("help", 22), " Ciphers"]);
+    var helpRow = el("div", { class: "labs-head" }, [el("b", null, "Labs"), el("span", { class: "labs-acts" }, [helpBtn, withClose ? el("button", { class: "btn", id: "labsClose", on: { click: closeLayer } }, "Close") : null])]);
+    var out = [helpRow].concat(SLOTS.list().map(function (s) {
       return el("div", { class: "cand" }, [
         el("div", null, [el("div", { class: "nm" }, s.title), el("div", { class: "mute" }, s.ready ? s.blurb : s.blurb + " Coming soon.")]),
         el("div", { class: "acts" }, [el("button", { class: "btn pink", disabled: !s.ready, on: { click: function () { SLOTS.open(s.kind, { state: state, caseId: view.caseId, onScore: function (pts) { CE.noteLab(state, pts); save(); if (s.kind === "cipher") plotEvent("cipher", {}); }, onFinish: s.kind === "unblur" ? labReward : null, leads: s.kind === "cipher" && curCase() ? CE.cipherLeads(curCase(), ctx()).slice(0, 2) : null, onLead: s.kind === "cipher" ? function (lead) { var cc = curCase(); if (cc && CE.deliverCipherLead(cc, ctx(), lead)) { save(); render(); } } : null }); } } }, s.ready ? "Open" : "Soon")])
       ]);
-    });
+    }));
     var qs = query.get("dev") ? "?dev=1" : "";
     out.push(el("div", { class: "cand" }, [el("div", null, [el("div", { class: "nm" }, "Phrasebook & news"), el("div", { class: "mute" }, "Language finder and the world ticker.")]), el("div", { class: "acts" }, [el("a", { class: "btn", href: "./hq-classic.html" + qs }, "Open")])]));
     out.push(el("div", { class: "cand" }, [el("div", null, [el("div", { class: "nm" }, "GM Suite"), el("div", { class: "mute" }, "Grown-ups only.")]), el("div", { class: "acts" }, [el("a", { class: "btn", href: "./gm-suite/midnight-agency-backend.html" }, "Open")])]));
@@ -1491,12 +1549,12 @@
         return el("button", { class: "btn q-opt" + (gone ? " gone" : "") + (tried ? " tried" : ""), "data-pid": o.pid, disabled: gone || tried ? "" : null,
           on: { click: function () {
             var r = window.ClueQuiz.answer(c, CE, quizDeps(), q.qk, o.pid);
-            if (r.correct) { quizMsg(c, q.qk, ""); sfx("click"); save(); render(); toast("✨ " + r.message + (window.ClueQuiz.allDone(c, CE, quizDeps()) ? " All clue questions solved! Plot a route to the country that's left." : "")); }
+            if (r.correct) { quizMsg(c, q.qk, ""); sfx("click"); save(); render(); toast("" + r.message + (window.ClueQuiz.allDone(c, CE, quizDeps()) ? " All clue questions solved! Plot a route to the country that's left." : "")); }
             else { quizMsg(c, q.qk, r.message); render(); }
           } } }, o.label);
       })),
       el("div", { class: "q-msg", "aria-live": "polite" }, msg || ""),
-      el("button", { class: "btn q-hint", "data-hint": q.qk, on: { click: function () { var h = window.ClueQuiz.hint(c, CE, quizDeps(), q.qk); if (h) { quizMsg(c, q.qk, "💡 " + h.text); save(); render(); } } } }, "Need a Hint?")
+      el("button", { class: "btn q-hint", "data-hint": q.qk, on: { click: function () { var h = window.ClueQuiz.hint(c, CE, quizDeps(), q.qk); if (h) { quizMsg(c, q.qk, "" + h.text); save(); render(); } } } }, "Need a Hint?")
     ]);
   }
   // While every agent is travelling and nothing is left to deduce, a quick practice question keeps the desk busy.
@@ -1509,7 +1567,7 @@
       el("h2", null, "While you wait"), el("div", { class: "q-q" }, b.question),
       el("div", { class: "q-opts" }, b.options.map(function (o) {
         return el("button", { class: "btn q-opt", "data-pid": o.pid, on: { click: function () {
-          if (o.pid === b.correctId) { QZ.bonusDone(c); view.quizMsg["bonus" + c.id] = ""; save(); render(); toast("✨ Yes! " + o.label + "!"); }
+          if (o.pid === b.correctId) { QZ.bonusDone(c); view.quizMsg["bonus" + c.id] = ""; save(); render(); toast("Yes! " + o.label + "!"); }
           else { view.quizMsg["bonus" + c.id] = "Not quite. Have another go!"; render(); }
         } } }, o.label);
       })),
@@ -1533,7 +1591,7 @@
       cand.parts.forEach(function (p) {
         var q = byKey[p.key];
         if (q && !q.direct) { if (q === nextQ || q.state.done) focus.push({ q: q, node: quizBlock(c, q) }); return; }
-        focus.push({ node: el("div", { class: "direct" }, [el("div", null, "💬 Someone says they " + p.text + "."), p.flagSrc ? el("img", { class: "flagimg", src: p.flagSrc, alt: "A flag from the clue" }) : null]) });
+        focus.push({ node: el("div", { class: "direct" }, [el("div", null, [ico("talk", 18), " Someone says they " + p.text + "."]), p.flagSrc ? el("img", { class: "flagimg", src: p.flagSrc, alt: "A flag from the clue" }) : null]) });
       });
       var solved = focus.filter(function (f) { return f.q && f.q.state.done; }), live = focus.filter(function (f) { return !(f.q && f.q.state.done); });
       out.push(el("div", { class: "card focuscard", id: "focusCard" }, [
@@ -1601,7 +1659,7 @@
         el("div", { class: "acts" }, [
           a.status === "onScene" && a.assignment && a.assignment.caseId === c.id ? el("button", { class: "btn pink", on: { click: function () { delete view.dismissed[id]; focusSheet(c, a); } } }, "Orders") : null,
           a.status !== "traveling" ? el("button", { class: "btn pink", "data-plot": id, "aria-label": "Plot route for " + d.name, on: { click: function () { startPlot(id, null); } } }, "Plot Route") : null,
-          c ? el("button", { class: "btn", "data-call": id, "aria-label": "Call " + d.name, on: { click: function () { agentCheckin(id); } } }, "📞 Call") : null
+          c ? el("button", { class: "btn", "data-call": id, "aria-label": "Call " + d.name, on: { click: function () { agentCheckin(id); } } }, [ico("phone", 18), " Call"]) : null
         ])
       ]);
     });
@@ -1609,7 +1667,7 @@
     if (lockedAgents.length) {
       var d0 = lockedAgents[0], rk0 = d0.unlock.rank && MA.RANKS[d0.unlock.rank - 1];
       var why0 = d0.unlock.solved ? "Next agent joins after " + d0.unlock.solved + " solved cases." : rk0 ? "Next agent joins at " + rk0.name + " rank." : "Next agent joins when a base opens in " + d0.homeRegion + ".";
-      out.push(el("div", { class: "agent locked", id: "lockedAgents" }, [el("div", { class: "badge" }, "❔"), el("div", null, [el("div", { style: "font-weight:800" }, lockedAgents.length + " more agent" + (lockedAgents.length === 1 ? "" : "s") + " to meet"), el("div", { class: "mute" }, why0)]), null]));
+      out.push(el("div", { class: "agent locked", id: "lockedAgents" }, [el("div", { class: "badge" }, ico("help", 22)), el("div", null, [el("div", { style: "font-weight:800" }, lockedAgents.length + " more agent" + (lockedAgents.length === 1 ? "" : "s") + " to meet"), el("div", { class: "mute" }, why0)]), null]));
     }
     return out;
   }
@@ -1694,7 +1752,7 @@
       ]) : (ring ? el("div", { class: "fb-row" }, [el("b", null, "Gang: "), ring.name + (ring.motto ? " — " + ring.motto : "")]) : null),
       hk ? el("div", { class: "fb-row quirk" }, [el("b", null, "Quirk: "), hk.quirk]) : null,
       haunts.length ? el("div", { class: "fb-row" }, [el("b", null, "Known haunts: "), haunts.join(", ")]) : null,
-      el("div", { class: "fb-row" }, [el("b", null, "Record: "), prior ? "Caught before ×" + prior + " · fingerprints on file 🖐️" : "No arrests yet · no fingerprints on file"])
+      el("div", { class: "fb-row" }, [el("b", null, "Record: "), prior ? "Caught before ×" + prior + " · fingerprints on file" : "No arrests yet · no fingerprints on file"])
     ]);
   }
   // Dossier pop-up: re-drawn by render() while it is open so pins and reports stay current.
@@ -1714,18 +1772,17 @@
       ])
     ]));
   }
-  function openDossier(tab) { view.dossier = true; view.dtab = tab || view.dtab || "suspect"; drawDossier(); }
+  function openDossier(tab) { view.dossier = true; view.dtab = tab || (view.dtab === "labs" ? "suspect" : view.dtab) || "suspect"; drawDossier(); }
   function closeDossier() { view.dossier = false; closeLayer(); render(); }
   function drawDossier() {
     var c = curCase(); if (!c) { view.dossier = false; closeLayer(); return; }
     var old = document.querySelector("#dossierSheet .dossier-body"), keep = old ? old.scrollTop : 0;
     openLayer(el("div", { class: "sheet", id: "dossierSheet", style: "width:min(760px,100%)" }, [
-      fileTab(["MIDNIGHT AGENCY", "CASE #" + c.number, "SUSPECT DOSSIER"]),
-      el("div", { class: "row", style: "justify-content:space-between;margin-bottom:6px" }, [el("h1", { style: "margin:0" }, "Suspect dossier"), el("button", { class: "btn", id: "dossierClose", on: { click: closeDossier } }, "Close")]),
-      el("div", { class: "seg dtabs", id: "dossierTabs", role: "tablist" }, [["suspect", "Suspect"], ["clues", "Clues"], ["labs", "Labs"], ["history", "History"]].map(function (t) {
+      el("div", { class: "row", style: "justify-content:space-between;align-items:flex-start;flex-wrap:nowrap;margin-bottom:6px;gap:10px" }, [el("div", { style: "min-width:0;flex:1 1 auto" }, [el("div", { class: "mute", id: "dossierKicker" }, "Case #" + c.number + " · Case file"), el("h1", { style: "margin:0", id: "dossierTitle" }, c.title)]), el("button", { class: "btn", id: "dossierClose", style: "flex:none", on: { click: closeDossier } }, "Close")]),
+      el("div", { class: "dtabrow" }, [el("div", { class: "seg dtabs", id: "dossierTabs", role: "tablist" }, [["suspect", "Suspect"], ["clues", "Clues"], ["history", "History"]].map(function (t) {
         return el("button", { class: view.dtab === t[0] ? "on" : "", role: "tab", "aria-selected": view.dtab === t[0] ? "true" : "false", "data-dtab": t[0], on: { click: function () { view.dtab = t[0]; drawDossier(); } } }, [t[1], t[0] === "clues" && pendingQuiz(c) ? el("i", { class: "dot", "aria-hidden": "true" }) : null]);
-      })),
-      el("div", { class: "dossier-body" }, view.dtab === "clues" ? [el("button", { class: "btn gold briefbtn", id: "dossierBriefBtn", on: { click: function () { showBrief(curCase(), "Dossier brief"); } } }, "📁 Case briefing"), renderBoard(c)] : view.dtab === "labs" ? renderLabs() : view.dtab === "history" ? c.board.length ? c.board.slice().reverse().map(function (b) { return entryNode(c, b); }) : el("div", { class: "mute" }, "Nothing in the case history yet.") : renderWarrant(c))
+      })), el("button", { class: "btn briefbtn", id: "dossierBriefBtn", on: { click: function () { showBrief(curCase(), "Dossier brief"); } } }, [ico("folder", 18), " Case briefing"])]),
+      el("div", { class: "dossier-body" }, view.dtab === "clues" ? [renderBoard(c)] : view.dtab === "history" ? c.board.length ? c.board.slice().reverse().map(function (b) { return entryNode(c, b); }) : el("div", { class: "mute" }, "Nothing in the case history yet.") : renderWarrant(c))
     ]));
     var nb = document.querySelector("#dossierSheet .dossier-body"); if (nb) nb.scrollTop = keep;
   }
@@ -1794,7 +1851,7 @@
   function chiefBeat(kind, seed) {
     var D = window.Dialogue; if (!D) return null;
     var line = D.pick(D.CHIEF[kind] || [], String(seed) + kind); if (!line) return null;
-    view.chiefLine = { kind: kind, text: line, at: Date.now() }; chiefSpeak(line); toast("🎙️ The Chief: " + line); return line;
+    view.chiefLine = { kind: kind, text: line, at: Date.now() }; chiefSpeak(line); toast("The Chief: " + line); return line;
   }
   function briefFor(c) {
     return CB.build(c, {
@@ -1829,7 +1886,7 @@
       var pl = beat.place, t = IC.localTime(pl.tz), wx = el("span", { class: "ds-wx" }, "Checking the weather...");
       if (window.CityVisual) card.appendChild(window.CityVisual.hero(pl, { isDay: t.isDay }));
       card.appendChild(el("h2", { class: "ds-h" }, pl.city + ", " + pl.country));
-      card.appendChild(el("div", { class: "ds-meta" }, [el("span", null, "🕒 " + t.text + (t.isDay ? " · daytime" : " · night")), wx]));
+      card.appendChild(el("div", { class: "ds-meta" }, [el("span", null, t.text + (t.isDay ? " · daytime" : " · night")), wx]));
       card.appendChild(el("div", null, [el("b", null, "Where: "), pl.city + ", " + pl.country + " (" + beat.siteName + ")"]));
       card.appendChild(el("div", { class: "ds-hook" }, [el("b", null, "What: "), beat.hook]));
       IC.fetchWeather(pl).then(function (w) { var cu = w.current, d = IC.wx(cu.code); wx.textContent = (w.estimate ? "≈ " : "") + cu.temp + "°C" + (w.estimate ? "" : " · " + d[0]); }).catch(function () { wx.textContent = ""; });
@@ -1845,7 +1902,7 @@
     } else if (beat.id === "gang") {
       card.appendChild(el("div", { class: "ds-gang " + (beat.known ? "known" : "unknown") }, [
         el("div", { class: "ds-stamp" }, beat.known ? "KNOWN SYNDICATE" : "TRAIL OPEN"),
-        el("div", { class: "ds-crest", "aria-hidden": "true" }, beat.known ? "🕶️" : "❓"),
+        el("div", { class: "ds-crest", "aria-hidden": "true" }, ico(beat.known ? "mask" : "help", 40)),
         el("h2", { class: "ds-h", id: "dsGangName" }, beat.known ? beat.ring.name : "UNIDENTIFIED CREW"),
         beat.known ? el("div", { class: "ds-motto" }, "“" + (beat.ring.motto || "") + "”") : el("div", { class: "ds-motto" }, "Nobody has claimed this one. Follow the clues and the crew will show itself."),
         beat.known && beat.ring.specialty ? el("div", null, [el("b", null, "Known for: "), beat.ring.specialty]) : null
@@ -1871,11 +1928,11 @@
       beats.forEach(function (b, i) { dots.appendChild(el("button", { class: "ds-dot" + (i === ix ? " on" : ""), "aria-label": "Step " + (i + 1) + ": " + b.title, "aria-selected": i === ix ? "true" : "false", on: { click: function () { ix = i; draw(true); } } }, String(i + 1))); });
       body.appendChild(el("div", { class: "ds-step mute" }, "Step " + (ix + 1) + " of " + beats.length + " · " + beat.title));
       body.appendChild(dossierCard(beat, c));
-      body.appendChild(el("div", { class: "ds-primer" }, "🎙️ " + beat.primer));
+      body.appendChild(el("div", { class: "ds-primer" }, beat.primer));
       body.appendChild(el("div", { class: "ds-ctl" }, [
         el("button", { class: "btn", id: "dsBack", disabled: ix === 0, on: { click: function () { ix = Math.max(0, ix - 1); draw(true); } } }, "◀ Back"),
-        el("button", { class: "btn", id: "dsReplay", on: { click: function () { primerMuted ? (primerMuted = false, savePrimerMute(), draw(false), speakBeat()) : speakBeat(); } } }, "🔁 Replay"),
-        el("button", { class: "btn", id: "dsMute", "aria-pressed": primerMuted ? "true" : "false", on: { click: function () { primerMuted = !primerMuted; savePrimerMute(); if (primerMuted) stopSpeech(); else speakBeat(); draw(false); } } }, primerMuted ? "🔇 Voice off" : "🔊 Voice on"),
+        el("button", { class: "btn", id: "dsReplay", on: { click: function () { primerMuted ? (primerMuted = false, savePrimerMute(), draw(false), speakBeat()) : speakBeat(); } } }, "Replay"),
+        el("button", { class: "btn", id: "dsMute", "aria-pressed": primerMuted ? "true" : "false", on: { click: function () { primerMuted = !primerMuted; savePrimerMute(); if (primerMuted) stopSpeech(); else speakBeat(); draw(false); } } }, primerMuted ? "Voice off" : "Voice on"),
         last ? el("button", { class: "btn pink", id: "dsDispatch", disabled: !beat.agent, on: { click: function () { close(); send(c.id, beat.placeId); } } }, "Plot route")
              : el("button", { class: "btn pink", id: "dsNext", on: { click: function () { ix += 1; draw(true); } } }, "Next ▶")
       ]));
@@ -1897,12 +1954,17 @@
     if (CE.activeCases(state).length || p.stars > 0 || p.solved > 0) { MA.writePlayer({ onboarded: true }); return; }   // existing save: skip
     if (p.onboarded && !force) return;
     if (obRing) obRing.remove();
-    var node = el("div", { class: "ring", id: "obRing", role: "alert" }, [
-      el("div", { class: "ring-t" }, ["📞 Incoming call", el("b", null, "The Chief"), el("span", null, "Midnight Agency HQ")]),
-      el("button", { class: "btn pink", id: "obAnswer", on: { click: function () { node.remove(); obRing = null; welcomeSheet(pl); } } }, "Answer"),
-      el("button", { class: "btn", id: "obLater", on: { click: function () { node.remove(); obRing = null; } } }, "Later")
+    var node = el("div", { class: "sheet chiefsheet", id: "obRing", role: "alertdialog", "aria-label": "Incoming call from The Chief" }, [
+      el("div", { class: "chief-ring" }, [ico("phone", 40, "chief-ico")]),
+      el("div", { class: "mute" }, "Incoming call"),
+      el("h1", { style: "margin:2px 0" }, "The Chief"),
+      el("div", { class: "mute" }, "Midnight Agency HQ"),
+      el("div", { class: "chief-acts" }, [
+        el("button", { class: "btn pink", id: "obAnswer", on: { click: function () { closeLayer(); obRing = null; welcomeSheet(pl); } } }, "Answer"),
+        el("button", { class: "btn", id: "obLater", on: { click: function () { closeLayer(); obRing = null; } } }, "Later")
+      ])
     ]);
-    obRing = node; document.body.appendChild(node);
+    obRing = node; openLayer(node);
   }
   // Lab reward: a good Flag Unblur game earns agency trust and ONE extra clue for the current case (never twice per case).
   function labReward(sum) {

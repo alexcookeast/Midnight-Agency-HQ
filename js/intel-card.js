@@ -4,12 +4,23 @@
   "use strict";
   var KEY = "midnight_agency_wx_v1", TTL = 3 * 3600 * 1000;
   var WX = {
-    0: ["Clear", "☀️"], 1: ["Mostly clear", "🌤️"], 2: ["Partly cloudy", "⛅"], 3: ["Cloudy", "☁️"], 45: ["Fog", "🌫️"], 48: ["Freezing fog", "🌫️"],
-    51: ["Light drizzle", "🌦️"], 53: ["Drizzle", "🌦️"], 55: ["Heavy drizzle", "🌧️"], 61: ["Light rain", "🌦️"], 63: ["Rain", "🌧️"], 65: ["Heavy rain", "🌧️"],
-    66: ["Freezing rain", "🌧️"], 67: ["Freezing rain", "🌧️"], 71: ["Light snow", "🌨️"], 73: ["Snow", "❄️"], 75: ["Heavy snow", "❄️"], 77: ["Snow grains", "🌨️"],
-    80: ["Showers", "🌦️"], 81: ["Showers", "🌧️"], 82: ["Heavy showers", "⛈️"], 85: ["Snow showers", "🌨️"], 86: ["Snow showers", "🌨️"], 95: ["Thunderstorm", "⛈️"], 96: ["Thunderstorm", "⛈️"], 99: ["Thunderstorm", "⛈️"]
+    0: ["Clear", "sun"], 1: ["Mostly clear", "sun"], 2: ["Partly cloudy", "part"], 3: ["Cloudy", "cloud"], 45: ["Fog", "fog"], 48: ["Freezing fog", "fog"],
+    51: ["Light drizzle", "rain"], 53: ["Drizzle", "rain"], 55: ["Heavy drizzle", "rain"], 61: ["Light rain", "rain"], 63: ["Rain", "rain"], 65: ["Heavy rain", "rain"],
+    66: ["Freezing rain", "rain"], 67: ["Freezing rain", "rain"], 71: ["Light snow", "snow"], 73: ["Snow", "snow"], 75: ["Heavy snow", "snow"], 77: ["Snow grains", "snow"],
+    80: ["Showers", "rain"], 81: ["Showers", "rain"], 82: ["Heavy showers", "storm"], 85: ["Snow showers", "snow"], 86: ["Snow showers", "snow"], 95: ["Thunderstorm", "storm"], 96: ["Thunderstorm", "storm"], 99: ["Thunderstorm", "storm"]
   };
-  function wx(code) { return WX[code] || ["Weather", "🌡️"]; }
+  var WXP = {
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
+    part: '<circle cx="8" cy="8" r="3"/><path d="M8 2v1.5M2 8h1.5M3.8 3.8l1 1M12.2 3.8l-1 1"/><path d="M8 19a4 4 0 0 1 .8-7.9A5 5 0 0 1 18.4 12 3.5 3.5 0 0 1 18 19z"/>',
+    cloud: '<path d="M7 19a4.5 4.5 0 0 1-.4-9A6 6 0 0 1 18 11a4 4 0 0 1-.5 8z"/>',
+    fog: '<path d="M4 9h16M3 13h18M6 17h12"/>',
+    rain: '<path d="M7 14a4.5 4.5 0 0 1-.4-9A6 6 0 0 1 18 6a4 4 0 0 1-.5 8z"/><path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3"/>',
+    snow: '<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/>',
+    storm: '<path d="M7 14a4.5 4.5 0 0 1-.4-9A6 6 0 0 1 18 6a4 4 0 0 1-.5 8z"/><path d="M12 14l-2.5 4h3L11 22"/>',
+    temp: '<path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0z"/>'
+  };
+  function wxSvg(kind) { var s = document.createElement("span"); s.className = "ic-svg"; s.setAttribute("aria-hidden", "true"); s.innerHTML = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (WXP[kind] || WXP.temp) + '</svg>'; return s; }
+  function wx(code) { return WX[code] || ["Weather", "temp"]; }
 
   function localTime(tz, now) {
     try {
@@ -72,7 +83,7 @@
     head.appendChild(h("div", "ic-country", (opts.countryName ? opts.countryName(place.iso2) : place.country) || place.country));
     var clock = h("div", "ic-clock"), sub = h("div", "ic-sub");
     var wxBox = h("div", "ic-wx", "Checking the sky…"), days = h("div", "ic-days");
-    var btn = h("button", "ic-fb", "📖 Open Factbook"); btn.type = "button";
+    var btn = h("button", "ic-fb", "Open Factbook"); btn.type = "button";
     btn.addEventListener("click", function () { if (opts.onFactbook) opts.onFactbook(place.iso2); });
     host.appendChild(head); if (opts.hero) host.appendChild(opts.hero(place));
     host.appendChild(clock); host.appendChild(sub); host.appendChild(wxBox); host.appendChild(days);
@@ -97,13 +108,13 @@
         wxBox.appendChild(h("span", "ic-temp", "≈ " + c.temp + "°C"));
         wxBox.appendChild(h("span", "ic-desc", "Offline estimate for this time of year"));
       } else {
-        wxBox.appendChild(h("span", "ic-ico", d[1])); wxBox.appendChild(h("span", "ic-temp", c.temp + "°C")); wxBox.appendChild(h("span", "ic-desc", d[0] + (w.stale ? " (last saved)" : "")));
+        var wi = h("span", "ic-ico"); wi.appendChild(wxSvg(d[1])); wxBox.appendChild(wi); wxBox.appendChild(h("span", "ic-temp", c.temp + "°C")); wxBox.appendChild(h("span", "ic-desc", d[0] + (w.stale ? " (last saved)" : "")));
       }
       days.innerHTML = "";
       (w.days || []).forEach(function (x) {
         var dd = new Date(x.date + "T12:00:00"), cell = h("div", "ic-day");
         cell.appendChild(h("div", "ic-dn", dd.toLocaleDateString("en-GB", { weekday: "short" })));
-        cell.appendChild(h("div", "ic-di", wx(x.code)[1]));
+        var di = h("div", "ic-di"); di.appendChild(wxSvg(wx(x.code)[1])); cell.appendChild(di);
         cell.appendChild(h("div", "ic-dt", x.hi + "° / " + x.lo + "°"));
         days.appendChild(cell);
       });

@@ -9,7 +9,7 @@
     [].concat(kids == null ? [] : kids).forEach(function (c) { if (c != null) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
     return n;
   }
-  var ROUTES = [{ id: "door", icon: "🚪", label: "Back door" }, { id: "window", icon: "🪟", label: "Window" }, { id: "subway", icon: "🚇", label: "Subway stairs" }];
+  var ROUTES = [{ id: "door", icon: "→", label: "Back door" }, { id: "window", icon: "→", label: "Window" }, { id: "subway", icon: "→", label: "Subway stairs" }];
   function sequence(rng) { var out = [], last = null; rng = rng || Math.random; while (out.length < 3) { var r = ROUTES[Math.floor(rng() * ROUTES.length) % ROUTES.length]; if (r.id !== last) { out.push(r.id); last = r.id; } } return out; }
   function render(host, o) {
     host.innerHTML = ""; var first = (o.name || "Sofia").split(" ")[0], seq = sequence(o.rng), at = 0, done = false;
@@ -28,10 +28,10 @@
       if (r.id !== seq[at]) { node.classList.add("wiggle"); say.textContent = first + ": Not that one! Tap the glowing exit."; return; }
       at += 1; if (o.sfx) o.sfx("click");
       if (at >= seq.length) { done = true; say.textContent = first + ": Every exit is blocked. Move in!"; draw();
-        body.appendChild(h("button", { class: "btn pink big", id: "finaleGo", on: { click: function () { if (o.onDone) o.onDone(); } } }, "🚨 Make the arrest ▶")); return; }
+        body.appendChild(h("button", { class: "btn pink big", id: "finaleGo", on: { click: function () { if (o.onDone) o.onDone(); } } }, "Make the arrest ▶")); return; }
       say.textContent = first + ": " + r.label + " covered! Next one!"; draw();
     }
-    host.appendChild(h("div", { class: "fin-card", id: "finaleCard" }, [o.fileTab ? o.fileTab(["MOVE IN", "BLOCK THE EXITS"], "NO TIMER") : h("div", { class: "ftab" }, "MOVE IN"), h("div", { class: "ca-talk" }, [h("div", { class: "ca-av", "aria-hidden": "true" }, "🕵️"), say]), body]));
+    host.appendChild(h("div", { class: "fin-card", id: "finaleCard" }, [o.fileTab ? o.fileTab(["MOVE IN", "BLOCK THE EXITS"], "NO TIMER") : h("div", { class: "ftab" }, "MOVE IN"), h("div", { class: "ca-talk" }, [h("div", { class: "ca-av", "aria-hidden": "true" }, "A"), say]), body]));
     draw(); if (o.speak) o.speak(say.textContent);
   }
   global.FinaleUI = { render: render, sequence: sequence, ROUTES: ROUTES };

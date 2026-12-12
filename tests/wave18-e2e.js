@@ -13,8 +13,8 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     await page.addInitScript(() => { try { localStorage.setItem("ma_desk_sound", "on"); } catch (e) {} window.__spoken = [];
       window.SpeechSynthesisUtterance = function (t) { this.text = t; };
       Object.defineProperty(window, "speechSynthesis", { configurable: true, value: { speak: u => window.__spoken.push(u.text), cancel() {}, getVoices() { return []; }, speaking: false, addEventListener() {} } }); });
-    await page.goto("http://localhost:8144/player-dashboard.html?dev=1&speed=30&counter=0"); await page.waitForSelector(".cm-country");
-    await page.evaluate(() => { MidnightAgencyConfig.writePlayer({ onboarded: true }); AgentRoster.luckyBreakChance = () => 0; }); await page.click("text=Take a new case"); await page.waitForSelector(".rcard");
+    await page.goto("http://localhost:8144/player-dashboard.html?dev=1&speed=30&counter=0"); await page.waitForSelector(".cm-country"); await page.waitForTimeout(700); await page.evaluate(() => { const l = document.getElementById("obLater"); if (l) l.click(); }); 
+    await page.evaluate(() => { (MidnightAgencyConfig.writePlayer({ onboarded: true }), (() => { if (document.getElementById("obRing")) document.getElementById("layer").innerHTML = ""; })()); AgentRoster.luckyBreakChance = () => 0; }); await page.click("text=Take a new case"); await page.waitForSelector(".rcard");
     await page.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; document.querySelectorAll(".ring,#callVeil").forEach(e => e.remove()); }); await page.waitForTimeout(1000);
     return { ctx, page };
   }
@@ -24,7 +24,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     // ---- header
     const h = await page.evaluate(() => { const bar = document.getElementById("bar"), q = s => document.querySelector(s), btn = id => document.getElementById(id), txt = id => btn(id) && btn(id).textContent.replace(/\s+/g, " ").trim(),
       r = bar.getBoundingClientRect(), kids = [...bar.children].map(e => e.getBoundingClientRect());
-      return { cluster: !!(q(".brandcluster #brandLogo") && q(".brandcluster #agentChip")), labsInBar: !!bar.querySelector("#labsBtn"), noBrief: !btn("dossierBtn"), noCaseBtnInBar: ![...bar.querySelectorAll("button")].some(x => x.textContent.trim() === "+ Case"),
+      return { cluster: !!(q("#agentChip #brandLogo") && q("#agentChip .who-name")), labsInBar: !!bar.querySelector("#labsBtn"), noBrief: !btn("dossierBtn"), noCaseBtnInBar: ![...bar.querySelectorAll("button")].some(x => x.textContent.trim() === "+ Case"),
         dev: !!btn("devBtn"), comms: txt("commsBtn"), fb: txt("factbookBtn"), commsSize: btn("commsBtn").getBoundingClientRect(), fbSize: btn("factbookBtn").getBoundingClientRect(), barH: r.height, overflowX: document.documentElement.scrollWidth <= innerWidth, offscreen: kids.some(k => k.right > innerWidth + 1) }; });
     ok(h.cluster, tag + "logo and New Recruit badge share one top-bar cluster");
     ok(h.labsInBar && h.noBrief && h.noCaseBtnInBar && h.dev, tag + "Labs is in the header, Dossier Brief is merged away, + Case moved behind the dev panel");
@@ -48,10 +48,10 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     await page.click("#drawer .drawer-h button:last-child"); await page.waitForTimeout(300);
     // ---- Dossier: one height across all tabs; labelled traits; close labels
     await page.click("#caseBtn"); await page.waitForSelector("#dossierSheet");
-    const heights = {}; for (const t of ["Suspect", "Clues", "Labs", "History"]) { await page.click('#dossierTabs button:has-text("' + t + '")'); await page.waitForTimeout(250); heights[t] = await page.evaluate(() => { const r = document.getElementById("dossierSheet").getBoundingClientRect(); return { h: Math.round(r.height), top: Math.round(r.top), fits: r.bottom <= innerHeight + 1 }; }); }
+    const heights = {}; for (const t of ["Suspect", "Clues", "History"]) { await page.click('#dossierTabs button:has-text("' + t + '")'); await page.waitForTimeout(250); heights[t] = await page.evaluate(() => { const r = document.getElementById("dossierSheet").getBoundingClientRect(); return { h: Math.round(r.height), top: Math.round(r.top), fits: r.bottom <= innerHeight + 1 }; }); }
     const hs = Object.values(heights);
     ok(hs.every(x => x.h === hs[0].h && x.top === hs[0].top && x.fits), tag + "the Dossier keeps one height and position on every tab: " + JSON.stringify(heights));
-    await page.click('#dossierTabs button:has-text("Clues")'); ok(await page.locator("#dossierBriefBtn").count() === 1, tag + "the case briefing lives inside Clues (one button, not two)");
+    await page.click('#dossierTabs button:has-text("Clues")'); ok(await page.locator("#dossierBriefBtn").count() === 1, tag + "the case briefing button sits on the Clues tab row (one button, not two)");
     await page.click('#dossierTabs button:has-text("Suspect")'); await page.waitForTimeout(200);
     if (await page.locator(".sus").count()) { await page.locator(".sus").first().click(); await page.waitForSelector("#traitGrid"); }
     const tg = await page.evaluate(() => { const g = document.getElementById("traitGrid"); return g ? { keys: [...g.querySelectorAll(".tg-k")].map(e => e.textContent), vals: [...g.querySelectorAll(".tg-v")].map(e => e.textContent), chips: document.querySelectorAll("#dossierSheet .tchip").length, labelled: [...document.querySelectorAll("#dossierSheet .trait")].every(e => /^[A-Z][A-Za-z ]+: /.test(e.textContent.trim())) } : null; });

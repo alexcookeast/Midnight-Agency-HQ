@@ -25,8 +25,8 @@
     function castVoice() { var v = window.CastStore ? window.CastStore.voice(String(caller.portrait || "").toLowerCase()) : null, r = {}; if (v && v.pitch) r.pitch = v.pitch; if (v && v.rate) r.rate = v.rate; return r; }
     function avatar(speaking) {
       var CS0 = window.CastStore, pic = CS0 && CS0.portrait(String(caller.portrait || "").toLowerCase(), caller.mood || "briefing");
-      if (pic) { var im = h("img", { class: "cast-face call", src: pic, alt: caller.name || "" }); im.addEventListener("error", function () { im.replaceWith(h("span", { class: "mug" }, caller.badge || "📞")); }); return im; }
-      var node = SO && SO.node ? SO.node(caller.profile || { portrait: caller.portrait || caller.name, displayName: caller.name }, { size: 96, frame: caller.frame || "call", label: caller.name, layers: caller.layers || [], breathe: true }) : h("span", { class: "mug" }, caller.badge || "📞");
+      if (pic) { var im = h("img", { class: "cast-face call", src: pic, alt: caller.name || "" }); im.addEventListener("error", function () { im.replaceWith(h("span", { class: "mug" }, caller.badge || "HQ")); }); return im; }
+      var node = SO && SO.node ? SO.node(caller.profile || { portrait: caller.portrait || caller.name, displayName: caller.name }, { size: 96, frame: caller.frame || "call", label: caller.name, layers: caller.layers || [], breathe: true }) : h("span", { class: "mug" }, caller.badge || "HQ");
       if (speaking && node.setSpeaking) node.setSpeaking(true);
       return node;
     }
@@ -35,7 +35,7 @@
       function once() { if (closed) return; if (sound && CA) CA.chime(caller.voice && caller.voice.ring); if (++n < 3) ringTimer = setTimeout(once, 1700); }
       veil.innerHTML = "";
       veil.appendChild(h("div", { class: "sheet callsheet" }, [
-        h("div", { class: "mute" }, "📞 Incoming call"), h("h1", null, caller.name), h("div", { class: "callbadge" }, caller.badge || "📞"),
+        h("div", { class: "mute" }, "Incoming call"), h("h1", null, caller.name), h("div", { class: "callbadge" }, caller.badge || "HQ"),
         h("div", { class: "row", style: "justify-content:center;gap:12px" }, [
           h("button", { class: "btn pink", id: "callAnswer", on: { click: function () { clearTimeout(ringTimer); talk(); } } }, "Answer"),
           h("button", { class: "btn", id: "callLater", on: { click: function () { close(false); } } }, "Later")])]));
@@ -47,7 +47,7 @@
       var av = avatar(true), wave = h("canvas", { class: "callwave", width: "420", height: "60" });
       veil.innerHTML = "";
       var sheet = h("div", { class: "sheet callsheet", id: o.sheetId || "callSheet" }, [
-        h("div", { class: "row", style: "gap:14px;align-items:center" }, [av, h("div", null, [h("div", { class: "mute" }, o.outgoing ? "📞 You called · connected" : "📞 On the line"), h("h1", { style: "margin:0" }, caller.name)])]),
+        h("div", { class: "row", style: "gap:14px;align-items:center" }, [av, h("div", null, [h("div", { class: "mute" }, o.outgoing ? "You called · connected" : "On the line"), h("h1", { style: "margin:0" }, caller.name)])]),
         wave, cap, h("div", { id: "callReplies" })]);
       veil.appendChild(sheet); showReplies();   // answers are tappable straight away; a child never has to wait out the speech
       var ended = function () { if (closed) return; if (av.setSpeaking) av.setSpeaking(false); if (s.ended) setTimeout(finish, 500); };   // last line done: hang up by itself
@@ -58,16 +58,16 @@
     function showReplies() {
       var box = veil.querySelector("#callReplies"); if (!box || closed) return;
       if (s.ended) { box.innerHTML = ""; box.appendChild(h("button", { class: "btn pink", id: "callEnd", on: { click: function () { finish(); } } }, "Hang up")); return; }
-      var status = h("div", { class: "mute", id: "callVoiceMsg", "aria-live": "polite" }, "Tap an answer" + (VI && VI.supported() ? " or press 🎤 and speak." : "."));
+      var status = h("div", { class: "mute", id: "callVoiceMsg", "aria-live": "polite" }, "Tap an answer" + (VI && VI.supported() ? " or press Speak." : "."));
       var btns = CS.replies(s).map(function (r) { return h("button", { class: "btn callreply", "data-reply": r.id, id: (o.idPrefix || "call") + r.id.charAt(0).toUpperCase() + r.id.slice(1), on: { click: function () { pick(r.id, "tap"); } } }, r.label); });
-      var mic = h("button", { class: "btn gold", id: "callMic", "aria-label": "Answer by voice", on: { click: function () { listen(status, mic); } } }, "🎤 Speak");
+      var mic = h("button", { class: "btn gold", id: "callMic", "aria-label": "Answer by voice", on: { click: function () { listen(status, mic); } } }, "Speak");
       if (!VI || !VI.supported()) { mic.setAttribute("disabled", ""); mic.title = VI ? VI.reasonText("unsupported") : ""; }
       box.innerHTML = ""; [].concat(btns, [mic, status]).forEach(function (b) { box.appendChild(b); });
     }
     function listen(status, mic) {
-      if (listening || closed) return; listening = true; mic.textContent = "🎤 Listening…"; mic.classList.add("on");
+      if (listening || closed) return; listening = true; mic.textContent = "Listening…"; mic.classList.add("on");
       VI.listen(CS.intents(s), { ms: (s.script.nodes[s.at].listenMs) || 7000, onHeard: function (t) { status.textContent = "I heard: " + t; } }).then(function (r) {
-        listening = false; if (closed) return; mic.textContent = "🎤 Speak"; mic.classList.remove("on");
+        listening = false; if (closed) return; mic.textContent = "Speak"; mic.classList.remove("on");
         if (r.ok) pick(r.id, "voice"); else status.textContent = VI.reasonText(r.reason);   // the buttons are still right there
       });
     }

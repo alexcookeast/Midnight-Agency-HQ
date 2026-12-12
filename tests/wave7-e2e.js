@@ -10,7 +10,7 @@ const hit = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + 
   page.on("pageerror", e => errs.push(e.message)); page.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
   await page.route(/open-meteo/, r => r.abort()); await page.addInitScript(() => { try { localStorage.setItem("ma_desk_sound", "off"); } catch (e) {} });
   await page.goto("http://localhost:8137/player-dashboard.html?dev=1&layout=classic&speed=30"); await page.waitForSelector(".cm-country");
-  await page.evaluate(() => MidnightAgencyConfig.writePlayer({ onboarded: true })); await page.click("text=Take a new case"); await page.waitForTimeout(250);
+  await page.evaluate(() => (MidnightAgencyConfig.writePlayer({ onboarded: true }), (() => { if (document.getElementById("obRing")) document.getElementById("layer").innerHTML = ""; })())); await page.click("text=Take a new case"); await page.waitForTimeout(250);
   await page.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; });
   // ---- departure board + card: no overprint, fits the map
   for (const id of ["c-ca-quebec-city", "c-us-philadelphia"]) {
@@ -43,7 +43,7 @@ const hit = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + 
   for (const pid of opts) { const btn = page.locator(`.quiz[data-qk="${qk}"] .q-opt[data-pid="${pid}"]`); if (!(await btn.count()) || await btn.isDisabled()) continue; const ruledBefore = await page.evaluate(() => Object.keys(Object.values(__desk.state().cases)[0].ruledOut || {}).length); await btn.click(); await page.waitForTimeout(150);
     const done = await page.locator(`.quiz.done[data-qk="${qk}"]`).count(); if (done) { const ruledAfter = await page.evaluate(() => Object.keys(Object.values(__desk.state().cases)[0].ruledOut || {}).length); ok(ruledAfter >= ruledBefore, "a right answer rules countries out (" + ruledBefore + " → " + ruledAfter + ")"); break; }
     const msg = await page.locator(`.quiz[data-qk="${qk}"] .q-msg`).innerText(); ok(/try|again|not quite|close/i.test(msg), "a wrong answer gets a friendly retry: " + msg); sawWrong = true;
-    await page.locator(`.quiz[data-qk="${qk}"] .q-hint`).click(); await page.waitForTimeout(100); const hm = await page.locator(`.quiz[data-qk="${qk}"] .q-msg`).innerText(); ok(/💡/.test(hm), "Need a Hint? gives a nudge: " + hm.slice(0, 60)); }
+    await page.locator(`.quiz[data-qk="${qk}"] .q-hint`).click(); await page.waitForTimeout(100); const hm = await page.locator(`.quiz[data-qk="${qk}"] .q-msg`).innerText(); ok(/not the answer|Hint|nudge/i.test(hm) && !/[\u{1F300}-\u{1FAFF}]/u.test(hm), "Need a Hint? gives a nudge (no emoji): " + hm.slice(0, 60)); }
   ok(await page.locator(`.quiz.done[data-qk="${qk}"]`).count() === 1, "the question ends up solved without any lockout");
   ok(await page.locator(".q-hint").evaluateAll(els => els.every(e => e.getBoundingClientRect().height >= 40)), "hint buttons are finger-sized");
   // ---- same-city dispatch resolves instantly; a trivial step never leaves the desk idle

@@ -666,8 +666,10 @@ i.dot { display:inline-block; width:10px; height:10px; margin-left:4px; border-r
 .intel-x { position:sticky; top:0; z-index:3; float:right; margin:0 0 6px 8px; min-height:44px; min-width:64px; }
 .intel-backdrop { position:fixed; inset:var(--barh) 0 0 0; z-index:29; background:rgba(5,9,18,.35); display:none; }
 .intel-backdrop.on { display:block; }
-.brandcluster { display:inline-flex; align-items:center; gap:8px; padding:3px 10px 3px 6px; border-radius:14px; background:rgba(18,25,42,.88); border:1px solid var(--line); flex:none; min-width:0; }
-.brandcluster .brand { height:34px; width:auto; }
+.brandcluster { display:inline-flex; align-items:center; gap:10px; padding:2px 8px 2px 2px; border:0; background:none; color:var(--ink); flex:none; min-width:0; min-height:44px; text-align:left; border-radius:10px; }
+.brandcluster:focus-visible { outline:2px solid var(--pink); outline-offset:2px; }
+.brandcluster .brand { height:36px; width:auto; }
+.brandcluster .who { display:flex; flex-direction:column; line-height:1.15; } .brandcluster .who-name { font-size:15px; } .brandcluster .who-rank { font-size:12px; color:var(--gold); }
 .iconbtn { position:relative; min-width:44px; min-height:44px; padding:0 10px; font-size:20px; }
 .iconbtn .ndot { position:absolute; top:-4px; right:-4px; min-width:18px; height:18px; padding:0 4px; border-radius:9px; background:#F59E0B; color:#0B1220; font:900 11px/18px system-ui,sans-serif; text-align:center; font-style:normal; }
 .iconbtn.has-new { box-shadow:0 0 0 2px #F59E0B inset; }
@@ -773,3 +775,43 @@ i.dot { display:inline-block; width:10px; height:10px; margin-left:4px; border-r
 .cmap[data-fx-tier="tablet"] .cm-lm-shape { stroke-width:2.6; }
 @media (prefers-reduced-motion:reduce) { .cm-scanbar { animation:none !important; display:none; } }
 .fb-ico { display:inline-flex; vertical-align:middle; } .fb-ico svg { display:block; }
+
+/* ---- Wave 21: vector icons, Passport pop-over, Chief pop-up, Labs help ---- */
+.ui-ico { display:inline-flex; vertical-align:middle; } .ui-ico svg { display:block; }
+.passpop { position:fixed; top:calc(var(--barh) + 4px); left:10px; z-index:55; width:min(360px,calc(100vw - 20px)); max-height:calc(100vh - var(--barh) - 16px); overflow:auto; padding:12px; border-radius:16px; background:rgba(18,25,42,.97); border:1px solid var(--line); box-shadow:0 12px 32px rgba(0,0,0,.55); }
+.ph-row { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; } .ph-row b { font-size:18px; }
+.pf-tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.pf-tile { display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 4px; border-radius:12px; background:var(--card2); border:1px solid var(--line); text-align:center; }
+.pf-ico { color:var(--pink); } .pf-n { font-size:24px; color:var(--cream); } .pf-l { font-size:12px; color:var(--mute); }
+.pf-next { margin:8px 0 4px; } .pass-st { margin:8px 0 4px; display:flex; align-items:center; gap:4px; color:var(--cream); }
+.pf-stamps { display:flex; flex-wrap:wrap; gap:6px; } .pf-stamps .stamp { padding:4px 10px; border-radius:999px; border:1px dashed var(--gold); font-size:12px; color:var(--gold); }
+.chiefsheet { text-align:center; max-width:380px; display:flex; flex-direction:column; align-items:center; gap:4px; border:2px solid var(--pink); }
+.chief-ring { width:84px; height:84px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:var(--card2); color:var(--pink); border:3px solid var(--pink); animation:ringp 1s ease-in-out infinite; }
+.chief-acts { display:flex; gap:12px; margin-top:14px; } .chief-acts .btn { min-height:48px; min-width:120px; font-size:18px; }
+@media (prefers-reduced-motion:reduce) { .chief-ring { animation:none; } }
+.labs-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; } .labs-head b { font-size:18px; }
+.q-help { min-height:44px; display:inline-flex; align-items:center; gap:6px; }
+.fb-split { display:grid; grid-template-columns:240px 1fr; gap:12px; margin-top:10px; max-height:60vh; } .fb-split .scroll { overflow:auto; max-height:60vh; }
+
+/* ---- Wave 21: city panel balance (slate / parchment / teal, no stacked strips) ---- */
+.sc-hero { height:clamp(120px,24vh,200px); border:1px solid var(--line); border-radius:16px; background:var(--card); }
+.sc-card { border:1px solid var(--line); box-shadow:none; border-radius:16px; }
+.sc-act { border:1px solid rgba(28,36,52,.35); box-shadow:none; }
+.sc-port { border:2px solid var(--pink); background:var(--ink-dk); color:var(--cream); font:900 22px/1 system-ui,sans-serif; }
+.sc-label { color:#0F766E; }
+.sc-warrant { flex:none; } .sc-warrant .sc-wpill { width:100%; }
+.empty-ico { color:var(--pink); }
+.ic-svg svg, .ic-ico svg { display:block; } .ic-ico { color:var(--cream); }
+
+/* city badge: round base, local buildings poking over the rim, hero landmark in front */
+.cm-lm-base { fill:rgba(18,25,42,.88); stroke:#2DD4BF; stroke-width:2.4; vector-effect:non-scaling-stroke; }
+.cm-lm-bld { fill:#2B3A57; stroke:#2DD4BF; stroke-width:1.2; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
+.cm-lm.route .cm-lm-base, .cm-lm.route .cm-lm-bld { stroke:#F59E0B; } .cm-lm.sel .cm-lm-base, .cm-lm.sel .cm-lm-bld { stroke:#F4EFE2; }
+.cm-lm-shape { fill:rgba(244,239,226,.9); }
+.cm-lm.route .cm-lm-shape { fill:rgba(245,158,11,.85); } .cm-lm.sel .cm-lm-shape { fill:#F4EFE2; }
+
+.labs-acts { display:inline-flex; gap:8px; }
+
+.cm-lm-base { fill:#1B2740; stroke-width:3; } .cm-lm-bld { fill:#3D5278; }
+.dtabrow { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; } .dtabrow .briefbtn { min-height:44px; margin:0; width:auto; }
+.dtabrow .briefbtn { border-color:var(--gold); color:var(--gold); font-weight:800; }

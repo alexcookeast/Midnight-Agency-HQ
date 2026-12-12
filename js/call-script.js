@@ -17,7 +17,7 @@
     var D = global.Dialogue, T = function (k, fb, v) { return D ? D.line(k, v) : fb.replace("{name}", (v && v.name) || ""); };
     var open = premade ? T("chiefWelcomePremade", "Hello, {name}. This is the Chief of the Midnight Agency. Do you accept?", { name: name }) : T("chiefWelcomeGeneral", "Welcome, recruit. This is the Chief of the Midnight Agency. Do you accept?");
     return {
-      id: premade ? "welcome-premade" : "welcome-general", caller: { name: "The Chief", badge: "🕶️", portrait: "chief", voice: VOICES.chief }, start: "open",
+      id: premade ? "welcome-premade" : "welcome-general", caller: { name: "The Chief", badge: "C", portrait: "chief", voice: VOICES.chief }, start: "open",
       nodes: {
         open: { say: open, listenMs: 8000, replies: [
           { id: "yes", label: "I accept!", words: YES, next: "yes", effects: [{ onboardingAccepted: true }, { flag: "accepted-recruit" }] },
@@ -35,7 +35,7 @@
   // Field check-in: an agent in a city reports and asks which way to look. `facts` come from the current case:
   // { agent:{name,badge}, city, country, trail:[text], rightId, choices:[{id,label,words}] } -> all optional with safe defaults.
   function checkin(o) {
-    o = o || {}; var agent = o.agent || { name: "Agent", badge: "🕵️" }, city = o.city || "the city";
+    o = o || {}; var agent = o.agent || { name: "Agent", badge: "A" }, city = o.city || "the city";
     var choices = (o.choices && o.choices.length ? o.choices : [
       { id: "market", label: "Check the market", words: ["market", "shops", "stalls"] },
       { id: "station", label: "Watch the station", words: ["station", "train", "trains"] },
@@ -82,7 +82,7 @@
     deps = deps || {}; var MA = deps.MA || global.MidnightAgencyConfig, out = [], seen = {};
     if (s.applied) return out; s.applied = true;
     s.effects.forEach(function (e) {
-      if (e.stars && MA) { MA.addStars(e.stars); out.push("+" + e.stars + " ⭐"); }
+      if (e.stars && MA) { MA.addStars(e.stars); out.push("+" + e.stars + " ★"); }
       if (e.trust && MA) { var tb = MA.read().player.trust; MA.addTrust(e.trust); if (MA.read().player.trust > tb) out.push("Agency trust up"); }   // trust is capped at 5 dots
       if (e.tip && deps.CE && deps.c) { var b = deps.CE.bonusClue(deps.c, deps.ctx || {}); if (b) out.push("The agent sent a tip. Check the case feed."); }
       if (e.flag && !seen[e.flag]) { seen[e.flag] = 1; }

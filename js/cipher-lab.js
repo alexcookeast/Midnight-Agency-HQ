@@ -199,7 +199,7 @@
       if (typeof ctx.onScore === "function") { try { ctx.onScore(g.points); } catch (e) {} }
       shell([
         el("div", { class: "cl-top" }, [el("h2", null, "Cipher Lab · report")]),
-        el("div", { class: "cl-note", id: "clResult" }, g.solved + " of " + ROUNDS + " messages cracked · " + g.points + " points" + (granted ? " · +" + granted + " ⭐" : "")),
+        el("div", { class: "cl-note", id: "clResult" }, g.solved + " of " + ROUNDS + " messages cracked · " + g.points + " points" + (granted ? " · +" + granted + " ★" : "")),
         el("div", { class: "mute" }, g.solved >= 4 ? "Top codebreaker, Agent!" : "Good work. Codes get easier every time."),
         el("div", { class: "cl-acts", style: "margin-top:12px" }, [
           el("button", { class: "btn pink", id: "clAgain", on: { click: function () { g = { n: 0, solved: 0, points: 0, seen: [] }; next(); } } }, "Play again"),

@@ -10,7 +10,7 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   const photoReqs = []; page.on("request", r => { if (/assets\/(treasures|cities)\/[^/]+\.(jpe?g|png|webp)$/.test(r.url())) photoReqs.push(r.url()); });
   await page.route(/open-meteo|googleapis/, r => r.abort()); await page.addInitScript(() => { try { localStorage.setItem("ma_desk_sound", "off"); } catch (e) {} });
   await page.goto("http://localhost:8139/player-dashboard.html?dev=1&layout=classic&speed=30"); await page.waitForSelector(".cm-country");
-  await page.evaluate(() => MidnightAgencyConfig.writePlayer({ onboarded: true })); await page.click("text=Take a new case"); await page.waitForSelector("#nextBar");
+  await page.evaluate(() => (MidnightAgencyConfig.writePlayer({ onboarded: true }), (() => { if (document.getElementById("obRing")) document.getElementById("layer").innerHTML = ""; })())); await page.click("text=Take a new case"); await page.waitForSelector("#nextBar");
   // ---- 2. the opening brief and "What next?" give the same first step (agent and place)
   const briefTxt = await page.evaluate(() => document.querySelector(".card.brief").innerText), nextTxt = await page.locator("#nextBar .nx-s").innerText();
   const who = /Send (.+?) to (.+?)\./.exec(nextTxt); ok(who, "What next? names an agent and a city: " + nextTxt);
@@ -58,7 +58,7 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   if (!found) { for (let tries = 0; tries < 30 && !found; tries++) { await page.evaluate(() => { const s = __desk.state(), c = CaseEngine.createCase(s, __desk.ctx(), {}); c.progress = 0; Object.keys(c.stops).forEach(k => { c.stops[k].delivered = true; }); s.cases.splice(0, 0, s.cases.pop()); window.__setLead = i => { c.lead = i; __desk.view().caseId = c.id; __desk.render(); }; window.__keys = Object.keys(c.stops).map(Number).filter(x => x > 0); }); for (const i of await page.evaluate(() => window.__keys)) { await page.evaluate(k => window.__setLead(k), i); if (await page.locator('#focusCard .quiz[data-qk$=":landmark"]:not(.done)').count()) { found = true; break; } } } }
   ok(found, "a landmark question shows up in the focused clue card"); const q = page.locator('#focusCard .quiz[data-qk$=":landmark"]').first(); const qt = await q.innerText();
   ok(/^Which country is (home to|famous for) /i.test(qt) && !/Americas|Europe\b|Asia\b|Africa\b|Oceania/.test(qt.split("\n")[0]), "the question is a landmark/culture question, not a continent: " + qt.split("\n")[0]);
-  const qk = await q.getAttribute("data-qk"); await q.locator(".q-hint").click(); ok(/💡/.test(await page.locator(`.quiz[data-qk="${qk}"] .q-msg`).innerText()), "Need a Hint? still works for landmark questions");
+  const qk = await q.getAttribute("data-qk"); await q.locator(".q-hint").click(); ok((await page.locator(`.quiz[data-qk="${qk}"] .q-msg`).innerText()).trim().length > 8, "Need a Hint? still works for landmark questions");
   await page.locator(".cchip").first().click(); await page.locator(".cand.open .btn", { hasText: "Fact" }).click(); ok(/Famous for/.test(await page.locator(".cand.open .facts").innerText()), "the Fact card has a 'Famous for' line to deduce from");
   ok(errs.length === 0, "no page errors: " + errs.join(" | "));
   console.log("wave9 e2e OK -", n, "checks"); await b.close(); srv.close(); process.exit(0);

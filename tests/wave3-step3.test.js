@@ -18,12 +18,13 @@ const mk = (seed, rankLevel, timeMode) => ({ now: T0, rng: seeded(seed), rankLev
 // ---- every board entry also lands in the inbox, with the right channel
 {
   const ctx = mk(11, 1, "mission"), st = CE.newState(ctx), c = CE.createCase(st, ctx, {});
-  ok(c.comms.length === c.board.length && c.comms.every((m, i) => m.boardId === c.board[i].id), "one comm per board entry");
+  ok(c.comms.length === 1 && c.comms[0].subject === "New case file" && c.comms[0].boardId === c.board[0].id, "a new case sends ONE case-file email (scene + ring details ride inside it)");
+  ok(c.board.filter(b => b.type === "scene").every(b => c.comms[0].body.indexOf(b.text) !== -1), "every scene detail is inside that email");
   ok(c.comms.some(m => m.channel === "email" && m.subject === "New case file"), "case file arrives as an email");
-  ok(c.comms.filter(m => m.channel === "text").length === 0 && c.comms.filter(m => m.subject === "Scene notes").every(m => m.channel === "email"), "scene notes are emails; texts only come from known contacts");
+  ok(c.comms.filter(m => m.channel === "text").length === 0 && c.comms.every(m => m.channel === "email"), "scene notes are emails; texts only come from known contacts");
   ok(c.comms.every(m => m.state === "new" && m.lock === null), "new, unlocked (locks only come from registered minigames)");
   ok(c.comms.every(m => m.reliability === null && m.hint === null), "Recruit sees no reliability tags or hints");
-  ok(c.comms.filter(m => m.visual).length === 1 && c.comms.find(m => m.visual).visual.kind === "note", "one found scrap on the scene notes");
+  ok(c.comms.filter(m => m.visual).length === 1 && c.comms.find(m => m.visual).visual.kind === "note", "one found scrap on the case file");
   const u = CE.unreadCounts(st); ok(u.all === c.comms.length && u.email >= 1 && u.call === 0 && u.voicemail === 0, "unread counts by channel");
   c.comms[0].state = "read"; ok(CE.unreadCounts(st).all === c.comms.length - 1, "reading drops the count");
   ok(JSON.stringify(JSON.parse(JSON.stringify(st))) === JSON.stringify(st), "comms survive a JSON round trip");

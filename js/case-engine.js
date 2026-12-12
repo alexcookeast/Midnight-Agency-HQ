@@ -506,7 +506,7 @@
   function addBoard(c, ctx, entry) {
     var e = Object.assign({ id: uid("b", rngOf(ctx)), at: ctx.now }, entry); e.text = tidy(e.text);
     c.board.push(e);
-    addComm(c, ctx, e);          // the inbox is the same events, as emails / texts / calls / voicemails
+    if (!e.noComm) addComm(c, ctx, e);          // the inbox is the same events, as emails / texts / calls / voicemails
     return e;
   }
 
@@ -516,14 +516,14 @@
   var CHANNEL_BY_TYPE = { brief: "email", hq: "email", scene: "email", trail: "text", suspect: "text", deadend: "text", located: "text", lucky: "call" };
   var SUBJECT_BY_TYPE = { brief: "New case file", hq: "HQ update", scene: "Scene notes", trail: "Trail clue", suspect: "Suspect detail", deadend: "Dead end", located: "Suspect located", lucky: "Lucky break" };
   var STYLE = {
-    mika: { open: ["Boss!", "Heads up!"], close: ["On it 🦊", "Want me to keep going?"] },
-    priya: { open: ["Hi!", "Quick update:"], close: ["Checking details 🦉", "Tell me what next?"] },
-    amara: { open: ["Hey hey!", "Okay okay,"], close: ["Big cat energy 🦁", "Say the word!"] },
-    kofi: { open: ["Slow and steady:", "Hello!"], close: ["No rush 🐢", "Your call, boss."] },
-    luca: { open: ["Ciao!", "Listen,"], close: ["Wolf on the trail 🐺", "What do we do?"] },
-    elsa: { open: ["Brr, it's cold here.", "Hi!"], close: ["Staying frosty ❄️", "Orders?"] },
-    sofia: { open: ["Hola!", "Oh! One sec:"], close: ["Flutter flutter 🦋", "Where to next?"] },
-    diego: { open: ["Eyes up!", "Report:"], close: ["Watching from above 🦅", "Ready when you are."] }
+    mika: { open: ["Boss!", "Heads up!"], close: ["On it.", "Want me to keep going?"] },
+    priya: { open: ["Hi!", "Quick update:"], close: ["Checking details.", "Tell me what next?"] },
+    amara: { open: ["Hey hey!", "Okay okay,"], close: ["Big cat energy.", "Say the word!"] },
+    kofi: { open: ["Slow and steady:", "Hello!"], close: ["No rush.", "Your call, boss."] },
+    luca: { open: ["Ciao!", "Listen,"], close: ["Wolf on the trail.", "What do we do?"] },
+    elsa: { open: ["Brr, it's cold here.", "Hi!"], close: ["Staying frosty.", "Orders?"] },
+    sofia: { open: ["Hola!", "Oh! One sec:"], close: ["Flutter flutter.", "Where to next?"] },
+    diego: { open: ["Eyes up!", "Report:"], close: ["Watching from above.", "Ready when you are."] }
   };
   function hashStr(s) { var h = 2166136261; for (var i = 0; i < s.length; i += 1) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   function sideRng(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -564,7 +564,7 @@
     // emails: structured dispatches / case notes
     var head = (SUBJECT_BY_TYPE[board.type] || "Update").toUpperCase();
     var num = c && c.number ? "Case #" + c.number : "Case file";
-    if (board.type === "brief") return head + "\n" + num + "\nSummary: " + board.text + "\nNext step: Send an agent to the scene.";
+    if (board.type === "brief") return head + "\n" + num + "\nSummary: " + board.text + (board.details && board.details.length ? "\nWhat we know so far:\n- " + board.details.join("\n- ") : "") + "\nNext step: Send an agent to the scene.";
     if (board.type === "scene") return head + "\n" + num + "\nObservation: " + board.text + "\nNext step: Ask an agent to look around.";
     if (board.type === "trail") return head + " (HQ intercept)\n" + num + "\nDetails: " + board.text.replace(/^HQ intercept: /, "") + "\nNext step: Check the Country board.";
     if (board.type === "suspect") return head + " (HQ intercept)\n" + num + "\nDetails: " + board.text.replace(/^(HQ intercept|Ring intel): /, "") + "\nNext step: Pin it in the Dossier if you believe it.";
@@ -608,6 +608,9 @@
       if (board.type === "scene") c.noteMade = true;
       var clue = board.type === "trail" && board.stopIdx != null && c.stops[board.stopIdx] ? clueSentence(c.stops[board.stopIdx]) : board.text;
       m.visual = { kind: "note", note: CN.generate(c.id + ":" + board.id, clue) };
+    }
+    if (board.type === "brief" && CN && board.details && board.details.length && !c.noteMade) {   // the found scrap rides on the case-file email
+      c.noteMade = true; m.visual = { kind: "note", note: CN.generate(c.id + ":" + board.id, board.details[0]) };
     }
     c.comms.push(m);
     if (c.comms.length > 60) c.comms.splice(0, c.comms.length - 60);
@@ -713,18 +716,23 @@
     var intel = Math.min(3, Number(o.intelFragments) || 0);
     for (var n = 0; n < intel; n += 1) uncoverTrait(c, ctx, false);
 
-    addBoard(c, ctx, {
-      type: "brief",
+    // ONE "New case file" email per case: the first scene details and any ring intel ride inside it instead of arriving as separate alerts.
+    var briefEntry = addBoard(c, ctx, {
+      type: "brief", noComm: true,
       text: (o.isLeaderCase ? "BIG CASE: the ring leader has been exposed! " : "") +
         "A " + crime.typeLabel.toLowerCase() + " at " + crime.target.name + " in " + scene.city + ". The suspect " + crime.summaryAction + "."
     });
+    var details = [];
     (crime.observableClues || []).forEach(function (cl) {
-      if (cl.tag !== "escalated" && cl.tag !== "cold") addBoard(c, ctx, { type: "scene", text: cl.text });
+      if (cl.tag !== "escalated" && cl.tag !== "cold") { addBoard(c, ctx, { type: "scene", text: cl.text, noComm: true }); details.push(cl.text); }
     });
     Object.keys(c.uncovered).forEach(function (k) {
       var rep = makeReport(c, ctx, k, { confirmed: true, src: "cam" });
-      addBoard(c, ctx, { type: "suspect", text: "Ring intel: the suspect " + traitSay(k, rep.clueText) + "." + provLine(rep), traitKey: k, reportId: rep.id });
+      var sb = addBoard(c, ctx, { type: "suspect", text: "Ring intel: the suspect " + traitSay(k, rep.clueText) + "." + provLine(rep), traitKey: k, reportId: rep.id, noComm: true });
+      details.push(sb.text.replace(/^Ring intel: /, ""));
     });
+    briefEntry.details = details;
+    addComm(c, ctx, briefEntry);
 
     state.cases.push(c);
     addPing(state, { kind: "case", placeId: c.route[0], caseId: c.id, at: ctx.now });

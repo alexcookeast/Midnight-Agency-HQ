@@ -12,8 +12,8 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     await page.route(/open-meteo|googleapis/, r => r.abort());
     await page.addInitScript(on => { try { localStorage.setItem("ma_desk_sound", on ? "on" : "off"); } catch (e) {}
       if (on) { window.__spoken = []; window.SpeechSynthesisUtterance = function (t) { this.text = t; }; Object.defineProperty(window, "speechSynthesis", { configurable: true, value: { speak: u => window.__spoken.push(u.text), cancel() {}, getVoices() { return []; }, onvoiceschanged: null, addEventListener() {} } }); } }, !!sound);
-    await page.goto("http://localhost:8144/player-dashboard.html?dev=1&speed=30" + (qs || "")); await page.waitForSelector(".cm-country");
-    await page.evaluate(() => { MidnightAgencyConfig.writePlayer({ onboarded: true }); AgentRoster.luckyBreakChance = () => 0; }); await page.click("text=Take a new case"); await page.waitForSelector(".rcard");
+    await page.goto("http://localhost:8144/player-dashboard.html?dev=1&speed=30" + (qs || "")); await page.waitForSelector(".cm-country"); await page.waitForTimeout(700); await page.evaluate(() => { const l = document.getElementById("obLater"); if (l) l.click(); }); 
+    await page.evaluate(() => { (MidnightAgencyConfig.writePlayer({ onboarded: true }), (() => { if (document.getElementById("obRing")) document.getElementById("layer").innerHTML = ""; })()); AgentRoster.luckyBreakChance = () => 0; }); await page.click("text=Take a new case"); await page.waitForSelector(".rcard");
     await page.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; document.querySelectorAll(".ring,#callVeil").forEach(e => e.remove()); }); await page.waitForTimeout(1200);
     return { ctx, page };
   }
@@ -67,8 +67,8 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
 
     // ================= dossier: Clues / Labs / History live inside it
     { const { ctx, page } = await fresh(vp); await page.click("#caseBtn"); await page.waitForSelector("#dossierTabs");
-      const names = await page.locator("#dossierTabs button").allInnerTexts(); ok(names.map(x => x.trim()).join("|").replace(/\s+/g, " ").startsWith("Suspect|Clues|Labs|History"), tag + "the Dossier holds Suspect / Clues / Labs / History: " + names.join(" | "));
-      for (const t of ["clues", "labs", "history", "suspect"]) { await page.click('[data-dtab="' + t + '"]'); await page.waitForTimeout(150); ok(await page.locator('[data-dtab="' + t + '"].on').count() === 1 && (await page.locator("#dossierSheet .dossier-body").innerText()).length > 5, tag + "the " + t + " tab shows content"); }
+      const names = await page.locator("#dossierTabs button").allInnerTexts(); ok(names.map(x => x.trim()).join("|").replace(/\s+/g, " ").startsWith("Suspect|Clues|History"), tag + "the Dossier holds Suspect / Clues / History (Labs has its own button): " + names.join(" | "));
+      for (const t of ["clues", "history", "suspect"]) { await page.click('[data-dtab="' + t + '"]'); await page.waitForTimeout(150); ok(await page.locator('[data-dtab="' + t + '"].on').count() === 1 && (await page.locator("#dossierSheet .dossier-body").innerText()).length > 5, tag + "the " + t + " tab shows content"); }
       const small = await page.evaluate(() => [...document.querySelectorAll("#dossierTabs button")].filter(b => b.getBoundingClientRect().height < 44).length); ok(small === 0, tag + "dossier tabs are finger-sized");
       await ctx.close(); }
 

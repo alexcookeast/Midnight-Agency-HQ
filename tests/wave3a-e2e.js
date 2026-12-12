@@ -10,7 +10,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   await page.route(u => !/^http:\/\/localhost:8127\//.test(u.href), r => { external.push(r.request().url()); r.abort(); });
   const U = "http://localhost:8127/";
   await page.goto(U + "player-dashboard.html?dev=1&layout=classic&speed=30"); await page.waitForSelector(".cm-country");
-  await page.evaluate(() => MidnightAgencyConfig.writePlayer({ onboarded: true })); await page.reload(); await page.waitForSelector(".cm-country"); await page.waitForTimeout(700);
+  await page.evaluate(() => (MidnightAgencyConfig.writePlayer({ onboarded: true }), (() => { if (document.getElementById("obRing")) document.getElementById("layer").innerHTML = ""; })())); await page.reload(); await page.waitForSelector(".cm-country"); await page.waitForTimeout(700);
   const onScreen = async sel => { for (const el of await page.locator(sel).all()) { const bx = await el.boundingBox(); if (bx && bx.x >= 0 && bx.x + bx.width <= 1280 && bx.y >= 60 && bx.y + bx.height <= 460) return { el, bx }; } return null; };
   const visCities = () => page.locator(".cm-city:not(.cm-off)").count();
 
@@ -87,7 +87,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   await page.click(".fb-detail >> text=Try it in the lab"); await page.waitForSelector("#clVeil");
   ok(await page.locator("#clCipher").count() === 1, "Spycraft opens the Cipher Lab");
   await page.click("#clClose");
-  await page.click('.seg button[data-tab="labs"]'); const row = page.locator(".cand", { hasText: "Cipher Lab" });
+  await page.click("#labsBtn"); await page.waitForSelector("#labsSheet"); const row = page.locator(".cand", { hasText: "Cipher Lab" });
   ok(await row.count() === 1 && (await row.locator("button").textContent()) === "Open" && !(await row.locator("button").isDisabled()), "Labs lists a ready Cipher Lab");
   await row.locator("button").click(); await page.waitForSelector("#clCipher");
   for (const sel of ["#clUp", "#clDown", "#clSubmit", "#clHint", "#clClose"]) { const bx = await page.locator(sel).boundingBox(); ok(bx.width >= 44 && bx.height >= 44, sel + " is 44px+"); }

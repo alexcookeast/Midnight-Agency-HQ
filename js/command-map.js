@@ -35,7 +35,7 @@
 
     var zoomBox = document.createElement("div");
     zoomBox.className = "cm-zoom";
-    zoomBox.innerHTML = '<button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">&minus;</button><button type="button" data-z="tz" class="cm-tzbtn" aria-pressed="false" aria-label="Time zones" title="Time zones">\uD83D\uDD52</button><button type="button" data-z="home" aria-label="Whole world">&#8962;</button>';
+    zoomBox.innerHTML = '<button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">&minus;</button><button type="button" data-z="tz" class="cm-tzbtn" aria-pressed="false" aria-label="Time zones" title="Time zones"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button><button type="button" data-z="home" aria-label="Whole world">&#8962;</button>';
     host.appendChild(zoomBox);
 
     function k() { return view.w / home.w; }          // current zoom factor (1 = whole world)
@@ -55,7 +55,7 @@
       setView({ x: px - (px - view.x) * f, y: py - (py - view.y) * f, w: w, h: h });
     }
     zoomBox.addEventListener("click", function (e) {
-      var z = e.target && e.target.getAttribute && e.target.getAttribute("data-z");
+      var tb = e.target && e.target.closest ? e.target.closest("[data-z]") : null, z = tb && tb.getAttribute("data-z");   // icons inside the button are SVG: find the button
       if (z === "in") zoomBy(0.6); else if (z === "out") zoomBy(1 / 0.6); else if (z === "home") setView(home); else if (z === "tz") api.setTimeZones(!tzOn);
     });
     svg.addEventListener("wheel", function (e) { e.preventDefault(); var p = toSvg(e); zoomBy(e.deltaY < 0 ? 0.8 : 1.25, p[0], p[1]); }, { passive: false });
@@ -331,7 +331,7 @@
             s("circle", { r: 13, "class": "cm-alert-bg" }, inner);
             s("circle", { r: RING_R, "class": "cm-ring-track" }, inner);
             var ring = s("circle", { r: RING_R, "class": "cm-ring", transform: "rotate(-90)", "stroke-dasharray": RING_C.toFixed(2) }, inner);
-            var tx = s("text", { y: 5, "text-anchor": "middle", "class": "cm-alert-ico" }, inner); tx.textContent = a.icon || "❗";
+            var tx = s("text", { y: 5, "text-anchor": "middle", "class": "cm-alert-ico" }, inner); tx.textContent = a.icon || "!";
             var bd = s("g", { "class": "cm-urgent-badge", transform: "translate(13 -13)" }, inner); s("circle", { r: 7 }, bd); var bt = s("text", { y: 4, "text-anchor": "middle" }, bd); bt.textContent = "!";
             m.gs.push(g); m.inners.push(inner); m.rings.push(ring); m.icos.push(tx);
             inner.setAttribute("transform", "scale(" + kk.toFixed(3) + ")");

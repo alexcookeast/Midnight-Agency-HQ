@@ -16,7 +16,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
       Object.defineProperty(window, "speechSynthesis", { configurable: true, value: { speak: u => window.__spoken.push({ text: u.text, lang: u.lang, pitch: u.pitch }), cancel() { window.__cancels++; }, getVoices() { return [{ lang: "en-US", name: "Fake English" }, { lang: "fr-FR", name: "Fake French" }]; }, speaking: false, onvoiceschanged: null, addEventListener() {} } });
       window.Audio = function (src) { this.src = src; this.paused = false; window.__audios.push(this); this.pause = () => { this.paused = true; }; this.removeAttribute = () => {}; this.play = () => Promise.resolve(); }; });
     await page.goto("http://localhost:8144/player-dashboard.html?dev=1&speed=30" + (qs || "")); await page.waitForSelector(".cm-country");
-    await page.evaluate(() => { MidnightAgencyConfig.writePlayer({ onboarded: true }); AgentRoster.luckyBreakChance = () => 0;
+    await page.evaluate(() => { (MidnightAgencyConfig.writePlayer({ onboarded: true }), (() => { if (document.getElementById("obRing")) document.getElementById("layer").innerHTML = ""; })()); AgentRoster.luckyBreakChance = () => 0;
       window.__static = 0; const sb = CommsAudio.staticBurst; CommsAudio.staticBurst = function () { window.__static++; return sb.apply(this, arguments); };
       const ss = Ambience.setSpeaking; Ambience.setSpeaking = function (v) { window.__duck.push(!!v); return ss.apply(this, arguments); }; });
     await page.click("text=Take a new case"); await page.waitForSelector(".rcard");
