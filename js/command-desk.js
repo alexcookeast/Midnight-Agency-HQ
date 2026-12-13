@@ -110,6 +110,7 @@
         // transit tiers use the map-city sizes; the network itself is built once, when the browser is idle
         if (window.TransitNetwork) { window.TransitNetwork.setRows(rows); (window.requestIdleCallback || function (f) { return setTimeout(f, 600); })(function () { try { window.TransitNetwork.ensure(); } catch (e) {} }); }
       } catch (e) {}
+      if (CE.setTraitSchema) CE.setTraitSchema(r[0]);
       roster = Object.assign({}, r[0], { crimeRings: Object.assign({}, r[0].crimeRings, r[1].crimeRings) });
     });
   }
@@ -358,7 +359,7 @@
   // Settings: every audio / display control and Reset Progress live here, not in the header.
   function applyAudioPrefs() {
     if (!window.Ambience) return;
-    window.Ambience.setEnabled(soundOn);
+    window.Ambience.setEnabled(true);   // Sound switch = effects + voices only; Music has its own switch in Settings
     var v = readVols(); window.Ambience.setVolume("master", v.master); window.Ambience.setVolume("music", v.music); window.Ambience.setVolume("ambience", v.ambience);
     if (window.CommsAudio && window.CommsAudio.setSfxVolume) window.CommsAudio.setSfxVolume(v.ambience);
   }
@@ -379,10 +380,10 @@
     openLayer(el("div", { class: "sheet", id: "settingsSheet", role: "dialog", "aria-label": "Settings" }, [
       el("h1", null, [ico("gear", 22), " Settings"]),
       el("h2", { class: "set-h" }, "Sound"),
-      toggle("setSound", "Sound (voices, ambience, effects)", function () { return soundOn; }, function () {
+      toggle("setSound", "Sound effects and voices", function () { return soundOn; }, function () {
         soundOn = !soundOn; writeSound(soundOn);
         if (!soundOn && window.speechSynthesis) window.speechSynthesis.cancel();
-        if (A) { A.setEnabled(soundOn); if (soundOn && view.mapPlace) A.enter(place(view.mapPlace)); else if (!soundOn) A.leave(); }
+        if (A) { A.setEnabled(true); if (soundOn && view.mapPlace) A.enter(place(view.mapPlace)); else if (!soundOn) A.leave(); }
         render();
       }),
       toggle("setVoices", "Voices (Sofia, the Chief, suspects)", function () { return voicesOn; }, function () {
@@ -1223,8 +1224,7 @@
         el("span", { class: "who" }, [el("b", { class: "who-name" }, p.userName || p.realName || "New recruit"), el("span", { class: "who-rank" }, p.rank + " · " + p.stars + " ★")])
       ]),
       tabs,
-      cur ? paceChip(cur) : null,
-      MA.timeMode() === "real" ? el("span", { class: "chip", title: "GM Suite: real travel times" }, "Real time") : null,
+      (query.get("dev") && MA.timeMode() === "real") ? el("span", { class: "chip", title: "GM Suite: real travel times" }, "Real time") : null,
       query.get("dev") ? el("button", { class: "btn", id: "devBtn", "aria-label": "Dev tools", title: "Dev tools", on: { click: devPanel } }, "Dev") : null,
       el("button", { class: "btn iconbtn" + (unread ? " gold has-new" : ""), id: "commsBtn", title: "Comms", "aria-label": "Comms" + (unread ? ", " + unread + " unread" : ""), on: { click: function () { view.drawer ? closeDrawer() : openDrawer(); } } }, [inboxIcon(), unread ? el("i", { class: "ndot" }, String(unread)) : null]),
       el("button", { class: "btn iconbtn", id: "factbookBtn", title: "World Factbook", "aria-label": "World Factbook", on: { click: function () { openFactbook(null); } } }, fbIcon(26)),
@@ -1314,8 +1314,8 @@
     return el("div", { class: "colfill", id: "sidePanel" }, [tabs, el("div", { class: "scroll", id: "sideBody", style: "flex:1" }, body)]);
   }
   // ------------------------------------------------------------------ comms inbox
-  var CH_LABEL = { all: "All", call: "Calls", email: "Emails", text: "Texts", voicemail: "Voicemails", evidence: "Evidence" };
-  var CH_ICON = { call: "phone", email: "mail", text: "talk", voicemail: "radio" };
+  var CH_LABEL = { all: "All", call: "Calls", email: "Emails", text: "Texts" };   // evidence lives in the Case file now; voicemails are gone
+  var CH_ICON = { call: "phone", email: "mail", text: "talk" };
   function chIco(c) { return ico(CH_ICON[c] || "mail", 20); }
   var REL_LABEL = { confirmed: "Confirmed", witness: "Witness", rumour: "Rumour" };
   function ago(at) { var m = Math.max(0, Math.round((Date.now() - at) / 60000)); return m < 1 ? "now" : m < 60 ? m + " min" : Math.round(m / 60) + " h"; }
@@ -1350,10 +1350,10 @@
   }
   function commList() {
     var counts = CE.unreadCounts(state), all = CE.allComms(state);
+    if (!CH_LABEL[view.chan]) view.chan = "all";
     var chips = el("div", { class: "row", style: "margin-bottom:8px" }, Object.keys(CH_LABEL).map(function (k) {
       return el("button", { class: "chipbtn" + (view.chan === k ? " on" : ""), on: { click: function () { view.chan = k; renderDrawer(); } } }, [CH_LABEL[k], counts[k] ? el("span", { class: "badge-n" }, counts[k]) : null]);
     }));
-    if (view.chan === "evidence") return [chips, evidenceFeed()];
     if (view.chan === "email" || view.chan === "text") {
       var cs = CE.chains(state, view.chan).sort(function (a, b) { return b.latest.at - a.latest.at; });
       var crow = cs.map(function (ch) {
@@ -1528,7 +1528,8 @@
     }));
     var qs = query.get("dev") ? "?dev=1" : "";
     out.push(el("div", { class: "cand" }, [el("div", null, [el("div", { class: "nm" }, "Phrasebook & news"), el("div", { class: "mute" }, "Language finder and the world ticker.")]), el("div", { class: "acts" }, [el("a", { class: "btn", href: "./hq-classic.html" + qs }, "Open")])]));
-    out.push(el("div", { class: "cand" }, [el("div", null, [el("div", { class: "nm" }, "GM Suite"), el("div", { class: "mute" }, "Grown-ups only.")]), el("div", { class: "acts" }, [el("a", { class: "btn", href: "./gm-suite/midnight-agency-backend.html" }, "Open")])]));
+    // back-end entry points only exist behind ?dev=1
+    if (query.get("dev")) out.push(el("div", { class: "cand" }, [el("div", null, [el("div", { class: "nm" }, "GM Suite"), el("div", { class: "mute" }, "Grown-ups only.")]), el("div", { class: "acts" }, [el("a", { class: "btn", href: "./gm-suite/midnight-agency-backend.html" }, "Open")])]));
     return out;
   }
 
@@ -1774,15 +1775,35 @@
   }
   function openDossier(tab) { view.dossier = true; view.dtab = tab || (view.dtab === "labs" ? "suspect" : view.dtab) || "suspect"; drawDossier(); }
   function closeDossier() { view.dossier = false; closeLayer(); render(); }
+  // Case debrief: the first thing in the Case file. What happened, what we know, warrant status and the next step, in plain words.
+  function debriefCard(c) {
+    var beats = dossierBeats(c), hook = (beats[0] && beats[0].hook) || "", obj = beats[1] && beats[1].object, w = warrantSteps(c);
+    var known = Object.keys(c.uncovered || {}).map(function (k) { return CE.TRAIT_LABELS[k]; }).filter(Boolean);
+    var warrantLine = w.warrant ? "Warrant ready for " + w.name : !w.pinned ? "No warrant yet. Pin clues in the notebook." : w.matches === 1 ? "One suspect matches! Print the warrant." : w.matches + " suspects still match your notes.";
+    var next = c.status === "solved" ? "Case solved. Well done, Agent!"
+      : w.warrant ? "Warrant ready. Keep following the trail so Sofia can make the arrest."
+      : w.matches === 1 ? "Print the warrant in the Suspect tab."
+      : w.pinned ? "Keep finding clues to rule out more suspects."
+      : "Send Sofia to a city, then pin what she finds in the notebook.";
+    function row(label, node) { return el("div", { class: "db-row" }, [el("b", { class: "db-k" }, label), el("div", { class: "db-v" }, node)]); }
+    return el("section", { class: "debrief", id: "caseDebrief", "aria-label": "Case debrief" }, [
+      el("div", { class: "db-h" }, [ico("badge", 20), el("b", null, " Case debrief"), c.status === "solved" ? el("span", { class: "db-tag ok" }, "SOLVED") : el("span", { class: "db-tag" }, "OPEN")]),
+      row("What happened", hook + (obj && obj.name ? " The missing item: " + obj.name + "." : "")),
+      row("Clues so far", known.length ? el("span", { class: "db-chips" }, known.map(function (k) { return el("span", { class: "db-chip" }, k); })) : "None yet. Your agents will find some."),
+      row("Warrant", el("span", { class: "db-warrant" + (w.warrant ? " ready" : "") }, warrantLine)),
+      row("Next step", el("b", { class: "db-next" }, next))
+    ]);
+  }
   function drawDossier() {
     var c = curCase(); if (!c) { view.dossier = false; closeLayer(); return; }
     var old = document.querySelector("#dossierSheet .dossier-body"), keep = old ? old.scrollTop : 0;
     openLayer(el("div", { class: "sheet", id: "dossierSheet", style: "width:min(760px,100%)" }, [
       el("div", { class: "row", style: "justify-content:space-between;align-items:flex-start;flex-wrap:nowrap;margin-bottom:6px;gap:10px" }, [el("div", { style: "min-width:0;flex:1 1 auto" }, [el("div", { class: "mute", id: "dossierKicker" }, "Case #" + c.number + " · Case file"), el("h1", { style: "margin:0", id: "dossierTitle" }, c.title)]), el("button", { class: "btn", id: "dossierClose", style: "flex:none", on: { click: closeDossier } }, "Close")]),
+      debriefCard(c),
       el("div", { class: "dtabrow" }, [el("div", { class: "seg dtabs", id: "dossierTabs", role: "tablist" }, [["suspect", "Suspect"], ["clues", "Clues"], ["history", "History"]].map(function (t) {
         return el("button", { class: view.dtab === t[0] ? "on" : "", role: "tab", "aria-selected": view.dtab === t[0] ? "true" : "false", "data-dtab": t[0], on: { click: function () { view.dtab = t[0]; drawDossier(); } } }, [t[1], t[0] === "clues" && pendingQuiz(c) ? el("i", { class: "dot", "aria-hidden": "true" }) : null]);
       })), el("button", { class: "btn briefbtn", id: "dossierBriefBtn", on: { click: function () { showBrief(curCase(), "Dossier brief"); } } }, [ico("folder", 18), " Case briefing"])]),
-      el("div", { class: "dossier-body" }, view.dtab === "clues" ? [renderBoard(c)] : view.dtab === "history" ? c.board.length ? c.board.slice().reverse().map(function (b) { return entryNode(c, b); }) : el("div", { class: "mute" }, "Nothing in the case history yet.") : renderWarrant(c))
+      el("div", { class: "dossier-body" }, view.dtab === "clues" ? [renderBoard(c), el("h3", { class: "ev-h", id: "evidenceHead" }, [ico("clip", 18), " Evidence"]), evidenceFeed()] : view.dtab === "history" ? c.board.length ? c.board.slice().reverse().map(function (b) { return entryNode(c, b); }) : el("div", { class: "mute" }, "Nothing in the case history yet.") : renderWarrant(c))
     ]));
     var nb = document.querySelector("#dossierSheet .dossier-body"); if (nb) nb.scrollTop = keep;
   }

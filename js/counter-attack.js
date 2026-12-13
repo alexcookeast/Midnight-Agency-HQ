@@ -1,9 +1,9 @@
 /* Midnight Agency - suspect counter-attacks (Wave 12). Pure logic, no DOM, so Node can test it.
    While the partner investigates or travels, the suspect may strike back:
      scramble - the crew jams HQ's radio. A short coded word (one Cipher Lab round, small hidden shift) hides a tip.
-     decoy    - a fake tip points the wrong way. Check the Factbook to see it is wrong (a clue-quiz question).
+     decoy    - the crew hijacks a dispatch or reroutes a transit alert. Four cities are listed; only one fits the verified lead (check the Factbook).
    Rules that keep it kind for a 7-year-old: a counter-attack only ever ADDS something. Solving it earns a bonus clue and a trust dot.
-   Wrong answers cost nothing, a hint is always there, and "Ask HQ" skips it with no penalty (the trail is never blocked).
+   Wrong answers cost nothing and a hint is always there (it rules out a wrong city), so a counter-attack can always be solved. There is no "Ask HQ" in the card (Wave 22).
    It never appears on the final stop, never twice at once, at most MAX_PER_CASE times a case, and not before the player has a few clues.
    State lives on the case (c.counter + c.counterLog) so it survives reloads and old saves simply have none.
    roll(c, ctx, trigger) -> counter | null.   ctx: { now, rng, rankLevel, counterOdds? }  (counterOdds: 0 = off, 1 = always, or { orders, transit }) */
@@ -51,10 +51,33 @@
     var avoid = log(c).filter(function (x) { return x.plain; }).map(function (x) { return x.plain; });
     return CL.makeSimple(rng, avoid, caseWords(c, deps));               // 4-8 letter word (this run's country first), shift 1-5, shift not told
   }
+  var FLAVORS = ["intercept", "reroute"], TIP_KEYS = ["currency", "language", "geography"];
+  function hash(str) { var h = 2166136261; for (var i = 0; i < str.length; i += 1) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  // Case-tied: the real city is the run the partner is on. The crew's fake alert lists four cities; a verified lead (a fact about the REAL city's country)
+  // is the only way to tell them apart, so the Factbook decides it. Decoys are nearby cities in other countries, never one that shares the lead.
   function decoyRound(c, ctx, deps) {
-    var CQ = global.ClueQuiz; if (!CQ || !deps || !deps.place) return null;
-    var b = CQ.bonus(c, deps, deps.pool || []); if (!b || !b.options || b.options.length < 2) return null;
-    return { question: b.question.replace(/^Quick quiz: /, ""), options: b.options, correctId: b.correctId, elim: [] };
+    var CE = global.CaseEngine; if (!CE || !CE.CLUE_KINDS || !deps || !deps.place || !deps.factsOf) return null;
+    var route = c.route || [], idx = Math.max(0, c.progress || 0);
+    var pid = deps.focusPlaceId && deps.place(deps.focusPlaceId) ? deps.focusPlaceId : route[Math.min(idx, route.length - 1)], p = pid && deps.place(pid); if (!p) return null;
+    var pf = deps.factsOf(p); if (!pf) return null;
+    var seed = c.id + ":" + seenCount(c), keys = TIP_KEYS.slice().sort(function (a, b) { return hash(seed + a) - hash(seed + b); }), key = null, opts = null;
+    // try each kind of lead until one separates the real city from three plausible decoys (a coast lead can run out of decoys; money and language rarely do)
+    for (var i = 0; i < keys.length && !opts; i += 1) {
+      var v0 = CE.clueValue(keys[i], pf); if (!v0) continue;
+      var pool = (deps.pool || []).filter(function (x) {
+        if (x.id === p.id || x.iso2 === p.iso2 || route.indexOf(x.id) !== -1) return false;
+        var f = deps.factsOf(x); return f && CE.clueValue(keys[i], f) && CE.clueValue(keys[i], f) !== v0; });
+      pool.sort(function (a, b) { var sa = (a.landmass === p.landmass ? 0 : a.region === p.region ? 1 : 2), sb = (b.landmass === p.landmass ? 0 : b.region === p.region ? 1 : 2); return sa - sb || hash(seed + a.id) - hash(seed + b.id); });
+      var got = [p], seen = {}; seen[p.iso2] = 1;
+      for (var j = 0; j < pool.length && got.length < 4; j += 1) { if (!seen[pool[j].iso2]) { seen[pool[j].iso2] = 1; got.push(pool[j]); } }
+      if (got.length === 4) { opts = got; key = keys[i]; }
+    }
+    if (!opts) return null;
+    opts.sort(function (a, b) { return hash(seed + ":o" + a.id) - hash(seed + ":o" + b.id); });
+    var flavor = FLAVORS[hash(seed) % FLAVORS.length], clue = CE.CLUE_KINDS[key].text(pf, function () { return 0.9; }, p);
+    return { flavor: flavor, clueKey: key, tip: "A courier who met our suspect " + clue + ".",
+      question: flavor === "reroute" ? "Which city is the REAL stop on the trail?" : "Which of these cities fits our verified lead?",
+      options: opts.map(function (o) { return { pid: o.id, label: o.city + ", " + o.country }; }), correctId: p.id, elim: [] };
   }
 
   // Roll the dice for a trigger ("orders" after on-scene orders, "transit" when the partner sets off). Opens c.counter on success.
@@ -73,8 +96,8 @@
   function lines(first, kind) {
     var n = first || "Your partner";
     if (kind === "decoy") return {
-      intro: n + ": Hmm, this tip smells fishy! Can you check it against the Factbook?",
-      win: n + ": Good eye, boss! I knew you would spot the fake.", skip: n + ": No worries, boss. HQ will check it. We keep going!", miss: "Not quite. Have another look!" };
+      intro: n + ": Alert! The crew hacked our feed and listed four cities. Which one matches our lead?",
+      win: n + ": That's the one! Their fake alert fooled nobody.", skip: n + ": We keep going!", miss: "Not that one. Check the lead again!" };
     return {
       intro: n + ": Boss! The suspect scrambled our radio! Turn the dial until a real word shows up.",
       win: n + ": You cracked it! Nobody beats you at codes.", skip: n + ": No worries, boss. HQ will decode it. We keep going!", miss: "Not a real word yet. Keep turning!" };
@@ -85,7 +108,7 @@
     k.hints += 1;
     if (k.kind === "scramble") return { text: "Turn the dial until the letters spell a real word.", eliminated: null };
     var r = k.round, wrong = r.options.filter(function (o) { return o.pid !== r.correctId && r.elim.indexOf(o.pid) === -1; });
-    if (!wrong.length) return { text: "Tap Open Factbook and look the city up!", eliminated: null };
+    if (!wrong.length) return { text: "Open the Factbook and match the lead to a city!", eliminated: null };
     var pick = wrong[(k.hints - 1) % wrong.length]; r.elim.push(pick.pid);
     return { text: "One down: " + pick.label + " is not the answer.", eliminated: pick.pid };
   }

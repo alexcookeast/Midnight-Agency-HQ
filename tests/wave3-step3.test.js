@@ -25,7 +25,7 @@ const mk = (seed, rankLevel, timeMode) => ({ now: T0, rng: seeded(seed), rankLev
   ok(c.comms.every(m => m.state === "new" && m.lock === null), "new, unlocked (locks only come from registered minigames)");
   ok(c.comms.every(m => m.reliability === null && m.hint === null), "Recruit sees no reliability tags or hints");
   ok(c.comms.filter(m => m.visual).length === 1 && c.comms.find(m => m.visual).visual.kind === "note", "one found scrap on the case file");
-  const u = CE.unreadCounts(st); ok(u.all === c.comms.length && u.email >= 1 && u.call === 0 && u.voicemail === 0, "unread counts by channel");
+  const u = CE.unreadCounts(st); ok(u.all === c.comms.length && u.email >= 1 && u.call === 0 && u.voicemail === undefined, "unread counts by channel (no voicemail channel since Wave 22)");
   c.comms[0].state = "read"; ok(CE.unreadCounts(st).all === c.comms.length - 1, "reading drops the count");
   ok(JSON.stringify(JSON.parse(JSON.stringify(st))) === JSON.stringify(st), "comms survive a JSON round trip");
   ok(CE.allComms(st).length === c.comms.length, "allComms flattens across cases");
@@ -60,7 +60,7 @@ function playOrders(seed, level, mode, speed, focus) {
       ok(!("wrong" in m), "no wrong-flag leaks into the item");
     }
   }
-  ok(sawVm > 0 && sawText > 0, "long trips become voicemails, short ones texts");
+  ok(sawVm === 0 && sawText > 0, "Wave 22: voicemails are gone, so every trip report arrives as a text");
   ok(sawTag > 0 && sawHint > 0, "Junior Analyst+ reports carry reliability tags and some hints");
   let young = 0; for (let s = 1; s <= 30; s++) { const x = playOrders(s, 2, "mission", 1); young += x.c.comms.filter(m => m.reliability || m.hint).length; } ok(young === 0, "Rookie reports never carry tags or hints");
 }

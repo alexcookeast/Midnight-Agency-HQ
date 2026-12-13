@@ -127,8 +127,8 @@
             if (g.hintN === 1 && g.dial !== r.shift) { var up = mod(r.shift - g.dial, 26) <= 13; turn(up ? 1 : -1); note.textContent = "I nudged the dial one step closer!"; }
             else note.textContent = "The first letter is " + r.plain.charAt(0) + ". It has " + r.plain.length + " letters.";
           } else note.textContent = hint(r); } } }, "Hint"),
-        el("button", { class: "btn", id: "csSkip", on: { click: function () { if (!g.done) { g.done = true; if (ctx.onSkip) ctx.onSkip(); } } } }, "Ask HQ to decode")
-      ])].forEach(function (n) { host.appendChild(n); });
+        ctx.onSkip ? el("button", { class: "btn", id: "csSkip", on: { click: function () { if (!g.done) { g.done = true; ctx.onSkip(); } } } }, "Ask HQ to decode") : null
+      ].filter(Boolean))].forEach(function (n) { host.appendChild(n); });
     refresh();
     return { round: r, state: g, destroy: function () { host.innerHTML = ""; } };
   }

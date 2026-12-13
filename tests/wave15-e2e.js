@@ -49,7 +49,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
       await page.evaluate(() => { __desk.state().cases[0].pins.forEach(p => { if (p.state === "hot") p.state = "cold"; }); __desk.render(); });
       await waitMood(page, "cold"); ok(true, tag + "a cold trail drops to the subdued cold mood");
       await page.evaluate(() => __desk.forceCounter("decoy")); await waitMood(page, "pursuit"); ok(true, tag + "a counter-attack is pursuit");
-      await page.click("#counterSkip").catch(() => {}); await page.waitForTimeout(400);
+      await page.evaluate(() => { const r = __desk.state().cases[0].counter.round, b = r && document.querySelector('.ca-opt[data-pid="' + r.correctId + '"]'); if (b) b.click(); }); await page.waitForTimeout(400);
       ok(await page.evaluate(() => Ambience.state().moodBpm) > 0, tag + "the tempo glides (bpm " + await page.evaluate(() => Ambience.state().moodBpm) + ")");
       ok(await noOverflow(page), tag + "no overflow"); await ctx.close(); }
     // ================= the finale and CAUGHT
@@ -80,7 +80,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     // ================= mute respected
     { const { ctx, page } = await fresh(vp, "&pins=rookie&counter=0", false); await spy(page); await toLead(page); await page.waitForTimeout(2500);
       const m = await page.evaluate(() => ({ lock: window.__sfx.indexOf("lock") >= 0, en: Ambience.state().enabled, run: Ambience.state().musicRunning }));
-      ok(!m.lock && !m.en && !m.run, tag + "sound off: no chime, no music engine (" + JSON.stringify(m) + ")"); await ctx.close(); }
+      ok(!m.lock && m.en, tag + "sound off: no chime, and Sound no longer switches the music engine off (" + JSON.stringify(m) + ")"); await ctx.close(); }
     // ================= urgent flash in the final 25%
     { const { ctx, page } = await fresh(vp, "&pins=rookie&counter=0", true); await toLead(page);
       await page.waitForFunction(() => document.querySelectorAll(".cm-alert").length >= 3, null, { timeout: 6000 });

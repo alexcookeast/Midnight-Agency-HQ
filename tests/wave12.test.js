@@ -66,7 +66,7 @@ const deps = { place: WorldFactbook.findPlace, factsOf: p => facts(p), pool: Wor
   for (let i = 0; i < 6; i++) CA.hint(c); ok(r.elim.indexOf(r.correctId) === -1, "hints never remove the right answer, however many are used");
   ok(CA.answerDecoy(c, r.correctId).correct, "the right answer is correct");
   const skipC = mk(3).c; skipC.counterLog = [{ kind: "decoy", stopIdx: 0 }]; const sk = CA.roll(skipC, { now: T0, rng: seeded(3), rankLevel: 2, roster, facts, counterOdds: 1 }, "orders", deps);
-  ok(CA.skip(skipC).ok && skipC.counter.status === "skipped" && skipC.counter.reward === null && skipC.counterLog.length === 2, "'Ask HQ' skips it: no clue, no penalty");
+  ok(CA.skip(skipC).ok && skipC.counter.status === "skipped" && skipC.counter.reward === null && skipC.counterLog.length === 2, "the skip logic still works (kept for the cipher-load fallback): no clue, no penalty");
 }
 // ---- 5. saves
 {

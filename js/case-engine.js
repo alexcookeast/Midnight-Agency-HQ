@@ -357,9 +357,19 @@
     c.notebook.traits[r.traitKey] = { category: r.category, clueText: r.clueText, reportId: r.id, tag: r.shown ? r.tag : null, manual: false };
     return true;
   }
+  // Wave 22: the picker offers EVERY valid option for a trait (the full generator pools), not only the ones this lineup happens to contain.
+  // setTraitSchema(roster) is called once by the desk with data/suspects.json; without it (old tests, Node) the lineup alone decides.
+  var TRAIT_SCHEMA = null, STYLE_KEY = { facialHair: "facialHair", mark: "marks" };
+  function setTraitSchema(roster) {
+    TRAIT_SCHEMA = {}; var ap = (roster && roster.appearancePools) || {}, sp = (roster && roster.stylePools) || {};
+    TRAIT_KEYS.forEach(function (k) { var pool = STYLE_KEY[k] ? sp[STYLE_KEY[k]] : ap[k]; if (Array.isArray(pool) && pool.length) TRAIT_SCHEMA[k] = pool.filter(function (o) { return o && o.category; }); });
+    return TRAIT_SCHEMA;
+  }
   function traitOptions(c, key) {
     var seen = {}, out = [];
-    c.lineup.forEach(function (sx) { var t = sx.traits[key]; if (t && !seen[t.category]) { seen[t.category] = true; out.push({ category: t.category, clueText: t.clueText }); } });
+    function add(t) { if (t && t.category && !seen[t.category]) { seen[t.category] = true; out.push({ category: t.category, clueText: t.clueText || String(t.category) }); } }
+    c.lineup.forEach(function (sx) { add(sx.traits[key]); });
+    if (TRAIT_SCHEMA && TRAIT_SCHEMA[key]) TRAIT_SCHEMA[key].forEach(add);
     return out.sort(function (a, b) { return a.clueText < b.clueText ? -1 : 1; });
   }
   function pinManual(c, key, category) {
@@ -579,7 +589,7 @@
     var AR = global.AgentRoster, def = board.agentId && AR ? AR.byId(board.agentId) : null;
     var chief = !!board.chief, anon = !!board.anonymous;
     var channel = board.channel || (anon ? "call" : CHANNEL_BY_TYPE[board.type]) || "text";
-    if (!board.channel && !anon && board.long && def && (board.type === "trail" || board.type === "suspect" || board.type === "located")) channel = "voicemail";
+    if (channel === "voicemail") channel = "text";   // voicemails are gone from the game
     if (channel === "text" && !def) channel = "email";                       // texts only come from known contacts
     var CC = global.ChiefCalls, side = sideRng(hashStr(String(board.id || c.id) + ":voice"));
     var from = chief ? { kind: "hq", id: "chief", name: "The Chief" } : anon ? { kind: "informant", name: "Anonymous tip" } : def ? { kind: "agent", id: def.id, name: def.name, badge: def.badge } : { kind: "hq", name: "HQ" };
@@ -620,7 +630,8 @@
   // Dismissed (archived) messages stay in the save but drop out of every list and unread count; allComms(state, true) returns them too.
   function allComms(state, withDismissed) {
     var out = [];
-    state.cases.forEach(function (c) { (c.comms || []).forEach(function (m) { if (withDismissed || !m.dismissed) out.push(m); }); });
+    // no voicemails and no anonymous tips ever reach Comms (old saves included)
+    state.cases.forEach(function (c) { (c.comms || []).forEach(function (m) { if (m.channel === "voicemail" || (m.callerId && m.callerId.anonymous) || (m.from && m.from.kind === "informant")) return; if (withDismissed || !m.dismissed) out.push(m); }); });
     return out.sort(function (a, b) { return b.at - a.at; });
   }
   // Emails and texts are threads: one chain per case + sender, so a whole back-and-forth is one row you can clear in one tap.
@@ -632,7 +643,7 @@
   }
   function dismissChain(state, key) { var n = 0; allComms(state).forEach(function (m) { if ((m.channel === "email" || m.channel === "text") && chainKey(m) === key) { m.dismissed = true; m.state = m.state === "new" ? "read" : m.state; n += 1; } }); return n; }
   function unreadCounts(state) {
-    var n = { all: 0, call: 0, email: 0, text: 0, voicemail: 0 };
+    var n = { all: 0, call: 0, email: 0, text: 0 };
     allComms(state).forEach(function (m) { if (m.state === "new") { n.all += 1; n[m.channel] += 1; } });
     return n;
   }
@@ -1131,12 +1142,7 @@
     if (wantSuspect) {
       var key = uncoverTrait(c, ctx, false);
       if (key) {
-        // on "ask around" orders a nervous caller sometimes phones HQ instead: an anonymous tip (always a Rumour)
-        var tipRoll = sideRng(hashStr(c.id + ":tip:" + idx + ":" + c.reports.length))();
-        if (focus.id === "locals" && tipRoll < 0.25) {
-          var trep = makeReport(c, ctx, key, { tag: "rumour" });
-          entries.push(addBoard(c, ctx, { type: "suspect", anonymous: true, traitKey: key, reportId: trep.id, text: "An anonymous tip came in from " + place.city + ": the suspect " + traitSay(key, trep.clueText) + "." + provLine(trep) }));
-        } else {
+        {
           var rep = makeReport(c, ctx, key, coldVague ? { focus: focus.id, tag: "rumour" } : { focus: focus.id });
           entries.push(addBoard(c, ctx, { type: "suspect", agentId: a.id, traitKey: key, reportId: rep.id, focus: focus.id, long: longTrip, say: { city: place.city, clue: rep.clueText, key: key, prov: rep.how ? "That is " + rep.how + ". " + rep.trust : "" }, text: def.name + " asked around in " + place.city + ": the suspect " + traitSay(key, rep.clueText) + "." + provLine(rep) }));
         }
@@ -1206,7 +1212,7 @@
     pinManual: pinManual,
     unpin: unpin,
     pinTruth: pinTruth,
-    traitOptions: traitOptions,
+    traitOptions: traitOptions, setTraitSchema: setTraitSchema,
     addComm: addComm,
     allComms: allComms,
     unreadCounts: unreadCounts,

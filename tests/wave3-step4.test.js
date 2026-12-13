@@ -58,7 +58,7 @@ function orders(seed, level, focus) {
     for (const m of x.c.comms) { if (m.reliability) tags++; if (m.from.kind === "informant") { anon++; if (m.channel === "call" && m.callerId.anonymous && m.callerId.label === "Unknown caller" && m.reliability === "rumour") anonOk++; } }
   }
   ok(wrongSeen > 5, "wrong reports occur in real play (" + wrongSeen + ")"); ok(hintOnWrong / wrongSeen > 0.5, "most wrong reports carry a subtle hint"); ok(tags > 50, "reliability tags reach the inbox");
-  ok(anon > 3 && anon === anonOk, "anonymous tips are calls from an Unknown caller, tagged Rumour (" + anon + ")");
+  ok(anon === 0 && anonOk === 0, "Wave 22: no anonymous-tip calls or messages reach the inbox (" + anon + ")");
   let young = 0; for (let s = 1; s <= 100; s++) { const x = orders(s, 2, "locals"); young += x.c.reports.filter(r => !r.truth).length + x.c.comms.filter(m => m.reliability).length; } ok(young === 0, "Rookie never sees wrong reports or tags");
 }
 { // a trait whose only reports were wrong gets a second opinion; the dice stay deterministic
