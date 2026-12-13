@@ -69,7 +69,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   });
   await page.click(".seg button[data-tab=dossier]"); await page.waitForSelector("#dossierSheet .sus");
   ok(await page.locator("#dossierSheet .sus").count() >= 1, "matching suspects listed in the pop-up");
-  await page.click('#dossierSheet .sus[data-sus="' + setup.sus + '"]');
+  await page.click('#dossierSheet .sus[data-sus="' + setup.sus + '"]'); await page.waitForSelector("#suspectFile"); await page.click("#filePick"); await page.waitForSelector("#dossierSheet button.btn.gold");
   const warrantBtn = page.locator("#dossierSheet button.btn.gold"); ok(!(await warrantBtn.isDisabled()), "warrant button is ready once a suspect is picked");
   { const bx = await warrantBtn.boundingBox(); ok(bx.height >= 44, "warrant button 44px+"); }
   await warrantBtn.click(); await page.waitForSelector("#dossierSheet .focusbtn");

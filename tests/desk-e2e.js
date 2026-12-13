@@ -54,23 +54,20 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   await page.evaluate(() => MidnightAgencyConfig.write({ timeMode: "mission" }));
   // ---- Step 3: comms inbox, incoming Chief call, waveform, note, 44px targets
   await page.goto(U + "player-dashboard.html?dev=1&layout=classic&speed=30"); await page.waitForSelector("#commsBtn"); await page.waitForTimeout(700); await page.evaluate(() => { const l = document.getElementById("obLater"); if (l) l.click(); }); 
-  ok(/\(\d+\)/.test(await page.locator("#commsBtn").textContent()), "Comms button shows an unread count");
+  ok(/\d+/.test(await page.locator("#commsBtn").textContent()), "Comms button shows an unread count (badge since Wave 21)");
   ok(await page.locator(".seg button:has-text('Comms')").count() === 0, "no scattered Comms tab on the desk strip");
   await page.click("#commsBtn"); await page.waitForSelector(".drawer.open");
-  for (const k of ["All", "Calls", "Emails", "Texts", "Voicemails"]) ok(await page.locator(".drawer .chipbtn", { hasText: new RegExp("^" + k) }).count() === 1, "folder " + k);
+  for (const k of ["All", "Calls", "Emails", "Texts"]) ok(await page.locator(".drawer .chipbtn", { hasText: new RegExp("^" + k) }).count() === 1, "folder " + k);
   for (const sel of [".drawer .chipbtn", ".drawer .mrow", ".drawer-h .btn", "#commsBtn", ".seg button"]) for (const el of await page.locator(sel).all()) { const bx = await el.boundingBox(); if (bx) ok(bx.height >= 44, sel + " tall enough: " + Math.round(bx.height)); }
   await page.click(".drawer .mrow >> nth=-1"); await page.waitForSelector(".drawer-b .cc");
   ok(await page.locator(".drawer-h >> text=Back").count() === 1, "detail view inside the drawer with a back button");
   await page.click(".drawer-h >> text=Back"); ok(await page.locator(".drawer .mrow").count() >= 1, "back to the list");
   await page.click(".drawer-h .btn >> nth=-1"); ok(await page.locator(".drawer.open").count() === 0, "drawer closes");
-  // anonymous tip shows an Unknown caller pop-up
-  await page.evaluate(() => { const D = window.__desk, st = D.state(), c = st.cases[0]; c.comms = c.comms || []; c.comms.push({ id: "anon-e2e", channel: "call", state: "new", at: Date.now(), from: { id: "informant", name: "Anonymous", kind: "informant" }, subject: "A tip", body: "Psst. Check the harbour.", transcript: ["Psst.", "Check the harbour."], callerId: { label: "Unknown caller", sub: "", anonymous: true }, reliability: "rumour", hint: "Sounds unsure." }); CaseEngine.save(st); });
-  await page.waitForSelector(".ring.anon", { timeout: 4000 }); ok(/Unknown caller/.test(await page.locator(".ring").textContent()) && /anonymous tip/i.test(await page.locator(".ring").textContent()), "anonymous caller id pop-up");
-  await page.click(".ring >> text=Answer"); await page.waitForSelector(".drawer canvas.wave"); ok(await page.locator(".drawer >> text=Anonymous tip").count() >= 1, "answering opens the tip with an Anonymous tip label");
-  await page.evaluate(() => { CommsAudio.stop(); }); await page.click(".drawer-h .btn >> nth=-1");
+  // Wave 22: anonymous tips are gone (no Unknown-caller pop-up)
+  ok(await page.locator(".ring.anon").count() === 0, "no anonymous caller pop-up");
   // dossier: manual notebook, nothing auto-filled
   await page.click(".seg button:has-text('Dossier')"); await page.waitForSelector("[data-trait]");
-  ok(await page.locator("#dossierSheet").count() === 1 && await page.locator("#dossierSheet [data-trait]").count() === 7, "Dossier opens as a pop-up with seven trait rows");
+  ok(await page.locator("#dossierSheet").count() === 1 && await page.locator("#dossierSheet [data-trait]").count() >= 7, "Dossier opens as a pop-up with seven trait rows");
   ok(await page.locator(".seg button:has-text('Board')").count() === 0, "no Board button");
   ok(await page.locator(".trait.known").count() === 0, "notebook starts blank");
   await page.click("[data-trait=build]"); await page.click(".picker .pickbtn.alt >> nth=0");

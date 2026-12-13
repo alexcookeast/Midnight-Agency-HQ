@@ -2,11 +2,13 @@
 const assert = require("assert"); const fs = require("fs"); const path = require("path"); let n = 0; const ok = (c, m) => { assert(c, m); n++; };
 global.window = global; global.self = global; const root = path.resolve(__dirname, "..");
 const FX = require(path.join(root, "js/map-fx.js")); const M = global.MapFx || FX;
-for (const tier of ["tablet", "desk"]) for (const id of ["tokyo", "paris", "cairo", "ottawa", "lima", "oslo", "perth"]) {
-  const b = M.badgeBuildings(id, tier); ok(b.length >= 5 && b.length <= 10, tier + " " + id + " has 5-10 buildings");
-  ok(b.every(x => x.poke >= 4 && x.poke <= 12 && x.top < 0), "every roof pokes above the rim"); ok(JSON.stringify(b) === JSON.stringify(M.badgeBuildings(id, tier)), "deterministic");
+// Wave 22: skylines have no circle; the building count follows the city tier (small 2-3, mid 5-6, metro 8-10; tablet 2 / 4 / 6)
+const RANGE = { desk: { small: [2, 3], mid: [5, 6], metro: [8, 10] }, tablet: { small: [2, 2], mid: [4, 4], metro: [6, 6] } };
+for (const tier of ["tablet", "desk"]) for (const size of ["small", "mid", "metro"]) for (const id of ["tokyo", "paris", "cairo", "ottawa", "lima", "oslo", "perth"]) {
+  const b = M.badgeBuildings(id, tier, size), r = RANGE[tier][size]; ok(b.length >= r[0] && b.length <= r[1], tier + " " + size + " " + id + " has " + r.join("-") + " buildings (" + b.length + ")");
+  ok(b.every(x => x.height > 0 && x.top < x.bottom), "every building stands on the ground line"); ok(JSON.stringify(b) === JSON.stringify(M.badgeBuildings(id, tier, size)), "deterministic");
 }
-ok(M.badgeBuildings("tokyo", "tablet").length === 5, "tablet keeps badges simple (5 buildings)");
+ok(M.sizeTier({ tier: 1 }) === "metro" && M.sizeTier({ tier: 2 }) === "mid" && M.sizeTier({ tier: 4 }) === "small" && M.sizeTier({ isHub: true }) === "metro" && M.sizeTier({}) === "mid", "city size tiers come from the map-city tier or the hub flag");
 require(path.join(root, "js/spycraft-factbook.js")); const SF = global.SpycraftFactbook;
 ok(SF.ENTRIES.length >= 5 && !SF.ENTRIES.some(e => /corroborat|syndicate/i.test(e.id + e.title)), "Corroborating Clues and Syndicate Rings notes are gone");
 ok(SF.getEntries("ciphers").length >= 5, "cipher notes remain for the Labs ? help");

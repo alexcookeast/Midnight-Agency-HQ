@@ -1193,7 +1193,7 @@
     if (!view.mapPlace && c) { var sp = place(c.route[Math.max(0, c.progress)]); if (sp) setIntel(sp); }
     if (!view.mapPlace && !c) setIntel(null);
     pushMap();
-    renderStage(); renderRoster(); renderTravelDock();
+    renderStage(); renderRoster(); renderTravelDock(); renderSofiaDock(c);
     if (view.fileOf) { if ($("layer").querySelector("#suspectFile")) drawSuspectFile(); else view.fileOf = null; }
     else if (view.dossier) { if ($("layer").querySelector("#dossierSheet")) drawDossier(); else view.dossier = false; }
     if (state) checkIncoming(false);
@@ -1276,6 +1276,23 @@
     if (cand && left.length > 1) return { kind: "narrow", tone: "think", text: left.length + " countries left. Use a Fact card, then Rule Out the ones that do not fit.", btn: null };
     if (idle.length) return { kind: "plot", tone: "go", text: "Ask an agent to look around again.", btn: "Plot route", run: function () { startPlot(idle[0].id, null); } };
     return { kind: "wait", tone: "wait", text: "Hang tight. Your agents are on it.", btn: null };
+  }
+  // Wave 22: Sofia is on open comms. A small card floats at the top-left of the map (the feed strip is hidden in the map-first layout): her portrait beside the
+  // latest board line. It is not a popup and it steps aside for the City Scene and counter-attacks. Tap it to open the Comms drawer.
+  function renderSofiaDock(c) {
+    var host = document.querySelector(".area-map"); if (!host) return;
+    var dock = $("sofiaDock");
+    var latest = c && c.board && c.board.length ? c.board[c.board.length - 1] : null;
+    if (!latest) { if (dock) dock.remove(); return; }
+    if (!dock) { dock = el("button", { id: "sofiaDock", class: "sofia-dock", type: "button" }); host.appendChild(dock); }
+    var who = latest.agentId && AR.byId(latest.agentId) ? latest.agentId : PARTNER_ID, d = AR.byId(who) || {};
+    var mood = counterOpen(c) || apprehendReady(c) ? "urgent" : (latest.type === "trail" || latest.type === "suspect" || latest.type === "scene") ? "briefing" : "idle";
+    var say = String(latest.text || "").replace(/^[^:]{1,24}: /, "");
+    dock.setAttribute("aria-label", "Open comms with " + (d.name || "Sofia"));
+    dock.onclick = function () { sfx("click"); openDrawer(); };
+    dock.innerHTML = "";
+    dock.appendChild(el("span", { class: "sofia-port", "aria-hidden": "true" }, [castFace(who === PARTNER_ID ? "sofia" : who, mood) || d.badge || "S", el("i", { class: "sofia-live" })]));
+    dock.appendChild(el("span", { class: "sofia-txt" }, [el("span", { class: "sofia-who" }, (d.name ? d.name.split(" ")[0] : "Sofia") + " · open comms"), el("span", { class: "sofia-say" }, say)]));
   }
   function renderLeft(c) {
     var na = nextAction(c), latest = c.board.length ? c.board[c.board.length - 1] : null;
@@ -2174,6 +2191,14 @@
     });
     pushMap();
   }
+  // Wave 22: boot splash (markup lives in player-dashboard.html). Never blocks taps; leaves at once under automation, after a short beat for players.
+  function hideSplash() {
+    var sp = document.getElementById("splash"); if (!sp) return;
+    var quick = navigator.webdriver || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    function gone() { if (sp.parentNode) sp.parentNode.removeChild(sp); }
+    if (quick) { gone(); return; }
+    setTimeout(function () { sp.classList.add("out"); setTimeout(gone, 450); }, 700);
+  }
   function boot() {
     CE.setPartnerLimit(query.get("crew") === "all" ? 0 : 1);     // one field partner (AgentRoster.PARTNER_ID); ?crew=all (dev/tests) brings the whole crew back. Older saves keep their extra agents but they sit out
     initMap();
@@ -2192,7 +2217,8 @@
     if (window.VoicePlayer) window.VoicePlayer.onDegraded(function (on) { var r = $("roster"); if (r) r.classList.toggle("comms-degraded", !!on); });
   window.__desk = { mapFx: function () { return mapFx; }, roster: function () { return (roster && roster.crimeRings) || {}; }, popupBusy: popupBusy, openSide: function (t) { view.tab = t || "board"; view.sideOpen = true; if (view.stage === "scene" || view.stage === "counter") view.stage = "map"; render(); }, closeSide: function () { view.sideOpen = false; render(); }, newCase: newCase, plotEvent: plotEvent, plotQueue: function () { return plotQueue.length; }, startOnboarding: startOnboarding, startCoach: startCoach, coachState: function () { return coach && { idx: coach.idx, snap: coachSnap() }; }, showBrief: showBrief, state: function () { return state; }, ctx: ctx, render: render, map: function () { return map; }, openFactbook: openFactbook, openDrawer: openDrawer, startPlot: startPlot, startPlotAdvanced: startPlotAdvanced, travel: function () { return travel; }, pickDest: pickDest, agentSheet: agentSheet, plotter: function () { return plotter; }, agentCheckin: agentCheckin, setStage: function (s) { setStage(s); renderStage(); renderRoster(); }, selectAgent: selectAgent, maybeCounter: maybeCounter, forceCounter: function (kind) { var c = curCase(), CA = window.CounterAttack; if (!c || !CA) return null; if (c.counter && c.counter.status === "open") { setStage("counter"); return c.counter; } var k = CA.KINDS; var save0 = c.counterLog; c.counterLog = kind ? [{ kind: k.filter(function (x) { return x !== kind; })[0], stopIdx: -9 }] : (c.counterLog || []); var cx = ctx(); cx.counterOdds = 1; var deps = quizDeps(); deps.pool = WF.PLACES; var r = CA.roll(c, cx, "orders", deps); if (kind && c.counterLog.length && c.counterLog[0].stopIdx === -9) c.counterLog.shift(); if (r) { save(); view.stage = "counter"; render(); } return r; }, view: function () { return view; } };
   }
-  load().then(boot).catch(function (e) {
+  load().then(boot).then(hideSplash, hideSplash).catch(function (e) {
+    hideSplash();
     $("feed").innerHTML = "";
     $("feed").appendChild(el("div", { class: "empty" }, [
       el("h2", null, "Can't open the case files"),

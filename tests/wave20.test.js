@@ -33,13 +33,14 @@ ok(!F.boatsVisible(720) && !F.boatsVisible(420) && !F.boatsVisible(260), "no boa
 ok(F.boatsVisible(130) && F.boatsVisible(40), "boats at regional zoom and closer");
 ok(!F.cityArtVisible(720) && F.cityArtVisible(260) && F.cityArtVisible(60), "landmarks from continent zoom in");
 ok(F.cityArtIds("zoom", 720, "a", ["a", "b"]).length === 0, "no landmarks at world zoom");
-ok(JSON.stringify(F.cityArtIds("zoom", 200, "c", ["a", "b"])) === '["c","a","b"]', "desk: selected first, then pins");
+ok(JSON.stringify(F.cityArtIds("zoom", 120, "c", ["a", "b"])) === '["c","a","b"]', "desk: selected first, then pins (close zoom)");
+ok(JSON.stringify(F.cityArtIds("zoom", 200, "c", ["a", "b"], 24, ["r"])) === '["c","r"]', "Wave 22: at continent zoom only the tapped city and the route show skylines, other pins wait for a close zoom");
 ok(JSON.stringify(F.cityArtIds("active", 200, "c", ["a", "b"])) === '["c"]', "tablet: tapped city, no plain pins");
 ok(F.cityArtIds("active", 200, null, ["a"]).length === 0, "tablet: nothing with no tap and no case");
 ok(JSON.stringify(F.cityArtIds("active", 200, "c", ["a", "b"], 4, ["r1", "c", "r2"])) === '["c","r1","r2"]', "tablet: tapped city then the case route, no duplicates");
 ok(F.cityArtIds("active", 200, null, [], 4, ["r1", "r2", "r3", "r4", "r5", "r6"]).length === 4, "tablet: capped at 4");
-ok(JSON.stringify(F.cityArtIds("zoom", 200, "c", ["a", "r1"], 24, ["r1"])) === '["c","r1","a"]', "desk: tapped, route, then pins");
-ok(F.cityArtIds("zoom", 200, null, Array.from({ length: 60 }, (_, i) => "p" + i), 24).length === 24, "landmarks capped");
+ok(JSON.stringify(F.cityArtIds("zoom", 120, "c", ["a", "r1"], 24, ["r1"])) === '["c","r1","a"]', "desk: tapped, route, then pins");
+ok(F.cityArtIds("zoom", 120, null, Array.from({ length: 60 }, (_, i) => "p" + i), 24).length === 24, "landmarks capped");
 ok(F.cityArtIds("none", 100, "a", ["b"]).length === 0, "none mode");
 
 // sea lanes: every step, plus a ~0.6 degree buffer each way, is open water on the game's own coastline data

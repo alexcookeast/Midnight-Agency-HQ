@@ -86,9 +86,10 @@ const U = "http://localhost:8131/", KEY = "midnight_agency_config_v1";
   await page.evaluate(() => __desk.openDrawer("w5-mail"));
   const labels = await page.locator(".cc-email .em-k").allInnerTexts(); ok(["FROM", "TO", "SUBJECT", "CLASSIFICATION"].every(l => labels.includes(l)) && await page.locator(".cc-email .em-memo").count() === 1, "email: FROM / TO / SUBJECT / CLASSIFICATION header and a bordered memo: " + labels.join());
   ok(await page.locator(".cc-email, .cc-text, .cc-call").count() === 1, "each channel renders its own layout");
-  await page.evaluate(() => { __desk.openDrawer(); });
-  await page.waitForSelector(".chipbtn"); await page.locator(".chipbtn", { hasText: "Evidence" }).tap(); await page.waitForSelector("#evidenceFeed .cv-postcard", { timeout: 6000 });
-  ok(await page.locator("#evidenceFeed .cv-postcard").count() >= 1 && await page.locator(".cv-pc-label").first().innerText().then(t => /postcard/i.test(t)), "Intercepted Postcards appear in the Comms / Evidence feed");
+  // Wave 22: Evidence left Comms (it lives under the Case file's Clues tab, covered by wave22-e2e), so Comms must not offer it
+  await page.evaluate(() => { __desk.openDrawer(); }); await page.waitForSelector(".chipbtn");
+  ok(await page.locator(".chipbtn", { hasText: "Evidence" }).count() === 0 && await page.locator("#evidenceFeed .cv-postcard").count() === 0, "Comms has no Evidence tab and no postcards (Wave 22)");
+  await page.keyboard.press("Escape"); await page.waitForTimeout(200);
   await page.evaluate(() => { const c = __desk.state().cases[0]; __desk.map().selectPlace(c.route[0]); }); await page.evaluate(() => document.getElementById("intel").classList.add("open")); await page.waitForSelector("#intel .cv-hero");
   await page.waitForTimeout(500); ok(await page.locator("#intel .cv-postcard").count() === 0, "no postcard hints inside the city info tabs");
   ok(errs.length === 0, "no page errors: " + errs.join("; ")); await ctx.close();

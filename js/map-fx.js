@@ -28,24 +28,35 @@
   // What each tier shows. reduced = prefers-reduced-motion or motion switched off.
   function settingsFor(tier, reduced) {
     var still = !!reduced;
-    if (tier === "off") return { tier: "off", crt: false, scanlines: false, scanBar: false, clouds: 0, cloudsMove: false, boats: false, planes: false, cityArt: "none" };
-    if (tier === "desk") return { tier: "desk", crt: true, scanlines: true, scanBar: !still, clouds: 18, cloudsMove: !still, boats: !still, planes: !still, cityArt: "zoom" };
-    return { tier: "tablet", crt: false, scanlines: false, scanBar: false, clouds: 7, cloudsMove: false, boats: false, planes: false, cityArt: "active" };
+    if (tier === "off") return { tier: "off", crt: false, lens: false, scanlines: false, scanBar: false, clouds: 0, cloudsMove: false, boats: false, planes: false, cityArt: "none" };
+    if (tier === "desk") return { tier: "desk", crt: true, lens: true, scanlines: true, scanBar: !still, clouds: 18, cloudsMove: !still, boats: !still, planes: !still, cityArt: "zoom" };
+    return { tier: "tablet", crt: false, lens: false, scanlines: false, scanBar: false, clouds: 7, cloudsMove: false, boats: false, planes: false, cityArt: "active" };
   }
 
   // ---- zoom gates (pure). viewW = map units across the screen (720 = whole world, 260 = a continent, 130 = a region).
   var BOAT_MAX_VIEW_W = 140;      // boats only at regional zoom or closer: never at world or continent zoom
-  var CITY_ART_MAX_VIEW_W = 260;  // landmark silhouettes from continent zoom inwards
+  var CITY_ART_MAX_VIEW_W = 260;  // the tapped city and the case route get their skyline from continent zoom inwards
+  var CITY_ART_ALL_VIEW_W = 130;  // every other pinned city only once the player has zoomed in close (Wave 22: a clean world map)
   function boatsVisible(viewW) { return Number(viewW) <= BOAT_MAX_VIEW_W; }
-  // City badge geometry (unit space, base circle radius 26): 5-10 local buildings whose roofs poke ABOVE the circle's top rim.
-  var BADGE_R = 26;
+  // City skyline geometry (unit space). Wave 22: no circle; a small skyline stands straight on the map, its building count scaled by city size
+  // (small ~2-3, mid ~5-6, metropolis ~8-10; the tablet keeps fewer so they stay readable) with the hero landmark in front.
+  var BADGE_R = 26, GROUND = 12;
   function hash32(str) { var h = 2166136261; str = String(str); for (var i = 0; i < str.length; i += 1) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
-  function badgeBuildings(id, tier) {
-    var h = hash32(id), n = tier === "desk" ? 5 + (h % 6) : 5, out = [], span = 40, w = span / n;      // tablet keeps it to 5 so it stays readable
+  // "metro" | "mid" | "small": map-city rows carry a tier (1 = biggest), the core travel cities are hubs or ordinary cities.
+  function sizeTier(p) {
+    if (!p) return "mid";
+    if (p.tier != null) return p.tier <= 1 ? "metro" : p.tier === 2 ? "mid" : "small";
+    return p.isHub ? "metro" : "mid";
+  }
+  var BUILD_N = { desk: { small: [2, 3], mid: [5, 6], metro: [8, 10] }, tablet: { small: [2, 2], mid: [4, 4], metro: [6, 6] } };
+  var BUILD_H = { small: [6, 11], mid: [8, 17], metro: [10, 25] };
+  function badgeBuildings(id, tier, size) {
+    size = size || "mid"; var rng = BUILD_N[tier === "desk" ? "desk" : "tablet"][size] || BUILD_N.desk.mid, hr = BUILD_H[size] || BUILD_H.mid;
+    var h = hash32(id), n = rng[0] + (rng[1] > rng[0] ? h % (rng[1] - rng[0] + 1) : 0), out = [], span = 44, w = span / n;
     for (var i = 0; i < n; i += 1) {
       h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
-      var x = -span / 2 + w * i, cx = x + w / 2, rim = -Math.sqrt(Math.max(0, BADGE_R * BADGE_R - cx * cx)), poke = 4 + (h % 9);   // 4-12 units above the rim
-      out.push({ x: +x.toFixed(2), w: +(w - 0.8).toFixed(2), top: +(rim - poke).toFixed(2), bottom: 12, poke: poke });
+      var mid = 1 - Math.abs((i + 0.5) / n - 0.5) * 1.1, ht = hr[0] + (h % (hr[1] - hr[0] + 1)) * mid;       // taller toward the middle, like a real skyline
+      out.push({ x: +(-span / 2 + w * i).toFixed(2), w: +(w - 0.8).toFixed(2), top: +(GROUND - ht).toFixed(2), bottom: GROUND, height: +ht.toFixed(2) });
     }
     return out;
   }
@@ -59,7 +70,7 @@
     function add(id) { if (id && out.indexOf(id) === -1) out.push(id); }
     add(selected);
     (routeIds || []).forEach(add);
-    if (mode === "zoom") (pinIds || []).forEach(add);
+    if (mode === "zoom" && Number(viewW) <= CITY_ART_ALL_VIEW_W) (pinIds || []).forEach(add);
     return out.slice(0, cap || 24);
   }
 
@@ -191,6 +202,16 @@
   function el(tag, cls, parent) { var n = document.createElement(tag); if (cls) n.className = cls; if (parent) parent.appendChild(n); return n; }
   function s(tag, attrs, parent) { var n = document.createElementNS(NS, tag); Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); }); if (parent) parent.appendChild(n); return n; }
 
+  // ---- Wave 22: subtle barrel "curved glass" lens (desk tier only). A cubic displacement map bends only the outer edge (about 6 px at the corners,
+  // nothing in the middle), so every pin stays well inside its 44 px tap target. The tablet stays flat and sharp. ?lens=0 turns it off.
+  var LENS_SCALE = 12;
+  function lensMapUri() {
+    var stops = function (ch) { var out = []; for (var i = 0; i <= 10; i += 1) { var t = i / 5 - 1, v = Math.round(128 + 127 * Math.pow(Math.abs(t), 3) * (t < 0 ? -1 : 1)); out.push('<stop offset="' + i * 10 + '%" stop-color="rgb(' + (ch === "r" ? v + ",0,0" : "0," + v + ",0") + ')"/>'); } return out.join(""); };
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><defs><linearGradient id="x" x1="0" x2="1" y1="0" y2="0">' + stops("r") + '</linearGradient><linearGradient id="y" x1="0" x2="0" y1="0" y2="1">' + stops("g") + '</linearGradient></defs><rect width="256" height="256" fill="#000"/><rect width="256" height="256" fill="url(#x)"/><rect width="256" height="256" fill="url(#y)" style="mix-blend-mode:screen"/></svg>';
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  }
+  function lensWanted() { try { return new global.URLSearchParams(global.location.search).get("lens") !== "0"; } catch (e) { return true; } }
+
   function attach(map, opts) {
     opts = opts || {};
     if (!map || !map.fx || !map.host) return null;
@@ -203,6 +224,15 @@
       cur = set;
       host.setAttribute("data-fx-tier", set.tier);
       host.classList.toggle("cm-fx-still", !set.cloudsMove);
+      var msvg = host.querySelector("svg"), lensOn = !!(set.lens && lensWanted() && msvg), old = host.querySelector("svg.cm-lens-defs"); if (old) old.remove();
+      if (lensOn) {
+        var defs = s("svg", { "class": "cm-lens-defs", width: 0, height: 0, "aria-hidden": "true", focusable: "false" }, host);
+        var flt = s("filter", { id: "cmLens", "color-interpolation-filters": "sRGB", x: 0, y: 0, width: 1, height: 1 }, s("defs", {}, defs));
+        s("feImage", { href: lensMapUri(), x: 0, y: 0, width: "100%", height: "100%", preserveAspectRatio: "none", result: "m" }, flt);
+        s("feDisplacementMap", { "in": "SourceGraphic", in2: "m", scale: LENS_SCALE, xChannelSelector: "R", yChannelSelector: "G" }, flt);
+      }
+      if (msvg) msvg.style.filter = lensOn ? "url(#cmLens)" : "";
+      host.setAttribute("data-lens", lensOn ? "1" : "0");
       if (overlay) overlay.remove();
       overlay = el("div", "cm-fx", null);
       overlay.setAttribute("aria-hidden", "true");
@@ -295,14 +325,14 @@
         var xy = G.project(p.lon, p.lat), d = CH.landmarkPath(CH.landmarkFor(p)); if (!d) return;
         var sc = (upx * px / (BADGE_R * 2)).toFixed(4);
         var lift = (upx * (px / 2 + 22)).toFixed(3);                    // sit above the pin and its label
-        var blds = badgeBuildings(id, cur.tier);
+        var blds = badgeBuildings(id, cur.tier, sizeTier(p));
         fx.city.copies.forEach(function (copy) {
           var g = s("g", { "class": "cm-lm" + (id === sel ? " sel" : route.indexOf(id) !== -1 ? " route" : ""), transform: "translate(" + xy[0].toFixed(2) + " " + (xy[1] - lift).toFixed(2) + ") scale(" + sc + ")" }, copy);
-          s("circle", { r: BADGE_R, cx: 0, cy: 0, "class": "cm-lm-base" }, g);
           blds.forEach(function (b) { s("rect", { x: b.x, y: b.top, width: b.w, height: b.bottom - b.top, rx: 1, "class": "cm-lm-bld" }, g); });
           var hg = s("g", { transform: "translate(0 12) scale(.6)" }, g);       // hero landmark: standing in front, taller than every building
           s("path", { d: d, "class": "cm-lm-shape" }, hg);
           s("path", { d: "M-26 0 H26", "class": "cm-lm-ground" }, hg);
+          s("path", { d: "M-24 " + GROUND + " H24", "class": "cm-lm-ground" }, g);
         });
       });
     }
@@ -331,7 +361,7 @@
 
   global.MapFx = {
     KEY: KEY, LANES: LANES, BOAT_MAX_VIEW_W: BOAT_MAX_VIEW_W, CITY_ART_MAX_VIEW_W: CITY_ART_MAX_VIEW_W,
-    badgeBuildings: badgeBuildings, BADGE_R: BADGE_R,
+    badgeBuildings: badgeBuildings, sizeTier: sizeTier, BADGE_R: BADGE_R,
     tierFor: tierFor, settingsFor: settingsFor, boatsVisible: boatsVisible, cityArtVisible: cityArtVisible, cityArtIds: cityArtIds,
     lanePoint: lanePoint, isWater: isWater, boatsAt: boatsAt, attach: attach,
     CLOUDS: CLOUDS, windAt: windAt, cloudsAt: cloudsAt, cloudOpacity: cloudOpacity, wrapLon: wrapLon,

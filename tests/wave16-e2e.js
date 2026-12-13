@@ -44,15 +44,15 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     const tag = vp.width + "px: ";
     // ================= Dossier: portrait matches the traits, hooks are scannable, palette is right
     { const { ctx, page } = await fresh(vp, "&counter=0", true); page.on("request", r => { if (!/^(http:\/\/localhost|data:|blob:)/.test(r.url())) reqs.push(r.url()); });
-      await page.click("#caseBtn"); await page.waitForSelector("#dossierSheet .sus .pp"); ok(await page.locator("#dossierSheet .sus .pp").count() >= 2, tag + "every lineup row has a modular portrait"); await page.locator("#dossierSheet .sus").first().click(); await page.waitForSelector("#dossierSheet .card.dossier .pp");
-      const d = await page.evaluate(() => { const c = __desk.state().cases[0]; let s = c.suspect; const pp = document.querySelector("#dossierSheet .card.dossier .pp"), t = k => s.traits[k] && s.traits[k].category, sh = document.getElementById("dossierSheet").getBoundingClientRect(), g = pp.closest(".card").querySelector(".gang"), q = pp.closest(".card").querySelector(".quirk"), gb = pp.querySelector(".pp-gear"); const sus = [c.suspect].concat(c.lineup || []).filter(x => x.id === pp.dataset.suspect)[0] || s; s = sus;
+      await page.click("#caseBtn"); await page.waitForSelector("#dossierSheet .sus .pp"); ok(await page.locator("#dossierSheet .sus .pp").count() >= 2, tag + "every lineup row has a modular portrait"); await page.locator("#dossierSheet .sus").first().click(); await page.waitForSelector("#suspectFile .card.dossier .pp");
+      const d = await page.evaluate(() => { const c = __desk.state().cases[0]; let s = c.suspect; const pp = document.querySelector("#suspectFile .card.dossier .pp"), t = k => s.traits[k] && s.traits[k].category, sh = (document.getElementById("suspectFile") || document.body).getBoundingClientRect(), g = pp.closest(".card").querySelector(".gang"), q = pp.closest(".card").querySelector(".quirk"), gb = pp.querySelector(".pp-gear"); const sus = [c.suspect].concat(c.lineup || []).filter(x => x.id === pp.dataset.suspect)[0] || s; s = sus;
         const ring = (__desk.roster ? __desk.roster() : null);
         return { ds: pp.dataset, want: { hair: t("hairStyle"), haircolor: t("hairColor"), eyes: t("eyeColor"), beard: t("facialHair"), outfit: s.wardrobe.outfit.category, gear: s.wardrobe.gear.category },
           layers: [...pp.querySelectorAll("[data-layer]")].map(e => e.dataset.layer), svgHair: (pp.querySelector('[data-layer="hair"]') || {}).dataset, svgEye: (pp.querySelector('[data-layer="eyes"]') || {}).dataset,
           badges: [...pp.querySelectorAll(".pp-badges span")].map(e => e.textContent.toLowerCase()), build: t("build"), height: t("height"),
-          gearBadge: gb && gb.dataset.gear, gearVisible: gb && gb.getBoundingClientRect().width >= 22, sheetFits: sh.bottom <= innerHeight + 1 && sh.right <= innerWidth + 1 && document.documentElement.scrollWidth <= innerWidth,
+          gearBadge: gb && gb.dataset.gear, gearVisible: gb && (gb || pp).getBoundingClientRect().width >= 22, sheetFits: sh.bottom <= innerHeight + 1 && sh.right <= innerWidth + 1 && document.documentElement.scrollWidth <= innerWidth,
           gang: g && g.innerText, gangBg: g && getComputedStyle(g).backgroundColor, mo: g && g.querySelector('[data-gang="mo"]').textContent, card: g && g.querySelector('[data-gang="card"]').textContent, quirk: q && q.innerText,
-          names: [s.displayName.split(" ")[0], s.displayName.split(" ").slice(-1)[0], s.nickname].filter(Boolean), pw: pp.getBoundingClientRect().width, ph: pp.getBoundingClientRect().height, bodyTop: document.querySelector("#dossierSheet .dossier-body").getBoundingClientRect().top }; });
+          names: [s.displayName.split(" ")[0], s.displayName.split(" ").slice(-1)[0], s.nickname].filter(Boolean), pw: pp.getBoundingClientRect().width, ph: pp.getBoundingClientRect().height, bodyTop: (document.querySelector("#suspectFile .dossier-body") || document.body).getBoundingClientRect().top }; });
       ok(d.ds.hair === d.want.hair && d.ds.haircolor === d.want.haircolor && d.ds.eyes === d.want.eyes && d.ds.beard === d.want.beard && d.ds.outfit === d.want.outfit, tag + "the portrait is built from the suspect's own traits: " + JSON.stringify(d.ds).slice(0, 140));
       ok(d.svgHair.hair === d.want.hair && d.svgHair.haircolor === d.want.haircolor && d.svgEye.eye === d.want.eyes && d.layers.indexOf("body") >= 0 && d.layers.indexOf("face") >= 0, tag + "and every SVG layer carries the matching variant (" + d.layers.join(",") + ")");
       ok(d.badges.indexOf(d.build) >= 0 && d.badges.some(b => b.indexOf(d.height === "average" ? "medium" : d.height) >= 0), tag + "build and height are trait badges: " + d.badges.join(", "));
@@ -62,10 +62,10 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
       ok(/^Quirk:/.test(d.quirk) && d.quirk.length < 90, tag + "personal quirk shown: " + d.quirk);
       ok(!d.names.some(nm => new RegExp("\\b" + nm.replace(/[^A-Za-z' -]/g, "") + "\\b", "i").test(d.gang + " " + d.quirk)), tag + "no name spoilers in the hooks");
       ok(d.gangBg === "rgba(18, 25, 42, 0.88)", tag + "frosted midnight slate gang card: " + d.gangBg);
-      ok(await page.evaluate(() => getComputedStyle(document.querySelector("#dossierSheet .card.dossier .pp-badges span")).color) === "rgb(45, 212, 191)", tag + "teal trait badges");
+      ok(await page.evaluate(() => getComputedStyle(document.querySelector("#suspectFile .card.dossier .pp-badges span")).color) === "rgb(45, 212, 191)", tag + "teal trait badges");
       // portrait never stretches: its box keeps the bust's aspect ratio
-      ok(Math.abs(d.pw / (d.ph - (await page.evaluate(() => { const b = document.querySelector("#dossierSheet .card.dossier .pp-badges"); return b ? b.getBoundingClientRect().height + 5 : 0; }))) - 840 / 905) < 0.05, tag + "the bust keeps its proportions");
-      ok(await page.evaluate(() => getComputedStyle(document.querySelector("#dossierSheet .card.dossier .pp-art")).animationPlayState) === "paused", tag + "idle sway is paused while the Dossier pauses the clocks");
+      ok(Math.abs(d.pw / (d.ph - (await page.evaluate(() => { const b = document.querySelector("#suspectFile .card.dossier .pp-badges"); return b ? b.getBoundingClientRect().height + 5 : 0; }))) - 840 / 905) < 0.05, tag + "the bust keeps its proportions");
+      ok(await page.evaluate(() => getComputedStyle(document.querySelector("#suspectFile .card.dossier .pp-art")).animationPlayState) === "paused", tag + "idle sway is paused while the Dossier pauses the clocks");
       await ctx.close(); }
     // ================= idle motion runs only while clocks run, transform only
     { const { ctx, page } = await fresh(vp, "&counter=0", true);

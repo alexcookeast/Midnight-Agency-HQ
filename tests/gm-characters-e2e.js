@@ -34,7 +34,7 @@ const U = "http://localhost:8135/", KEY = "midnight_agency_config_v1", CK = "mid
   ok(await page.locator("#cgPreview svg").count() === 1 && !/FILE MISSING/.test(await page.locator("#cgPreview").innerHTML()), "a missing picture falls back to the drawn sketch");
   await page.fill('[data-f="customImage"]', "javascript:alert(1)"); store = await page.evaluate(k => JSON.parse(localStorage.getItem(k)), CK); ok(store.characters[0].portrait.customImage === null, "unsafe picture link refused");
   // voice and Test Line fallback (no speechSynthesis here)
-  await page.locator("summary:has-text('Voice')").click(); await page.fill('[data-f="pitch"]', "1.4"); await page.fill('[data-f="rate"]', "9"); store = await page.evaluate(k => JSON.parse(localStorage.getItem(k)), CK);
+  await page.locator("summary:has-text('Voice')").first().click(); await page.fill('[data-f="pitch"]', "1.4"); await page.fill('[data-f="rate"]', "9"); store = await page.evaluate(k => JSON.parse(localStorage.getItem(k)), CK);
   ok(store.characters[0].voice.pitch === 1.4 && store.characters[0].voice.rate === 2, "voice numbers saved and clamped");
   await page.click("#cgTestLine"); ok(/cannot speak/.test(await page.locator(".cg-msg").innerText()), "Test line explains itself when speech is missing");
   // dialogue: add a line, a reply, see the checker
@@ -69,7 +69,7 @@ const U = "http://localhost:8135/", KEY = "midnight_agency_config_v1", CK = "mid
   // ---------- A2. Test Line with a fake speechSynthesis: uses this character's pitch / rate / volume / language
   ({ ctx, page, errs } = await mk(null, `window.__spoken=[]; window.SpeechSynthesisUtterance=function(t){this.text=t}; Object.defineProperty(window,"speechSynthesis",{configurable:true,value:{cancel(){},getVoices(){return [{lang:"en-GB",name:"B"},{lang:"fr-CA",name:"F"}]},speak(u){window.__spoken.push(u)}}});`));
   await page.goto(U + "gm-suite/midnight-agency-backend.html"); await page.fill("#gmLoginUser", "GM"); await page.fill("#gmLoginCode", "MIDNIGHT-GM"); await page.fill("#gmClearanceCode", "MIDNIGHT-GM"); await page.click("#gmUnlockBtn"); await page.waitForSelector("#gmApp:not(.locked)"); await page.click("#tabCrew");
-  await page.click("#cgRandom"); await page.locator("summary:has-text('Voice')").click(); await page.fill('[data-f="pitch"]', "0.7"); await page.fill('[data-f="rate"]', "1.3"); await page.fill('[data-f="volume"]', "0.5"); await page.fill('[data-f="preferredLang"]', "fr-CA");
+  await page.click("#cgRandom"); await page.locator("summary:has-text('Voice')").first().click(); await page.fill('[data-f="pitch"]', "0.7"); await page.fill('[data-f="rate"]', "1.3"); await page.fill('[data-f="volume"]', "0.5"); await page.fill('[data-f="preferredLang"]', "fr-CA");
   await page.fill('[data-f="testText"]', "Hello {name} in {city}"); await page.click("#cgTestLine"); let sp = await page.evaluate(() => window.__spoken[0]);
   ok(sp && Math.abs(sp.pitch - 0.94) < 0.01 && Math.abs(sp.rate - 1.03) < 0.01 && sp.volume === 0.5 && sp.lang === "fr-CA" && sp.voice.name === "F" && sp.text === "Hello recruit in Paris", "Test line speaks with the character voice, tuned the same way the game tunes it");
   await page.fill('[data-f="preferredLang"]', "xx-YY"); await page.click("#cgTestLine"); sp = await page.evaluate(() => window.__spoken[1]); ok(sp.voice.lang.startsWith("en"), "unknown language falls back to an English voice");
@@ -118,8 +118,8 @@ const U = "http://localhost:8135/", KEY = "midnight_agency_config_v1", CK = "mid
   await page.click("text=Take a new case"); await page.waitForSelector(".cm-country");
   const sid = await page.evaluate(() => { const c = window.__desk.state().cases.slice(-1)[0]; return c.suspect && c.suspect.id; }); ok(!!sid, "case has a suspect id: " + sid);
   await page.evaluate(([ck, id]) => localStorage.setItem(ck, JSON.stringify({ version: 1, characters: [{ id: id, displayName: "Custom Culprit", role: "suspect", portrait: { slots: { head: "head-jowly", hair: "hair-curly", glasses: "glasses-dark" }, frame: "dossier" } }] })), [CK, sid]);
-  await page.reload(); await page.waitForSelector(".seg button"); await page.locator('.seg button:has-text("Dossier")').tap(); await page.waitForSelector("#dossierSheet"); await page.locator("#dossierSheet [data-sus]").first().tap(); await page.waitForSelector("#dossierSheet .dossier .pp, #dossierSheet .dossier .sk");
-  const html = await page.locator("#dossierSheet .dossier .pp, #dossierSheet .dossier .sk").first().innerHTML(); const any = await page.locator("#dossierSheet [data-sus]").count(); ok(any >= 0 && /<svg/.test(html), "dossier still draws with a matching stored suspect present (no errors)");
+  await page.reload(); await page.waitForSelector(".seg button"); await page.locator('.seg button:has-text("Dossier")').tap(); await page.waitForSelector("#dossierSheet"); await page.locator("#dossierSheet [data-sus]").first().tap(); await page.waitForSelector("#suspectFile .dossier .pp, #suspectFile .dossier .sk");
+  const html = await page.locator("#suspectFile .dossier .pp, #suspectFile .dossier .sk").first().innerHTML(); const any = await page.locator("#dossierSheet [data-sus]").count(); ok(any >= 0 && /<svg/.test(html), "dossier still draws with a matching stored suspect present (no errors)");
   ok(errs.length === 0, "no errors: " + errs.join("|")); await ctx.close();
 
   await b.close(); srv.close(); console.log("gm-characters e2e: " + n + " checks passed");

@@ -56,7 +56,7 @@ const U = "http://localhost:8134/", KEY = "midnight_agency_config_v1";
     // dossier lineup + selected suspect still use the sketch system (recipe from traits)
     await p.keyboard.press("Escape"); await p.evaluate(() => document.querySelector("#callVeil")?.remove());
     await p.locator('.seg button:has-text("Dossier")').tap(); await p.waitForSelector("#dossierSheet"); ok(await p.locator("#dossierSheet .sus .sk[data-base='sketch']").count() >= 3, "lineup faces are composite sketches");
-    await p.locator("#dossierSheet [data-sus]").first().tap(); await p.waitForSelector("#dossierSheet .dossier .sk"); ok(await p.locator("#dossierSheet .dossier .sk .sk-stamp").count() >= 1, "dossier face has its stamp");
+    await p.locator("#dossierSheet [data-sus]").first().tap(); await p.waitForSelector("#suspectFile .dossier .sk"); ok(await p.locator("#suspectFile .dossier .sk .sk-stamp").count() >= 1, "dossier face has its stamp");
     const sizes = await p.evaluate(() => [...document.querySelectorAll("#dossierSheet .sus .sk")].map(x => x.querySelector("svg").getAttribute("viewBox"))); ok(sizes.every(v => v === "0 0 100 100"), "faces share the 100x100 box");
     ok(errs.length === 0, "no errors in dossier: " + errs.join("|")); await c.close(); }
 

@@ -75,11 +75,11 @@ const FAKE = `window.SpeechRecognition = function () { var me = this; this.start
   // ---------- E. sketch overlays in the dossier + animation classes + reduced motion
   ({ page, errs, ctx } = await open({ passCode: "4321", onboarded: true, stars: 3, trust: 2 }, false));
   await page.click("text=Take a new case"); await page.waitForTimeout(150); await page.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; }); await page.waitForSelector(".cm-country");
-  await page.locator('.seg button:has-text("Dossier")').tap(); await page.waitForSelector("#dossierSheet"); await page.locator("#dossierSheet [data-sus]").first().tap(); await page.waitForSelector("#dossierSheet .dossier .sk");
-  ok(await page.locator("#dossierSheet .sk svg").count() >= 1, "dossier shows the composite sketch");
-  ok(await page.locator("#dossierSheet .sk .sk-stamp").count() >= 1, "WANTED / IDENTIFIED stamp on the dossier sketch");
-  const anim = await page.locator("#dossierSheet .sk-stamp").first().evaluate(e => getComputedStyle(e).animationName); ok(/skstamp/.test(anim), "stamp has the snap-in animation: " + anim);
-  const br = await page.locator("#dossierSheet .dossier .sk").first().evaluate(e => e.classList.contains("sk-breathe")); ok(br, "sketch breathes");
+  await page.locator('.seg button:has-text("Dossier")').tap(); await page.waitForSelector("#dossierSheet"); await page.locator("#dossierSheet [data-sus]").first().tap(); await page.waitForSelector("#suspectFile .dossier .sk");
+  ok(await page.locator("#suspectFile .sk svg").count() >= 1, "dossier shows the composite sketch");
+  ok(await page.locator("#suspectFile .sk .sk-stamp").count() >= 1, "WANTED / IDENTIFIED stamp on the dossier sketch");
+  const anim = await page.locator("#suspectFile .sk-stamp").first().evaluate(e => getComputedStyle(e).animationName); ok(/skstamp/.test(anim), "stamp has the snap-in animation: " + anim);
+  const br = await page.locator("#suspectFile .dossier .sk").first().evaluate(e => e.classList.contains("sk-breathe")); ok(br, "sketch breathes");
   const api = await page.evaluate(() => { const m = { displayName: "T", traits: { hairColor: { category: "black" }, complexion: { category: "tan" } } }; const nd = SketchOverlay.node(m, { size: 80, layers: ["hat-fedora"] }); document.body.appendChild(nd);
     nd.stamp("CAUGHT"); const a = nd.querySelectorAll(".sk-stamp").length; nd.highlight("eyeColor"); const c = nd.querySelectorAll(".sk-clue").length; nd.setSpeaking(true); const sp = nd.classList.contains("sk-speaking");
     nd.setLayers(["bogus"]); const b = nd.getAttribute("data-base"); const miss = SketchOverlay.node({}, { size: 60 }); return { a, c, sp, b, miss: miss.getAttribute("data-base"), txt: /FILE MISSING/.test(miss.innerHTML) }; });
@@ -87,7 +87,7 @@ const FAKE = `window.SpeechRecognition = function () { var me = this; this.start
   // an AI picture that 404s falls back to the drawn sketch
   const fb = await page.evaluate(() => new Promise(res => { const nd = SketchOverlay.node({ baseImage: "assets/sketches/does-not-exist.webp", traits: { hairColor: { category: "blonde" } } }, { size: 80 }); document.body.appendChild(nd); setTimeout(() => res(nd.getAttribute("data-base")), 600); }));
   ok(fb === "sketch", "missing AI picture falls back to the drawn sketch: " + fb);
-  await page.emulateMedia({ reducedMotion: "reduce" }); const rm = await page.locator("#dossierSheet .sk-stamp").first().evaluate(e => getComputedStyle(e).animationName); ok(rm === "none", "reduced-motion turns animation off");
+  await page.emulateMedia({ reducedMotion: "reduce" }); const rm = await page.locator("#suspectFile .sk-stamp").first().evaluate(e => getComputedStyle(e).animationName); ok(rm === "none", "reduced-motion turns animation off");
   ok(errs.length === 0, "no errors in sketches: " + errs.join("|")); await ctx.close();
 
   // ---------- F. Flag Unblur reward hook + 44px targets on a real touch viewport
@@ -95,7 +95,7 @@ const FAKE = `window.SpeechRecognition = function () { var me = this; this.start
   await page.click("text=Take a new case"); await page.waitForTimeout(150); await page.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; }); await page.waitForSelector(".cm-country");
   const rig = () => page.evaluate(() => { const d = window.__desk; return { board: d.state().cases.slice(-1)[0].board.length, stars: MidnightAgencyConfig.read().player.stars, trust: MidnightAgencyConfig.read().player.trust, tip: !!d.state().cases.slice(-1)[0].labTipGiven }; });
   async function play(perfect) {
-    await page.locator('.seg button:has-text("Labs")').tap(); await page.locator(".cand", { hasText: "Flag Unblur" }).locator("button").tap(); await page.waitForSelector("#ubCanvas");
+    await page.click("#labsBtn"); await page.waitForSelector("#labsSheet"); await page.locator(".cand", { hasText: "Flag Unblur" }).locator("button").tap(); await page.waitForSelector("#ubCanvas");
     await big(page, ".ub-opt");
     for (let r = 1; r <= 5; r++) {
       await page.waitForSelector("#ubCanvas"); const isos = await page.locator(".ub-opt").evaluateAll(a => a.map(x => x.dataset.iso));
