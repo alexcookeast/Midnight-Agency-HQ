@@ -97,8 +97,8 @@ const EMO = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{2604}\u{260E}\u{2614}\u{2615}\u{269
     ok(bd && bd.w >= 36, tag + "badge is " + (bd && Math.round(bd.w)) + "px wide, readable");
     if (shots) await page.screenshot({ path: shots + "/w21-badge-" + vp.width + ".png" });
     // Natural Earth audit: Atlantic Canada / St. Lawrence
-    const ne = await page.evaluate(async () => { const j = await (await fetch("./data/geo/land.json")).json(); const ca = j.countries.find(c => c.iso2 === "CA"); const pts = ca.rings.reduce((a, r) => a + r.length / 2, 0); return { src: j.src, countries: j.countries.length, caPts: pts }; });
-    ok(ne.src === "ne_50m" && ne.countries >= 230 && ne.caPts > 1500, tag + "basemap is Natural Earth 50m (" + ne.countries + " shapes, Canada " + ne.caPts + " pts)");
+    const ne = await page.evaluate(async () => { const j = await (await fetch("./data/geo/land.json")).json(); const ca = j.countries.find(c => c.iso2 === "CA"); const pts = ca.rings.reduce((a, r) => a + r.length / 2, 0); return { src: j.src, countries: j.countries.length, caPts: pts, filled: (j.filled || []).length }; });
+    ok(ne.src === "ne_110m" && ne.countries >= 200 && ne.filled === 29 && ne.caPts > 200, tag + "basemap is Natural Earth 1:110m, 29 micro-states filled from 1:50m (" + ne.countries + " shapes, Canada " + ne.caPts + " pts)");
     await page.evaluate(() => __desk.map().focusRegion(47.5, -63, 7)); await page.waitForTimeout(400);
     if (shots) await page.screenshot({ path: shots + "/w21-stlawrence-" + vp.width + ".png" });
     await ctx.close();

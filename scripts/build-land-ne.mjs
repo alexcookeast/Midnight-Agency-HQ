@@ -1,5 +1,7 @@
 // Build data/geo/land.json from real Natural Earth 1:50m country polygons (public domain, naturalearthdata.com).
-// Usage: node scripts/build-land-ne.mjs path/to/ne_50m_admin_0_countries.geojson [tolDegrees=0.05]
+// Usage: node scripts/build-land-ne.mjs path/to/ne_110m_admin_0_countries.geojson [tolDegrees=0.05] [fill_50m_countries.geojson]
+//   The scale (110m / 50m) is read from the file name and written to land.json as "src". 1:110m has no shapes for 29 small playable
+//   countries (Malta, Singapore, Monaco, Maldives...), so pass the 50m file as the optional 3rd argument to fill ONLY those in.
 //   Get the file: github.com/nvkelso/natural-earth-vector -> geojson/ne_50m_admin_0_countries.geojson
 // Output: { v:1, src:"ne_50m", countries:[ { iso2, rings:[ [lon,lat,lon,lat,...] ] } ] }  (2-decimal degrees)
 // Countries are matched by ISO_A2_EH (falls back to ISO_A2, then ADM0_A3 via data/countries). Tiny islands are dropped unless they
@@ -10,11 +12,21 @@ if (!src) { console.error("usage: node scripts/build-land-ne.mjs ne_50m_admin_0_
 const TOL = Number(process.argv[3] || 0.05);
 const MIN_AREA = 0.04;   // square degrees: smaller islands are dropped unless they are a country's biggest piece
 const geo = JSON.parse(fs.readFileSync(src, "utf8"));
+const SRC = (src.match(/ne_(\d+m)_/) || [])[1] ? "ne_" + src.match(/ne_(\d+m)_/)[1] : "ne";
+const fillSrc = process.argv[4] || null, filled = [];
 const iso3to2 = {}, known = new Set();
+const isoOf = p => [p.ISO_A2_EH, p.ISO_A2].find(v => v && v !== "-99") || null;
 for (const f of fs.readdirSync("data/countries")) {
   const c = JSON.parse(fs.readFileSync("data/countries/" + f, "utf8"));
   if (c.iso2) known.add(c.iso2);
   if (c.iso3 && c.iso2) iso3to2[c.iso3] = c.iso2;
+}
+if (fillSrc) {                                                  // small countries the coarse file does not have come from the finer one
+  const have = new Set(geo.features.map(f => isoOf(f.properties || {}) || iso3to2[(f.properties || {}).ADM0_A3]).filter(Boolean));
+  for (const f of JSON.parse(fs.readFileSync(fillSrc, "utf8")).features) {
+    const iso = isoOf(f.properties || {}) || iso3to2[(f.properties || {}).ADM0_A3];
+    if (iso && known.has(iso) && !have.has(iso)) { geo.features.push(f); filled.push(iso); have.add(iso); }
+  }
 }
 function dp(pts, tol) {
   if (pts.length < 3) return pts;
@@ -155,7 +167,7 @@ for (const f of feats) {
   if (cur) cur.rings.push(...rings); else byIso.set(f.key, f.iso2 && known.has(f.iso2) ? { iso2: f.iso2, rings } : { iso2: null, name: f.p.NAME, rings });
 }
 const out = [...byIso.values()].map(c => c.iso2 ? { iso2: c.iso2, rings: c.rings } : { iso2: null, name: c.name, rings: c.rings });
-fs.writeFileSync("data/geo/land.json", JSON.stringify({ v: 1, src: "ne_50m", countries: out }));
+fs.writeFileSync("data/geo/land.json", JSON.stringify({ v: 1, src: SRC, filled: filled.length ? filled : undefined, countries: out }));
 const pts = out.reduce((n, c) => n + c.rings.reduce((m, r) => m + r.length / 2, 0), 0);
-console.log("countries", out.length, "points", pts, "bytes", fs.statSync("data/geo/land.json").size);
+console.log("scale", SRC, "filled from finer data:", filled.join(" ") || "none"); console.log("countries", out.length, "points", pts, "bytes", fs.statSync("data/geo/land.json").size);
 console.log("not in data/countries (kept as unnamed land):", missing.join("; "));
