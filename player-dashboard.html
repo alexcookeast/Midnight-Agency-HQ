@@ -11,8 +11,10 @@
 <link rel="stylesheet" href="./css/command-desk.css">
 </head>
 <body>
+<!-- Boot splash. To use different artwork, replace assets/splash/splash.jpg (any 16:9 image; the middle ~85% stays visible on 1024x600 and 1280x800).
+     If the file is missing the built-in wordmark below shows instead. -->
 <div id="splash" aria-hidden="true" role="presentation">
-  <svg viewBox="0 0 400 300" class="splash-art" focusable="false">
+  <svg viewBox="0 0 400 300" class="splash-art splash-fallback" focusable="false">
     <g fill="none" stroke="#2DD4BF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" transform="translate(200 150) scale(4.6) translate(-12 -12)">
       <path d="M 12 3 l 8 3 v 6 c 0 4.5 -3.2 8.2 -8 9 c -4.8 -0.8 -8 -4.5 -8 -9 V 6 Z"/>
       <path d="M 7.5 11.5 s 1.8 -2.8 4.5 -2.8 s 4.5 2.8 4.5 2.8 s -1.8 2.8 -4.5 2.8 s -4.5 -2.8 -4.5 -2.8 Z"/>
@@ -21,7 +23,7 @@
     <text x="200" y="48" text-anchor="middle" class="splash-word">MIDNIGHT</text>
     <text x="200" y="282" text-anchor="middle" class="splash-word">AGENCY</text>
   </svg>
-  <div class="splash-sub">Opening the case files…</div>
+  <img id="splashImg" class="splash-img" src="./assets/splash/splash.jpg" alt="" decoding="async" onerror="this.remove()">
 </div>
 <div class="app">
   <div class="bar" id="bar"></div>
@@ -81,6 +83,7 @@
   <script src="./js/clue-quiz.js"></script>
 <script src="./js/counter-attack.js"></script>
 <script src="./js/counter-ui.js"></script>
+<script src="./js/tripwire.js"></script>
 <script src="./js/alert-pins.js"></script>
 <script src="./js/plot-engine.js"></script>
 <script src="./js/plot-sync.js"></script>

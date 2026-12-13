@@ -877,3 +877,8 @@ i.dot { display:inline-block; width:10px; height:10px; margin-left:4px; border-r
 .splash-sub { color:#94A3B8; font:700 14px system-ui, sans-serif; letter-spacing:2px; text-transform:uppercase; animation:splashPulse 1.6s ease-in-out infinite; }
 @keyframes splashPulse { 50% { opacity:.4; } }
 @media (prefers-reduced-motion: reduce) { .splash-sub { animation:none; } #splash { transition:none; } }
+
+/* ---- Wave 23: splash artwork slot (assets/splash/splash.jpg). The image covers the screen; the wordmark SVG is only the fallback underneath. ---- */
+#splash { background:#0C0821; }
+.splash-img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center; display:block; }
+#splash .splash-sub { display:none; }
