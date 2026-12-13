@@ -10,7 +10,7 @@ import fs from "node:fs";
 const src = process.argv[2];
 if (!src) { console.error("usage: node scripts/build-land-ne.mjs ne_50m_admin_0_countries.geojson [tol]"); process.exit(1); }
 const TOL = Number(process.argv[3] || 0.05);
-const MIN_AREA = 0.04;   // square degrees: smaller islands are dropped unless they are a country's biggest piece
+const MIN_AREA = Number(process.env.MIN_AREA || 0.04);   // square degrees: smaller islands are dropped unless they are a country's biggest piece
 const geo = JSON.parse(fs.readFileSync(src, "utf8"));
 const SRC = (src.match(/ne_(\d+m)_/) || [])[1] ? "ne_" + src.match(/ne_(\d+m)_/)[1] : "ne";
 const fillSrc = process.argv[4] || null, filled = [];
@@ -46,12 +46,13 @@ function dp(pts, tol) {
   return pts.filter((_, i) => keep[i]);
 }
 const area = r => { let s = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) s += (r[j][0] - r[i][0]) * (r[j][1] + r[i][1]); return Math.abs(s / 2); };
-const r2 = v => Math.round(v * 100) / 100;
+const PREC = Math.pow(10, Number(process.env.PREC || 2)), OUT = process.env.OUT || "data/geo/land.json";
+const r2 = v => Math.round(v * PREC) / PREC;
 
 // ---- Western Sahara, UN view (as the game has always drawn it). Natural Earth's default draws Morocco down to the berm and only the
 // eastern strip as "W. Sahara". Cut Morocco at the 27.667 N border line, then join the southern piece to W. Sahara along the berm they
 // share (Natural Earth borders share exact vertices, so the shared edges cancel out and one clean outline is left).
-const EH_LAT = 27.6667;
+const EH_LAT = 27.6667, WSD = Number(process.env.WS_DIG || 6);
 function clipY(ring, keepNorth) {          // Sutherland-Hodgman against the line y = EH_LAT
   const inside = p => keepNorth ? p[1] >= EH_LAT : p[1] <= EH_LAT, out = [];
   const pts = ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1] ? ring.slice(0, -1) : ring.slice();
@@ -63,7 +64,7 @@ function clipY(ring, keepNorth) {          // Sutherland-Hodgman against the lin
   out.push(out[0]); return out;
 }
 function unionShared(r1, r2) {             // merge two rings that share border edges: drop edges used by both, walk what is left
-  const k = p => p[0].toFixed(6) + "," + p[1].toFixed(6), cnt = new Map(), pt = new Map();
+  const k = p => p[0].toFixed(WSD) + "," + p[1].toFixed(WSD), cnt = new Map(), pt = new Map();
   for (const r of [r1, r2]) for (let i = 0; i < r.length - 1; i++) {
     const a = k(r[i]), b = k(r[i + 1]); if (a === b) continue;
     pt.set(a, r[i]); pt.set(b, r[i + 1]);
@@ -84,15 +85,16 @@ function unionShared(r1, r2) {             // merge two rings that share border 
 {
   const ma = geo.features.find(f => (f.properties.ISO_A2_EH || f.properties.ISO_A2) === "MA");
   const eh = geo.features.find(f => (f.properties.ISO_A2_EH || f.properties.ISO_A2) === "EH");
-  if (ma && eh && ma.geometry.type === "Polygon" && eh.geometry.type === "Polygon") {
-    const maRing = ma.geometry.coordinates[0], south = clipY(maRing, false);
+  const big = f => { const polys = f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates; let bi = 0; polys.forEach((pg, k) => { if (area(pg[0]) > area(polys[bi][0])) bi = k; }); return { polys, bi }; };
+  if (ma && eh && ["Polygon", "MultiPolygon"].includes(ma.geometry.type) && ["Polygon", "MultiPolygon"].includes(eh.geometry.type)) {
+    const M = big(ma), E = big(eh), maRing = M.polys[M.bi][0], south = clipY(maRing, false);
     // the cut adds two new points on the 27.667 line; W. Sahara's own outline has its corner there too, so snap cut points onto it
-    const ehRing = eh.geometry.coordinates[0].slice();
+    const ehRing = E.polys[E.bi][0].slice();
     south.forEach(p => { const m = ehRing.find(q => Math.abs(q[1] - p[1]) < 1e-3 && Math.abs(q[0] - p[0]) < 1e-3); if (m) { p[0] = m[0]; p[1] = m[1]; } });
     const u = unionShared(south, ehRing);
     if (u.closed && u.used === u.total) {
-      ma.geometry.coordinates = [clipY(maRing, true)];
-      eh.geometry.coordinates = [u.ring];
+      M.polys[M.bi] = [clipY(maRing, true)]; E.polys[E.bi] = [u.ring];
+      ma.geometry = { type: "MultiPolygon", coordinates: M.polys }; eh.geometry = { type: "MultiPolygon", coordinates: E.polys };
       console.log("Western Sahara: joined (" + u.used + " edges)");
     } else console.log("Western Sahara: could not join cleanly (" + u.used + "/" + u.total + "), left as Natural Earth draws it");
   }
@@ -167,7 +169,7 @@ for (const f of feats) {
   if (cur) cur.rings.push(...rings); else byIso.set(f.key, f.iso2 && known.has(f.iso2) ? { iso2: f.iso2, rings } : { iso2: null, name: f.p.NAME, rings });
 }
 const out = [...byIso.values()].map(c => c.iso2 ? { iso2: c.iso2, rings: c.rings } : { iso2: null, name: c.name, rings: c.rings });
-fs.writeFileSync("data/geo/land.json", JSON.stringify({ v: 1, src: SRC, filled: filled.length ? filled : undefined, countries: out }));
+fs.writeFileSync(OUT, JSON.stringify({ v: 1, src: SRC, filled: filled.length ? filled : undefined, countries: out }));
 const pts = out.reduce((n, c) => n + c.rings.reduce((m, r) => m + r.length / 2, 0), 0);
-console.log("scale", SRC, "filled from finer data:", filled.join(" ") || "none"); console.log("countries", out.length, "points", pts, "bytes", fs.statSync("data/geo/land.json").size);
+console.log("scale", SRC, "filled from finer data:", filled.join(" ") || "none"); console.log("countries", out.length, "points", pts, "bytes", fs.statSync(OUT).size);
 console.log("not in data/countries (kept as unnamed land):", missing.join("; "));

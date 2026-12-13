@@ -9,23 +9,41 @@
   function unproject(x, y) { return { lon: x * (360 / W) - 180, lat: 90 - y * (180 / H) }; }
 
   // SVG path for one country's rings; skips rings that jump across the antimeridian.
-  function ringPath(flat) {
+  function ringPath(flat, nd) {
+    nd = nd == null ? 1 : nd;
     var d = "", prevX = null;
     for (var i = 0; i < flat.length; i += 2) {
       var p = project(flat[i], flat[i + 1]);
-      d += (i === 0 ? "M" : "L") + p[0].toFixed(1) + " " + p[1].toFixed(1);
+      d += (i === 0 ? "M" : "L") + p[0].toFixed(nd) + " " + p[1].toFixed(nd);
       prevX = p[0];
     }
     return d + "Z";
   }
 
+  // projected bounding box of a country's rings (used to swap in the sharp 1:10m outline only where the view is)
+  function bbox(rings) {
+    var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    rings.forEach(function (f) { for (var i = 0; i < f.length; i += 2) { var p = project(f[i], f[i + 1]); if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; } });
+    return [x0, y0, x1, y1];
+  }
+  // Level of detail: land.json is the compact 1:50m world; land-detail.json is Natural Earth 1:10m (about 2 MB). It loads in the
+  // background and is only drawn for countries on screen once you zoom in. Without it the map just keeps the 1:50m outlines.
+  var detail = null, detailP = null;
+  function loadDetail(url) {
+    if (detailP) return detailP;
+    detailP = fetch(url || "data/geo/land-detail.json").then(function (r) { if (!r.ok) throw new Error("land-detail " + r.status); return r.json(); }).then(function (j) {
+      detail = {}; (j.countries || []).forEach(function (c) { detail[c.iso2 || ("name:" + c.name)] = c.rings.map(function (r) { return ringPath(r, 2); }).join(""); });   // detail uses 0.01-unit precision: no stair-steps at full zoom
+      return detail;
+    }).catch(function () { detail = null; return null; });
+    return detailP;
+  }
   function load(url) {
     if (land) return Promise.resolve(land);
     return fetch(url || "data/geo/land.json").then(function (r) {
       if (!r.ok) throw new Error("land.json " + r.status);
       return r.json();
     }).then(function (j) {
-      land = (j.countries || []).map(function (c) { return { iso2: c.iso2 || null, name: c.name || null, d: c.rings.map(ringPath).join("") }; });
+      land = (j.countries || []).map(function (c) { return { iso2: c.iso2 || null, name: c.name || null, key: c.iso2 || ("name:" + c.name), d: c.rings.map(ringPath).join(""), bb: bbox(c.rings) }; });
       return land;
     });
   }
@@ -85,5 +103,5 @@
     return segs.map(function (s) { return s.map(function (p, i) { return (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(""); }).join("");
   }
 
-  global.MapGeo = { W: W, H: H, project: project, unproject: unproject, load: load, loadOverlays: loadOverlays, getOverlays: function () { return overlays; }, getLand: function () { return land; }, arcSegments: arcSegments, labelShare: labelShare, cullLabels: cullLabels, segsToPath: segsToPath };
+  global.MapGeo = { W: W, H: H, project: project, unproject: unproject, load: load, loadOverlays: loadOverlays, getOverlays: function () { return overlays; }, getLand: function () { return land; }, loadDetail: loadDetail, getDetail: function () { return detail; }, arcSegments: arcSegments, labelShare: labelShare, cullLabels: cullLabels, segsToPath: segsToPath };
 })(typeof window !== "undefined" ? window : globalThis);

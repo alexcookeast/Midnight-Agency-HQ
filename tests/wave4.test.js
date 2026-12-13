@@ -224,7 +224,7 @@ load(["js/progress-reset.js"]);
   const names = riv.rivers.map(r => r.n);
   for (const r of ["Mississippi", "Missouri", "St. Lawrence", "Columbia", "Colorado", "Rio Grande", "Amazonas", "Nile", "Thames", "Rhine", "Danube", "Yangtze"]) ok(names.includes(r), "river present: " + r);
   ok(adm.labels.length > 20 && adm.labels.some(l => l[1] === "Texas") && adm.labels.some(l => l[1] === "Ontario") && adm.labels.some(l => l[1] === "Nova Scotia"), "US states and Canadian provinces present");
-  const bytes = fs.statSync("data/geo/admin1.json").size + fs.statSync("data/geo/rivers.json").size + fs.statSync("data/geo/land.json").size; ok(bytes < 460 * 1024, "map data stays lean (Natural Earth 1:50m coast): " + Math.round(bytes / 1024) + " KB");
+  const bytes = fs.statSync("data/geo/admin1.json").size + fs.statSync("data/geo/rivers.json").size + fs.statSync("data/geo/land.json").size; ok(bytes < 700 * 1024, "map data stays lean (1:50m world + 1:10m rivers): " + Math.round(bytes / 1024) + " KB"); ok(fs.statSync("data/geo/land-detail.json").size < 2.5 * 1024 * 1024, "1:10m close-up layer stays under 2.5 MB: " + Math.round(fs.statSync("data/geo/land-detail.json").size / 1024) + " KB");
   ok(riv.rivers.every(r => r.r.length >= 4 && r.r.length % 2 === 0 && r.r.every(Number.isFinite)), "river geometry is well-formed");
 }
 console.log("wave4 OK -", n, "checks; longest flight leg", Math.round(worst), "km");

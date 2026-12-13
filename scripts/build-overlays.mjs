@@ -28,7 +28,7 @@ function lines(geo, filter) {
 }
 let admin = { v: 1, lines: ADMIN1_LINES.map(flat), labels: ADMIN1_LABELS }, rivers = { v: 1, rivers: RIVERS.map(([n, p]) => ({ n, r: flat(p) })) };
 if (arg("admin1")) { const keep = new Set(["US", "CA"]); admin.lines = lines(JSON.parse(fs.readFileSync(arg("admin1"), "utf8")), p => keep.has(p.adm0_a3 === "USA" ? "US" : p.adm0_a3 === "CAN" ? "CA" : p.iso_a2)).map(l => flat(l.pts)); }
-if (arg("rivers")) { const named = new Set(RIVERS.map(r => r[0].toLowerCase())); rivers.rivers = lines(JSON.parse(fs.readFileSync(arg("rivers"), "utf8")), p => (p.scalerank == null || p.scalerank <= 5) || named.has(String(p.name || "").toLowerCase())).map(l => ({ n: l.n, r: flat(l.pts) })); }
+if (arg("rivers")) { const named = new Set(RIVERS.map(r => r[0].toLowerCase())); rivers.rivers = lines(JSON.parse(fs.readFileSync(arg("rivers"), "utf8")), p => (p.scalerank == null || p.scalerank <= Number(process.env.RIVER_RANK || 5)) || named.has(String(p.name || "").toLowerCase())).map(l => ({ n: l.n, r: flat(l.pts) })); }
 const ring = pts => { const o = dp(pts, TOL / 2); return flat(o); };
 let water = { v: 1, lakes: LAKES.map(([n, p]) => ({ n, r: flat(p) })), channels: CHANNELS.map(([n, w, p]) => ({ n, w, r: flat(p) })) };
 if (arg("lakes")) { // Natural Earth lakes: polygons / multipolygons; keep big lakes (scalerank <= 3) anywhere, and every lake in North America's Great Lakes region

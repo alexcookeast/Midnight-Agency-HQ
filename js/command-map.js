@@ -46,7 +46,7 @@
       svg.setAttribute("viewBox", x + " " + y + " " + w + " " + h);
       // zoom classes drive which detail layers show: states/provinces and rivers fade in as you zoom, labels last
       svg.setAttribute("class", (k() > 0.55 ? "cm-far" : "") + (view.w <= 420 ? " cm-z1" : "") + (view.w <= 260 ? " cm-z2" : "") + (view.w <= 130 ? " cm-z3" : ""));
-      scalePins(); cityVisibility(); if (tzOn) placeTzLabels(); if (card) placeCard(); if (viewHook) { try { viewHook(); } catch (e) {} } fxEmit("view");
+      lodSoon(); scalePins(); cityVisibility(); if (tzOn) placeTzLabels(); if (card) placeCard(); if (viewHook) { try { viewHook(); } catch (e) {} } fxEmit("view");
     }
     function fxEmit(kind) { fxHooks.forEach(function (fn) { try { fn(kind); } catch (e) {} }); }
     function zoomBy(f, cx, cy) {
@@ -122,16 +122,32 @@
     }
 
     // ---- land
+    // ---- level of detail: sharp 1:10m outlines for the countries on screen once zoomed in (see MapGeo.loadDetail)
+    var LOD_W = 180, lodRefs = [], lodUnder = [], lodTimer = 0, lodList = null;
+    function lodUpdate() {
+      lodTimer = 0; var det = G.getDetail && G.getDetail(); if (!det || !lodRefs.length) return;
+      var on = view.w <= LOD_W; lodUnder.forEach(function (u) { u.style.display = on ? "none" : ""; });   // the coarse underlay would peek out past the sharp coastline
+      var x0 = view.x - view.w * 0.15, x1 = view.x + view.w * 1.15, y0 = view.y - view.h * 0.15, y1 = view.y + view.h * 1.15;
+      lodRefs.forEach(function (r) {
+        var bb = r.c.bb, want = false;
+        if (on && bb && det[r.c.key]) want = bb[2] + r.off >= x0 && bb[0] + r.off <= x1 && bb[3] >= y0 && bb[1] <= y1;
+        if (want !== r.sharp) { r.el.setAttribute("d", want ? det[r.c.key] : r.c.d); r.sharp = want; }
+      });
+    }
+    function lodSoon() { if (!lodTimer) lodTimer = setTimeout(lodUpdate, 90); }
     function drawLand(list) {
+      lodList = list; lodRefs = []; lodUnder = [];
+      if (G.loadDetail) G.loadDetail().then(function () { lodUpdate(); });
       clear(gLand);
       var under = list.map(function (c) { return c.d; }).join("");
-      gLand.copies.forEach(function (copy) {
+      gLand.copies.forEach(function (copy, ci) {
         // one filled underlay with a land-coloured edge hides the hairline gaps between neighbouring countries
-        s("path", { d: under, "class": "cm-underlay" }, copy);
+        lodUnder.push(s("path", { d: under, "class": "cm-underlay" }, copy));
         list.forEach(function (c) {
           var p = s("path", { d: c.d, "class": "cm-country" + (c.iso2 ? "" : " cm-static"), "data-iso": c.iso2 || "" }, copy);
           if (!c.iso2) p.removeAttribute("data-iso");
           if (c.iso2) p.setAttribute("aria-label", c.iso2);
+          lodRefs.push({ c: c, el: p, off: OFFS[ci], sharp: false });
         });
       });
       refreshSelection();
