@@ -40,7 +40,10 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
       ok(await page.evaluate(() => localStorage.getItem("ma_tripwire_url")) === "http://192.168.4.77", tag + "the device address is remembered");
       await page.reload(); await page.waitForSelector(".cm-country"); await page.waitForTimeout(3500);
       ok(await page.evaluate(() => Tripwire.events().length) === 2, tag + "opening the game again adds no duplicates");
-      ok(!/tripwire|intruder|motion/i.test(await page.evaluate(() => document.body.innerText)), tag + "nothing about it appears on screen");
+      ok(await page.evaluate(() => (__desk.state().hqMail || []).length) === 2, tag + "one HQ email per alert, none repeated after a reload");
+      ok(await page.locator("#layer .veil").count() === 0 || !/tripwire/i.test(await page.locator("#layer").innerText()), tag + "no pop-up about it");
+      await page.evaluate(() => { document.getElementById("layer").innerHTML = ""; __desk.openDrawer(); });
+      ok(/Motion in HQ/.test(await page.locator("#drawer").innerText()), tag + "the alert shows in Comms");
       await ctx.close(); }
     // ---- device off: the game opens normally, quietly
     { const ctx = await b.newContext({ viewport: vp, serviceWorkers: "block" }); const page = await ctx.newPage();

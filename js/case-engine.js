@@ -627,9 +627,19 @@
     return m;
   }
 
+  // A message from HQ that belongs to no case (e.g. a real-room tripwire alert). Kept on the state, newest 20.
+  function addHqMail(state, now, subject, body) {
+    state.hqMail = state.hqMail || [];
+    var m = { id: "m-hq-" + (state.hqSeq = (state.hqSeq || 0) + 1), caseId: null, at: now, channel: "email", from: { kind: "hq", name: "HQ" },
+      callerId: { label: "HQ", sub: "Midnight Agency", anonymous: false, number: "555-0100" }, subject: subject, body: body, state: "new", shown: true };
+    state.hqMail.push(m);
+    if (state.hqMail.length > 20) state.hqMail.splice(0, state.hqMail.length - 20);
+    return m;
+  }
+
   // Dismissed (archived) messages stay in the save but drop out of every list and unread count; allComms(state, true) returns them too.
   function allComms(state, withDismissed) {
-    var out = [];
+    var out = (state.hqMail || []).filter(function (m) { return withDismissed || !m.dismissed; });
     // no voicemails and no anonymous tips ever reach Comms (old saves included)
     state.cases.forEach(function (c) { (c.comms || []).forEach(function (m) { if (m.channel === "voicemail" || (m.callerId && m.callerId.anonymous) || (m.from && m.from.kind === "informant")) return; if (withDismissed || !m.dismissed) out.push(m); }); });
     return out.sort(function (a, b) { return b.at - a.at; });
@@ -1215,6 +1225,7 @@
     traitOptions: traitOptions, setTraitSchema: setTraitSchema,
     addComm: addComm,
     allComms: allComms,
+    addHqMail: addHqMail,
     unreadCounts: unreadCounts,
     currentRouteIds: currentRouteIds,
     syncRoster: syncRoster,

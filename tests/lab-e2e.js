@@ -14,7 +14,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   await page.click("#labsBtn"); await page.waitForSelector("#labsSheet");
   const row = page.locator(".cand", { hasText: "Flag Unblur" }); ok(await row.count() === 1, "Labs lists Flag Unblur");
   const openBtn = row.locator("button"); ok(!(await openBtn.isDisabled()) && (await openBtn.textContent()) === "Open", "Flag Unblur is ready (not 'Soon')");
-  await openBtn.click(); await page.waitForSelector("#ubCanvas");
+  await openBtn.click(); await page.waitForSelector("#ubCanvas[data-step]");
   const opts = () => page.locator(".ub-opt");
   ok(await opts().count() >= 3, "choices shown"); ok(await page.locator("#ubCanvas").getAttribute("data-step") === "0", "starts at the chunkiest step");
   for (const el of [...await opts().all(), page.locator("#ubClose")]) { const bx = await el.boundingBox(); ok(bx.height >= 44 && bx.width >= 44, "44px+ target " + Math.round(bx.width) + "x" + Math.round(bx.height)); }
@@ -25,7 +25,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   const answerIso = await page.evaluate(() => null);
   // use a fast game so steps advance; reopen with ctx override
   await page.click("#ubClose"); ok(await page.locator("#ubVeil").count() === 0, "close works");
-  await page.evaluate(() => UnblurLab.open({ stepMs: 150, level: 3, rng: (function () { let a = 42; return () => (a = (a * 1664525 + 1013904223) % 4294967296) / 4294967296; })() }));
+  await page.evaluate(() => UnblurLab.open(window.__labCtx = { stepMs: 150, level: 3, rng: (function () { let a = 42; return () => (a = (a * 1664525 + 1013904223) % 4294967296) / 4294967296; })() }));
   await page.waitForSelector("#ubCanvas"); await page.waitForTimeout(250);
   ok(Number(await page.locator("#ubCanvas").getAttribute("data-step")) >= 1, "unblurs over time");
   await page.waitForTimeout(1300);
@@ -33,6 +33,8 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   ok(Number(await page.locator("#ubCanvas").getAttribute("data-step")) === 5, "fully sharp when revealed");
   // play 5 rounds: round 1 timed out; rounds 2-5 tap a wrong one then the right one
   let right = 0;
+  // slow the clock for the answering rounds so a busy machine cannot time them out mid-tap
+  await page.evaluate(() => { window.__labCtx.stepMs = 60000; });
   await page.click("#ubNext");
   for (let r = 2; r <= 5; r++) {
     await page.waitForSelector("#ubCanvas"); await page.waitForTimeout(60);

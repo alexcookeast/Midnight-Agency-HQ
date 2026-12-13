@@ -2199,6 +2199,15 @@
     if (quick) { gone(); return; }
     setTimeout(function () { sp.classList.add("out"); setTimeout(gone, 450); }, 700);
   }
+  // Real-room tripwire alerts arrive as HQ emails (one each; after a long absence only the newest ten).
+  function tripwireMail() {
+    var T = window.Tripwire; if (!T || !state) return;
+    var list = T.unmailed(); if (!list.length) return;
+    var now = Date.now();
+    list.slice(-10).forEach(function (e, i) { var mail = T.mailFor(e); CE.addHqMail(state, now + i, mail.subject, mail.body); });
+    save(); T.markMailed(list.map(function (e) { return e.key; }));
+    checkIncoming(false); renderBar(); if (view.drawer) renderDrawer();
+  }
   function boot() {
     CE.setPartnerLimit(query.get("crew") === "all" ? 0 : 1);     // one field partner (AgentRoster.PARTNER_ID); ?crew=all (dev/tests) brings the whole crew back. Older saves keep their extra agents but they sit out
     initMap();
@@ -2211,6 +2220,7 @@
     runTick(true); save(); render();
     var sc = CE.scopeOf(state); if (sc && map && map.focusRegion && !CE.activeCases(state).length) map.focusRegion(sc.focus.lat, sc.focus.lon, sc.focus.span);
     startOnboarding();
+    window.addEventListener("ma-tripwire", tripwireMail); tripwireMail();
     setInterval(function () { liveUpdate(); maybeOfferCodename(); }, 1000);
     document.addEventListener("visibilitychange", function () { if (!document.hidden) runTick(false); });
     window.addEventListener("storage", function (e) { if (e.key === MA.STORAGE_KEY) renderBar(); });

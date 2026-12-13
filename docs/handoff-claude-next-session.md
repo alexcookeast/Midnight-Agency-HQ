@@ -13,6 +13,8 @@ Repo `alexcookeast/Midnight-Agency-HQ` (old name `midnight-agency-hq` still redi
 - Waves 1-23 pushed. Wave 22: HUD/Comms/Case-file cleanup, `?dev=1` gate, case-tied 4-city counter-attacks, full notebook trait pools, Sofia open-comms card (`#sofiaDock`), unboxed population-scaled skylines, desk-only lens, splash, 1:50m + lazy 1:10m basemap. Wave 23: `js/tripwire.js` (ESP32 offload, silent, saves to `localStorage["ma_tripwire_events"]`) and the splash artwork slot (`assets/splash/splash.jpg`).
 - Unit suite green (`wave7.test.js` is randomised and occasionally flakes; rerun). Browser suites green except `desk-e2e` (notebook trait-picker step), `wave8-e2e` (intel backdrop covers the Agents tab), `lab-e2e` (flaky Flag Unblur round). `transit-e2e` and `wave9-e2e` only fail on a busy machine.
 
+> Wave 24 (branch `claude/wave24-open-items`) covers items 2 (partly), 4 and part of 1. Read `docs/handoff-wave24.md` for what is left.
+
 ## Open items, most useful first
 1. **Check the live site on the real Fire tablet**: skyline legibility (they read small at tablet size; consider a brighter building fill), Sofia card position, touch targets, splash crop, speechSynthesis voices.
 2. **Tripwire**: https (GitHub Pages) cannot call the http ESP32 (mixed content), so it is blocked by default. Decide the route (browser insecure-content setting, local http hosting, or https for the device). Also decide how saved alerts appear in the game (suggested: one HQ email per alert). Firmware (`docs/MidnightAgencyTripwire.ino`) quirks: cooldown uses `millis()` which resets after deep sleep; `CONFIG` prints the Wi-Fi password.

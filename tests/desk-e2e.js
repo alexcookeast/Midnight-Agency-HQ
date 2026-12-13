@@ -69,13 +69,13 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   await page.click(".seg button:has-text('Dossier')"); await page.waitForSelector("[data-trait]");
   ok(await page.locator("#dossierSheet").count() === 1 && await page.locator("#dossierSheet [data-trait]").count() >= 7, "Dossier opens as a pop-up with seven trait rows");
   ok(await page.locator(".seg button:has-text('Board')").count() === 0, "no Board button");
-  ok(await page.locator(".trait.known").count() === 0, "notebook starts blank");
-  await page.click("[data-trait=build]"); await page.click(".picker .pickbtn.alt >> nth=0");
-  ok(await page.locator(".trait.known").count() === 1, "manual pin fills one row");
-  for (const el of await page.locator(".trow .trait, .sus").all()) { const bx = await el.boundingBox(); if (bx) ok(bx.height >= 44, "dossier target 44px+"); }
+  ok(await page.locator(".tscroll.known").count() === 0, "notebook starts blank");
+  await page.click("[data-trait=build] .ts-next");
+  ok(await page.locator(".tscroll.known").count() === 1, "manual pin fills one row");
+  for (const el of await page.locator(".tscroll button, .sus").all()) { const bx = await el.boundingBox(); if (bx) ok(bx.height >= 44, "dossier target 44px+"); }
   ok(await page.locator(".sus .mug svg, .sus .pp svg, .sus .sk svg").count() >= 1, "suspect portraits drawn (Open Peeps bust or fallback sketch)");
-  await page.click(".sus >> nth=0"); ok(await page.locator(".dossier").count() === 1, "selected suspect shows a dossier card");
-  await page.click(".trow .btn >> nth=0"); ok(await page.locator(".trait.known").count() === 0, "clearing a clue works");
+  await page.click(".sus >> nth=0"); ok(await page.locator(".dossier").count() === 1, "selected suspect shows a dossier card"); await page.click("#fileBack");
+  await page.click(".ts-clear >> nth=0"); ok(await page.locator(".tscroll.known").count() === 0, "clearing a clue works");
   await page.click("#dossierClose"); ok(await page.locator("#dossierSheet").count() === 0, "Dossier pop-up closes");
   // Agents stays put, shows the roster, and tapping again goes back to the country board
   await page.click('.seg button[data-tab="agents"]'); ok(await page.locator('.seg button[data-tab="agents"].on').count() === 1 && await page.locator(".agent").count() >= 2, "Agents tab stays visible and lists the partner (plus the locked-agents row)");

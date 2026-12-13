@@ -6,14 +6,14 @@
 #include <time.h>
 
 // -------- Hardware & Build Config --------
-static const char* FW_VERSION   = "1.1.0";
+static const char* FW_VERSION   = "1.2.0";
 static const char* DEVICE_ID    = "MIDNIGHT-HQ-TRIPWIRE";
 static const int   PIR_PIN      = 14;   // RTC-capable GPIO for AM312 OUT
 static const int   SETUP_BTN    = 0;    // Boot/Setup button (active LOW); or send "SETUP" in Serial
 static const int   LED_PIN      = 2;    // Onboard/status LED (set DISABLE_LED_ON_BATTERY true for 2x AA)
 
 static const bool          DISABLE_LED_ON_BATTERY = true;
-static const unsigned long PIR_COOLDOWN_MS        = 180000UL; // 3-minute episode cooldown
+static const long          PIR_COOLDOWN_SEC       = 180;      // 3-minute episode cooldown
 static const unsigned long DEEP_SLEEP_CHECK_SEC   = 900ULL;   // 15-min check-in when sleeping on battery
 static const size_t        MAX_BUFFERED_EVENTS    = 64;
 
@@ -29,7 +29,7 @@ struct BufferedEvent {
 // -------- RTC Persisted State --------
 RTC_DATA_ATTR bool          rtcArmed              = true;
 RTC_DATA_ATTR bool          rtcInitialized        = false;
-RTC_DATA_ATTR unsigned long rtcLastAlertMs        = 0;
+RTC_DATA_ATTR time_t        rtcLastAlertSec       = 0;
 RTC_DATA_ATTR uint32_t      rtcNextEventId        = 1;
 RTC_DATA_ATTR size_t        rtcBufferedCount      = 0;
 RTC_DATA_ATTR BufferedEvent rtcEventBuffer[MAX_BUFFERED_EVENTS];
@@ -309,18 +309,19 @@ bool postEvent(const char* eventName, const char* detail = "", uint32_t eventId 
 }
 
 void triggerMotionAlert(const char* detail) {
-  unsigned long now = millis();
+  // The system clock keeps counting through deep sleep; millis() does not.
+  time_t now = time(nullptr);
   if (!rtcArmed) {
     Serial.println("[PIR] Motion detected while DISARMED (ignored)");
     Serial.flush();
     return;
   }
-  if (rtcLastAlertMs != 0 && (now - rtcLastAlertMs < PIR_COOLDOWN_MS)) {
+  if (rtcLastAlertSec != 0 && now >= rtcLastAlertSec && (now - rtcLastAlertSec < PIR_COOLDOWN_SEC)) {
     Serial.println("[PIR] Motion ignored (inside episode cooldown)");
     Serial.flush();
     return;
   }
-  rtcLastAlertMs = now;
+  rtcLastAlertSec = now;
   String ts = isoTimestamp();
   uint32_t eventId = enqueueEvent("INTRUDER_ALERT", detail, rtcArmed, ts);
   blinkPattern(3, 80, 80);
@@ -422,9 +423,9 @@ void handleSerialCommand(String cmd) {
                   FW_VERSION);
     Serial.flush();
   } else if (cmd.equalsIgnoreCase("CONFIG")) {
-    Serial.printf("[CONFIG] SSID='%s' | PASS='%s' | Endpoint='%s'\n",
+    Serial.printf("[CONFIG] SSID='%s' | PASS=%s | Endpoint='%s'\n",
                   cfgSsid.c_str(),
-                  cfgPass.c_str(),
+                  cfgPass.length() ? "(set)" : "(not set)",
                   cfgEndpoint.c_str());
     Serial.flush();
   } else if (cmd.startsWith("WIFI ") || cmd.startsWith("wifi ")) {
@@ -476,7 +477,7 @@ void setup() {
   if (!rtcInitialized) {
     rtcArmed = true;
     rtcInitialized = true;
-    rtcLastAlertMs = 0;
+    rtcLastAlertSec = 0;
     rtcNextEventId = 1;
     rtcBufferedCount = 0;
   }
