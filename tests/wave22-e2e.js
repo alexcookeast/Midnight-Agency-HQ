@@ -54,8 +54,8 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
       await page.evaluate(() => { document.getElementById("layer").innerHTML = ""; });
       // Sofia open comms: portrait beside the latest line, tap opens Comms
       await page.evaluate(() => { const c = __desk.state().cases[0]; CaseEngine.addBoard(c, { now: Date.now() }, { type: "hq", text: "Sofia here: the trail is warm." }); __desk.render(); });
-      ok(await page.locator("#sofiaDock .sofia-port").count() === 1, tag + "Sofia's open-comms portrait is beside the latest line");
-      const box = await page.locator("#sofiaDock").boundingBox(); ok(box && box.height >= 44 && box.height <= 110, tag + "the panel is a compact, finger-sized strip (" + Math.round(box.height) + "px)");
+      ok(await page.locator("#roster .sofia-port").count() === 1, tag + "Sofia's open-comms portrait is beside the latest line");
+      const box = await page.locator("#roster .rcard").boundingBox(); ok(box && box.height >= 44 && box.height <= 110, tag + "the panel is a compact, finger-sized strip (" + Math.round(box.height) + "px)");
       await page.locator("#sofiaDock").click({ force: true }); await page.waitForTimeout(300);
       ok(await page.locator("#drawer").count() === 1, tag + "tapping Sofia opens Comms");
       await page.keyboard.press("Escape"); await page.waitForTimeout(200);

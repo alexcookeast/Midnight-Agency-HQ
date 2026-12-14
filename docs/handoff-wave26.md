@@ -20,3 +20,10 @@ Branch `claude/hq-redesign`, built on top of `claude/relay-firmware` (neither is
 
 ## Tests
 All suites passed except `wave9-e2e`, which is intermittent (timing, and one random-case check); it passed three reruns in a row and also fails at times on `main`. `wave7-e2e` failed once and then passed.
+
+## Follow-up: desktop refinements
+- One Sofia window: portrait opens her City Scene (Plot route lives there), text opens Comms or whatever she is waiting on. The send card and options pop-out are gone.
+- Comms is a centred frosted pop-up (click outside to close).
+- Dock icons are bare and swell in a wave.
+- Symbol characters replaced with words or drawn icons.
+- No NFC badge reader exists yet.

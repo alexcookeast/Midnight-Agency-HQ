@@ -26,10 +26,10 @@
       var solved = k.status === "solved";
       setSay(solved ? L.win : L.skip);
       body.appendChild(h("div", { class: "ca-result" + (solved ? " win" : ""), id: "counterResult" }, [
-        h("div", { class: "ca-big" }, solved ? "★ Clue unlocked!" : "HQ is on it."),
+        h("div", { class: "ca-big" }, solved ? "Clue unlocked!" : "HQ is on it."),
         h("div", { class: "ca-reward" }, solved ? (res && res.text) || (k.reward && k.reward.text) || "Nice work!" : "Nothing lost. The trail is still open."),
         solved && k.reward && k.reward.trust ? h("div", { class: "mute" }, "+1 trust with HQ") : null,
-        h("button", { class: "btn pink big", id: "counterContinue", on: { click: function () { if (o.onClose) o.onClose(k.status); } } }, "Back to the trail ▶")]));
+        h("button", { class: "btn pink big", id: "counterContinue", on: { click: function () { if (o.onClose) o.onClose(k.status); } } }, "Back to the trail")]));
     }
     function doSkip() { CA.skip(c); finish(); }       // only if the cipher minigame cannot load (never offered as a button)
     if (k.status !== "open") { showResult(); return true; }

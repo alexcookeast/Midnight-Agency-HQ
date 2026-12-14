@@ -25,7 +25,7 @@ const BAR_BTNS = ["factbookBtn", "agentChip", "caseBtn", "settingsBtn"];
     const geo = await page.evaluate(ids => { const bar = document.getElementById("bar").getBoundingClientRect(), d = document.getElementById("drawer").getBoundingClientRect();
       const hits = ids.map(id => { const e = document.getElementById(id); if (!e) return { id, missing: true }; const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { id, covered: !(t && e.contains(t)), h: r.height, w: r.width }; });
       return { barBottom: bar.bottom, drawerTop: d.top, hits, sw: document.documentElement.scrollWidth, iw: innerWidth }; }, BAR_BTNS);
-    ok(geo.drawerTop <= 1, tag + "no header any more: the Comms drawer runs from the top (" + Math.round(geo.drawerTop) + ")");
+    ok(geo.drawerTop >= 90, tag + "Comms is a pop-up floating under the dock (" + Math.round(geo.drawerTop) + ")");
     ok(geo.hits.every(h => !h.missing && !h.covered), tag + "Agent / Case file / Factbook / Settings stay uncovered while Comms is open: " + JSON.stringify(geo.hits.filter(h => h.covered || h.missing)));
     ok(geo.hits.every(h => h.h >= 44 && h.w >= 44), tag + "top-bar buttons are 44px+");
     ok(geo.sw <= geo.iw + 1, tag + "no sideways scroll");
@@ -39,7 +39,7 @@ const BAR_BTNS = ["factbookBtn", "agentChip", "caseBtn", "settingsBtn"];
 
     // ---- one tap on an agent card turns the stage to their City Scene
     ok(await page.locator("#scene").isHidden(), tag + "the stage opens on the world map");
-    await page.locator("#roster .rcard").first().tap(); await page.waitForSelector("#scene:not([hidden])"); await page.waitForTimeout(250);
+    await page.locator("#roster .sofia-port").tap(); await page.waitForSelector("#scene:not([hidden])"); await page.waitForTimeout(250);
     const sc = await page.evaluate(() => { const s = document.getElementById("scene").getBoundingClientRect(), m = document.getElementById("map").getBoundingClientRect(); const a = [...document.querySelectorAll("#sceneActions .sc-act")]; return { acts: a.map(x => x.dataset.focus), dis: a.map(x => x.disabled), labels: a.map(x => x.querySelector("b").innerText), city: document.getElementById("sceneCity").innerText, dlg: !!document.getElementById("sceneDialog"), within: s.right <= innerWidth + 1, sameBox: s.left >= m.left - 1 && s.right <= m.right + 1 && m.width > innerWidth * 0.9, plot: !!document.getElementById("scenePlot"), hint: a.map(x => x.getBoundingClientRect().height) }; });
     ok(sc.acts.join() === "locals,records,transit" && sc.labels.join("|") === "Question Local Witness|Search the Scene|Check Transit Hub", tag + "three investigation actions on the city card: " + sc.labels.join(" / "));
     ok(sc.dis.every(Boolean) && sc.plot, tag + "an idle agent can't investigate yet, so the card offers Plot route instead");

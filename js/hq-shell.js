@@ -39,7 +39,8 @@
     // No hover on a touch screen: the first tap only reveals the dock, the next one presses.
     dock.addEventListener("pointerdown", function (e) { touched = e.pointerType === "touch" && !dock.classList.contains("open"); if (e.pointerType === "touch") { byTouch = true; show(); hide(4000); } });
     dock.addEventListener("click", function (e) { if (touched) { touched = false; e.stopPropagation(); e.preventDefault(); } }, true);
-    new MutationObserver(paint).observe(dock, { childList: true });
+    // the desk rebuilds these buttons on every redraw: size the new ones at once instead of replaying the swell from small
+    new MutationObserver(function () { dock.classList.add("snap"); paint(); void dock.offsetWidth; dock.classList.remove("snap"); }).observe(dock, { childList: true });
   }
 
   function initFrame() {

@@ -42,7 +42,7 @@ h1,h2,h3,.ftitle{font-family:'Fredoka',system-ui,sans-serif}
 
 <section class="screen on" id="gateScreen">
   <div class="topbar-row">
-    <a class="small-link" href="./index.html">&larr; Back to Pizza Parlour</a>
+    <a class="small-link" href="./index.html">Back to Pizza Parlour</a>
   </div>
 
   <div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:10px">
@@ -110,7 +110,7 @@ h1,h2,h3,.ftitle{font-family:'Fredoka',system-ui,sans-serif}
       b.type = 'button';
       if (k === 'BK') {
         b.className = 'key ghost';
-        b.textContent = '\u232B';
+        b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6h11v12H9l-6-6zM12 9l5 6M17 9l-5 6"/></svg>';
         b.setAttribute('aria-label', 'Delete');
         b.onclick = function () { code = code.slice(0, -1); $('lMsg').textContent = ''; drawDots(); };
       } else {

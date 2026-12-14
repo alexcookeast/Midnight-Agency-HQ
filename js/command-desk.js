@@ -193,7 +193,7 @@
   function legsText(trip) {
     if (!trip.legs.length) return "a quick look around";
     var names = [cityName(trip.legs[0].fromId)].concat(trip.legs.map(function (l) { return cityName(l.toId); }));
-    return names.join(" → ");
+    return names.join(" to ");
   }
   // Plot Route always starts from an agent. send() is used by the case board: pick the agent, then plot (the place is only a suggestion).
   var plotter = null;
@@ -400,7 +400,7 @@
       el("h2", { class: "set-h" }, "Story updates"),
       window.PlotSync ? storyRow() : null,
       el("h2", { class: "set-h" }, "Game"),
-      row("Start over", el("button", { class: "btn pink", id: "setReset", on: { click: resetSheet } }, "↺ Reset Progress / New Game")),
+      row("Start over", el("button", { class: "btn pink", id: "setReset", on: { click: resetSheet } }, "Reset Progress / New Game")),
       el("div", { style: "margin-top:14px" }, el("button", { class: "btn", id: "setClose", style: "width:100%", on: { click: closeLayer } }, "Done"))
     ]));
   }
@@ -455,7 +455,7 @@
       Object.keys(AR.FOCUS).map(function (k) {
         var f = AR.FOCUS[k];
         return el("button", { class: "focusbtn" + (d.specialty === k ? " fav" : ""), on: { click: function () { orders(c.id, a.id, k); } } }, [
-          el("b", null, f.label + (d.specialty === k ? "  ★ her specialty" : "")), el("div", { class: "mute" }, f.hint)
+          el("b", null, f.label + (d.specialty === k ? "  (her specialty)" : "")), el("div", { class: "mute" }, f.hint)
         ]);
       }),
       el("button", { class: "btn pink", id: "focusPlot", style: "margin-top:12px;margin-right:8px", on: { click: function () { startPlot(a.id, null); } } }, "Plot Route"),
@@ -471,7 +471,7 @@
     markRead(m);
     function done() { stopVoice(); closeLayer(); if (then) then(); }
     openLayer(el("div", { class: "sheet", id: "chiefCall", role: "dialog", "aria-label": "Call from the Chief" }, [
-      el("div", { class: "cc-top" }, [el("span", { class: "cc-ico", "aria-hidden": "true" }, castFace("chief", "caught") || ico("phone", 22)), el("div", null, [el("b", null, "The Chief"), el("div", { class: "mute" }, "Midnight Agency HQ · case #" + c.number + " debrief")]), el("button", { class: "btn", id: "chiefCallClose", "aria-label": "Close", on: { click: done } }, "✕")]),
+      el("div", { class: "cc-top" }, [el("span", { class: "cc-ico", "aria-hidden": "true" }, castFace("chief", "caught") || ico("phone", 22)), el("div", null, [el("b", null, "The Chief"), el("div", { class: "mute" }, "Midnight Agency HQ · case #" + c.number + " debrief")]), el("button", { class: "btn", id: "chiefCallClose", "aria-label": "Close", on: { click: done } }, "Close")]),
       el("div", { class: "cc-body", id: "chiefCallBody" }, m.body),
       el("button", { class: "btn pink big", id: "chiefCallOk", style: "width:100%;margin-top:12px", on: { click: done } }, "Thanks, Chief")
     ]));
@@ -480,15 +480,15 @@
   function showSummary(c) {
     var s = c.summary; if (!s) return;
     openLayer(el("div", { class: "sheet" }, [
-      el("div", { class: "big" }, "★ " + s.totalStars),
+      el("div", { class: "big" }, s.totalStars + " stars"),
       el("h1", null, s.headline),
       (window.OpenPeeps || window.SketchOverlay) && c.suspect ? suspectNode(c.suspect, { size: 96, layers: ["stamp:CAUGHT"] }) : null,
       el("div", { class: "mute" }, s.suspect.name + (s.suspect.rankTitle ? " (" + s.suspect.rankTitle + ")" : "") + " is caught! Stolen: " + s.stolenGood + "."),
       el("h2", { style: "margin-top:14px" }, "Stars"),
-      s.stars.map(function (x) { return el("div", null, "★ " + x.stars + "  " + x.label); }),
-      s.rankBefore !== s.rankAfter ? el("div", { class: "pill hold", style: "display:inline-block;margin-top:8px" }, "Promoted: " + s.rankBefore + " → " + s.rankAfter + "!") : null,
+      s.stars.map(function (x) { return el("div", null, x.stars + (x.stars === 1 ? " star: " : " stars: ") + x.label); }),
+      s.rankBefore !== s.rankAfter ? el("div", { class: "pill hold", style: "display:inline-block;margin-top:8px" }, "Promoted: " + s.rankBefore + " to " + s.rankAfter + "!") : null,
       el("h2", { style: "margin-top:14px" }, "The trail"),
-      el("div", null, s.route.map(function (r) { return r.city + " (" + r.country + ")"; }).join("  →  ")),
+      el("div", null, s.route.map(function (r) { return r.city + " (" + r.country + ")"; }).join(", then ")),
       s.newStamps.length ? el("div", { style: "margin-top:8px" }, s.newStamps.map(function (st) { return el("span", { class: "stamp" }, st.city + " " + st.iso2); })) : null,
       el("h2", { style: "margin-top:14px" }, "Your agents"),
       s.agents.filter(Boolean).map(function (a) { var d = AR.byId(a.id); return el("div", null, d.badge + " " + d.name + ": +" + a.xp + " XP" + (a.leveledUp ? "  LEVEL UP!" : "")); }),
@@ -539,7 +539,7 @@
     box.appendChild(el("h1", { style: "margin:0" }, FL.labelFor(L.kind, L.value)));
     box.appendChild(el("div", { class: "mute", id: "fbLinkHead" }, FL.headline(L.kind, L.value) + " (" + list.length + ")"));
     box.appendChild(el("div", { class: "row", style: "margin:8px 0" }, [
-      fbState.iso2 ? el("button", { class: "btn", id: "fbBack", on: { click: function () { fbState.linkView = false; renderFactbook(); } } }, "← Back to " + ((SF.findCountry(fbState.iso2) || {}).title || "country")) : null,
+      fbState.iso2 ? el("button", { class: "btn", id: "fbBack", on: { click: function () { fbState.linkView = false; renderFactbook(); } } }, "Back to " + ((SF.findCountry(fbState.iso2) || {}).title || "country")) : null,
       el("button", { class: "btn", id: "fbClearLink", on: { click: clearLink } }, "Show all countries")]));
     var grid = el("div", { class: "fb-linkgrid" });
     list.forEach(function (m) {
@@ -583,7 +583,7 @@
     box.appendChild(el("div", { class: "mute" }, n.summary));
     if (n.howItWorks) box.appendChild(el("p", null, n.howItWorks));
     if (n.steps) box.appendChild(el("ol", null, n.steps.map(function (s) { return el("li", null, s); })));
-    if (n.example) box.appendChild(el("div", { class: "fb-fun" }, "Example: " + n.example.plain + " → " + n.example.cipher + " (" + n.example.key + ")"));
+    if (n.example) box.appendChild(el("div", { class: "fb-fun" }, "Example: " + n.example.plain + " becomes " + n.example.cipher + " (" + n.example.key + ")"));
     if (n.tip) box.appendChild(el("p", { class: "mute" }, "Tip: " + n.tip));
     if (n.labHook && SLOTS.has(n.labHook)) box.appendChild(el("button", { class: "btn pink", on: { click: function () { closeLayer(); SLOTS.open(n.labHook, {}); } } }, "Try it in the lab"));
   }
@@ -615,7 +615,7 @@
       return el("button", { class: "chipbtn" + (fbState.region === r ? " on" : ""), on: { click: function () { fbState.region = r; renderFactbook(); } } }, r);
     }));
     var FL = window.FactbookLinks;
-    var linkBar = fbState.link && FL && FL.ready() ? el("div", { class: "fb-linkbar", id: "fbLinkBar" }, [el("span", null, FL.labelFor(fbState.link.kind, fbState.link.value)), el("button", { class: "fb-chip", "aria-label": "Clear filter", on: { click: clearLink } }, "✕ Clear")]) : null;
+    var linkBar = fbState.link && FL && FL.ready() ? el("div", { class: "fb-linkbar", id: "fbLinkBar" }, [el("span", null, FL.labelFor(fbState.link.kind, fbState.link.value)), el("button", { class: "fb-chip", "aria-label": "Clear filter", on: { click: clearLink } }, "Clear")]) : null;
     var left = el("div", { class: "fb-left" }, [tabs, fbState.tab === "countries" ? [search, linkBar, regionRow] : null, list]);
     openLayer(el("div", { class: "sheet fb" }, [
       el("div", { class: "row", style: "justify-content:space-between" }, [el("h1", { style: "margin:0;display:flex;align-items:center;gap:8px" }, [fbIcon(28), "World Factbook"]), el("button", { class: "btn", on: { click: closeLayer } }, "Close")]),
@@ -716,11 +716,11 @@
         tier ? el("span", { class: "tier-chip", id: "tierChip" }, "Tier " + tier + " · " + TN.TIER_NAME[tier]) : null
       ]),
       boardNode(p),
-      el("button", { class: "btn detailbtn", id: "detailBtn", "aria-expanded": view.intelOpen ? "true" : "false", on: { click: function () { if (view.intelOpen) closeIntel(); else { if (view.drawer) closeDrawer(); view.intelOpen = true; ensureIntelClose(); this.setAttribute("aria-expanded", "true"); } } } }, "ⓘ City details"),
-      el("div", { class: "cc-hint mute" }, "To send someone, ask an agent to plot a route."),
+      el("button", { class: "btn detailbtn", id: "detailBtn", "aria-expanded": view.intelOpen ? "true" : "false", on: { click: function () { if (view.intelOpen) closeIntel(); else { if (view.drawer) closeDrawer(); view.intelOpen = true; ensureIntelClose(); this.setAttribute("aria-expanded", "true"); } } } }, "City details"),
+      el("div", { class: "cc-hint mute" }, CLASSIC ? "To send someone, ask an agent to plot a route." : "To send Sofia here, tap her picture, then Plot route."),
       el("div", { class: "cc-btns" }, [
         el("button", { class: "btn", on: { click: function () { openFactbook(p.iso2); } } }, [fbIcon(20), " Factbook"]),
-        el("button", { class: "btn", "aria-label": "Close", on: { click: function () { map.closeCard(); } } }, "✕")
+        el("button", { class: "btn", "aria-label": "Close", on: { click: function () { map.closeCard(); } } }, "Close")
       ])
     ]);
   }
@@ -992,10 +992,11 @@
   function renderRoster() {
     var box = $("roster"); if (!box || !state) return;
     var c = curCase(); box.innerHTML = "";
+    if (!CLASSIC) { renderSofiaWindow(box, c); return; }
     CE.partnerIds(state).forEach(function (id) {
       var a = state.agents[id], d = AR.byId(id); if (!d) return;
       var st = agentStatus(c, id), sel = view.stage === "scene" && view.sceneAgent === id, bn = view.banter && view.banter[id] && a.status === "onScene" && view.banter[id].placeId === a.stationPlaceId && Date.now() - view.banter[id].at < BANTER_MS ? view.banter[id] : null;
-      var hearts = new Array(a.rapport + 1).join("♥") + new Array(6 - a.rapport).join("♡"), spec = d.specialty ? d.specialty.toUpperCase() : "";
+      var trust = "Trust " + a.rapport + "/5", spec = d.specialty ? d.specialty.toUpperCase() : "";
       box.appendChild(el("button", { class: "rcard r-" + st.key + (sel ? " on" : ""), "data-rid": id, "data-status": st.key, "aria-pressed": sel ? "true" : "false", "aria-label": d.name + ", " + st.text.toLowerCase(), on: { click: function () { selectAgent(id); } } }, [
         el("span", { class: "r-badge" }, a.status === "traveling" ? el("span", { "data-reta": id }, st.text) : st.text),
         el("span", { class: "r-comms", "aria-hidden": "true", title: "Voice link is fuzzy: speaking over a backup channel" }, [ico("radio", 16), " COMMS DEGRADED"]),
@@ -1003,9 +1004,9 @@
           el("span", { class: "r-port", "aria-hidden": "true" }, d.badge || d.name.charAt(0)),
           el("span", { class: "r-main" }, [
             el("b", { class: "r-name" }, d.name.split(" ")[0]),
-            el("span", { class: "r-meta" }, [el("span", { class: "r-lv" }, "LV " + a.level), el("span", { class: "r-hearts", "aria-hidden": "true" }, hearts)])
+            el("span", { class: "r-meta" }, [el("span", { class: "r-lv" }, "LV " + a.level), el("span", { class: "r-hearts" }, trust)])
           ]),
-          el("span", { class: "r-spec", title: "Best at " + AR.FOCUS[d.specialty].label }, [el("span", { class: "r-spec-ico", "aria-hidden": "true" }, SPEC_ICON[d.specialty] ? ico(SPEC_ICON[d.specialty], 16) : "★"), el("small", null, spec)])
+          el("span", { class: "r-spec", title: "Best at " + AR.FOCUS[d.specialty].label }, [el("span", { class: "r-spec-ico", "aria-hidden": "true" }, SPEC_ICON[d.specialty] ? ico(SPEC_ICON[d.specialty], 16) : null), el("small", null, spec)])
         ]),
         bn ? el("span", { class: "r-banter", "data-kind": bn.kind, title: bn.text }, "“" + bn.text + "”") : null
       ]));
@@ -1055,7 +1056,7 @@
       el("div", { class: "sc-sp-h" }, [ico("alert", 22), " SUSPECT SPOTTED!"]),
       window.OpenPeeps && c.suspect ? el("div", { class: "sc-sp-p" }, window.OpenPeeps.node(c.suspect, { size: 84, state: "scheming", badges: false })) : null,
       el("div", { class: "sc-sp-t" }, first + ": Suspect spotted. Your warrant matches! Ready to move in?"),
-      el("button", { class: "btn pink big", id: "moveInBtn", on: { click: function () { view.stage = "finale"; render(); } } }, "Move In ▶")]);
+      el("button", { class: "btn pink big", id: "moveInBtn", on: { click: function () { view.stage = "finale"; render(); } } }, "Move In")]);
   }
   function renderFinale(c) {
     var sc = $("scene"), id = CE.partnerIds(state)[0];
@@ -1089,7 +1090,7 @@
       el("h1", null, s.suspect.name + " is under arrest!"),
       nq ? el("div", { class: "cap-quip", id: "capQuip", "data-lang": nq.lang }, [el("span", { class: "cap-native", lang: nq.lang }, "“" + nq.native + "”"), el("span", { class: "cap-sub", id: "capQuipEn" }, nq.en)]) : hooks ? el("div", { class: "cap-quip", id: "capQuip" }, "“" + hooks.quip + "”") : null,
       el("div", { class: "mute" }, d.name + " made the intercept. Great teamwork!"),
-      el("button", { class: "btn pink", id: "captureNext", style: "margin-top:14px;width:100%", on: { click: function () { showSummary(c); } } }, "See the report ▶")
+      el("button", { class: "btn pink", id: "captureNext", style: "margin-top:14px;width:100%", on: { click: function () { showSummary(c); } } }, "See the report")
     ]));
   }
   // An arrest that did not work: always friendly, always says what to do next.
@@ -1103,7 +1104,7 @@
   }
   // A "file tab" header strip (agency > file > place), the manila-folder feel shared by the City Scene, Dossier and Brief.
   function fileTab(crumbs, right) {
-    return el("div", { class: "ftab", "aria-hidden": "true" }, [el("span", { class: "ftab-ico" }, "◆"), el("span", { class: "ftab-t" }, crumbs.join("  ›  ")), right ? el("span", { class: "ftab-r" }, right) : null]);
+    return el("div", { class: "ftab", "aria-hidden": "true" }, [el("span", { class: "ftab-ico" }), el("span", { class: "ftab-t" }, crumbs.join("  ›  ")), right ? el("span", { class: "ftab-r" }, right) : null]);
   }
   function renderScene(c) {
     var sc = $("scene"); if (!sc) return;
@@ -1119,12 +1120,12 @@
       return el("button", { class: "sc-act" + (d.specialty === x.focus ? " fav" : ""), "data-focus": x.focus, disabled: !onScene, on: { click: function () { orders(c.id, ag.id, x.focus); } } }, [
         el("span", { class: "sc-ico", "aria-hidden": "true" }, ico(x.icon, 22)),
         el("span", { class: "sc-at" }, [el("b", null, x.label), el("small", null, x.hint)]),
-        d.specialty === x.focus ? el("span", { class: "sc-star", title: first + "'s specialty" }, "★") : null
+        d.specialty === x.focus ? el("span", { class: "sc-star", title: first + "'s specialty" }, "Best") : null
       ]);
     });
     var tip = onScene ? first + " is here and waiting. Pick one!" : trav ? first + " is on the way to " + cityName(ag.assignment.toPlaceId) + ". Hang tight!" : first + " is ready. Send them to a city to start looking.";
     sc.innerHTML = "";
-    sc.appendChild(el("button", { class: "btn sc-close", id: "sceneClose", "aria-label": "Close City Scene", on: { click: function () { setStage("map"); renderRoster(); } } }, "✕"));
+    sc.appendChild(el("button", { class: "btn sc-close", id: "sceneClose", "aria-label": "Close City Scene", on: { click: function () { setStage("map"); renderRoster(); } } }, "Close"));
     sc.appendChild(el("div", { class: "sc-hero" }, [
       sceneHero(pl, t.isDay),
       el("div", { class: "sc-cap" }, [
@@ -1203,7 +1204,7 @@
   // Dev tools live behind ?dev=1: the old "+ Case" shortcut sits here instead of in the player's header.
   function devPanel() {
     openLayer(el("div", { class: "sheet", id: "devPanel", role: "dialog", "aria-label": "Dev tools" }, [
-      el("div", { class: "row", style: "justify-content:space-between" }, [el("h1", { style: "margin:0" }, "Dev tools"), el("button", { class: "btn", "aria-label": "Close", on: { click: closeLayer } }, "✕")]),
+      el("div", { class: "row", style: "justify-content:space-between" }, [el("h1", { style: "margin:0" }, "Dev tools"), el("button", { class: "btn", "aria-label": "Close", on: { click: closeLayer } }, "Close")]),
       el("div", { class: "mute", style: "margin:8px 0" }, "For testing the game."),
       el("button", { class: "btn gold", id: "devNewCase", style: "width:100%", on: { click: function () { closeLayer(); newCase(); } } }, "+ Case")
     ]));
@@ -1229,7 +1230,7 @@
     [
       el("button", { class: "brandcluster", id: "agentChip", "aria-haspopup": "true", "aria-expanded": view.passportPop ? "true" : "false", title: next ? "Next: " + next.name + (next.starsRemaining ? " (" + next.starsRemaining + " more stars)" : "") : "Top rank", on: { click: function () { view.passportPop ? closePassportPop() : openPassportPop(); } } }, [
         el("img", { class: "brand", id: "brandLogo", src: "./assets/midnight-agency-logo.svg", alt: "" }),
-        el("span", { class: "who" }, [el("b", { class: "who-name" }, p.userName || p.realName || "New recruit"), el("span", { class: "who-rank" }, p.rank + " · " + p.stars + " ★")])
+        el("span", { class: "who" }, [el("b", { class: "who-name" }, p.userName || p.realName || "New recruit"), el("span", { class: "who-rank" }, p.rank + " · " + p.stars + (p.stars === 1 ? " star" : " stars"))])
       ]),
       tabs,
       (query.get("dev") && MA.timeMode() === "real") ? el("span", { class: "chip", title: "GM Suite: real travel times" }, "Real time") : null,
@@ -1282,58 +1283,64 @@
     if (idle.length) return { kind: "plot", tone: "go", text: "Ask an agent to look around again.", btn: "Plot route", run: function () { startPlot(idle[0].id, null); } };
     return { kind: "wait", tone: "wait", text: "Hang tight. Your agents are on it.", btn: null };
   }
-  // Wave 22: Sofia is on open comms. A small card floats at the top-left of the map (the feed strip is hidden in the map-first layout): her portrait beside the
-  // latest board line. It is not a popup and it steps aside for the City Scene and counter-attacks. Tap it to open the Comms drawer.
+  // Sofia is on open comms. The classic layout floats a small card over the map; the HQ layout has one comms window (below).
   function renderSofiaDock(c) {
-    var host = CLASSIC ? document.querySelector(".area-map") : $("sofiaSpeech"); if (!host) return;
-    var dock = $("sofiaDock");
-    renderSofiaOptions(c);
-    var latest = c && c.board && c.board.length ? c.board[c.board.length - 1] : null;
+    if (!CLASSIC) { renderRoster(); return; }
+    var host = document.querySelector(".area-map"); if (!host) return;
+    var dock = $("sofiaDock"), latest = c && c.board && c.board.length ? c.board[c.board.length - 1] : null;
     if (!latest) { if (dock) dock.remove(); return; }
     if (!dock) { dock = el("button", { id: "sofiaDock", class: "sofia-dock", type: "button" }); host.appendChild(dock); }
     var who = latest.agentId && AR.byId(latest.agentId) ? latest.agentId : PARTNER_ID, d = AR.byId(who) || {};
-    var mood = counterOpen(c) || apprehendReady(c) ? "urgent" : (latest.type === "trail" || latest.type === "suspect" || latest.type === "scene") ? "briefing" : "idle";
-    var say = String(latest.text || "").replace(/^[^:]{1,24}: /, "");
-    // a new line arrives as an animated "..." first, then the words
-    var lineKey = c.id + ":" + c.board.length;
-    if (!CLASSIC && view.sofiaLine !== lineKey) { if (view.sofiaLine) { view.sofiaTypingUntil = Date.now() + 1100; setTimeout(function () { renderSofiaDock(curCase()); }, 1150); } view.sofiaLine = lineKey; }
-    var typing = !CLASSIC && !reducedMotion() && Date.now() < (view.sofiaTypingUntil || 0);
     dock.setAttribute("aria-label", "Open comms with " + (d.name || "Sofia"));
     dock.onclick = function () { sfx("click"); openDrawer(); };
     dock.innerHTML = "";
-    dock.appendChild(el("span", { class: "sofia-port", "aria-hidden": "true" }, [(who === PARTNER_ID ? sofiaFace(mood) : castFace(who, mood)) || d.badge || "S", el("i", { class: "sofia-live" })]));
-    dock.appendChild(el("span", { class: "sofia-txt" }, [el("span", { class: "sofia-who" }, (d.name ? d.name.split(" ")[0] : "Sofia") + " · open comms"), typing ? el("span", { class: "sofia-say sofia-dots", "aria-label": "Sofia is typing" }, [el("i"), el("i"), el("i")]) : el("span", { class: "sofia-say" }, say)]));
+    dock.appendChild(el("span", { class: "sofia-port", "aria-hidden": "true" }, [castFace(who, sofiaMood(c, latest)) || d.badge || "S", el("i", { class: "sofia-live" })]));
+    dock.appendChild(el("span", { class: "sofia-txt" }, [el("span", { class: "sofia-who" }, (d.name ? d.name.split(" ")[0] : "Sofia") + " · open comms"), el("span", { class: "sofia-say" }, sofiaText(latest))]));
   }
-  // What Sofia suggests: the same "What next?" choices as before, as compact dialogue options beside her.
-  var popKey = "";
-  function renderSofiaOptions(c) {
-    var box = $("sofiaPop"), win = $("sofiaWin"); if (!box || CLASSIC) return;
-    win.hidden = !c || view.stage === "finale";
-    // over a City Scene or counter-attack only her status card stays, and the panel above it makes room
+  function sofiaMood(c, latest) { return counterOpen(c) || apprehendReady(c) ? "urgent" : latest && /^(trail|suspect|scene)$/.test(latest.type) ? "briefing" : "idle"; }
+  function sofiaText(b) { return String((b && b.text) || "").replace(/^[^:]{1,24}: /, ""); }
+  // The one Sofia control: her picture opens her City Scene, her words open Comms (or whatever she is waiting on).
+  function renderSofiaWindow(box, c) {
+    var win = $("sofiaWin"), a = state.agents[PARTNER_ID], d = AR.byId(PARTNER_ID);
+    win.hidden = !c || !a || view.stage === "finale";
     document.body.classList.toggle("sofia-compact", !!c && (view.stage === "scene" || view.stage === "counter"));
-    if (!c) { box.innerHTML = ""; popKey = ""; return; }
-    var na = nextAction(c), opts = [];
-    if (na.btn) opts.push({ id: "next", label: na.btn, run: (na.kind === "clue") ? function () { openDossier("clues"); } : na.run, main: true });
-    (na.choices || []).slice(0, 3).forEach(function (ch) { opts.push({ id: ch.id, label: ch.label, run: ch.id === "clue-hint" ? function () { openDossier("clues"); } : ch.run }); });
-    if (na.kind === "narrow") opts.push({ id: "narrow", label: "Show the countries", run: function () { openDossier("clues"); }, main: true });
-    var key = na.kind + "|" + na.text + "|" + opts.map(function (o) { return o.id + o.label; }).join();
-    if (key === popKey && box.firstChild) return;            // unchanged: keep the buttons (and focus) as they are
-    popKey = key; box.innerHTML = "";
-    box.dataset.next = na.kind;
-    box.appendChild(el("div", { class: "pop-say" }, na.text));
-    opts.forEach(function (o) { box.appendChild(el("button", { class: "pop-opt" + (o.main ? " main" : ""), "data-pop": o.id, on: { click: function () { sfx("click"); popKey = ""; o.run(); } } }, o.label)); });
+    if (win.hidden) return;
+    var st = agentStatus(c, PARTNER_ID), latest = c.board && c.board.length ? c.board[c.board.length - 1] : null, first = d.name.split(" ")[0];
+    var bn = view.banter && view.banter[PARTNER_ID] && a.status === "onScene" && view.banter[PARTNER_ID].placeId === a.stationPlaceId && Date.now() - view.banter[PARTNER_ID].at < BANTER_MS ? view.banter[PARTNER_ID] : null;
+    // a new line arrives as an animated "..." first, then the words
+    var lineKey = c.id + ":" + (c.board || []).length;
+    if (view.sofiaLine !== lineKey) { if (view.sofiaLine) { view.sofiaTypingUntil = Date.now() + 1100; setTimeout(renderRoster, 1150); } view.sofiaLine = lineKey; }
+    var typing = !reducedMotion() && Date.now() < (view.sofiaTypingUntil || 0);
+    var say = bn ? el("span", { class: "sofia-say r-banter", "data-kind": bn.kind, title: bn.text }, "“" + bn.text + "”")
+      : typing ? el("span", { class: "sofia-say sofia-dots", "aria-label": "Sofia is typing" }, [el("i"), el("i"), el("i")])
+      : el("span", { class: "sofia-say" }, latest ? sofiaText(latest) : "On open comms.");
+    function talk() {
+      sfx("click");
+      if (st.key === "alert" || st.key === "waiting") selectAgent(PARTNER_ID);
+      else if (st.key === "clue" && pendingQuiz(c)) openDossier("clues");
+      else openDrawer();
+    }
+    var sel = view.stage === "scene" && view.sceneAgent === PARTNER_ID;
+    box.appendChild(el("div", { class: "rcard hqsofia r-" + st.key + (sel ? " on" : ""), "data-rid": PARTNER_ID, "data-status": st.key }, [
+      el("button", { class: "sofia-port", type: "button", "aria-label": "Visit " + first, on: { click: function () { selectAgent(PARTNER_ID); } } }, [sofiaFace(sofiaMood(c, latest)) || d.badge, el("i", { class: "sofia-live" })]),
+      el("button", { id: "sofiaDock", class: "sofia-txt", type: "button", "aria-label": "Talk with " + first + ", " + st.text.toLowerCase(), on: { click: talk } }, [
+        el("span", { class: "sofia-who" }, [first + " · ", el("span", { class: "r-badge" }, a.status === "traveling" ? el("span", { "data-reta": PARTNER_ID }, st.text) : st.text)]),
+        el("span", { class: "r-comms", "aria-hidden": "true", title: "Voice link is fuzzy: speaking over a backup channel" }, [ico("radio", 16), " COMMS DEGRADED"]),
+        say
+      ])
+    ]));
   }
   function renderLeft(c) {
     var na = nextAction(c), latest = c.board.length ? c.board[c.board.length - 1] : null;
     return el("div", { class: "strip" }, [
-      el("div", { class: "strip-top" }, [el("div", { class: "strip-title" }, (c.isLeaderCase ? "★ " : "") + c.title), el("div", { class: "stagesw", role: "group", "aria-label": "Center stage" }, [
+      el("div", { class: "strip-top" }, [el("div", { class: "strip-title" }, (c.isLeaderCase ? "Leader: " : "") + c.title), el("div", { class: "stagesw", role: "group", "aria-label": "Center stage" }, [
         el("button", { class: "chipbtn" + (view.stage === "scene" ? " on" : ""), id: "stageScene", "aria-pressed": view.stage === "scene" ? "true" : "false", on: { click: function () { selectAgent(view.sceneAgent || defaultSceneAgent(c)); } } }, [ico("city", 18), " City Scene"]),
         el("button", { class: "chipbtn" + (view.stage === "map" ? " on" : ""), id: "stageMap", "aria-pressed": view.stage === "map" ? "true" : "false", on: { click: function () { setStage("map"); renderStage(); renderRoster(); } } }, [ico("map", 18), " World Map"]),
         c.board.length ? el("button", { class: "chipbtn", id: "histBtn", on: { click: function () { view.history = !view.history; render(); } } }, [ico("scroll", 18), " History (" + c.board.length + ")"]) : null])]),
       el("div", { class: "nextbar " + na.tone, id: "nextBar", "data-next": na.kind }, [
         el("div", { class: "nx-t" }, [el("div", { class: "nx-h" }, "What next?"), el("div", { class: "nx-s" }, na.text)]),
         na.choices && na.choices.length ? el("div", { class: "choices", id: "choices" }, na.choices.slice(0, 3).map(function (ch) { return el("button", { class: "btn choice", "data-choice": ch.id, on: { click: ch.run } }, ch.label); })) : null,
-        na.btn ? el("button", { class: "btn pink big", id: "nextBtn", on: { click: na.run } }, na.btn + " ▶") : null
+        na.btn ? el("button", { class: "btn pink big", id: "nextBtn", on: { click: na.run } }, na.btn) : null
       ]),
       latest ? el("div", { class: "latest" }, entryNode(c, latest)) : null,
       view.history ? el("div", { class: "histpop", id: "histPop", role: "dialog", "aria-label": "Case history" }, [
@@ -1375,6 +1382,9 @@
   function renderDrawer() {
     document.body.classList.toggle("drawer-open", !!view.drawer);
     var d = $("drawer"); if (!d) { d = el("aside", { id: "drawer", "aria-label": "Comms" }); document.body.appendChild(d); }
+    var scrim = $("commsScrim");
+    if (view.drawer && !scrim) document.body.appendChild(el("div", { id: "commsScrim", on: { click: closeDrawer } }));
+    else if (!view.drawer && scrim) scrim.remove();
     clearTyping();
     d.innerHTML = ""; d.className = "drawer" + (view.drawer ? " open" : "");
     if (!view.drawer) return;
@@ -1382,7 +1392,7 @@
     if (view.openChain && !chain) view.openChain = null;
     if (chain) {
       d.appendChild(el("div", { class: "drawer-h" }, [
-        el("button", { class: "btn", on: { click: function () { clearTyping(); view.openChain = null; renderDrawer(); renderBar(); } } }, "← Back"),
+        el("button", { class: "btn", on: { click: function () { clearTyping(); view.openChain = null; renderDrawer(); renderBar(); } } }, "Back"),
         el("button", { class: "btn", "aria-label": "Close comms", on: { click: closeDrawer } }, "Close")
       ]));
       d.appendChild(el("div", { class: "drawer-b" }, chainDetail(chain)));
@@ -1390,7 +1400,7 @@
     }
     var m = view.openMsg ? CE.allComms(state).filter(function (x) { return x.id === view.openMsg; })[0] : null;
     d.appendChild(el("div", { class: "drawer-h" }, [
-      m ? el("button", { class: "btn", on: { click: function () { CA.stop(); view.openMsg = null; renderDrawer(); renderBar(); } } }, "← Back") : el("h2", null, [ico("inbox", 24), " Comms"]),
+      m ? el("button", { class: "btn", on: { click: function () { CA.stop(); view.openMsg = null; renderDrawer(); renderBar(); } } }, "Back") : el("h2", null, [ico("inbox", 24), " Comms"]),
       el("button", { class: "btn", "aria-label": "Close comms", on: { click: closeDrawer } }, "Close")
     ]));
     d.appendChild(el("div", { class: "drawer-b" }, m ? commDetail(m) : commList()));
@@ -1470,7 +1480,7 @@
     var transcript = voice ? el("div", { class: "transcript", "aria-live": "polite" }, (m.transcript || [m.body]).map(function (t, i) { return el("span", { class: "tchunk", "data-i": i }, t + " "); })) : null;
     var canvas = voice ? el("canvas", { class: "wave", "aria-label": "Call waveform" }) : null;
     var playing = false, btn = null;
-    function setBtn() { if (btn) btn.textContent = playing ? "■ Stop" : "▶ " + (m.channel === "voicemail" ? "Play voicemail" : "Play call"); }
+    function setBtn() { if (btn) btn.textContent = playing ? "Stop" :  (m.channel === "voicemail" ? "Play voicemail" : "Play call"); }
     var start = function () {
       playing = true; setBtn();
       var prefer = m.from.id === "chief" ? window.ChiefCalls.CHIEF.prefer : (AR.byId(m.from.id) || {}).prefer;
@@ -1489,9 +1499,9 @@
     var stamp = ago(m.at) + " ago", whenTxt = new Date(m.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
     if (voice) {
       // PHONE: live call card - avatar, connect indicator, call timer, waveform, spoken transcript
-      var timer = el("span", { class: "cc-timer", "aria-label": "Call timer" }, "0:00"), status = el("span", { class: "cc-status" + (m.channel === "voicemail" ? " vm" : "") }, m.channel === "voicemail" ? "● Voicemail" : "● Ready to connect"), tick = 0, t0 = 0;
+      var timer = el("span", { class: "cc-timer", "aria-label": "Call timer" }, "0:00"), status = el("span", { class: "cc-status" + (m.channel === "voicemail" ? " vm" : "") }, m.channel === "voicemail" ? "Voicemail" : "Ready to connect"), tick = 0, t0 = 0;
       var baseStart = start;
-      start = function () { baseStart(); t0 = Date.now(); status.textContent = m.channel === "voicemail" ? "● Playing" : "● Connected"; status.classList.add("live"); clearInterval(tick); tick = setInterval(function () { var sec = Math.floor((Date.now() - t0) / 1000); timer.textContent = Math.floor(sec / 60) + ":" + ("0" + (sec % 60)).slice(-2); if (!playing || !document.body.contains(timer)) { clearInterval(tick); status.textContent = "● Call ended"; status.classList.remove("live"); } }, 500); };
+      start = function () { baseStart(); t0 = Date.now(); status.textContent = m.channel === "voicemail" ? "Playing" : "Connected"; status.classList.add("live"); clearInterval(tick); tick = setInterval(function () { var sec = Math.floor((Date.now() - t0) / 1000); timer.textContent = Math.floor(sec / 60) + ":" + ("0" + (sec % 60)).slice(-2); if (!playing || !document.body.contains(timer)) { clearInterval(tick); status.textContent = "Call ended"; status.classList.remove("live"); } }, 500); };
       return el("div", { class: "cc cc-call" }, [
         el("div", { class: "cc-callhead" }, [
           el("div", { class: "cc-avatar" + (cid.anonymous ? " anon" : ""), "aria-hidden": "true" }, cid.anonymous ? ico("mask", 22) : String(who(m)).charAt(0)),
@@ -1587,7 +1597,7 @@
     var st = q.state, msg = (view.quizMsg || {})[c.id + q.qk];
     if (st.done) {
       var ans = q.options.filter(function (o) { return o.pid === st.answer; })[0];
-      return el("div", { class: "quiz done", "data-qk": q.qk }, "✔ " + q.question + " → " + (ans ? ans.label : "solved"));
+      return el("div", { class: "quiz done", "data-qk": q.qk }, "Solved: " + q.question + " " + (ans ? ans.label : "solved"));
     }
     return el("div", { class: "quiz", "data-qk": q.qk }, [
       el("div", { class: "q-q" }, q.question),
@@ -1654,7 +1664,7 @@
         el("div", { class: "fc-head" }, [el("h2", null, "Suspect countries"), el("span", { class: "pill" }, left + " left")]),
         el("div", { class: "chips" }, cand.candidateIds.map(function (pid) {
           var p = place(pid), outd = !!c.ruledOut[pid];
-          return el("button", { class: "cchip" + (outd ? " out" : "") + (open === pid ? " sel" : ""), "data-pid": pid, "aria-pressed": open === pid ? "true" : "false", on: { click: function () { view.selCand = open === pid ? null : pid; if (map) { map.focusPlace(pid); map.selectPlace(pid); } render(); } } }, (outd ? "✕ " : "") + p.city);
+          return el("button", { class: "cchip" + (outd ? " out" : "") + (open === pid ? " sel" : ""), "data-pid": pid, "aria-pressed": open === pid ? "true" : "false", on: { click: function () { view.selCand = open === pid ? null : pid; if (map) { map.focusPlace(pid); map.selectPlace(pid); } render(); } } }, p.city);
         })),
         open ? (function () {
           var p = place(open), outd = !!c.ruledOut[open], showFacts = view.facts[c.id + open];
@@ -1701,7 +1711,7 @@
         el("div", null, [
           el("div", { style: "font-weight:800" }, d.name + "  · Lv " + a.level),
           el("div", { class: "mute" }, status), el("div", { class: "mute" }, "Best at " + AR.FOCUS[d.specialty].label + " · " + d.quirk),
-          el("div", { class: "row" }, [el("span", { class: "hearts" }, new Array(a.rapport + 1).join("♥") + new Array(6 - a.rapport).join("♡")), el("span", { class: "mute" }, "rapport")]),
+          el("div", { class: "row" }, [el("span", { class: "hearts" }, "Trust " + a.rapport + " of 5"), el("span", { class: "mute" }, "rapport")]),
           el("div", { class: "bar2" }, el("i", { style: "width:" + pct + "%" }))
         ]),
         el("div", { class: "acts" }, [
@@ -1761,10 +1771,10 @@
     }
     return el("div", { class: "tscroll" + (t ? " known" : ""), "data-trait": k, role: "group", "aria-label": TRAIT_NAMES[k] }, [
       el("span", { class: "ts-k" }, TRAIT_NAMES[k]),
-      el("button", { class: "btn ts-prev", "aria-label": "Previous " + TRAIT_NAMES[k], on: { click: function () { step(-1); } } }, "◀"),
+      el("button", { class: "btn ts-prev chev l", "aria-label": "Previous " + TRAIT_NAMES[k], on: { click: function () { step(-1); } } }),
       el("span", { class: "ts-val", "aria-live": "polite" }, [t ? t.clueText : "?", t && t.tag ? tagChip(t.tag) : null, el("small", { class: "ts-n" }, (idx + 1) + "/" + opts.length)]),
-      el("button", { class: "btn ts-next", "aria-label": "Next " + TRAIT_NAMES[k], on: { click: function () { step(1); } } }, "▶"),
-      t ? el("button", { class: "btn ts-clear", "aria-label": "Clear " + TRAIT_NAMES[k], on: { click: function () { CE.unpin(c, k); save(); render(); } } }, "✕") : el("span", { class: "ts-clear-pad" })
+      el("button", { class: "btn ts-next chev r", "aria-label": "Next " + TRAIT_NAMES[k], on: { click: function () { step(1); } } }),
+      t ? el("button", { class: "btn ts-clear", "aria-label": "Clear " + TRAIT_NAMES[k], on: { click: function () { CE.unpin(c, k); save(); render(); } } }, "Close") : el("span", { class: "ts-clear-pad" })
     ]);
   }
   function traitPicker(c, k) {
@@ -1800,7 +1810,7 @@
       ]) : (ring ? el("div", { class: "fb-row" }, [el("b", null, "Gang: "), ring.name + (ring.motto ? " — " + ring.motto : "")]) : null),
       hk ? el("div", { class: "fb-row quirk" }, [el("b", null, "Quirk: "), hk.quirk]) : null,
       haunts.length ? el("div", { class: "fb-row" }, [el("b", null, "Known haunts: "), haunts.join(", ")]) : null,
-      el("div", { class: "fb-row" }, [el("b", null, "Record: "), prior ? "Caught before ×" + prior + " · fingerprints on file" : "No arrests yet · no fingerprints on file"])
+      el("div", { class: "fb-row" }, [el("b", null, "Record: "), prior ? "Caught before " + prior + (prior === 1 ? " time" : " times") + " · fingerprints on file" : "No arrests yet · no fingerprints on file"])
     ]);
   }
   // Dossier pop-up: re-drawn by render() while it is open so pins and reports stay current.
@@ -1812,10 +1822,10 @@
     var picked = view.selected === m.id;
     openLayer(el("div", { class: "sheet", id: "suspectFile", role: "dialog", "aria-label": "Suspect file: " + m.displayName, style: "width:min(640px,100%)" }, [
       fileTab(["MIDNIGHT AGENCY", "CASE #" + c.number, "FULL FILE"]),
-      el("div", { class: "row", style: "justify-content:space-between;margin-bottom:6px" }, [el("h1", { style: "margin:0" }, m.displayName), el("button", { class: "btn", id: "fileClose", "aria-label": "Close", on: { click: function () { closeSuspectFile(false); } } }, "✕")]),
+      el("div", { class: "row", style: "justify-content:space-between;margin-bottom:6px" }, [el("h1", { style: "margin:0" }, m.displayName), el("button", { class: "btn", id: "fileClose", "aria-label": "Close", on: { click: function () { closeSuspectFile(false); } } }, "Close")]),
       el("div", { class: "file-body" }, suspectCard(c, m)),
       el("div", { class: "file-acts" }, [
-        el("button", { class: "btn", id: "fileBack", on: { click: function () { closeSuspectFile(true); } } }, "◀ Back to dossier"),
+        el("button", { class: "btn", id: "fileBack", on: { click: function () { closeSuspectFile(true); } } }, "Back to dossier"),
         el("button", { class: "btn gold", id: "filePick", on: { click: function () { view.selected = picked ? null : m.id; closeSuspectFile(true); } } }, picked ? "Remove from warrant" : "Choose for warrant")
       ])
     ]));
@@ -1866,7 +1876,7 @@
   function renderWarrant(c) {
     var out = [];
     var nb = (c.notebook && c.notebook.traits) || {};
-    out.push(el("div", { class: "mute", style: "margin-bottom:6px" }, "Your notebook. Turn each ◀ ▶ to try a trait and watch the lineup shrink. Nothing is filled in for you."));
+    out.push(el("div", { class: "mute", style: "margin-bottom:6px" }, "Your notebook. Turn each arrow to try a trait and watch the lineup shrink. Nothing is filled in for you."));
     CE.TRAIT_KEYS.forEach(function (k) {
       if (!CE.traitOptions(c, k).length) return;          // older saves have no mark on their suspects: no empty row
       var t = nb[k], reps = CE.reportsFor(c, k);
@@ -1998,11 +2008,11 @@
       body.appendChild(dossierCard(beat, c));
       body.appendChild(el("div", { class: "ds-primer" }, beat.primer));
       body.appendChild(el("div", { class: "ds-ctl" }, [
-        el("button", { class: "btn", id: "dsBack", disabled: ix === 0, on: { click: function () { ix = Math.max(0, ix - 1); draw(true); } } }, "◀ Back"),
+        el("button", { class: "btn", id: "dsBack", disabled: ix === 0, on: { click: function () { ix = Math.max(0, ix - 1); draw(true); } } }, "Back"),
         el("button", { class: "btn", id: "dsReplay", on: { click: function () { primerMuted ? (primerMuted = false, savePrimerMute(), draw(false), speakBeat()) : speakBeat(); } } }, "Replay"),
         el("button", { class: "btn", id: "dsMute", "aria-pressed": primerMuted ? "true" : "false", on: { click: function () { primerMuted = !primerMuted; savePrimerMute(); if (primerMuted) stopSpeech(); else speakBeat(); draw(false); } } }, primerMuted ? "Voice off" : "Voice on"),
         last ? el("button", { class: "btn pink", id: "dsDispatch", disabled: !beat.agent, on: { click: function () { close(); send(c.id, beat.placeId); } } }, "Plot route")
-             : el("button", { class: "btn pink", id: "dsNext", on: { click: function () { ix += 1; draw(true); } } }, "Next ▶")
+             : el("button", { class: "btn pink", id: "dsNext", on: { click: function () { ix += 1; draw(true); } } }, "Next")
       ]));
       if (last) body.appendChild(el("button", { class: "btn gold", id: "briefGo", style: "width:100%;margin-top:8px", on: { click: function () { close(); if (map) map.focusPlace(c.route[0]); } } }, "Got it, to the map"));
       if (say) speakBeat();
@@ -2010,7 +2020,7 @@
     function savePrimerMute() { try { localStorage.setItem("ma_primer_mute", primerMuted ? "on" : "off"); } catch (e) {} }
     openLayer(el("div", { class: "sheet dossier", id: "briefSheet", role: "dialog", "aria-label": "Case dossier" }, [
       fileTab(["MIDNIGHT AGENCY", "CASE #" + c.number, "MISSION BRIEF"]),
-      el("div", { class: "ds-top" }, [el("h1", null, title || "New mission"), el("button", { class: "btn", id: "dsClose", "aria-label": "Close briefing", on: { click: close } }, "✕")]),
+      el("div", { class: "ds-top" }, [el("h1", null, title || "New mission"), el("button", { class: "btn", id: "dsClose", "aria-label": "Close briefing", on: { click: close } }, "Close")]),
       dots, body
     ]));
     draw(true);

@@ -35,7 +35,7 @@
 
     var zoomBox = document.createElement("div");
     zoomBox.className = "cm-zoom";
-    zoomBox.innerHTML = '<button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">&minus;</button><button type="button" data-z="tz" class="cm-tzbtn" aria-pressed="false" aria-label="Time zones" title="Time zones"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button><button type="button" data-z="home" aria-label="Whole world">&#8962;</button>';
+    zoomBox.innerHTML = '<button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">&minus;</button><button type="button" data-z="tz" class="cm-tzbtn" aria-pressed="false" aria-label="Time zones" title="Time zones"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button><button type="button" data-z="home" aria-label="Whole world"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 11l8-7 8 7M6 10v10h12V10"/></svg></button>';
     host.appendChild(zoomBox);
 
     function k() { return view.w / home.w; }          // current zoom factor (1 = whole world)
@@ -360,7 +360,7 @@
     }
 
     // ---- agents + tracks + pings (called every second)
-    function badgeOf(a) { return a.badge || "●"; }
+    function badgeOf(a) { return a.badge || ""; }
     function update(data) {
       if (data.agents) state.agents = data.agents;
       if (data.pings) state.pings = data.pings;

@@ -37,7 +37,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
       ok(!lay.nextbar && !lay.title && !lay.latest && !lay.feed && !lay.side && !lay.tabs, tag + "no title strip, What-next banner, clue ticker, side column or Clues/Agents tabs");
       ok(await page.locator("#caseBtn").count() === 1 && await noOverflow(page), tag + "a single Case button in the header opens the dossier; no overflow");
       // palette tokens + frosted glass
-      const pal = await page.evaluate(() => { const cs = getComputedStyle(document.documentElement), bar = getComputedStyle(document.querySelector("#sofiaDock")); return { pink: cs.getPropertyValue("--pink").trim().toLowerCase(), red: cs.getPropertyValue("--red").trim().toLowerCase(), cream: cs.getPropertyValue("--cream").trim().toLowerCase(), barBg: bar.backgroundColor, blur: bar.backdropFilter || bar.webkitBackdropFilter }; });
+      const pal = await page.evaluate(() => { const cs = getComputedStyle(document.documentElement), bar = getComputedStyle(document.querySelector("#roster .rcard")); return { pink: cs.getPropertyValue("--pink").trim().toLowerCase(), red: cs.getPropertyValue("--red").trim().toLowerCase(), cream: cs.getPropertyValue("--cream").trim().toLowerCase(), barBg: bar.backgroundColor, blur: bar.backdropFilter || bar.webkitBackdropFilter }; });
       ok(pal.pink === "#2dd4bf" && pal.red === "#ef4444" && pal.cream === "#f4efe2", tag + "palette: teal accent, crimson alerts, parchment (" + pal.pink + " " + pal.red + " " + pal.cream + ")");
       ok(/rgba\(18, 25, 42, 0\.88\)/.test(pal.barBg) && /blur\(10px\)/.test(pal.blur), tag + "header is frosted slate (" + pal.barBg + ", " + pal.blur + ")");
       // ================= pin: badge + radial ring on the crime-scene city
@@ -60,7 +60,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
         ok((await fr()) < bb - 0.0001, tag + "and runs again once it is closed"); }
       await pausedUnder(() => page.click("#caseBtn"), () => page.click("#dossierClose"), "the Dossier");
       await pausedUnder(async () => { await page.click("#caseBtn"); await page.waitForSelector("#dossierSheet"); await page.click('#dossierTabs button:has-text("Clues")'); await page.click("#dossierBriefBtn"); }, () => page.evaluate(() => document.getElementById("layer").innerHTML = ""), "the Briefing");
-      await pausedUnder(() => page.locator("#roster .rcard").first().click(), () => page.click("#sceneClose"), "the City Scene");
+      await pausedUnder(() => page.locator("#roster .sofia-port").click(), () => page.click("#sceneClose"), "the City Scene");
       await pausedUnder(() => page.evaluate(() => { const st = __desk.state(), c = st.cases[0]; while (c.board.length < 3) CaseEngine.addBoard(c, {}, { type: "hq", text: "x" + c.board.length }); c.progress = 0; return __desk.forceCounter("decoy"); }), () => page.evaluate(() => { const r = __desk.state().cases[0].counter.round; const b = document.querySelector('.ca-opt[data-pid="' + r.correctId + '"]'); if (b) b.click(); }).then(() => page.waitForSelector("#counterContinue")).then(() => page.click("#counterContinue")), "a Counter-Attack");
       ok(await noOverflow(page), tag + "no horizontal overflow");
       await ctx.close(); }

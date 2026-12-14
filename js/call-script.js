@@ -82,7 +82,7 @@
     deps = deps || {}; var MA = deps.MA || global.MidnightAgencyConfig, out = [], seen = {};
     if (s.applied) return out; s.applied = true;
     s.effects.forEach(function (e) {
-      if (e.stars && MA) { MA.addStars(e.stars); out.push("+" + e.stars + " ★"); }
+      if (e.stars && MA) { MA.addStars(e.stars); out.push("+" + e.stars + (e.stars === 1 ? " star" : " stars")); }
       if (e.trust && MA) { var tb = MA.read().player.trust; MA.addTrust(e.trust); if (MA.read().player.trust > tb) out.push("Agency trust up"); }   // trust is capped at 5 dots
       if (e.tip && deps.CE && deps.c) { var b = deps.CE.bonusClue(deps.c, deps.ctx || {}); if (b) out.push("The agent sent a tip. Check the case feed."); }
       if (e.flag && !seen[e.flag]) { seen[e.flag] = 1; }

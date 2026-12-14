@@ -90,7 +90,7 @@
       var top = Math.max(60, Math.min(hhh - ht - 8, pt.y - ht / 2));
       hud.style.left = Math.max(8, left) + "px"; hud.style.top = top + "px";
     }
-    function fmtLeg(l) { return TN.clock12(l.departMin) + " → " + TN.clock12(l.arriveMin) + " · " + rt(l.durMin); }
+    function fmtLeg(l) { return TN.clock12(l.departMin) + " to " + TN.clock12(l.arriveMin) + " · " + rt(l.durMin); }
     function openHud(id) {
       var base = plan, toLeg = TN.options(base).filter(function (x) { return x.toId === id; })[0];
       if (!toLeg) return;
@@ -121,7 +121,7 @@
         ]));
       });
       hud.appendChild(list);
-      hud.appendChild(h("button", { class: "nh-x", id: "nhClose", "aria-label": "Close departures", on: { click: closeHud } }, "×"));
+      hud.appendChild(h("button", { class: "nh-x", id: "nhClose", "aria-label": "Close departures", on: { click: closeHud } }, "Close"));
       host.appendChild(hud); placeHud();
     }
     // lock the leg to `id` (with its current charter choice) and the leg id -> next, cursor moves to next

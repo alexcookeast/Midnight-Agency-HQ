@@ -116,7 +116,7 @@
     }
     var control = r.mode === "atbash"
       ? el("div", { class: "cl-dial" }, [el("button", { class: "btn gold", id: "csFlip", on: { click: function () { if (!g.done) { g.flipped = !g.flipped; refresh(); } } } }, "Flip the alphabet"), dialLbl])
-      : el("div", { class: "cl-dial" }, [el("button", { class: "btn", id: "csDown", "aria-label": "Turn dial down", on: { click: function () { turn(-1); } } }, "◀"), dialLbl, el("button", { class: "btn", id: "csUp", "aria-label": "Turn dial up", on: { click: function () { turn(1); } } }, "▶")]);
+      : el("div", { class: "cl-dial" }, [el("button", { class: "btn chev l", id: "csDown", "aria-label": "Turn dial down", on: { click: function () { turn(-1); } } }), dialLbl, el("button", { class: "btn chev r", id: "csUp", "aria-label": "Turn dial up", on: { click: function () { turn(1); } } })]);
     host.innerHTML = "";
     [el("div", { class: "cl-lbl" }, "Scrambled message"), el("div", { class: "cl-msg", id: "csCipher" }, r.cipher), control, el("div", { class: "cl-lbl" }, "What it says now"), out, note, rows,
       el("div", { class: "cl-acts" }, [
@@ -165,7 +165,7 @@
       function turn(by) { if (g.done) return; g.dial = mod(g.dial + by, 26); refresh(); }
       var control = r.mode === "atbash"
         ? el("div", { class: "cl-dial" }, [el("button", { class: "btn gold", id: "clFlip", on: { click: function () { if (!g.done) { g.flipped = !g.flipped; refresh(); } } } }, "Flip the alphabet"), el("b", { id: "clDial" }, g.flipped ? "Flipped" : "Normal")])
-        : el("div", { class: "cl-dial" }, [el("button", { class: "btn", id: "clDown", "aria-label": "Turn dial down", on: { click: function () { turn(-1); } } }, "◀"), el("b", { id: "clDial" }, "Dial: " + g.dial), el("button", { class: "btn", id: "clUp", "aria-label": "Turn dial up", on: { click: function () { turn(1); } } }, "▶")]);
+        : el("div", { class: "cl-dial" }, [el("button", { class: "btn chev l", id: "clDown", "aria-label": "Turn dial down", on: { click: function () { turn(-1); } } }), el("b", { id: "clDial" }, "Dial: " + g.dial), el("button", { class: "btn chev r", id: "clUp", "aria-label": "Turn dial up", on: { click: function () { turn(1); } } })]);
       var acts = el("div", { class: "cl-acts" }, [
         el("button", { class: "btn pink", id: "clSubmit", on: { click: function () { submit(note); } } }, "That's the message!"),
         el("button", { class: "btn", id: "clHint", on: { click: function () { g.hinted = true; note.textContent = hint(r); } } }, "Hint"),
@@ -199,7 +199,7 @@
       if (typeof ctx.onScore === "function") { try { ctx.onScore(g.points); } catch (e) {} }
       shell([
         el("div", { class: "cl-top" }, [el("h2", null, "Cipher Lab · report")]),
-        el("div", { class: "cl-note", id: "clResult" }, g.solved + " of " + ROUNDS + " messages cracked · " + g.points + " points" + (granted ? " · +" + granted + " ★" : "")),
+        el("div", { class: "cl-note", id: "clResult" }, g.solved + " of " + ROUNDS + " messages cracked · " + g.points + " points" + (granted ? " · +" + granted + " stars" : "")),
         el("div", { class: "mute" }, g.solved >= 4 ? "Top codebreaker, Agent!" : "Good work. Codes get easier every time."),
         el("div", { class: "cl-acts", style: "margin-top:12px" }, [
           el("button", { class: "btn pink", id: "clAgain", on: { click: function () { g = { n: 0, solved: 0, points: 0, seen: [] }; next(); } } }, "Play again"),
