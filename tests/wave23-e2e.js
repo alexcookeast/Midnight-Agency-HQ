@@ -24,32 +24,33 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
       await page.goto("http://localhost:8155/player-dashboard.html?dev=1", { waitUntil: "domcontentloaded" }); await page.waitForTimeout(300);
       ok(await page.evaluate(() => !document.getElementById("splashImg") && !!document.querySelector("#splash .splash-fallback")), tag + "no artwork file: the wordmark fallback shows");
       await ctx.close(); }
-    // ---- tripwire: saved, acked once, no UI
-    { const ctx = await b.newContext({ viewport: vp, serviceWorkers: "block" }); const page = await ctx.newPage(); let acks = [], gets = 0;
+    // ---- tripwire relay: saved, acked, rolled into one HQ email, link scrubbed from the address bar
+    { const ctx = await b.newContext({ viewport: vp, serviceWorkers: "block" }); const page = await ctx.newPage(); let acks = [], queue = [{ id: 5, event: "INTRUDER_ALERT", timestamp: "2026-12-13T02:10:00Z" }, { id: 6, event: "INTRUDER_ALERT", timestamp: "2026-12-13T02:14:00Z" }];
       page.on("pageerror", e => errs.push(e.message)); page.on("console", m => { if (m.type() === "error" && !/Failed to load resource|ERR_/.test(m.text())) errs.push(m.text()); });
       await page.route(/open-meteo|googleapis/, r => r.abort());
-      const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
-      await page.route("http://192.168.4.77/**", async r => { const q = r.request(), u = q.url();
-        if (q.method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
-        if (/\/api\/events\/ack$/.test(u)) { acks.push(JSON.parse(q.postData() || "{}")); return r.fulfill({ status: 200, headers: cors, contentType: "application/json", body: '{"ok":true}' }); }
-        gets++; return r.fulfill({ status: 200, headers: cors, contentType: "application/json", body: JSON.stringify({ device: "MIDNIGHT-HQ-TRIPWIRE", armed: true, count: 2, events: [{ id: 5, event: "INTRUDER_ALERT", detail: "AM312_PIR_WAKE", armed: true, timestamp: "2026-12-13T02:10:00Z" }, { id: 6, event: "INTRUDER_ALERT", detail: "AM312_PIR_LIVE", armed: true, timestamp: "2026-12-13T05:40:00Z" }] }) }); });
-      await page.goto("http://localhost:8155/player-dashboard.html?dev=1&tripwire=http://192.168.4.77"); await page.waitForSelector(".cm-country");
-      await page.waitForFunction(() => window.Tripwire && Tripwire.events().length === 2, null, { timeout: 8000 });
-      ok(await page.evaluate(() => Tripwire.events().map(e => e.id).join()) === "5,6", tag + "both buffered alerts are saved in the browser");
-      await page.waitForTimeout(400); ok(acks.length === 1 && acks[0].ids.join() === "5,6", tag + "and acked once by id");
-      ok(await page.evaluate(() => localStorage.getItem("ma_tripwire_url")) === "http://192.168.4.77", tag + "the device address is remembered");
+      await page.route("https://relay.example/**", r => { const q = r.request(), h = { "Access-Control-Allow-Origin": "*" };
+        if (q.method() === "POST") { acks.push(JSON.parse(q.postData())); queue = []; return r.fulfill({ headers: h, contentType: "application/json", body: '{"ok":true}' }); }
+        return r.fulfill({ headers: h, contentType: "application/json", body: JSON.stringify({ events: queue }) }); });
+      await page.goto("http://localhost:8155/player-dashboard.html?dev=1&tripwire=" + encodeURIComponent("https://relay.example/exec?key=test")); await page.waitForSelector(".cm-country");
+      await page.waitForFunction(() => (__desk.state().hqMail || []).length === 1, null, { timeout: 8000 });
+      await page.waitForTimeout(400); ok(acks.length === 1 && acks[0].ackIds.join() === "5,6", tag + "saved, then acked by id");
+      ok(await page.evaluate(() => __desk.state().hqMail[0].incident.hitCount) === 2, tag + "two hits, one rolled-up email");
+      ok(!/tripwire=/.test(page.url()) && await page.evaluate(() => localStorage.getItem("ma_tripwire_url")) === "https://relay.example/exec?key=test", tag + "the link is remembered and removed from the address bar");
       await page.reload(); await page.waitForSelector(".cm-country"); await page.waitForTimeout(3500);
-      ok(await page.evaluate(() => Tripwire.events().length) === 2, tag + "opening the game again adds no duplicates");
-      ok(await page.evaluate(() => (__desk.state().hqMail || []).length) === 2, tag + "one HQ email per alert, none repeated after a reload");
-      ok(await page.locator("#layer .veil").count() === 0 || !/tripwire/i.test(await page.locator("#layer").innerText()), tag + "no pop-up about it");
+      ok(await page.evaluate(() => __desk.state().hqMail.length) === 1, tag + "no duplicates after a reload");
       await page.evaluate(() => { document.getElementById("layer").innerHTML = ""; __desk.openDrawer(); });
       ok(/Motion in HQ/.test(await page.locator("#drawer").innerText()), tag + "the alert shows in Comms");
+      // the temporary spy terminal: big targets, honest when the relay cannot take orders
+      await page.goto("http://localhost:8155/tripwire-lab.html"); 
+      for (const el of await page.locator("button, input:visible, summary").all()) { const bx = await el.boundingBox(); ok(bx.height >= 44, tag + "terminal target 44px+"); }
+      await page.click("[data-cmd=ARM]"); await page.waitForFunction(() => /can't send orders/.test(document.getElementById("readout").textContent));
+      ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), tag + "the terminal fits the screen");
       await ctx.close(); }
     // ---- device off: the game opens normally, quietly
     { const ctx = await b.newContext({ viewport: vp, serviceWorkers: "block" }); const page = await ctx.newPage();
       page.on("pageerror", e => errs.push(e.message));
-      await page.route(/open-meteo|googleapis/, r => r.abort()); await page.route("http://192.168.4.88/**", r => r.abort());
-      await page.goto("http://localhost:8155/player-dashboard.html?dev=1&tripwire=http://192.168.4.88"); await page.waitForSelector(".cm-country"); await page.waitForTimeout(3600);
+      await page.route(/open-meteo|googleapis/, r => r.abort()); await page.route("https://relay-off.example/**", r => r.abort());
+      await page.goto("http://localhost:8155/player-dashboard.html?dev=1&tripwire=https://relay-off.example/exec"); await page.waitForSelector(".cm-country"); await page.waitForTimeout(3600);
       ok(await page.evaluate(() => Tripwire.status().ok === false && Tripwire.events().length === 0 && !!document.querySelector(".cm-country")), tag + "device offline: the game is unaffected");
       await ctx.close(); }
   }

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HQ tripwire test</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; height:100vh; display:flex; flex-direction:column; gap:10px; padding:12px 16px; background:#12192A; color:#F4EFE2; font:18px/1.35 system-ui, sans-serif; }
+  h1 { margin:0; font-size:22px; color:#2DD4BF; }
+  #readout { flex:1; min-height:120px; overflow-y:auto; margin:0; padding:12px; background:rgba(18,25,42,.88); border:2px solid #2DD4BF; border-radius:14px; font:18px/1.5 ui-monospace, monospace; white-space:pre-wrap; }
+  .row { display:flex; gap:10px; }
+  button, input { min-height:56px; border-radius:14px; font-size:18px; }
+  button { flex:1; font-weight:800; border:2px solid #2DD4BF; background:#1B2740; color:#F4EFE2; }
+  button.arm { background:#2DD4BF; color:#12192A; }
+  button.off { border-color:#F59E0B; color:#F59E0B; }
+  input { flex:1; min-width:0; padding:0 12px; border:2px solid #3D5278; background:#0E1422; color:#F4EFE2; }
+  .row button.go { flex:0 0 110px; }
+  details { font-size:15px; } summary { min-height:44px; line-height:44px; cursor:pointer; color:#9FB0C8; }
+</style>
+</head>
+<body>
+<h1>HQ Security · test page</h1>
+<pre id="readout" role="log" aria-live="polite"></pre>
+<div class="row">
+  <button class="arm" data-cmd="ARM">Guard ON</button>
+  <button class="off" data-cmd="DISARM">Guard OFF</button>
+  <button data-cmd="STATUS">Status</button>
+  <button data-cmd="CHECK">Check alerts</button>
+</div>
+<form class="row" id="cmdForm"><input id="cmd" placeholder="Type ARM, DISARM or STATUS" autocomplete="off" autocapitalize="characters" aria-label="Command"><button class="go" type="submit">Send</button></form>
+<details><summary>Grown-up setup</summary>
+  <form class="row" id="setupForm"><input id="link" type="password" placeholder="Paste the relay link (…/exec?key=…)" autocomplete="off" aria-label="Relay link"><button class="go" type="submit">Save</button></form>
+</details>
+<script src="./js/tripwire.js"></script>
+<script>
+(function () {
+  var T = window.Tripwire, out = document.getElementById("readout");
+  function say(t) { out.textContent += (out.textContent ? "\n" : "") + t; out.scrollTop = out.scrollHeight; }
+  function when(v) { var d = new Date(v); return d.getFullYear() > 2000 ? d.toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" }) : "time unknown"; }
+  var WORDS = { INTRUDER_ALERT: "Motion spotted", TAMPER_ALERT: "Gadget needs a grown-up check", MOTION_ARMED: "Guard turned on", MOTION_DISARMED: "Guard turned off" };
+  function recent() {
+    var list = T.events().filter(function (e) { return WORDS[e.event]; }).slice(-5);
+    say(list.length ? list.map(function (e) { return "  " + when(e.timestamp) + " · " + WORDS[e.event]; }).join("\n") : "  No alerts saved.");
+  }
+  function onOff(v) { return v ? "ON" : "OFF"; }
+  function report(j, sent) {
+    if (!j) { say("HQ can't send orders to the tripwire right now."); return; }
+    if (sent) say("Order sent. The tripwire hears it the next time it checks in.");
+    if (typeof j.armed === "boolean") say("HQ order: guard " + onOff(j.armed));
+    if (typeof j.deviceArmed === "boolean") say("Tripwire says: guard " + onOff(j.deviceArmed));
+    say(j.deviceSeenAt ? "Last check-in: " + when(j.deviceSeenAt) : "The tripwire has not checked in yet.");
+  }
+  function run(raw) {
+    var c = String(raw || "").trim().toUpperCase(); if (!c) return;
+    say("> " + c);
+    if (!T.getUrl()) { say("No relay saved yet. Open Grown-up setup."); return; }
+    if (c === "ARM" || c === "DISARM") T.setConfig({ armed: c === "ARM" }).then(function (j) { report(j, true); });
+    else if (c === "STATUS") T.getConfig().then(function (j) { report(j); });
+    // ack:false: this test page only looks, so the game still gets every alert.
+    else if (c === "CHECK") T.sync({ force: true, ack: false }).then(function (r) { if (!r.ok) say("HQ can't reach the tripwire right now."); else recent(); });
+    else say("Try ARM, DISARM or STATUS.");
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("button[data-cmd]"), function (b) { b.addEventListener("click", function () { run(b.getAttribute("data-cmd")); }); });
+  document.getElementById("cmdForm").addEventListener("submit", function (e) { e.preventDefault(); var i = document.getElementById("cmd"); run(i.value); i.value = ""; });
+  document.getElementById("setupForm").addEventListener("submit", function (e) { e.preventDefault(); var i = document.getElementById("link"); say(T.setUrl(i.value) ? "Relay saved." : "That link doesn't look right."); i.value = ""; });
+  var u = new URL(location.href), q = u.searchParams.get("tripwire");
+  if (q != null) { T.setUrl(q === "off" ? "" : q); u.searchParams.delete("tripwire"); history.replaceState(null, "", u.toString()); }
+  say(T.getUrl() ? "HQ terminal ready." : "No relay saved yet. Open Grown-up setup.");
+})();
+</script>
+</body>
+</html>

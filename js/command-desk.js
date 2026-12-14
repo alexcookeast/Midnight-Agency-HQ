@@ -2199,12 +2199,12 @@
     if (quick) { gone(); return; }
     setTimeout(function () { sp.classList.add("out"); setTimeout(gone, 450); }, 700);
   }
-  // Real-room tripwire alerts arrive as HQ emails (one each; after a long absence only the newest ten).
+  // Real-room tripwire alerts show in Comms, one HQ email per incident (repeat hits update it).
   function tripwireMail() {
     var T = window.Tripwire; if (!T || !state) return;
     var list = T.unmailed(); if (!list.length) return;
     var now = Date.now();
-    list.slice(-10).forEach(function (e, i) { var mail = T.mailFor(e); CE.addHqMail(state, now + i, mail.subject, mail.body); });
+    T.rollUp(CE.hqIncidents(state), list).forEach(function (inc, i) { CE.upsertHqMail(state, inc, now + i, T.mailFor); });
     save(); T.markMailed(list.map(function (e) { return e.key; }));
     checkIncoming(false); renderBar(); if (view.drawer) renderDrawer();
   }

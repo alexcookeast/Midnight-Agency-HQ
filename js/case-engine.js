@@ -627,13 +627,19 @@
     return m;
   }
 
-  // A message from HQ that belongs to no case (e.g. a real-room tripwire alert). Kept on the state, newest 20.
-  function addHqMail(state, now, subject, body) {
+  // Messages from HQ that belong to no case: one per real-room tripwire incident, updated in place as it grows. Newest 20 kept.
+  // state.hqMail[].incident = { kind, firstSeen, lastSeen, hitCount }. mailFor(incident) gives { subject, body }.
+  function hqIncidents(state) { return (state.hqMail || []).map(function (m) { return m.incident; }).filter(Boolean); }
+  function upsertHqMail(state, incident, now, mailFor) {
     state.hqMail = state.hqMail || [];
-    var m = { id: "m-hq-" + (state.hqSeq = (state.hqSeq || 0) + 1), caseId: null, at: now, channel: "email", from: { kind: "hq", name: "HQ" },
-      callerId: { label: "HQ", sub: "Midnight Agency", anonymous: false, number: "555-0100" }, subject: subject, body: body, state: "new", shown: true };
-    state.hqMail.push(m);
-    if (state.hqMail.length > 20) state.hqMail.splice(0, state.hqMail.length - 20);
+    var m = state.hqMail.filter(function (x) { return x.incident === incident; })[0], text = mailFor(incident);
+    if (!m) {
+      m = { id: "m-hq-" + (state.hqSeq = (state.hqSeq || 0) + 1), caseId: null, channel: "email", from: { kind: "hq", name: "HQ" },
+        callerId: { label: "HQ", sub: "Midnight Agency", anonymous: false, number: "555-0100" }, shown: true, incident: incident };
+      state.hqMail.push(m);
+      if (state.hqMail.length > 20) state.hqMail.splice(0, state.hqMail.length - 20);
+    }
+    m.at = now; m.subject = text.subject; m.body = text.body; m.state = "new"; m.dismissed = false;
     return m;
   }
 
@@ -1225,7 +1231,8 @@
     traitOptions: traitOptions, setTraitSchema: setTraitSchema,
     addComm: addComm,
     allComms: allComms,
-    addHqMail: addHqMail,
+    hqIncidents: hqIncidents,
+    upsertHqMail: upsertHqMail,
     unreadCounts: unreadCounts,
     currentRouteIds: currentRouteIds,
     syncRoster: syncRoster,
