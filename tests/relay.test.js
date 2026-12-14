@@ -37,19 +37,27 @@ const reply = (j, okay = true) => Promise.resolve({ ok: okay, json: () => Promis
   const nc = T.rollUp([], [{ event: "INTRUDER_ALERT", timestamp: "1970-01-01T00:00:00Z", seenAt: 1000 }]);
   ok(!/ at | from /.test(T.mailFor(nc[0]).body), "no made-up time when the device had no clock");
 
-  // Apps Script add-on
-  const props = { TRIPWIRE_KEY: "test" };
-  const sb = { PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = v; } }) },
-    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) }, ContentService: { MimeType: { JSON: "json" }, createTextOutput: s => ({ setMimeType: () => JSON.parse(s) }) } };
-  vm.createContext(sb); vm.runInContext(fs.readFileSync(path.join(__dirname, "../docs/tripwire-relay/RemoteConfig.gs"), "utf8"), sb);
-  const post = (body, key = "test") => ({ parameter: { key }, postData: { contents: JSON.stringify(body) } });
-  const dev = (event, armed, ts) => sb.tripwireReply_(post({ device: "D", event, armed, timestamp: ts || new Date().toISOString() }), { ok: true });
-  ok(sb.tripwireOrder_(post({ ackIds: [1] })) === null && sb.tripwireOrder_(post({ device: "D" })) === null, "other POSTs are left to Code.gs");
-  ok(!("armed" in dev("DEVICE_CHECKIN", true)), "optional fields are absent until set");
-  ok(sb.tripwireOrder_(post({ setConfig: { armed: false } }, "wrong")).ok === false && !("TW_ARMED" in props), "wrong key changes nothing");
-  let o = sb.tripwireOrder_(post({ setConfig: { armed: false, cooldownSec: 120 } })); ok(o.orders && o.armed === false && o.cooldownSec === 120, "order stored");
+  // Apps Script: Code.gs + RemoteConfig.gs together, with mocked Google services
+  const props = {};
+  const sb = { PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null), setProperty: (k, v) => { if (String(v).length > 9216) throw new Error("too big"); props[k] = v; } }) },
+    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) }, Utilities: { getUuid: () => "u" + Math.random() },
+    ContentService: { MimeType: { JSON: "json" }, createTextOutput: s => ({ setMimeType: () => JSON.parse(s) }) } };
+  vm.createContext(sb);
+  ["Code.gs", "RemoteConfig.gs"].forEach(f => vm.runInContext(fs.readFileSync(path.join(__dirname, "../docs/tripwire-relay", f), "utf8"), sb));
+  const post = (body, key = "PUT-YOUR-SECRET-HERE") => sb.doPost({ parameter: { key }, postData: { contents: JSON.stringify(body) } });
+  const list = () => sb.doGet({ parameter: { key: "PUT-YOUR-SECRET-HERE" } }).events;
+  const now = () => new Date().toISOString();
+  const dev = (event, armed, extra) => post(Object.assign({ device: "D", event, armed, timestamp: now() }, extra));
+  let o = dev("DEVICE_CHECKIN", true); ok(o.ok && o.cooldownSec === 30 && !("armed" in o) && list().length === 0, "check-ins are not stored; short default cooldown");
+  ok(post({ setConfig: { armed: false } }, "wrong").ok === false && !("TW_ARMED" in props), "wrong key changes nothing");
+  o = post({ setConfig: { armed: false, cooldownSec: 120 } }); ok(o.orders && o.armed === false && o.cooldownSec === 120 && list().length === 0, "an order is stored, not logged as an alert");
   o = dev("DEVICE_CHECKIN", true); ok(o.armed === false && o.cooldownSec === 120, "device receives it at check-in");
-  dev("MOTION_ARMED", true, "2020-01-01T00:00:00Z"); ok(props.TW_ARMED === "false", "an old queued event does not undo a newer order");
-  dev("MOTION_ARMED", true, new Date(Date.now() + 1000).toISOString()); ok(props.TW_ARMED === "true", "a newer badge change wins");
+  dev("MOTION_ARMED", true, { timestamp: "2020-01-01T00:00:00Z" }); ok(props.TW_ARMED === "false", "an old queued event does not undo a newer order");
+  dev("MOTION_ARMED", true, { timestamp: new Date(Date.now() + 1000).toISOString() }); ok(props.TW_ARMED === "true", "a newer badge change wins");
+  const before = list().length, same = { eventId: 7, timestamp: "2026-12-13T18:00:00Z" };
+  dev("INTRUDER_ALERT", true, same); dev("INTRUDER_ALERT", true, same); ok(list().length === before + 1, "stored once, even when re-sent");
+  for (let i = 0; i < 120; i++) dev("INTRUDER_ALERT", true, { eventId: 100 + i });
+  ok(props.MIDNIGHT_TRIPWIRE_EVENTS_V1.length <= 8500 && list().length > 20 && /-219-/.test(list().slice(-1)[0].id), "stays under the size cap and keeps the newest");
+  ok(post({ ackIds: list().map(x => x.id) }).remaining === 0, "ack removes");
   console.log("relay OK -", n, "checks");
 })().catch(e => { console.error(e); process.exit(1); });
