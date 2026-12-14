@@ -12,3 +12,10 @@ Branch `claude/iso-city`.
 
 ## Next
 Integrate clusters into the map once the look is approved; supply `.riv` rigs (state machine `Character`, number input `state`).
+
+## Follow-up: full roster, one palette
+- 57 landmarks: 34 world and 22 French from 3dmr-landmarks (`scripts/landmark-roster.mjs`), plus the Eiffel Tower from published proportions (no `Eiffel_tower.svg` was found).
+- Only slate and parchment tones; five-step face shading; arches and lattice drawn on walls.
+- Neighbouring buildings step aside until they no longer cover the landmark.
+- True headings are kept, so the Brooklyn Bridge is seen nearly end-on.
+- Landmarks outside the game's cities have `city: null` and a `near` label. Where a city has several (Paris, New York), map integration needs to pick one.

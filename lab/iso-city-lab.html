@@ -44,21 +44,24 @@
 (function () {
   var I = window.IsoCity, H = window.LANDMARKS_ISO, $ = function (id) { return document.getElementById(id); };
   var q = new URLSearchParams(location.search), sheet = false, facing = 1, last = null;
-  Object.keys(H).forEach(function (id) { var o = document.createElement("option"); o.value = id; o.textContent = H[id].name; $("hero").appendChild(o); });
+  Object.keys(H).sort(function (a, b) { return H[a].name.localeCompare(H[b].name); }).forEach(function (id) { var o = document.createElement("option"); o.value = id; o.textContent = H[id].name; $("hero").appendChild(o); });
+  $("hero").value = "eiffel-tower";
   ["hero", "tier", "seed", "zoom", "frame"].forEach(function (k) { if (q.get(k)) $(k).value = q.get(k); });
   function size() { var f = $("frame").value.split("x"); return f.length === 2 ? { w: +f[0], h: +f[1] } : { w: innerWidth, h: Math.max(360, innerHeight - document.querySelector("header").offsetHeight) }; }
   function draw() {
     var s = size(), c = $("city"), d = window.devicePixelRatio || 1; c.width = s.w * d; c.height = s.h * d; c.style.width = s.w + "px"; c.style.height = s.h + "px"; $("stage").style.width = s.w + "px";
-    var x = c.getContext("2d"); x.setTransform(d, 0, 0, d, 0, 0); x.fillStyle = "#090D16"; x.fillRect(0, 0, s.w, s.h);
     var seed = +$("seed").value | 0, tier = +$("tier").value, zoom = +$("zoom").value; $("cast").style.display = sheet ? "none" : "";
+    var ids = Object.keys(H), cols = Math.max(2, Math.floor(s.w / 210)), ch = 200;
+    if (sheet) { s = { w: s.w - 14, h: Math.ceil(ids.length / cols) * ch }; c.width = s.w * d; c.height = s.h * d; c.style.width = s.w + "px"; c.style.height = s.h + "px"; $("stage").style.width = s.w + "px"; }
+    var x = c.getContext("2d"); x.setTransform(d, 0, 0, d, 0, 0); x.fillStyle = "#090D16"; x.fillRect(0, 0, s.w, s.h);
     if (sheet) {
-      var ids = Object.keys(H), cols = 5, cw = s.w / cols, ch = s.h / 3;
-      ids.forEach(function (id, i) { var box = { x: (i % cols) * cw + 6, y: Math.floor(i / cols) * ch + 4, w: cw - 12, h: ch - 26 }; I.render(x, { hero: H[id], buildings: I.cluster({ seed: seed + i, tier: tier, hero: H[id] }).buildings, box: box }); x.fillStyle = "#F4EFE2"; x.font = "13px system-ui"; x.textAlign = "center"; x.fillText(H[id].name, box.x + box.w / 2, box.y + box.h + 16); });
+      var cw = s.w / cols;
+      ids.forEach(function (id, i) { var box = { x: (i % cols) * cw + 6, y: Math.floor(i / cols) * ch + 4, w: cw - 12, h: ch - 28 }; I.render(x, { hero: H[id], buildings: I.cluster({ seed: seed + i, tier: tier, hero: H[id] }).buildings, box: box }); x.fillStyle = "#F4EFE2"; x.font = "12px system-ui"; x.textAlign = "center"; x.fillText(H[id].name, box.x + box.w / 2, box.y + box.h + 18, box.w); });
       $("info").textContent = ids.length + " landmarks"; return;
     }
     var hero = H[$("hero").value], made = I.cluster({ seed: seed, tier: tier, hero: hero }); last = made;
     var k = I.render(x, { hero: hero, buildings: made.buildings, zoom: zoom, anchors: $("anchors").checked, box: { x: 190, y: 30, w: s.w - 220, h: s.h - 60 }, maxScale: 2.4 });
-    $("info").textContent = k ? (I.lod(zoom) === "hero" ? "Landmark only at this zoom" : made.buildings.length + " buildings · " + I.TIERS[tier].name) : "Hidden at this zoom";
+    $("info").textContent = k ? (I.lod(zoom) === "hero" ? "Landmark only at this zoom" : made.buildings.length + " buildings · " + I.TIERS[tier].name + (hero.city ? "" : " · " + hero.near + " (not a game city)")) : "Hidden at this zoom";
   }
   var rig = window.CharacterRig.create($("rig"), {});
   document.querySelectorAll("button[data-state]").forEach(function (b) { b.onclick = function () { rig.setState(b.dataset.state); }; });
