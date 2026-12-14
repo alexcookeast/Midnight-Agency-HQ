@@ -1,0 +1,10 @@
+.sec-term { display:flex; flex-direction:column; gap:10px; min-height:0; flex:1; font:18px/1.35 system-ui,sans-serif; }
+.sec-term .sec-out { flex:1; min-height:140px; overflow-y:auto; margin:0; padding:12px; background:rgba(9,13,22,.7); border:1px solid rgba(45,212,191,.45); box-shadow:inset 0 0 40px rgba(45,212,191,.07); border-radius:18px; font:16px/1.5 ui-monospace,monospace; white-space:pre-wrap; color:#F4EFE2; }
+.sec-term .sec-row { display:flex; gap:10px; }
+.sec-term .sec-btn, .sec-term input { min-height:52px; border-radius:14px; font-size:17px; }
+.sec-term .sec-btn { flex:1; font-weight:800; border:2px solid #2DD4BF; background:#1B2740; color:#F4EFE2; cursor:pointer; }
+.sec-term .sec-btn.arm { background:#2DD4BF; color:#12192A; }
+.sec-term .sec-btn.off { border-color:#F59E0B; color:#F59E0B; }
+.sec-term .sec-btn.go { flex:0 0 100px; }
+.sec-term input { flex:1; min-width:0; padding:0 12px; border:2px solid #3D5278; background:#0E1422; color:#F4EFE2; }
+.sec-term details { font-size:15px; } .sec-term summary { min-height:44px; line-height:44px; cursor:pointer; color:#9FB0C8; }

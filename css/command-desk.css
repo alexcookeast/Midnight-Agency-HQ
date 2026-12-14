@@ -954,3 +954,6 @@ body.hq .desk.on-counter .cityscene { top:calc((100% - 120px) / 2); max-height:c
 body.hq #commsScrim { display:block; position:fixed; inset:0; z-index:29; background:rgba(5,9,18,.45); }
 body.hq .bar { z-index:30; }
 body.hq .drawer { top:112px; bottom:auto; right:auto; left:50%; transform:translateX(-50%); width:min(560px,92vw); height:min(640px, calc(100vh - 148px)); border:1px solid rgba(45,212,191,.4); border-radius:22px; overflow:hidden; box-shadow:0 24px 70px rgba(0,0,0,.55); }
+
+/* Security tab: frosted-glass terminal */
+#securitySheet { display:flex; flex-direction:column; gap:12px; width:min(620px,94vw); height:min(600px,calc(100vh - 80px)); background:rgba(18,25,42,.88); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); border:1px solid rgba(45,212,191,.4); border-radius:22px; color:#F4EFE2; }

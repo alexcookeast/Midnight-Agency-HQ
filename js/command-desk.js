@@ -427,6 +427,14 @@
       ])
     ]));
   }
+  // The dock's Security tab: the same terminal as tripwire-lab.html, in a frosted pop-up (clocks pause like any sheet).
+  function securitySheet() {
+    var sheet = el("div", { class: "sheet", id: "securitySheet", role: "dialog", "aria-label": "Security Terminal" }, [
+      el("div", { class: "row", style: "justify-content:space-between" }, [el("h1", { style: "margin:0" }, "HQ Security"), el("button", { class: "btn", "aria-label": "Close", on: { click: closeLayer } }, "Close")])
+    ]);
+    window.SecurityTerminal.mount(sheet);
+    openLayer(sheet);
+  }
   function openLayer(sheet, wide) {
     var v = el("div", { class: "veil", on: { click: function (e) { if (e.target === v) closeLayer(); } } }, sheet);
     stopVoice(); var l = $("layer"); l.innerHTML = ""; l.appendChild(v); parkClock(); updateGauge(); syncPaused();
@@ -733,6 +741,7 @@
   // ---- vector icons (no emoji in the chrome)
   function svgIcon(path, size, cls) { var d = document.createElement("span"); d.className = "ui-ico" + (cls ? " " + cls : ""); d.setAttribute("aria-hidden", "true"); d.innerHTML = '<svg viewBox="0 0 24 24" width="' + (size || 22) + '" height="' + (size || 22) + '" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + path + '</svg>'; return d; }
   var ICONS = {
+    shield: '<path d="M12 3l8 3v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
     inbox: '<path d="M3 13l2.5-7h13L21 13v6H3z"/><path d="M3 13h5l1.5 2.5h5L16 13h5"/>',
     gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>',
     city: '<path d="M4 21V9l5-3v15M9 21V4l6 3v14M15 21v-8l5 2v6M3 21h18"/>',
@@ -1225,6 +1234,7 @@
       factbook: el("button", { class: "btn iconbtn", id: "factbookBtn", title: "World Factbook", "aria-label": "World Factbook", on: { click: function () { openFactbook(null); } } }, [fbIcon(26), lbl(" Factbook")]),
       labs: el("button", { class: "btn", id: "labsBtn", "aria-label": "Labs", on: { click: openLabs } }, [ico("flask", 22), lbl(" Labs")]),
       file: cur ? el("button", { class: "btn", id: "caseBtn", "aria-label": "Open the suspect dossier: notebook, clues, labs and history" + (pendingQuiz(cur) ? ". A clue question is waiting" : ""), on: { click: function () { if (!view.dossier) { closeSide(); openDossier(); } } } }, [ico("folder", 22), lbl(" Case file"), pendingQuiz(cur) ? el("i", { class: "dot", "aria-hidden": "true" }) : null]) : null,
+      security: CLASSIC ? null : el("button", { class: "btn", id: "securityBtn", "aria-label": "Security", on: { click: securitySheet } }, [ico("shield", 24), lbl(" Security")]),
       settings: el("button", { class: "btn", id: "settingsBtn", "aria-label": "Settings", on: { click: settingsSheet } }, [gearIcon(), lbl(" Settings")])
     };
     [
@@ -1236,7 +1246,7 @@
       (query.get("dev") && MA.timeMode() === "real") ? el("span", { class: "chip", title: "GM Suite: real travel times" }, "Real time") : null,
       query.get("dev") ? el("button", { class: "btn", id: "devBtn", "aria-label": "Dev tools", title: "Dev tools", on: { click: devPanel } }, "Dev") : null,
     ].forEach(function (n) { if (n) bar.appendChild(n); });
-    [tools.file, tools.comms, tools.factbook, tools.labs, tools.settings].forEach(function (n) { if (n) dock.appendChild(n); });
+    [tools.file, tools.comms, tools.factbook, tools.labs, tools.security, tools.settings].forEach(function (n) { if (n) dock.appendChild(n); });
     if (!CLASSIC) dock.classList.toggle("has-news", !!(unread || (cur && pendingQuiz(cur))));
   }
 

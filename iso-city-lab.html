@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Isometric city lab</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; background:#090D16; color:#F4EFE2; font:14px/1.3 system-ui,sans-serif; }
+  header { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:8px 12px; background:rgba(18,25,42,.88); border-bottom:1px solid rgba(45,212,191,.35); }
+  button, select, input[type=number] { min-height:44px; border-radius:10px; border:1px solid #2DD4BF; background:#1B2740; color:#F4EFE2; font:inherit; padding:0 12px; }
+  input[type=number] { width:110px; }
+  button[aria-pressed=true] { background:#2DD4BF; color:#0F172A; font-weight:700; }
+  label { display:inline-flex; gap:6px; align-items:center; min-height:44px; }
+  #stage { position:relative; margin:0 auto; }
+  #city { display:block; }
+  #cast { position:absolute; left:16px; bottom:16px; width:150px; padding:8px; border-radius:18px; background:rgba(18,25,42,.88); border:1px solid rgba(45,212,191,.35); text-align:center; }
+  #sheet { display:none; }
+</style>
+</head>
+<body>
+<header>
+  <label>Landmark <select id="hero"></select></label>
+  <label>Tier <select id="tier"><option value="1">Town</option><option value="2">City</option><option value="3" selected>Hub</option></select></label>
+  <label>Seed <input id="seed" type="number" value="1"></label>
+  <button id="roll">Randomize Cluster</button>
+  <label>Zoom <input id="zoom" type="range" min="1" max="6" step="0.5" value="5"></label>
+  <label><input id="anchors" type="checkbox"> Anchors</label>
+  <label>Frame <select id="frame"><option value="">Window</option><option value="1280x800">1280×800</option><option value="1024x600">1024×600</option></select></label>
+  <button id="all" aria-pressed="false">All landmarks</button>
+  <span id="info" role="status"></span>
+</header>
+<div id="stage">
+  <canvas id="city" aria-label="City cluster preview"></canvas>
+  <div id="cast">
+    <canvas id="rig" width="130" height="150" aria-label="Character preview"></canvas>
+    <div><button data-state="idle">Idle</button> <button data-state="walk">Walk</button> <button data-state="scan">Scan</button> <button data-state="caught">Caught</button> <button id="flip">Flip</button></div>
+    <label><input id="still" type="checkbox"> Reduced motion</label>
+  </div>
+</div>
+<script src="./lab/iso-city.js"></script>
+<script src="./lab/landmarks-iso.js"></script>
+<script src="./lab/character-rig.js"></script>
+<script>
+(function () {
+  var I = window.IsoCity, H = window.LANDMARKS_ISO, $ = function (id) { return document.getElementById(id); };
+  var q = new URLSearchParams(location.search), sheet = false, facing = 1, last = null;
+  Object.keys(H).forEach(function (id) { var o = document.createElement("option"); o.value = id; o.textContent = H[id].name; $("hero").appendChild(o); });
+  ["hero", "tier", "seed", "zoom", "frame"].forEach(function (k) { if (q.get(k)) $(k).value = q.get(k); });
+  function size() { var f = $("frame").value.split("x"); return f.length === 2 ? { w: +f[0], h: +f[1] } : { w: innerWidth, h: Math.max(360, innerHeight - document.querySelector("header").offsetHeight) }; }
+  function draw() {
+    var s = size(), c = $("city"), d = window.devicePixelRatio || 1; c.width = s.w * d; c.height = s.h * d; c.style.width = s.w + "px"; c.style.height = s.h + "px"; $("stage").style.width = s.w + "px";
+    var x = c.getContext("2d"); x.setTransform(d, 0, 0, d, 0, 0); x.fillStyle = "#090D16"; x.fillRect(0, 0, s.w, s.h);
+    var seed = +$("seed").value | 0, tier = +$("tier").value, zoom = +$("zoom").value; $("cast").style.display = sheet ? "none" : "";
+    if (sheet) {
+      var ids = Object.keys(H), cols = 5, cw = s.w / cols, ch = s.h / 3;
+      ids.forEach(function (id, i) { var box = { x: (i % cols) * cw + 6, y: Math.floor(i / cols) * ch + 4, w: cw - 12, h: ch - 26 }; I.render(x, { hero: H[id], buildings: I.cluster({ seed: seed + i, tier: tier, hero: H[id] }).buildings, box: box }); x.fillStyle = "#F4EFE2"; x.font = "13px system-ui"; x.textAlign = "center"; x.fillText(H[id].name, box.x + box.w / 2, box.y + box.h + 16); });
+      $("info").textContent = ids.length + " landmarks"; return;
+    }
+    var hero = H[$("hero").value], made = I.cluster({ seed: seed, tier: tier, hero: hero }); last = made;
+    var k = I.render(x, { hero: hero, buildings: made.buildings, zoom: zoom, anchors: $("anchors").checked, box: { x: 190, y: 30, w: s.w - 220, h: s.h - 60 }, maxScale: 2.4 });
+    $("info").textContent = k ? (I.lod(zoom) === "hero" ? "Landmark only at this zoom" : made.buildings.length + " buildings · " + I.TIERS[tier].name) : "Hidden at this zoom";
+  }
+  var rig = window.CharacterRig.create($("rig"), {});
+  document.querySelectorAll("button[data-state]").forEach(function (b) { b.onclick = function () { rig.setState(b.dataset.state); }; });
+  $("flip").onclick = function () { facing = -facing; rig.setFacing(facing); };
+  $("still").onchange = function () { var st = rig.get().state; rig.destroy(); rig = window.CharacterRig.create($("rig"), { reduced: this.checked ? true : null }); rig.setState(st); rig.setFacing(facing); };
+  $("roll").onclick = function () { $("seed").value = (Math.random() * 1e6) | 0; draw(); };
+  $("all").onclick = function () { sheet = !sheet; this.setAttribute("aria-pressed", sheet); draw(); };
+  ["hero", "tier", "seed", "zoom", "frame", "anchors"].forEach(function (k) { $(k).addEventListener("input", draw); });
+  addEventListener("resize", draw); draw();
+  window.__lab = { draw: draw, last: function () { return last; }, rig: function () { return rig.get(); } };
+})();
+</script>
+</body>
+</html>

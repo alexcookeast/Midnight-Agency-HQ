@@ -15,12 +15,12 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     const lv = () => page.locator("#dock .btn").evaluateAll(a => a.map(x => Number(x.style.getPropertyValue("--lv"))));
     const op = () => page.locator("#dock .btn").evaluateAll(a => a.map(x => Number(getComputedStyle(x).opacity)));
     const map = await page.locator("#map").boundingBox(); ok(map.x <= 1 && map.y <= 1 && map.width >= vp.width - 2 && map.height >= vp.height - 2, tag + "the map fills the screen");
-    ok((await page.locator("#dock .btn").evaluateAll(a => a.map(x => x.id))).join() === "caseBtn,commsBtn,factbookBtn,labsBtn,settingsBtn", tag + "dock order");
+    ok((await page.locator("#dock .btn").evaluateAll(a => a.map(x => x.id))).join() === "caseBtn,commsBtn,factbookBtn,labsBtn,securityBtn,settingsBtn", tag + "dock order");
     ok((await op()).every(v => v === 0), tag + "dock is invisible at rest");
     for (const el of await page.locator("#dock .btn").all()) { const bx = await el.boundingBox(); ok(bx.width >= 56 && bx.height >= 56, tag + "full tap target even when hidden"); }
     const centre = async i => { const bx = await page.locator("#dock .btn").nth(i).boundingBox(); await page.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2); await page.waitForTimeout(250); };
-    await centre(4); ok((await lv()).join() === "0,0,0.25,0.5,1", tag + "falloff from the end: " + await lv());
-    await centre(1); ok((await lv()).join() === "0.5,1,0.5,0.25,0", tag + "falloff around an inner icon: " + await lv());
+    await centre(5); ok((await lv()).join() === "0,0,0,0.25,0.5,1", tag + "falloff from the end: " + await lv());
+    await centre(1); ok((await lv()).join() === "0.5,1,0.5,0.25,0,0", tag + "falloff around an inner icon: " + await lv());
     await page.waitForTimeout(700);
     const wd = await page.locator("#dock .btn").evaluateAll(a => a.map(x => Math.round(x.firstElementChild.getBoundingClientRect().width)));
     ok(wd[1] >= 32 && wd[1] > wd[0] && wd[0] > wd[3] && wd[3] >= wd[4], tag + "the icons swell in a wave: " + wd);
