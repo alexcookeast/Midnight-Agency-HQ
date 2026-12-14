@@ -882,3 +882,70 @@ i.dot { display:inline-block; width:10px; height:10px; margin-left:4px; border-r
 #splash { background:#0C0821; }
 .splash-img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center; display:block; }
 #splash .splash-sub { display:none; }
+
+/* ---- Wave 26: desktop HQ shell. Full-screen map, inset lens line, hover dock, Sofia window, frosted panels. ---- */
+#dock:empty, #sofiaPop:empty { display:none; }
+body:not(.hq) #dock, body:not(.hq) #sofiaPop, body:not(.hq) #sofiaSpeech { display:none; }
+body:not(.hq) #sofiaWin { display:contents; }
+.btn .lbl { white-space:nowrap; }
+body.hq { --barh:0px; --glass:rgba(18,25,42,.88); --teal:#2DD4BF; }
+body.hq .app { display:block; position:relative; }
+body.hq .desk { height:100%; padding:0; }
+body.hq .mapwrap, body.hq .cmap { border:0; border-radius:0; }
+body.hq .cm-zoom { right:28px; bottom:44px; }
+/* frame + telemetry */
+#hqFrame { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:20; }
+#hqFrame .hq-line { fill:none; stroke:#2DD4BF; stroke-width:1.4; opacity:.85; filter:drop-shadow(0 0 4px rgba(45,212,191,.55)); }
+#hqTele { position:fixed; right:42px; bottom:17px; z-index:20; pointer-events:none; font:11px/1 ui-monospace,Consolas,monospace; letter-spacing:.08em; color:rgba(45,212,191,.62); text-shadow:0 0 4px #0B1120; }
+/* top-left identity */
+body.hq .bar { position:fixed; top:22px; left:24px; z-index:22; height:auto; padding:0; border:0; background:none; -webkit-backdrop-filter:none; backdrop-filter:none; flex-direction:column; align-items:flex-start; overflow:visible; }
+body.hq .bar .brandcluster { background:transparent; border:0; padding:6px 8px; min-height:52px; filter:drop-shadow(0 0 6px #0B1120) drop-shadow(0 0 3px #0B1120); }
+body.hq .bar .tabs:empty { display:none; }
+/* top-centre dock: nothing to see at rest; --lv (0..1) is set per icon by hq-shell.js */
+body.hq #dock { position:fixed; top:0; left:50%; transform:translateX(-50%); z-index:32; display:flex; justify-content:center; gap:8px; padding:18px 70px 26px; }
+/* the button itself never shrinks (full tap target); only its glass disc (::before) and icon are magnified */
+body.hq #dock .btn { --lv:0; position:relative; width:60px; height:60px; min-width:60px; padding:0; overflow:visible; background:transparent; border-color:transparent; isolation:isolate; opacity:calc(var(--lv) * .94); transition:opacity .16s ease; }
+body.hq #dock .btn::before { content:""; position:absolute; inset:0; z-index:-1; border-radius:999px; border:1px solid transparent; transform:scale(calc(.55 + var(--lv) * .6)); transform-origin:50% 0; transition:transform .16s ease; }
+body.hq #dock .btn > svg { transform:translateY(calc((var(--lv) - 1) * 10px)) scale(calc(.55 + var(--lv) * .6)); transition:transform .16s ease; }
+body.hq #dock.open .btn::before { background:rgba(18,25,42,.72); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); border-color:rgba(45,212,191,.35); }
+body.hq #dock .btn .lbl { display:block; position:absolute; top:calc(100% + 4px); left:50%; transform:translateX(-50%); font-size:11px; opacity:0; pointer-events:none; text-shadow:0 0 4px #0B1120; }
+body.hq #dock.open .btn .lbl { opacity:calc((var(--lv) - .75) * 4); }
+body.hq #dock .btn .ndot, body.hq #dock .btn .dot { position:absolute; top:4px; right:4px; }
+body.hq #dock::before { content:""; position:absolute; top:14px; left:50%; width:8px; height:8px; margin-left:-4px; border-radius:50%; background:#2DD4BF; box-shadow:0 0 10px #2DD4BF; opacity:0; pointer-events:none; }
+body.hq #dock.has-news:not(.open)::before { opacity:.9; animation:sofiaPulse 2.2s ease-in-out infinite; }
+/* Sofia window, bottom left */
+body.hq #sofiaWin { position:fixed; left:24px; bottom:24px; z-index:21; display:grid; grid-template-columns:300px minmax(0,250px); grid-template-rows:auto auto; gap:8px 10px; align-items:end; }
+body.hq #sofiaWin[hidden] { display:none; }
+body.hq #sofiaSpeech { grid-column:1; grid-row:1; }
+body.hq #sofiaSpeech .sofia-dock { display:flex; position:static; width:100%; max-width:none; min-height:88px; border-radius:18px; padding:10px 14px 10px 10px; background:var(--glass); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); border:1px solid rgba(45,212,191,.32); color:var(--ink); }
+body.hq #sofiaSpeech .sofia-port { width:68px; height:68px; }
+body.hq #sofiaSpeech .sofia-say { -webkit-line-clamp:3; }
+body.hq #roster { grid-column:1; grid-row:2; padding:6px; background:var(--glass); border:1px solid rgba(45,212,191,.32); border-radius:18px; overflow:visible; }
+body.hq #roster .rcard { width:100%; min-width:0; }
+body.hq #sofiaPop { grid-column:2; grid-row:1 / span 2; display:flex; flex-direction:column; gap:6px; padding:10px; border-radius:18px; background:var(--glass); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); border:1px solid rgba(45,212,191,.32); animation:popIn .25s ease-out both; }
+.pop-say { font-size:13px; line-height:1.35; color:#F4EFE2; }
+.pop-opt { min-height:44px; padding:6px 12px; border-radius:12px; border:1px solid rgba(45,212,191,.45); background:rgba(27,39,64,.9); color:#F4EFE2; font-weight:800; font-size:14px; text-align:left; }
+.pop-opt.main { background:#2DD4BF; color:#0B1220; }
+.sofia-say.sofia-dots { display:flex; gap:5px; height:18px; align-items:center; }
+.sofia-dots i { width:7px; height:7px; border-radius:50%; background:#2DD4BF; animation:sofiaPulse 1s ease-in-out infinite; }
+.sofia-dots i:nth-child(2) { animation-delay:.18s; } .sofia-dots i:nth-child(3) { animation-delay:.36s; }
+@keyframes popIn { from { opacity:0; transform:translateX(-8px); } }
+/* panels that used to sit under the top bar */
+body.hq .ring { top:96px; left:24px; }
+body.hq .passpop { top:88px; left:24px; max-height:calc(100vh - 104px); }
+body.hq .coach { top:100px; }
+body.hq .desk.no-case { grid-template-rows:minmax(0,1fr); grid-template-areas:"map"; }
+body.hq .desk.no-case .area-feed { position:absolute; z-index:8; left:50%; bottom:56px; transform:translateX(-50%); width:min(440px,90%); background:var(--glass); border:1px solid rgba(45,212,191,.32); border-radius:18px; }
+/* frosted glass */
+body.hq .sheet, body.hq .drawer, body.hq .card, body.hq .cm-card, body.hq .passpop, body.hq .ring, body.hq .toast, body.hq .coach { background:var(--glass); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); }
+@media (max-width:1100px) { body.hq #sofiaWin { grid-template-columns:270px minmax(0,220px); left:20px; bottom:20px; } body.hq #sofiaSpeech .sofia-port { width:54px; height:54px; } body.hq #sofiaSpeech .sofia-dock { min-height:70px; } body.hq #hqTele { font-size:10px; } }
+@media (prefers-reduced-motion:reduce) { body.hq #dock .btn, body.hq #dock .btn::before, body.hq #dock .btn > svg { transition:none; } body.hq #sofiaPop, .sofia-dots i { animation:none; } }
+.sofia-bust { display:block; width:100%; height:100%; background:#F4EFE2; } .sofia-bust svg { display:block; width:112%; height:112%; margin:-2% 0 0 -6%; }
+body.hq #roster .r-port { display:none; }
+/* City Scene / counter-attack: keep Sofia's status card, stop the panel above it */
+body.hq.sofia-compact #sofiaSpeech, body.hq.sofia-compact #sofiaPop { display:none; }
+body.hq.sofia-compact #sofiaWin { z-index:33; bottom:18px; }
+body.hq .desk.on-scene .cityscene { bottom:136px; }
+body.hq .desk.on-counter .cityscene { top:calc((100% - 120px) / 2); max-height:calc(100% - 136px); }
+/* Comms open: slide the dock clear of the drawer */
+body.hq.drawer-open #dock { left:calc((100% - min(440px, 92vw)) / 2 + 70px); padding-left:8px; padding-right:8px; }

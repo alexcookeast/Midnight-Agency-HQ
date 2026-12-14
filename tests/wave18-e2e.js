@@ -24,11 +24,11 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     // ---- header
     const h = await page.evaluate(() => { const bar = document.getElementById("bar"), q = s => document.querySelector(s), btn = id => document.getElementById(id), txt = id => btn(id) && btn(id).textContent.replace(/\s+/g, " ").trim(),
       r = bar.getBoundingClientRect(), kids = [...bar.children].map(e => e.getBoundingClientRect());
-      return { cluster: !!(q("#agentChip #brandLogo") && q("#agentChip .who-name")), labsInBar: !!bar.querySelector("#labsBtn"), noBrief: !btn("dossierBtn"), noCaseBtnInBar: ![...bar.querySelectorAll("button")].some(x => x.textContent.trim() === "+ Case"),
+      return { cluster: !!(q("#agentChip #brandLogo") && q("#agentChip .who-name")), labsInBar: !!document.querySelector("#dock #labsBtn"), noBrief: !btn("dossierBtn"), noCaseBtnInBar: ![...bar.querySelectorAll("button")].some(x => x.textContent.trim() === "+ Case"),
         dev: !!btn("devBtn"), comms: txt("commsBtn"), fb: txt("factbookBtn"), commsSize: btn("commsBtn").getBoundingClientRect(), fbSize: btn("factbookBtn").getBoundingClientRect(), barH: r.height, overflowX: document.documentElement.scrollWidth <= innerWidth, offscreen: kids.some(k => k.right > innerWidth + 1) }; });
     ok(h.cluster, tag + "logo and New Recruit badge share one top-bar cluster");
     ok(h.labsInBar && h.noBrief && h.noCaseBtnInBar && h.dev, tag + "Labs is in the header, Dossier Brief is merged away, + Case moved behind the dev panel");
-    ok(!/Comms/.test(h.comms) && !/Factbook/.test(h.fb) && h.commsSize.width >= 44 && h.fbSize.width >= 44 && h.commsSize.height >= 44, tag + "Comms and Factbook are compact icon buttons with 44px targets");
+    ok(h.commsSize.width >= 44 && h.fbSize.width >= 44 && h.commsSize.height >= 44, tag + "Comms and Factbook are dock icons with 44px targets");
     ok(h.overflowX && !h.offscreen, tag + "the header fits the screen");
     await page.click("#devBtn"); await page.waitForSelector("#devNewCase"); ok(await page.evaluate(() => __desk.popupBusy()), tag + "the dev panel is a normal popup"); await page.evaluate(() => { document.getElementById("layer").innerHTML = ""; });
     // ---- city details: explicit close + backdrop dismiss

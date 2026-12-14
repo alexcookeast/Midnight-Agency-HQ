@@ -27,13 +27,18 @@
 </div>
 <div class="app">
   <div class="bar" id="bar"></div>
+  <nav id="dock" aria-label="HQ tools"></nav>
   <div class="desk">
     <section class="area-map"><div class="mapwrap" id="map"></div><div class="cityscene" id="scene" hidden aria-label="City scene"></div><div class="travel-dock" id="travelDock" hidden role="region" aria-label="Travel"></div></section>
     <section class="area-intel card scroll" id="intel" aria-label="Location intel and forecast"></section>
     <section class="area-feed" id="feed"><div class="empty mute">Loading the case files…</div></section>
     <section class="area-side" id="side"></section>
   </div>
-  <div class="roster" id="roster" role="group" aria-label="Your agents"></div>
+  <div id="sofiaWin">
+    <div id="sofiaSpeech"></div>
+    <div class="roster" id="roster" role="group" aria-label="Your agents"></div>
+    <div id="sofiaPop" role="group" aria-label="Talk with Sofia"></div>
+  </div>
 </div>
 <div id="layer"></div>
 
@@ -96,6 +101,7 @@
 <script src="./js/sofia-coach.js"></script>
 <script src="./js/suspect-quips.js"></script>
 <script src="./js/voice-player.js"></script>
+<script src="./js/hq-shell.js"></script>
 <script src="./js/command-desk.js"></script>
 <script src="./js/offline.js"></script>
 </body>

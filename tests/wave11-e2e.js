@@ -25,7 +25,7 @@ const BAR_BTNS = ["factbookBtn", "agentChip", "caseBtn", "settingsBtn"];
     const geo = await page.evaluate(ids => { const bar = document.getElementById("bar").getBoundingClientRect(), d = document.getElementById("drawer").getBoundingClientRect();
       const hits = ids.map(id => { const e = document.getElementById(id); if (!e) return { id, missing: true }; const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { id, covered: !(t && e.contains(t)), h: r.height, w: r.width }; });
       return { barBottom: bar.bottom, drawerTop: d.top, hits, sw: document.documentElement.scrollWidth, iw: innerWidth }; }, BAR_BTNS);
-    ok(geo.drawerTop >= geo.barBottom - 1, tag + "the Comms drawer starts below the top bar: " + Math.round(geo.drawerTop) + " >= " + Math.round(geo.barBottom));
+    ok(geo.drawerTop <= 1, tag + "no header any more: the Comms drawer runs from the top (" + Math.round(geo.drawerTop) + ")");
     ok(geo.hits.every(h => !h.missing && !h.covered), tag + "Agent / Case file / Factbook / Settings stay uncovered while Comms is open: " + JSON.stringify(geo.hits.filter(h => h.covered || h.missing)));
     ok(geo.hits.every(h => h.h >= 44 && h.w >= 44), tag + "top-bar buttons are 44px+");
     ok(geo.sw <= geo.iw + 1, tag + "no sideways scroll");

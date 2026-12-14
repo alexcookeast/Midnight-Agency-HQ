@@ -1204,7 +1204,7 @@
   function devPanel() {
     openLayer(el("div", { class: "sheet", id: "devPanel", role: "dialog", "aria-label": "Dev tools" }, [
       el("div", { class: "row", style: "justify-content:space-between" }, [el("h1", { style: "margin:0" }, "Dev tools"), el("button", { class: "btn", "aria-label": "Close", on: { click: closeLayer } }, "✕")]),
-      el("div", { class: "mute", style: "margin:8px 0" }, "For grown-ups testing the game."),
+      el("div", { class: "mute", style: "margin:8px 0" }, "For testing the game."),
       el("button", { class: "btn gold", id: "devNewCase", style: "width:100%", on: { click: function () { closeLayer(); newCase(); } } }, "+ Case")
     ]));
   }
@@ -1218,6 +1218,14 @@
     var unread = CE.unreadCounts(state).all, cur = curCase();
     function lbl(t) { return el("span", { class: "lbl" }, t); }
     var bar = $("bar"); bar.innerHTML = "";
+    var dock = CLASSIC ? bar : $("dock"); if (!CLASSIC) dock.innerHTML = "";
+    var tools = {
+      comms: el("button", { class: "btn iconbtn" + (unread ? " gold has-new" : ""), id: "commsBtn", title: "Comms", "aria-label": "Comms" + (unread ? ", " + unread + " unread" : ""), on: { click: function () { view.drawer ? closeDrawer() : openDrawer(); } } }, [inboxIcon(), lbl(" Comms"), unread ? el("i", { class: "ndot" }, String(unread)) : null]),
+      factbook: el("button", { class: "btn iconbtn", id: "factbookBtn", title: "World Factbook", "aria-label": "World Factbook", on: { click: function () { openFactbook(null); } } }, [fbIcon(26), lbl(" Factbook")]),
+      labs: el("button", { class: "btn", id: "labsBtn", "aria-label": "Labs", on: { click: openLabs } }, [ico("flask", 22), lbl(" Labs")]),
+      file: cur ? el("button", { class: "btn", id: "caseBtn", "aria-label": "Open the suspect dossier: notebook, clues, labs and history" + (pendingQuiz(cur) ? ". A clue question is waiting" : ""), on: { click: function () { if (!view.dossier) { closeSide(); openDossier(); } } } }, [ico("folder", 22), lbl(" Case file"), pendingQuiz(cur) ? el("i", { class: "dot", "aria-hidden": "true" }) : null]) : null,
+      settings: el("button", { class: "btn", id: "settingsBtn", "aria-label": "Settings", on: { click: settingsSheet } }, [gearIcon(), lbl(" Settings")])
+    };
     [
       el("button", { class: "brandcluster", id: "agentChip", "aria-haspopup": "true", "aria-expanded": view.passportPop ? "true" : "false", title: next ? "Next: " + next.name + (next.starsRemaining ? " (" + next.starsRemaining + " more stars)" : "") : "Top rank", on: { click: function () { view.passportPop ? closePassportPop() : openPassportPop(); } } }, [
         el("img", { class: "brand", id: "brandLogo", src: "./assets/midnight-agency-logo.svg", alt: "" }),
@@ -1226,12 +1234,9 @@
       tabs,
       (query.get("dev") && MA.timeMode() === "real") ? el("span", { class: "chip", title: "GM Suite: real travel times" }, "Real time") : null,
       query.get("dev") ? el("button", { class: "btn", id: "devBtn", "aria-label": "Dev tools", title: "Dev tools", on: { click: devPanel } }, "Dev") : null,
-      el("button", { class: "btn iconbtn" + (unread ? " gold has-new" : ""), id: "commsBtn", title: "Comms", "aria-label": "Comms" + (unread ? ", " + unread + " unread" : ""), on: { click: function () { view.drawer ? closeDrawer() : openDrawer(); } } }, [inboxIcon(), unread ? el("i", { class: "ndot" }, String(unread)) : null]),
-      el("button", { class: "btn iconbtn", id: "factbookBtn", title: "World Factbook", "aria-label": "World Factbook", on: { click: function () { openFactbook(null); } } }, fbIcon(26)),
-      el("button", { class: "btn", id: "labsBtn", "aria-label": "Labs", on: { click: openLabs } }, [ico("flask", 22), lbl(" Labs")]),
-      cur ? el("button", { class: "btn", id: "caseBtn", "aria-label": "Open the suspect dossier: notebook, clues, labs and history" + (pendingQuiz(cur) ? ". A clue question is waiting" : ""), on: { click: function () { if (!view.dossier) { closeSide(); openDossier(); } } } }, [ico("folder", 22), lbl(" Case file"), pendingQuiz(cur) ? el("i", { class: "dot", "aria-hidden": "true" }) : null]) : null,
-      el("button", { class: "btn", id: "settingsBtn", "aria-label": "Settings", on: { click: settingsSheet } }, gearIcon())
     ].forEach(function (n) { if (n) bar.appendChild(n); });
+    [tools.file, tools.comms, tools.factbook, tools.labs, tools.settings].forEach(function (n) { if (n) dock.appendChild(n); });
+    if (!CLASSIC) dock.classList.toggle("has-news", !!(unread || (cur && pendingQuiz(cur))));
   }
 
   // Reference reading (Factbook, dossier, brief) never costs clock: the gauge shows PAUSED and CE.pauseClock parks every case clock.
@@ -1280,19 +1285,43 @@
   // Wave 22: Sofia is on open comms. A small card floats at the top-left of the map (the feed strip is hidden in the map-first layout): her portrait beside the
   // latest board line. It is not a popup and it steps aside for the City Scene and counter-attacks. Tap it to open the Comms drawer.
   function renderSofiaDock(c) {
-    var host = document.querySelector(".area-map"); if (!host) return;
+    var host = CLASSIC ? document.querySelector(".area-map") : $("sofiaSpeech"); if (!host) return;
     var dock = $("sofiaDock");
+    renderSofiaOptions(c);
     var latest = c && c.board && c.board.length ? c.board[c.board.length - 1] : null;
     if (!latest) { if (dock) dock.remove(); return; }
     if (!dock) { dock = el("button", { id: "sofiaDock", class: "sofia-dock", type: "button" }); host.appendChild(dock); }
     var who = latest.agentId && AR.byId(latest.agentId) ? latest.agentId : PARTNER_ID, d = AR.byId(who) || {};
     var mood = counterOpen(c) || apprehendReady(c) ? "urgent" : (latest.type === "trail" || latest.type === "suspect" || latest.type === "scene") ? "briefing" : "idle";
     var say = String(latest.text || "").replace(/^[^:]{1,24}: /, "");
+    // a new line arrives as an animated "..." first, then the words
+    var lineKey = c.id + ":" + c.board.length;
+    if (!CLASSIC && view.sofiaLine !== lineKey) { if (view.sofiaLine) { view.sofiaTypingUntil = Date.now() + 1100; setTimeout(function () { renderSofiaDock(curCase()); }, 1150); } view.sofiaLine = lineKey; }
+    var typing = !CLASSIC && !reducedMotion() && Date.now() < (view.sofiaTypingUntil || 0);
     dock.setAttribute("aria-label", "Open comms with " + (d.name || "Sofia"));
     dock.onclick = function () { sfx("click"); openDrawer(); };
     dock.innerHTML = "";
-    dock.appendChild(el("span", { class: "sofia-port", "aria-hidden": "true" }, [castFace(who === PARTNER_ID ? "sofia" : who, mood) || d.badge || "S", el("i", { class: "sofia-live" })]));
-    dock.appendChild(el("span", { class: "sofia-txt" }, [el("span", { class: "sofia-who" }, (d.name ? d.name.split(" ")[0] : "Sofia") + " · open comms"), el("span", { class: "sofia-say" }, say)]));
+    dock.appendChild(el("span", { class: "sofia-port", "aria-hidden": "true" }, [(who === PARTNER_ID ? sofiaFace(mood) : castFace(who, mood)) || d.badge || "S", el("i", { class: "sofia-live" })]));
+    dock.appendChild(el("span", { class: "sofia-txt" }, [el("span", { class: "sofia-who" }, (d.name ? d.name.split(" ")[0] : "Sofia") + " · open comms"), typing ? el("span", { class: "sofia-say sofia-dots", "aria-label": "Sofia is typing" }, [el("i"), el("i"), el("i")]) : el("span", { class: "sofia-say" }, say)]));
+  }
+  // What Sofia suggests: the same "What next?" choices as before, as compact dialogue options beside her.
+  var popKey = "";
+  function renderSofiaOptions(c) {
+    var box = $("sofiaPop"), win = $("sofiaWin"); if (!box || CLASSIC) return;
+    win.hidden = !c || view.stage === "finale";
+    // over a City Scene or counter-attack only her status card stays, and the panel above it makes room
+    document.body.classList.toggle("sofia-compact", !!c && (view.stage === "scene" || view.stage === "counter"));
+    if (!c) { box.innerHTML = ""; popKey = ""; return; }
+    var na = nextAction(c), opts = [];
+    if (na.btn) opts.push({ id: "next", label: na.btn, run: (na.kind === "clue") ? function () { openDossier("clues"); } : na.run, main: true });
+    (na.choices || []).slice(0, 3).forEach(function (ch) { opts.push({ id: ch.id, label: ch.label, run: ch.id === "clue-hint" ? function () { openDossier("clues"); } : ch.run }); });
+    if (na.kind === "narrow") opts.push({ id: "narrow", label: "Show the countries", run: function () { openDossier("clues"); }, main: true });
+    var key = na.kind + "|" + na.text + "|" + opts.map(function (o) { return o.id + o.label; }).join();
+    if (key === popKey && box.firstChild) return;            // unchanged: keep the buttons (and focus) as they are
+    popKey = key; box.innerHTML = "";
+    box.dataset.next = na.kind;
+    box.appendChild(el("div", { class: "pop-say" }, na.text));
+    opts.forEach(function (o) { box.appendChild(el("button", { class: "pop-opt" + (o.main ? " main" : ""), "data-pop": o.id, on: { click: function () { sfx("click"); popKey = ""; o.run(); } } }, o.label)); });
   }
   function renderLeft(c) {
     var na = nextAction(c), latest = c.board.length ? c.board[c.board.length - 1] : null;
@@ -1344,6 +1373,7 @@
   function openDrawer(msgId) { closeCityPanels(); view.drawer = true; view.openChain = null; view.openMsg = msgId || null; renderDrawer(); renderBar(); }
   function closeDrawer() { CA.stop(); clearTyping(); view.openChain = null; view.drawer = false; view.openMsg = null; view.autoplay = null; renderDrawer(); renderBar(); }
   function renderDrawer() {
+    document.body.classList.toggle("drawer-open", !!view.drawer);
     var d = $("drawer"); if (!d) { d = el("aside", { id: "drawer", "aria-label": "Comms" }); document.body.appendChild(d); }
     clearTyping();
     d.innerHTML = ""; d.className = "drawer" + (view.drawer ? " open" : "");
@@ -2150,6 +2180,14 @@
   }
   // Cast Studio pictures (Wave 19 slice D): a custom portrait for a role and mood, or null so the drawn badge stays
   function castFace(role, mood) { var CS = window.CastStore, src = CS ? CS.portrait(role, mood) : ""; if (!src) return null; var i = el("img", { class: "cast-face", src: src, alt: "" }); i.addEventListener("error", function () { i.remove(); }); return i; }
+  // Sofia's face in her window: the GM's portrait if there is one, otherwise a drawn bust whose expression follows the moment.
+  var SOFIA_LOOK = { id: "sofia", appearance: { hairStyle: "ponytail-bun", hairColor: "dark-brown", complexion: "olive", eyeColor: "brown" }, wardrobe: { outfit: "field-vest" } };
+  function sofiaFace(mood) {
+    var custom = castFace("sofia", mood); if (custom) return custom;
+    var OP = window.OpenPeeps; if (!OP || !OP.available()) return null;
+    var r = OP.recipeFor(SOFIA_LOOK); r.expression = mood === "urgent" ? "Awe" : mood === "briefing" ? "Driven" : "Serious"; r.facing = 1;
+    var box = el("span", { class: "sofia-bust", "data-expression": r.expression }); box.innerHTML = OP.compose(r); return box;
+  }
   function coachDraw() {
     var SC = window.SofiaCoach, i = coach.idx, last = i === SC.STEPS.length - 1, old = $("sofiaCoach"); if (old) old.remove();
     var card = el("div", { id: "sofiaCoach", class: "coach", role: "status", "aria-live": "polite" }, [
@@ -2209,6 +2247,7 @@
     checkIncoming(false); renderBar(); if (view.drawer) renderDrawer();
   }
   function boot() {
+    if (!CLASSIC) { document.body.classList.add("hq"); if (window.HqShell) window.HqShell.start(); }
     CE.setPartnerLimit(query.get("crew") === "all" ? 0 : 1);     // one field partner (AgentRoster.PARTNER_ID); ?crew=all (dev/tests) brings the whole crew back. Older saves keep their extra agents but they sit out
     initMap();
     state = CE.load(ctx());

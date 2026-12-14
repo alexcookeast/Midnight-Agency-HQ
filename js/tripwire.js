@@ -59,7 +59,7 @@
     var when = "";
     if (i.timeKnown) when = " on " + day(i.firstSeen) + (clock(i.firstSeen) === clock(i.lastSeen) ? " at " + clock(i.firstSeen) : " from " + clock(i.firstSeen) + " to " + clock(i.lastSeen));
     var many = i.hitCount > 1 ? " " + i.hitCount + " times" : "";
-    if (i.kind === "tamper") return { subject: "Check the HQ gadget", body: "Someone new may have plugged into your HQ tripwire" + many + when + ". Ask a grown-up to check it with you." };
+    if (i.kind === "tamper") return { subject: "Check the HQ gadget", body: "Someone new may have plugged into your HQ tripwire" + many + when + ". Go and check it." };
     return { subject: "Motion in HQ", body: "Your HQ tripwire noticed something move" + many + when + ". Add it to your agent notebook!" };
   }
 

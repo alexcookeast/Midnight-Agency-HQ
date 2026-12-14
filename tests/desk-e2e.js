@@ -73,9 +73,10 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   await page.click("[data-trait=build] .ts-next");
   ok(await page.locator(".tscroll.known").count() === 1, "manual pin fills one row");
   for (const el of await page.locator(".tscroll button, .sus").all()) { const bx = await el.boundingBox(); if (bx) ok(bx.height >= 44, "dossier target 44px+"); }
+  await page.click(".ts-clear >> nth=0");
   ok(await page.locator(".sus .mug svg, .sus .pp svg, .sus .sk svg").count() >= 1, "suspect portraits drawn (Open Peeps bust or fallback sketch)");
   await page.click(".sus >> nth=0"); ok(await page.locator(".dossier").count() === 1, "selected suspect shows a dossier card"); await page.click("#fileBack");
-  await page.click(".ts-clear >> nth=0"); ok(await page.locator(".tscroll.known").count() === 0, "clearing a clue works");
+  ok(await page.locator(".tscroll.known").count() === 0, "clearing a clue works");
   await page.click("#dossierClose"); ok(await page.locator("#dossierSheet").count() === 0, "Dossier pop-up closes");
   // Agents stays put, shows the roster, and tapping again goes back to the country board
   await page.click('.seg button[data-tab="agents"]'); ok(await page.locator('.seg button[data-tab="agents"].on').count() === 1 && await page.locator(".agent").count() >= 2, "Agents tab stays visible and lists the partner (plus the locked-agents row)");
