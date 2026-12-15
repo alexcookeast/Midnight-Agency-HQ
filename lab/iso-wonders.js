@@ -2,8 +2,9 @@
    Each wonder is a small seeded height field plus a few solids, painted back to front. Ground: x east, y south, z up. */
 (function (g) {
   "use strict";
-  var I = typeof module === "object" && module.exports ? require("./iso-city.js") : g.IsoCity;
-  var A = "#F4EFE2", B = "#E6DEC8", C = "#334155", D = "#1E293B", INK = "#0F172A";
+  var node = typeof module === "object" && module.exports, I = node ? require("./iso-city.js") : g.IsoCity, Th = node ? require("./iso-theme.js") : g.IsoTheme, T = Th.tokens;
+  // colours are theme token names (iso-theme.css); they are looked up when drawing, so a palette change needs no edits here
+  var A = "top", B = "lit", C = "side", D = "shade";
   // material -> colour for each of the five light steps (top, lit, mid-lit, mid, shade)
   var MAT = { snow: [A, A, A, B, B], sand: [B, A, B, B, C], land: [C, A, B, C, D], rock: [B, B, C, C, D], dark: [C, C, C, D, D], water: [D, C, C, D, D] };
   var R = 100, N = 36;
@@ -65,7 +66,7 @@
     m: function (u, v, z) { return hyp(u, v) < 0.46 && z <= 12.1 ? "water" : z > 34 ? "snow" : "land"; }, fx: [{ t: "ripple", u: 0.08, v: 0.08, z: 12, r: 0.2 }] });
   add("barringer", "Barringer Crater", VOL, { h: function (u, v, n) { var r = hyp(u, v); return r < 0.55 ? -26 * (1 - Math.pow(r / 0.55, 2)) + 9 * ramp(0.36, 0.55, r) : 9 * (1 - ramp(0.55, 0.85, r)) + n(u * 9, v * 9) * 1.5; }, m: function (u, v, z) { return z > 5 ? "sand" : "land"; } });
 
-  add("everest", "Mount Everest", ALP, { h: function (u, v, n) { var z = Math.max(cone(u, v, -0.05, -0.1, 0.85, 106, 1.15), cone(u, v, 0.38, 0.12, 0.5, 70, 1.1), cone(u, v, -0.45, 0.28, 0.45, 58, 1.1), 62 * (1 - seg(u, v, [[-0.45, 0.28], [-0.05, -0.1], [0.38, 0.12]]) * 3.2)); return z + (z > 3 ? n(u * 8, v * 8) * 7 : 0); }, m: peakMat(46), fx: [{ t: "plume", u: -0.05, v: -0.1, z: 104, thin: true }] });
+  add("everest", "Mount Everest", ALP, { h: function (u, v, n) { var z = Math.max(cone(u, v, -0.05, -0.1, 0.85, 106, 1.15), cone(u, v, 0.38, 0.12, 0.5, 70, 1.1), cone(u, v, -0.45, 0.28, 0.45, 58, 1.1), 62 * (1 - seg(u, v, [[-0.45, 0.28], [-0.05, -0.1], [0.38, 0.12]]) * 3.2)); return z + (z > 3 ? n(u * 8, v * 8) * 7 : 0); }, m: peakMat(46) });
   add("matterhorn", "Matterhorn", ALP, { h: function (u, v, n) { var d = Math.abs(u * 0.95 + v * 0.3) + Math.abs(v * 0.95 - u * 0.3), z = 118 * Math.pow(Math.max(0, 1 - d / 0.95), 1.35); z += cone(u + 0.06, v, 0, 0, 0.2, 10); return z + (z > 3 ? n(u * 9, v * 9) * 3 : 0); }, m: peakMat(60) });
   add("torres-del-paine", "Torres del Paine", ALP, { h: function (u, v, n) { var z = cone(u, v, 0, -0.05, 0.9, 30, 1); return z + (z > 2 ? n(u * 7, v * 7) * 4 : 0) - (hyp(u - 0.3, v - 0.4) < 0.28 ? 6 : 0); }, m: function (u, v, z) { return hyp(u - 0.3, v - 0.4) < 0.28 ? "water" : "land"; },
     extra: function (o) { [[-0.24, 0.02, 0.1, 82], [0.02, -0.08, 0.115, 104], [0.27, -0.14, 0.095, 90]].forEach(function (t) { prism(o, t[0], t[1], t[2], 5, 18, t[3] * 0.86, "rock", 0.4, t[2] * 0.7); prism(o, t[0], t[1], t[2] * 0.7, 5, t[3] * 0.86, t[3], "rock", 0.4, 0.015, "snow"); }); } });
@@ -147,7 +148,7 @@
   function draw(ctx, built, box) {
     var t = place(built, box); ctx.save(); ctx.translate(t.x, t.y); ctx.scale(t.k, t.k);
     // apron: fades to nothing so the terrain sits in the basemap with no hard edge or ring
-    ctx.save(); ctx.scale(built.rx, built.ry); var col = built.sea ? "30,41,59" : "51,65,85", gr = ctx.createRadialGradient(0, 0, 0.55, 0, 0, 1.04);
+    ctx.save(); ctx.scale(built.rx, built.ry); var col = Th.rgb(built.sea ? T.shade : T.side).join(","), gr = ctx.createRadialGradient(0, 0, 0.55, 0, 0, 1.04);
     gr.addColorStop(0, "rgba(" + col + ",1)"); gr.addColorStop(0.45, "rgba(" + col + ",.85)"); gr.addColorStop(1, "rgba(" + col + ",0)"); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, 1.04, 0, 7); ctx.fill(); ctx.restore();
     ctx.lineJoin = "round";
     var rim = R * 0.62;
@@ -155,29 +156,29 @@
       var flat = !it.ink && it.pts.every(function (p) { return p[2] === it.pts[0][2]; });
       if (flat && it.pts[0][2] === 0 && it.pts.some(function (p) { return Math.hypot(p[0], p[1]) > rim; })) return;   // let the apron do the edge
       ctx.beginPath(); it.pts.forEach(function (p, i) { var s = I.project3D(p[0], p[1], p[2], 0, 0, 0); if (i) ctx.lineTo(s[0], s[1]); else ctx.moveTo(s[0], s[1]); }); ctx.closePath();
-      ctx.fillStyle = it.fill; ctx.fill(); ctx.strokeStyle = it.fill; ctx.lineWidth = 0.7 / t.k; ctx.stroke();
-      if (it.ink) { ctx.save(); ctx.globalAlpha = 0.28; ctx.strokeStyle = INK; ctx.lineWidth = 0.8 / Math.max(0.8, Math.min(t.k, 2)); ctx.stroke(); ctx.restore(); }
+      ctx.fillStyle = T[it.fill]; ctx.fill(); ctx.strokeStyle = T[it.fill]; ctx.lineWidth = 0.7 / t.k; ctx.stroke();
+      if (it.ink) { ctx.save(); ctx.globalAlpha = 0.28; ctx.strokeStyle = T.ink; ctx.lineWidth = 0.8 / Math.max(0.8, Math.min(t.k, 2)); ctx.stroke(); ctx.restore(); }
     });
     ctx.restore(); return t;
   }
   // gentle looping motion, painted on its own layer over the still terrain. sec = 0 is the still frame.
   function animate(ctx, built, t, sec) {
-    ctx.save(); ctx.translate(t.x, t.y); ctx.scale(t.k, t.k); ctx.lineCap = "round";
+    ctx.save(); ctx.translate(t.x, t.y); ctx.scale(t.k, t.k); ctx.lineCap = "round"; var A = T.top, B = T.lit;
     function at(u, v, z) { return I.project3D(u * R, v * R, z, 0, 0, 0); }
     function puff(p, r, a) { ctx.globalAlpha = a; ctx.fillStyle = B; ctx.beginPath(); ctx.ellipse(p[0], p[1], r, r * 0.6, 0, 0, 7); ctx.fill(); }
     function line(a, b, width, alpha, col) { ctx.globalAlpha = alpha; ctx.strokeStyle = col || A; ctx.lineWidth = width; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
     built.fx.forEach(function (f, fi) {
       var i, p, q, s;
-      if (f.t === "plume") for (i = 0; i < 7; i++) { s = (i / 7 + sec * 0.05) % 1; p = at(f.u, f.v, f.z); puff([p[0] + s * (f.thin ? 62 : 26) + Math.sin(s * 9) * 3, p[1] - s * (f.thin ? 10 : 46)], (f.thin ? 3 : 5) + s * (f.thin ? 7 : 13), (1 - s) * (f.thin ? 0.45 : 0.6)); }
+      if (f.t === "plume") for (i = 0; i < 7; i++) { s = (i / 7 + sec * 0.04) % 1; p = at(f.u, f.v, f.z); puff([p[0] + s * (f.thin ? 62 : 26) + Math.sin(s * 9) * 3, p[1] - s * (f.thin ? 10 : 46)], (f.thin ? 3 : 5) + s * (f.thin ? 7 : 13), (1 - s) * (f.thin ? 0.45 : 0.6)); }
       else if (f.t === "cloud") { p = at(f.u, f.v, f.z); var dx = Math.sin(sec * 0.12 + fi * 2) * 9; [[-12, 0, 11], [0, -3, 14], [13, 1, 10]].forEach(function (c) { puff([p[0] + c[0] + dx, p[1] + c[1]], c[2], 0.3); }); }
-      else if (f.t === "fall") { var w = f.w * R; for (i = -2; i <= 2; i++) { var du = i * f.w / 5; p = at(f.u + du, f.v, f.top); q = at(f.u + du, f.v + 0.03, f.foot); line(p, q, w / 4.2, 0.55, B); for (var d = 0; d < 3; d++) { s = (d / 3 + sec * 0.55 + i * 0.17 + 1) % 1; var e = Math.min(1, s + 0.16); line([p[0] + (q[0] - p[0]) * s, p[1] + (q[1] - p[1]) * s], [p[0] + (q[0] - p[0]) * e, p[1] + (q[1] - p[1]) * e], w / 5.5, 0.95); } } }
+      else if (f.t === "fall") { var w = f.w * R; for (i = -2; i <= 2; i++) { var du = i * f.w / 5; p = at(f.u + du, f.v, f.top); q = at(f.u + du, f.v + 0.03, f.foot); line(p, q, w / 4.2, 0.55, B); for (var d = 0; d < 3; d++) { s = (d / 3 + sec * 0.28 + i * 0.17 + 1) % 1; var e = Math.min(1, s + 0.16); line([p[0] + (q[0] - p[0]) * s, p[1] + (q[1] - p[1]) * s], [p[0] + (q[0] - p[0]) * e, p[1] + (q[1] - p[1]) * e], w / 5.5, 0.7); } } }
       else if (f.t === "mist") for (i = 0; i < 6; i++) { s = (i / 6 + sec * 0.14) % 1; p = at(f.u + (i - 3) * 0.06, f.v + 0.02 * (i % 2), f.z + s * 12); puff(p, 5 + s * 8, (1 - s) * 0.4); }
-      else if (f.t === "spout") { s = (sec * 0.22 + f.ph) % 1; var up = s < 0.35 ? Math.sin(s / 0.35 * Math.PI) : 0; if (sec === 0) up = f.ph === 0.4 ? 1 : 0.4; p = at(f.u, f.v, f.z); if (up > 0.02) { line(p, [p[0], p[1] - 36 * up], 3, 0.85); puff([p[0], p[1] - 38 * up], 4 + 5 * up, 0.6 * up); } }
-      else if (f.t === "ripple" || f.t === "pulse") for (i = 0; i < 3; i++) { s = (i / 3 + sec * 0.07) % 1; p = at(f.u, f.v, f.z || 0); var rr = f.r * R * (0.3 + s * 0.7); ctx.globalAlpha = (1 - s) * (f.t === "pulse" ? 0.35 : 0.5); ctx.strokeStyle = B; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.ellipse(p[0], p[1], rr * 1.22, rr * 0.7, 0, 0.3, 2.4); ctx.stroke(); }
-      else if (f.t === "surf") { var swell = Math.sin(sec * 0.9) * 0.012; if (f.line) for (i = 0; i < 10; i++) { var a = f.line[0], b = f.line[1], m = i / 10, m2 = m + 0.06; line(at(a[0] + (b[0] - a[0]) * m, a[1] + (b[1] - a[1]) * m + swell * (i % 2 ? 1 : -1) + 0.025, 0), at(a[0] + (b[0] - a[0]) * m2, a[1] + (b[1] - a[1]) * m2 + 0.025, 0), 1.2, 0.7); } else for (i = 0; i < 11; i++) { var an = -0.3 + i * 0.22, r0 = f.r + swell * 2; line(at(Math.cos(an) * r0, Math.sin(an) * r0, 0), at(Math.cos(an + 0.1) * r0, Math.sin(an + 0.1) * r0, 0), 1, 0.45, B); } }
+      else if (f.t === "spout") { s = (sec * 0.1 + f.ph) % 1; var up = 0.5 * Math.pow(Math.sin(s * Math.PI), 2); if (sec === 0) up = 0.3; p = at(f.u, f.v, f.z); if (up > 0.02) { line(p, [p[0], p[1] - 30 * up], 2.5, 0.6); puff([p[0], p[1] - 32 * up], 3 + 4 * up, 0.5 * up); } }
+      else if (f.t === "ripple" || f.t === "pulse") for (i = 0; i < 3; i++) { s = (i / 3 + sec * 0.05) % 1; p = at(f.u, f.v, f.z || 0); var rr = f.r * R * (0.3 + s * 0.7); ctx.globalAlpha = (1 - s) * (f.t === "pulse" ? 0.22 : 0.4); ctx.strokeStyle = B; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.ellipse(p[0], p[1], rr * 1.22, rr * 0.7, 0, 0.3, 2.4); ctx.stroke(); }
+      else if (f.t === "surf") { var swell = Math.sin(sec * 0.35) * 0.004; if (f.line) for (i = 0; i < 10; i++) { var a = f.line[0], b = f.line[1], m = i / 10, m2 = m + 0.06; line(at(a[0] + (b[0] - a[0]) * m, a[1] + (b[1] - a[1]) * m + swell * (i % 2 ? 1 : -1) + 0.025, 0), at(a[0] + (b[0] - a[0]) * m2, a[1] + (b[1] - a[1]) * m2 + 0.025, 0), 1.1, 0.45); } else for (i = 0; i < 11; i++) { var an = -0.3 + i * 0.22, r0 = f.r + swell * 2; line(at(Math.cos(an) * r0, Math.sin(an) * r0, 0), at(Math.cos(an + 0.1) * r0, Math.sin(an + 0.1) * r0, 0), 1, 0.3, B); } }
     });
     ctx.restore();
   }
-  var api = { list: W.map(function (w) { return { id: w.id, name: w.name, kind: w.kind }; }), build: build, place: place, draw: draw, animate: animate, colours: [A, B, C, D, INK], materials: MAT };
+  var api = { list: W.map(function (w) { return { id: w.id, name: w.name, kind: w.kind }; }), build: build, place: place, draw: draw, animate: animate, tokens: ["top", "lit", "side", "shade"], materials: MAT };
   if (typeof module === "object" && module.exports) module.exports = api; else g.IsoWonders = api;
 })(typeof window !== "undefined" ? window : globalThis);

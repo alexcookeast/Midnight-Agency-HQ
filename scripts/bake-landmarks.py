@@ -2,25 +2,19 @@
 """Bake alexwohlbruck/landmarks GLBs into isometric WebP sprites for lab/.
 Usage: python3 -I scripts/bake-landmarks.py <catalog checkout> [id ...]
 The checkout is read as data only; nothing in it is executed. Needs numpy and Pillow."""
-import glob, io, json, math, os, struct, sys, multiprocessing as mp
+import glob, io, json, math, os, struct, subprocess, sys, multiprocessing as mp
 import numpy as np
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "lab", "landmarks")
-TONES = {"slate": ["#9AA9C4", "#8293B1", "#6B7C9C", "#52617F", "#3A4761"],
-         "parch": ["#F4EFE2", "#E2DCCD", "#CEC8B9", "#B1AC9F", "#938E86"]}
-INK = (15, 23, 42)
-PAL = np.array([[int(c[i:i + 2], 16) for i in (1, 3, 5)] for t in ("slate", "parch") for c in TONES[t]], np.uint8)
+# Sprites hold tone levels, not colours: the lab maps them to theme tokens at run time.
+# 255 top, 192 lit, 128 side, 64 shade, 0 ink. Rows: slate (dark materials), parch (light stone); columns: face light step.
+LEVELS = np.array([[192, 128, 128, 64, 64], [255, 192, 192, 128, 64]], np.uint8).ravel()
 ISO_X, ISO_Y = math.cos(math.pi / 6), 0.5
 MAX_W, MAX_H = 170.0, 180.0      # the hero's box, in cluster engine units
 PX = 2.0                         # sprite pixels per engine unit
 SS = 2                           # supersampling while rendering
-NAMED_FIRST = """eiffel-tower london-elizabeth-tower statue-of-liberty rome-colosseum sydney-opera-house agra-taj-mahal
-giza-great-pyramid golden-gate-bridge london-tower-bridge empire-state-building tokyo-tower pisa-leaning-tower
-paris-arc-de-triomphe berlin-brandenburg-gate moscow-st-basils rio-christ-the-redeemer washington-capitol
-toronto-cn-tower seattle-space-needle athens-parthenon barcelona-sagrada-familia dubai-burj-khalifa""".split()
-
 def read_glb(path):
     b = open(path, "rb").read()
     n = struct.unpack_from("<I", b, 12)[0]
@@ -134,7 +128,7 @@ def bake(args):
             ins &= a[(q[..., 1] * (a.shape[0] - 1)).astype(int), (q[..., 0] * (a.shape[1] - 1)).astype(int)] >= 128
         depth[win][ins] = z[ins]; pix[win][ins] = col[i]; face[win][ins] = i
     solid = pix >= 0
-    rgb = np.zeros((H, W, 3), np.uint8); rgb[solid] = PAL[pix[solid]]
+    rgb = np.zeros((H, W, 3), np.uint8); rgb[solid] = LEVELS[pix[solid]][:, None]
     # ink: the silhouette, jumps in depth, and hard creases
     ink = np.zeros((H, W), bool); NN = N[np.maximum(face, 0)]
     jump = (hi - lo).max() * 0.025
@@ -145,7 +139,7 @@ def bake(args):
         crease = both & ((NN[a] * NN[b]).sum(-1) < 0.8)
         ink[a] |= crease | (both & (dd > jump)); ink[b] |= both & (-dd > jump)
         ink[a] |= solid[a] & ~solid[b]; ink[b] |= solid[b] & ~solid[a]
-    rgb[ink] = INK
+    rgb[ink] = 0
     alpha = np.where(solid, 255, 0).astype(np.uint8)
     img = Image.fromarray(np.dstack([rgb, alpha]), "RGBA")
     # downsample with premultiplied alpha so edges stay clean
@@ -167,40 +161,42 @@ def km(a, b, x, y):
     return 111 * math.hypot(a - x, (((b - y + 180) % 360) - 180) * math.cos(math.radians(a)))
 
 def main():
-    repo, only = sys.argv[1], set(sys.argv[2:])
+    repo = os.path.realpath(sys.argv[1]); only = set(sys.argv[2:])
     load = lambda p: json.load(open(p, encoding="utf-8"))
-    cities = load(os.path.join(ROOT, "data", "map-cities.json"))["cities"]
-    places = {p["id"]: p for p in map(load, glob.glob(repo + "/catalog/places/*.json"))}
-    jobs, info, skipped = [], {}, []
-    for p in sorted(glob.glob(repo + "/catalog/landmarks/*.json")):
-        L = load(p); M = load(os.path.join(repo, "catalog", "models", L["model"] + ".json"))
-        if only and L["id"] not in only: continue
-        if not str(M.get("license", "CC0-1.0")).startswith("CC0"): skipped.append(L["id"]); continue
-        rel = M.get("detail") or M["file"]
-        path = os.path.realpath(os.path.join(repo, rel))
-        if not path.startswith(os.path.realpath(repo) + os.sep): skipped.append(L["id"]); continue
-        d, city = min((km(x["la"], x["lo"], L["lat"], L["lng"]), x["id"]) for x in cities)
-        info[L["id"]] = {"name": L["name"], "city": city if d < 40 else None,
-                         "place": places.get(L.get("place"), {}).get("name", ""), "type": M.get("type", ""),
-                         "lat": round(L["lat"], 5), "lng": round(L["lng"], 5), "bearing": L.get("bearing", 0)}
-        jobs.append((L["id"], path, L.get("bearing", 0), M.get("type", ""), 78))
+    roster = load(os.path.join(ROOT, "lab", "landmark-roster.json"))
+    base = json.loads(subprocess.run(["node", "-e", "console.log(JSON.stringify(require('./lab/landmarks-base.js')))"],
+                                     cwd=ROOT, capture_output=True, text=True, check=True).stdout)
+    jobs, info = [], {}
+    for ident, rec in roster["landmarks"].items():
+        if only and ident not in only: continue
+        info[ident] = dict(rec)
+        if ident.startswith("base:"):
+            b = base[ident]; info[ident].update(vector=1, yaw=b["yaw"], footprint=b["footprint"], bounds=b["bounds"]); continue
+        L = load(os.path.join(repo, "catalog", "landmarks", ident + ".json"))
+        M = load(os.path.join(repo, "catalog", "models", L["model"] + ".json"))
+        assert str(M.get("license", "CC0-1.0")).startswith("CC0"), ident
+        path = os.path.realpath(os.path.join(repo, M.get("detail") or M["file"]))
+        assert path.startswith(repo + os.sep), ident
+        jobs.append((ident, path, L.get("bearing", 0), M.get("type", ""), 72))
     os.makedirs(OUT, exist_ok=True)
     with mp.Pool() as pool:
         for n, (ident, meta) in enumerate(pool.imap_unordered(bake, jobs, chunksize=4)):
             info[ident].update(meta)
             if n % 250 == 0: print(n, "of", len(jobs), flush=True)
-    if only:
-        print(json.dumps(info, indent=1)[:1500]); return
-    # the first landmark listed for a city is its hero
-    rank = {"landmark": 0, "monument": 1, "tower": 2, "building": 3, "bridge": 4, "sculpture": 5, "fountain": 6, "stadium": 7}
-    order = sorted(info, key=lambda i: (NAMED_FIRST.index(i) if i in NAMED_FIRST else len(NAMED_FIRST), rank.get(info[i]["type"], 8), i))
+    if only: return
+    for f in glob.glob(os.path.join(OUT, "*.webp")):
+        if os.path.basename(f)[:-5] not in info: os.remove(f)
+    cities = {}
+    for c in load(os.path.join(ROOT, "data", "map-cities.json"))["cities"]:
+        r = roster["cities"].get(c["id"], {})
+        cities[c["id"]] = {"n": c["n"], "c": c["c"], "t": c["t"], "yaw": r.get("yaw", 0), "skyline": r.get("skyline"), "med": r.get("med")}
     with open(os.path.join(ROOT, "lab", "landmarks-iso.js"), "w", encoding="utf-8") as out:
         out.write("/* Generated by scripts/bake-landmarks.py from github.com/alexwohlbruck/landmarks (models CC0-1.0).\n"
                   "   Placements (lat, lng, bearing) are derived from OpenStreetMap data, (c) OpenStreetMap contributors, ODbL 1.0. */\n")
-        out.write("(function(g){var d={\n")
-        out.write(",\n".join(json.dumps(i) + ":" + json.dumps(info[i], ensure_ascii=False, separators=(",", ":")) for i in order))
-        out.write('\n};if(typeof module==="object"&&module.exports)module.exports=d;else g.LANDMARKS_ISO=d;})(typeof window!=="undefined"?window:globalThis);\n')
-    print("baked", len(info), "skipped", skipped)
+        dump = lambda o: ",\n".join(json.dumps(k) + ":" + json.dumps(v, ensure_ascii=False, separators=(",", ":")) for k, v in o.items())
+        out.write("(function(g){var d={landmarks:{\n" + dump(info) + "},\ncities:{\n" + dump(cities) + "}};\n"
+                  'if(typeof module==="object"&&module.exports)module.exports=d;else g.LANDMARKS=d;})(typeof window!=="undefined"?window:globalThis);\n')
+    print("baked", len(jobs), "vector", len(info) - len(jobs))
 
 if __name__ == "__main__":
     main()

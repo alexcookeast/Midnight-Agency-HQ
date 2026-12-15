@@ -3,75 +3,141 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Isometric city lab</title>
+<link rel="stylesheet" href="./iso-theme.css">
 <style>
   * { box-sizing:border-box; }
-  body { margin:0; background:#090D16; color:#F4EFE2; font:14px/1.3 system-ui,sans-serif; }
+  body { margin:0; background:var(--iso-bg); color:var(--iso-top); font:14px/1.3 system-ui,sans-serif; }
   header { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:8px 12px; background:rgba(18,25,42,.88); border-bottom:1px solid rgba(45,212,191,.35); }
-  button, select, input[type=number] { min-height:44px; border-radius:10px; border:1px solid #2DD4BF; background:#1B2740; color:#F4EFE2; font:inherit; padding:0 12px; }
-  input[type=number] { width:110px; }
-  button[aria-pressed=true] { background:#2DD4BF; color:#0F172A; font-weight:700; }
+  button, select, input[type=number], input[type=search] { min-height:44px; border-radius:10px; border:1px solid var(--iso-teal); background:#1B2740; color:var(--iso-top); font:inherit; padding:0 12px; }
+  input[type=number] { width:100px; } #place { max-width:300px; }
+  button[aria-pressed=true] { background:var(--iso-teal); color:var(--iso-ink); font-weight:700; }
+  button:disabled { opacity:.4; }
   label { display:inline-flex; gap:6px; align-items:center; min-height:44px; }
-  #stage { position:relative; margin:0 auto; }
+  #stage { position:relative; margin:0 auto; overflow:hidden; }
   #city { display:block; }
-  #cast { position:absolute; left:16px; bottom:16px; width:150px; padding:8px; border-radius:18px; background:rgba(18,25,42,.88); border:1px solid rgba(45,212,191,.35); text-align:center; }
-  #sheet { display:none; }
+  #tip { position:absolute; pointer-events:none; padding:4px 10px; border-radius:10px; background:rgba(18,25,42,.94); border:1px solid rgba(45,212,191,.35); white-space:nowrap; }
+  #cast { position:absolute; left:12px; bottom:12px; width:150px; padding:8px; border-radius:18px; background:rgba(18,25,42,.88); border:1px solid rgba(45,212,191,.35); text-align:center; }
+  #cast summary { min-height:44px; line-height:44px; cursor:pointer; }
+  #sheet { padding:12px; }
+  #grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:8px; margin-top:8px; }
+  #grid button { padding:6px; background:var(--iso-bg); border-color:rgba(45,212,191,.25); }
+  #grid canvas { display:block; margin:0 auto; }
+  #credit { position:absolute; right:10px; bottom:6px; font-size:11px; opacity:.7; pointer-events:none; }
+  [hidden] { display:none !important; }
 </style>
 </head>
 <body>
 <header>
-  <label>Landmark <select id="hero"></select></label>
-  <label>Tier <select id="tier"><option value="1">Town</option><option value="2">City</option><option value="3" selected>Hub</option></select></label>
+  <label>Place <select id="place"></select></label>
   <label>Seed <input id="seed" type="number" value="1"></label>
   <button id="roll">Randomize Cluster</button>
-  <label>Zoom <input id="zoom" type="range" min="1" max="6" step="0.5" value="5"></label>
-  <label><input id="anchors" type="checkbox"> Anchors</label>
+  <label>Zoom <input id="zoom" type="range" min="1" max="6" step="1" value="4"></label>
   <label>Frame <select id="frame"><option value="">Window</option><option value="1280x800">1280×800</option><option value="1024x600">1024×600</option></select></label>
   <button id="all" aria-pressed="false">All landmarks</button>
   <span id="info" role="status"></span>
 </header>
 <div id="stage">
-  <canvas id="city" aria-label="City cluster preview"></canvas>
-  <div id="cast">
+  <canvas id="city" aria-label="City preview"></canvas>
+  <div id="tip" hidden></div>
+  <div id="credit">Models: alexwohlbruck/landmarks (CC0). Placements © OpenStreetMap contributors (ODbL).</div>
+  <details id="cast">
+    <summary>Character</summary>
     <canvas id="rig" width="130" height="150" aria-label="Character preview"></canvas>
     <div><button data-state="idle">Idle</button> <button data-state="walk">Walk</button> <button data-state="scan">Scan</button> <button data-state="caught">Caught</button> <button id="flip">Flip</button></div>
     <label><input id="still" type="checkbox"> Reduced motion</label>
-  </div>
+  </details>
 </div>
+<div id="sheet" hidden>
+  <label>Find <input id="find" type="search" placeholder="Name or city"></label>
+  <button id="back">Previous page</button> <button id="more">Next page</button> <span id="count"></span>
+  <div id="grid"></div>
+</div>
+<script src="./iso-theme.js"></script>
 <script src="./iso-city.js"></script>
 <script src="./landmarks-iso.js"></script>
+<script src="./landmarks-base.js"></script>
 <script src="./character-rig.js"></script>
 <script>
 (function () {
-  var I = window.IsoCity, H = window.LANDMARKS_ISO, $ = function (id) { return document.getElementById(id); };
-  var q = new URLSearchParams(location.search), sheet = false, facing = 1, last = null;
-  Object.keys(H).sort(function (a, b) { return H[a].name.localeCompare(H[b].name); }).forEach(function (id) { var o = document.createElement("option"); o.value = id; o.textContent = H[id].name; $("hero").appendChild(o); });
-  $("hero").value = "eiffel-tower";
-  ["hero", "tier", "seed", "zoom", "frame"].forEach(function (k) { if (q.get(k)) $(k).value = q.get(k); });
-  function size() { var f = $("frame").value.split("x"); return f.length === 2 ? { w: +f[0], h: +f[1] } : { w: innerWidth, h: Math.max(360, innerHeight - document.querySelector("header").offsetHeight) }; }
-  function draw() {
-    var s = size(), c = $("city"), d = window.devicePixelRatio || 1; c.width = s.w * d; c.height = s.h * d; c.style.width = s.w + "px"; c.style.height = s.h + "px"; $("stage").style.width = s.w + "px";
-    var seed = +$("seed").value | 0, tier = +$("tier").value, zoom = +$("zoom").value; $("cast").style.display = sheet ? "none" : "";
-    var ids = Object.keys(H), cols = Math.max(2, Math.floor(s.w / 210)), ch = 200;
-    if (sheet) { s = { w: s.w - 14, h: Math.ceil(ids.length / cols) * ch }; c.width = s.w * d; c.height = s.h * d; c.style.width = s.w + "px"; c.style.height = s.h + "px"; $("stage").style.width = s.w + "px"; }
-    var x = c.getContext("2d"); x.setTransform(d, 0, 0, d, 0, 0); x.fillStyle = "#090D16"; x.fillRect(0, 0, s.w, s.h);
-    if (sheet) {
-      var cw = s.w / cols;
-      ids.forEach(function (id, i) { var box = { x: (i % cols) * cw + 6, y: Math.floor(i / cols) * ch + 4, w: cw - 12, h: ch - 28 }; I.render(x, { hero: H[id], buildings: I.cluster({ seed: seed + i, tier: tier, hero: H[id] }).buildings, box: box }); x.fillStyle = "#F4EFE2"; x.font = "12px system-ui"; x.textAlign = "center"; x.fillText(H[id].name, box.x + box.w / 2, box.y + box.h + 18, box.w); });
-      $("info").textContent = ids.length + " landmarks"; return;
-    }
-    var hero = H[$("hero").value], made = I.cluster({ seed: seed, tier: tier, hero: hero }); last = made;
-    var k = I.render(x, { hero: hero, buildings: made.buildings, zoom: zoom, anchors: $("anchors").checked, box: { x: 190, y: 30, w: s.w - 220, h: s.h - 60 }, maxScale: 2.4 });
-    $("info").textContent = k ? (I.lod(zoom) === "hero" ? "Landmark only at this zoom" : made.buildings.length + " buildings · " + I.TIERS[tier].name + (hero.city ? "" : " · " + hero.near + " (not a game city)")) : "Hidden at this zoom";
+  var I = window.IsoCity, Th = window.IsoTheme, D = window.LANDMARKS, BASE = window.LANDMARKS_BASE, $ = function (id) { return document.getElementById(id); };
+  var q = new URLSearchParams(location.search), d = window.devicePixelRatio || 1, last = null, tf = null, sheet = false, page = 0, facing = 1, pending = 0, cache = {};
+  Th.read();
+  // ---- the place list: every game city, grouped by what it has, then the standalone landmarks
+  var groups = [["Cities with several landmarks", []], ["Cities with one landmark", []], ["Cities with no landmark", []]];
+  Object.keys(D.cities).forEach(function (id) { var n = I.rank(D, id).length; groups[n > 1 ? 0 : n ? 1 : 2][1].push([id, D.cities[id].n + " (" + D.cities[id].c + ")" + (n > 1 ? " · " + n : "")]); });
+  groups.push(["Standalone landmarks", Object.keys(D.landmarks).filter(function (id) { return D.landmarks[id].mode === "standalone"; }).map(function (id) { return ["solo:" + id, D.landmarks[id].name]; })]);
+  groups.forEach(function (g) { var og = document.createElement("optgroup"); og.label = g[0]; g[1].sort(function (a, b) { return a[1].localeCompare(b[1]); }).forEach(function (p) { var o = document.createElement("option"); o.value = p[0]; o.textContent = p[1]; og.appendChild(o); }); $("place").appendChild(og); });
+  $("place").value = q.get("place") || "c-fr-paris";
+  ["seed", "zoom", "frame"].forEach(function (k) { if (q.get(k)) $(k).value = q.get(k); });
+  // ---- sprites: tone levels on disk, coloured from the theme once loaded
+  function sprite(id, redraw) {
+    var key = id + "|" + Th.signature(), c = cache[key];
+    if (c) return c.ready ? c.canvas : null;
+    c = cache[key] = { ready: false }; pending++;
+    var img = new Image();
+    img.onload = function () {
+      var cv = document.createElement("canvas"); cv.width = img.width; cv.height = img.height; var x = cv.getContext("2d"); x.drawImage(img, 0, 0);
+      try { var data = x.getImageData(0, 0, cv.width, cv.height), p = data.data, ramp = Th.ramp(); for (var i = 0; i < p.length; i += 4) { var t = ramp[p[i]]; p[i] = t[0]; p[i + 1] = t[1]; p[i + 2] = t[2]; } x.putImageData(data, 0, 0); } catch (e) { /* opened straight from disk: leave the grey levels */ }
+      c.canvas = cv; c.ready = true; pending--; redraw();
+    };
+    img.onerror = function () { pending--; };
+    img.src = (window.LANDMARK_SPRITES && window.LANDMARK_SPRITES[id]) || "landmarks/" + encodeURIComponent(id) + ".webp";
+    return null;
   }
+  var queued = false; function soon() { if (!queued) { queued = true; requestAnimationFrame(function () { queued = false; if (sheet) paintSheet(); else paint(); }); } }
+  function assets(m) { if (m.rec.vector) return { vector: BASE[m.id] }; var s = sprite(m.id, soon); return s ? { image: s } : null; }
+  // ---- one place
+  function size() { var f = $("frame").value.split("x"); return f.length === 2 ? { w: +f[0], h: +f[1] } : { w: document.documentElement.clientWidth, h: Math.max(360, innerHeight - document.querySelector("header").offsetHeight) }; }
+  function paint() {
+    var s = size(), c = $("city"); c.width = s.w * d; c.height = s.h * d; c.style.width = s.w + "px"; c.style.height = s.h + "px"; $("stage").style.width = s.w + "px";
+    var x = c.getContext("2d"); x.setTransform(d, 0, 0, d, 0, 0); x.fillStyle = Th.tokens.bg; x.fillRect(0, 0, s.w, s.h);
+    tf = I.draw(x, last, { x: 40, y: 24, w: s.w - 80, h: s.h - 56 }, assets, last.kind === "standalone" ? 2.8 : 2.4);
+  }
+  function draw() {
+    var v = $("place").value, solo = v.indexOf("solo:") === 0 ? v.slice(5) : null, zoom = +$("zoom").value;
+    last = I.scene({ data: D, city: solo ? null : v, solo: solo, seed: +$("seed").value | 0, zoom: zoom, narrow: size().w <= 1100 });
+    var p = last.profile, text = zoom < 2 ? "Hidden at this zoom" : last.kind === "standalone" ? "Standalone landmark, no city blocks"
+      : (last.total ? last.marks.length + " of " + last.total + " landmarks · " : "No landmarks · ") + last.blocks.length + " buildings · "
+        + (p.source === "landmarks" ? p.skyline + (p.yaw ? " · grid " + Math.round(p.yaw * 180 / Math.PI) + "°" : "") : "sized by city tier " + p.tier);
+    $("info").textContent = text; $("tip").hidden = true; paint();
+  }
+  $("city").addEventListener("pointermove", function (e) {
+    if (!tf) return; var r = this.getBoundingClientRect(), x = (e.clientX - r.left - tf.x) / tf.k, y = (e.clientY - r.top - tf.y) / tf.k;
+    var hit = last.marks.filter(function (m) { return x >= m.rect.x0 && x <= m.rect.x1 && y >= m.rect.y0 && y <= m.rect.y1; })[0];
+    $("tip").hidden = !hit; if (hit) { $("tip").textContent = hit.rec.name; $("tip").style.left = Math.min(e.clientX - r.left + 14, r.width - 240) + "px"; $("tip").style.top = (e.clientY - r.top + 10) + "px"; }
+  });
+  $("city").addEventListener("pointerleave", function () { $("tip").hidden = true; });
+  // ---- every landmark, paged
+  function matches() {
+    var f = $("find").value.trim().toLowerCase();
+    return Object.keys(D.landmarks).filter(function (id) { var r = D.landmarks[id]; return !f || (r.name + " " + D.cities[r.city].n).toLowerCase().indexOf(f) >= 0; })
+      .sort(function (a, b) { return D.landmarks[a].name.localeCompare(D.landmarks[b].name); });
+  }
+  function paintSheet() {
+    var ids = matches(), per = 48, pages = Math.max(1, Math.ceil(ids.length / per)); page = Math.min(page, pages - 1);
+    $("count").textContent = ids.length + " landmarks · page " + (page + 1) + " of " + pages; $("back").disabled = !page; $("more").disabled = page >= pages - 1;
+    var grid = $("grid"); grid.textContent = "";
+    ids.slice(page * per, page * per + per).forEach(function (id) {
+      var r = D.landmarks[id], b = document.createElement("button"), c = document.createElement("canvas"); c.width = 168 * d; c.height = 150 * d; c.style.width = "168px"; c.style.height = "150px";
+      var x = c.getContext("2d"); x.setTransform(d, 0, 0, d, 0, 0);
+      I.draw(x, { marks: [{ id: id, rec: r, x: 0, y: 0, f: 1, rect: r.bounds }], blocks: [] }, { x: 4, y: 4, w: 160, h: 142 }, assets, 1.6);
+      b.appendChild(c); b.appendChild(document.createTextNode(r.name)); b.dataset.id = id;
+      b.onclick = function () { $("place").value = r.mode === "standalone" ? "solo:" + id : r.city; $("zoom").value = 6; $("all").click(); };
+      grid.appendChild(b);
+    });
+  }
+  $("all").onclick = function () { sheet = !sheet; this.setAttribute("aria-pressed", sheet); $("stage").hidden = sheet; $("sheet").hidden = !sheet; if (sheet) paintSheet(); else draw(); };
+  $("find").oninput = function () { page = 0; paintSheet(); };
+  $("back").onclick = function () { page--; paintSheet(); }; $("more").onclick = function () { page++; paintSheet(); };
+  // ---- character
   var rig = window.CharacterRig.create($("rig"), {});
   document.querySelectorAll("button[data-state]").forEach(function (b) { b.onclick = function () { rig.setState(b.dataset.state); }; });
   $("flip").onclick = function () { facing = -facing; rig.setFacing(facing); };
   $("still").onchange = function () { var st = rig.get().state; rig.destroy(); rig = window.CharacterRig.create($("rig"), { reduced: this.checked ? true : null }); rig.setState(st); rig.setFacing(facing); };
   $("roll").onclick = function () { $("seed").value = (Math.random() * 1e6) | 0; draw(); };
-  $("all").onclick = function () { sheet = !sheet; this.setAttribute("aria-pressed", sheet); draw(); };
-  ["hero", "tier", "seed", "zoom", "frame", "anchors"].forEach(function (k) { $(k).addEventListener("input", draw); });
-  addEventListener("resize", draw); draw();
-  window.__lab = { draw: draw, last: function () { return last; }, rig: function () { return rig.get(); } };
+  ["place", "seed", "zoom", "frame"].forEach(function (k) { $(k).addEventListener("input", draw); });
+  addEventListener("resize", function () { if (!sheet) draw(); }); draw();
+  window.__lab = { draw: draw, last: function () { return last; }, pending: function () { return pending; }, retheme: function () { Th.read(); if (sheet) paintSheet(); else draw(); }, rig: function () { return rig.get(); } };
 })();
 </script>
 </body>

@@ -1,27 +1,84 @@
-const assert = require("assert"), I = require("../lab/iso-city.js"), H = require("../lab/landmarks-iso.js");
+const assert = require("assert"), fs = require("fs"), path = require("path"), I = require("../lab/iso-city.js"), Th = require("../lab/iso-theme.js"), D = require("../lab/landmarks-iso.js"), BASE = require("../lab/landmarks-base.js");
+const roster = require("../lab/landmark-roster.json"), W = require("../lab/iso-wonders.js");
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
-// ground rotation: turning a footprint keeps it a rotated rectangle on the ground, never a screen-space shear
+const lab = f => path.join(__dirname, "..", "lab", f), L = D.landmarks, C = D.cities;
+// projection turns on the ground
 const p = I.project3D(10, 0, 5, Math.PI / 2, 100, 200);
-ok(Math.abs(p[0] - (100 - 10 * I.ISO_X)) < 1e-9 && Math.abs(p[1] - (200 + 5 - 5)) < 1e-9, "project3D rotates in ground space");
+ok(Math.abs(p[0] - (100 - 10 * I.ISO_X)) < 1e-9 && Math.abs(p[1] - 200) < 1e-9, "project3D rotates in ground space");
 ok(I.mulberry32(7)() === I.mulberry32(7)(), "seeded");
-ok(Object.keys(H).length === 57, "57 heroes: 34 world, 22 French, and the Eiffel Tower");
-ok(Object.values(H).every(h => h.faces.every(f => f.t === "slate" || f.t === "parch")) && Object.keys(I.TONES).join() === "slate,parch", "one palette");
-for (const [id, h] of Object.entries(H)) {
-  ok(h.faces.length && h.faces.every(f => f.v.every(i => h.vertices[i])), id + " faces point at vertices");
-  ok(["front", "rear", "left", "right", "approach"].every(k => h.anchors[k]), id + " anchors");
-  for (const tier of [1, 2, 3]) for (let seed = 1; seed <= 60; seed++) {
-    const c = I.cluster({ seed, tier, hero: h }), b = c.buildings;
-    assert.ok(c.clean && b.length === I.TIERS[tier].count && b.length >= 5 && b.length <= 10, id + " count " + seed);
-    b.forEach((x, i) => {
-      assert.ok(I.rectDistance(x.x, x.y, h.footprint.w, h.footprint.d, h.yaw) >= I.radius(x) + I.GAP - 0.02, id + " hero overlap " + seed);
-      b.slice(i + 1).forEach(y => assert.ok(Math.hypot(x.x - y.x, x.y - y.y) >= I.radius(x) + I.radius(y) + I.GAP - 0.02, id + " overlap " + seed));
-      assert.ok(!I.covers(x, h), id + " a building hides the landmark " + seed);
-      assert.ok(x.core ? x.yaw === 0 : Math.abs(x.yaw) <= 1.4, "yaw " + seed);
+const g = I.ground(...I.project3D(37, -12, 0, 0, 0, 0)); ok(Math.abs(g[0] - 37) < 1e-9 && Math.abs(g[1] + 12) < 1e-9, "ground() undoes project3D");
+
+// one record per landmark, one placement mode
+const ids = Object.keys(L); ok(ids.length === 1077, "1077 landmarks: " + ids.length);
+ok(ids.every(i => ["core", "satellite", "standalone"].includes(L[i].mode)), "one mode each");
+ok(new Set(ids.map(i => L[i].name + "|" + L[i].lat.toFixed(3) + "|" + L[i].lng.toFixed(3))).size === ids.length, "no repeated record");
+ok(!ids.some(i => /\(plaza level\)|\(tower W5\)/.test(L[i].name)), "variants merged");
+ok(ids.every(i => L[i].mode === "standalone" ? L[i].km > 35 : L[i].km <= 35), "standalone only beyond 35 km");
+ok(ids.every(i => L[i].mode !== "core" || L[i].km < 6) && ids.every(i => L[i].mode !== "satellite" || (L[i].km >= 6 && L[i].km <= 35)), "core under 6 km, satellite 6 to 35");
+ok(["agra-taj-mahal", "mont-saint-michel-abbey", "chambord-chateau", "base:Stonehenge", "base:Pont du Gard", "base:Millau Viaduct"].every(i => L[i] && L[i].mode === "standalone"), "the named standalones");
+ok(L["versailles-palace"].mode === "satellite", "Versailles is a satellite");
+ok(ids.filter(i => !i.startsWith("base:")).every(i => L[i].img && L[i].footprint && L[i].anchors && fs.existsSync(lab("landmarks/" + i + ".webp"))) && ids.filter(i => i.startsWith("base:")).every(i => BASE[i] && L[i].vector), "every landmark has a sprite or a vector shape");
+ok(Object.keys(BASE).length === 23, "23 baseline keeps");
+
+// street grid yaw: only with agreement >= 0.35, >= 4 measured, >= 3 in the core
+const cities = Object.keys(C), rules = roster.cities;
+for (const id of Object.keys(rules)) { const r = rules[id]; if (r.yaw) ok(r.agree >= 0.35 && r.measured >= 4 && r.core >= 3, id + " has a grid it should not"); }
+const turned = Object.keys(rules).filter(i => rules[i].yaw); ok(turned.length > 15, "cities with a grid: " + turned.length);
+ok(rules["c-fr-paris"].yaw === 0 && rules["c-it-rome"].yaw === 0, "no real grid, yaw 0");
+ok(rules["c-us-new-york-city"].yaw !== 0 && rules["c-us-chicago"].yaw === -1, "grids that exist are kept");
+const prof = id => I.profile(D, id);
+ok(Math.abs(prof("c-us-new-york-city").yaw * 180 / Math.PI - rules["c-us-new-york-city"].yaw) < 1e-6, "profile carries the yaw");
+ok(Object.keys(rules).every(i => !L || prof(i).yaw === 0 || rules[i].yaw !== 0), "profile never invents a grid");
+
+// skyline: high-rise cities tall, low-rise capitals low
+const med = id => { const p = prof(id); return (p.h[0] + p.h[1]) / 2; };
+ok(prof("c-us-new-york-city").skyline === "high-rise" && prof("c-fr-paris").skyline === "low-rise" && prof("c-gb-london").skyline === "low-rise", "skylines");
+ok(med("c-us-new-york-city") > med("c-fr-paris") * 1.5 && med("c-jp-tokyo") > med("c-it-rome") * 1.5, "high-rise blocks stand taller than low-rise");
+ok(prof("c-fr-paris").crowns.includes("courtyard") && !prof("c-us-new-york-city").crowns.includes("courtyard"), "regional crowns");
+ok(prof("c-us-new-york-city").count > prof("c-it-rome").count, "building count follows landmark count");
+
+// the zero-landmark cities: size and sprawl only, no monuments
+const none = cities.filter(i => !I.rank(D, i).length && !Object.keys(L).some(k => L[k].city === i && L[k].mode !== "standalone"));
+ok(none.length === 743 - Object.keys(rules).length && none.length === 589, "589 cities with no landmark: " + none.length);
+for (const id of none) { const sc = I.scene({ data: D, city: id, seed: 1, zoom: 4 }); assert.ok(sc.marks.length === 0 && sc.kind === "plain" && sc.profile.source === "population" && sc.profile.yaw === 0, id); }
+n++;
+const cnt = t => cities.filter(i => none.includes(i) && C[i].t === t).slice(0, 1).map(i => I.scene({ data: D, city: i, seed: 4, zoom: 4 }));
+const big = cnt(1)[0], small = cnt(4)[0];
+ok(big.blocks.length > small.blocks.length * 2 && Math.max(...big.blocks.map(b => b.h)) > Math.max(...small.blocks.map(b => b.h)), "bigger cities sprawl and rise more");
+
+// layout: nothing overlaps, nothing in front of a landmark, satellites keep clear, same seed same city
+const sample = ["c-fr-paris", "c-us-new-york-city", "c-gb-london", "c-jp-tokyo", "c-us-chicago", "c-au-sydney", "c-eg-cairo", "c-it-rome", "c-gr-athens", "c-ca-halifax", "c-ru-moscow", "c-tr-istanbul"].filter(i => C[i]);
+for (const id of sample) for (const seed of [1, 2, 3, 9, 42]) for (const [zoom, narrow] of [[6, false], [5, false], [5, true]]) {
+  const sc = I.scene({ data: D, city: id, seed, zoom, narrow });
+  sc.blocks.forEach((a, i) => {
+    sc.blocks.slice(i + 1).forEach(b => assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= I.radius(a) + I.radius(b) + I.GAP - 0.02, id + " blocks overlap"));
+    sc.marks.forEach(m => {
+      assert.ok(I.rectDistance(a.x - m.x, a.y - m.y, m.rec.footprint.w * m.f, m.rec.footprint.d * m.f, m.rec.yaw) >= I.radius(a) + I.GAP - 0.05, id + " on a footprint");
+      assert.ok(!(a.x + a.y >= m.x + m.y - I.radius(a) && I.hits(I.blockRect(a), m.rect, 2)), id + " in front of " + m.id);
+      if (m.satellite) assert.ok(Math.hypot(a.x - m.x, a.y - m.y) >= 90, id + " crowds a satellite");
     });
-    n++;
-  }
+    assert.ok(a.core ? Math.abs(a.yaw - sc.profile.yaw) < 1e-3 : Math.abs(a.yaw - sc.profile.yaw) <= 0.9 + 1e-3, id + " yaw");
+  });
+  sc.marks.forEach((a, i) => sc.marks.slice(i + 1).forEach(b => assert.ok(!I.hits(a.rect, b.rect, I.GAP - 0.01), id + " landmarks overlap: " + a.id + " " + b.id)));
+  n++;
 }
-const sig = s => JSON.stringify(I.cluster({ seed: s, tier: 3, hero: H["big-ben"] }));
-ok(sig(5) === sig(5) && new Set(Array.from({ length: 50 }, (_, i) => sig(i))).size === 50, "repeatable, and every re-roll differs");
-ok(I.lod(1) === "none" && I.lod(3) === "hero" && I.lod(5) === "full", "zoom gating");
+const sig = (s, z) => JSON.stringify(I.scene({ data: D, city: "c-us-new-york-city", seed: s, zoom: z || 4 }));
+ok(sig(5) === sig(5) && new Set(Array.from({ length: 40 }, (_, i) => sig(i))).size === 40, "repeatable, and every re-roll differs");
+const pos = s => JSON.stringify(I.scene({ data: D, city: "c-us-new-york-city", seed: s, zoom: 6 }).marks.map(m => [m.id, m.x, m.y]));
+ok(pos(1) === pos(77), "landmarks stay at their real places when the seed changes");
+const only = I.scene({ data: D, solo: "agra-taj-mahal", zoom: 4 }); ok(only.kind === "standalone" && only.blocks.length === 0 && only.marks.length === 1, "standalone has no city grid");
+
+// zoom and viewport density
+ok(I.shown(1, 69) === 0 && I.shown(2, 69) === 1 && I.shown(3, 69) === 4 && I.shown(6, 69) === 69 && I.shown(5, 69, true) < I.shown(5, 69, false), "zoom gating");
+const wide = I.scene({ data: D, city: "c-us-new-york-city", seed: 1, zoom: 4, narrow: false }), tight = I.scene({ data: D, city: "c-us-new-york-city", seed: 1, zoom: 4, narrow: true });
+ok(tight.blocks.length < wide.blocks.length && tight.marks.length < wide.marks.length, "1024x600 thins the filler and the landmarks");
+ok(I.scene({ data: D, city: "c-us-new-york-city", seed: 1, zoom: 1 }).marks.length === 0, "nothing at zoom 1");
+
+// theme: no colour literals in the engine; changing a token changes every palette
+for (const f of ["iso-city.js", "iso-wonders.js"]) ok(!/#[0-9a-fA-F]{3,8}\b/.test(fs.readFileSync(lab(f), "utf8")), f + " has no colour literals");
+const css = fs.readFileSync(lab("iso-theme.css"), "utf8");
+for (const [k, v] of Object.entries({ top: "#F4EFE2", lit: "#E6DEC8", side: "#334155", shade: "#1E293B", ink: "#0F172A", teal: "#2DD4BF", amber: "#F59E0B", alert: "#EF4444" })) ok(css.includes("--iso-" + k + ": " + v), "token " + k);
+ok(Object.entries(Th.tokens).every(([k, v]) => k === "bg" || css.toUpperCase().includes(v.toUpperCase())), "defaults match the css");
+const was = { ...Th.tokens }, before = JSON.stringify(Th.ramp()); Th.set({ top: "#FFFFFF" }); ok(JSON.stringify(Th.ramp()) !== before && Th.ramp()[255].join() === "255,255,255", "ramp follows the tokens"); Th.set(was);
+ok(Object.values(W.materials).every(m => m.every(t => ["top", "lit", "side", "shade"].includes(t))), "wonders use token names");
 console.log("iso-city: " + n + " checks passed");

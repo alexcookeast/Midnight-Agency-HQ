@@ -8,11 +8,12 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
     const tag = w + ": ", ctx = await browser.newContext({ viewport: { width: w, height: h }, serviceWorkers: "block" }), page = await ctx.newPage(), errors = [];
     page.on("pageerror", e => errors.push(e.message));
     // lab
-    await page.goto(base + "/lab/iso-city-lab.html?hero=big-ben&seed=3");
+    await page.goto(base + "/lab/iso-city-lab.html?place=c-gb-london&seed=3&zoom=5");
     const sig = () => page.evaluate(() => JSON.stringify(__lab.last()));
     const a = await sig(); await page.click("#roll"); ok(a !== await sig(), tag + "Randomize makes a new layout");
     await page.fill("#seed", "3"); await page.dispatchEvent("#seed", "input"); ok(a === await sig(), tag + "a seed brings its layout back");
     await page.locator("#zoom").fill("1"); ok((await page.textContent("#info")).includes("Hidden"), tag + "zoom gate");
+    await page.click("#cast summary");
     for (const s of ["walk", "scan", "caught", "idle"]) { await page.click(`[data-state=${s}]`); ok((await page.evaluate(() => __lab.rig())).state === s, tag + s); }
     await page.click("#flip"); ok((await page.evaluate(() => __lab.rig())).facing === -1, tag + "facing flips");
     await page.emulateMedia({ reducedMotion: "reduce" }); await page.click("[data-state=walk]");

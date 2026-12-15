@@ -26,7 +26,7 @@ FLOOR = {"golden-gate": "sf-golden-gate-bridge", "empire-state": "empire-state-b
          "marina-bay-sands": "singapore-marina-bay-sands", "sagrada-familia": "barcelona-sagrada-familia", "flatiron": "flatiron-building",
          "transamerica": "sf-transamerica-pyramid", "hagia-sophia": "istanbul-hagia-sophia", "st-peters": "vatican-st-peters-basilica",
          "versailles": "versailles-palace", "mont-saint-michel": "mont-saint-michel-abbey", "chambord": "chambord-chateau"}
-FAR_KM, CORE_KM = 35, 5
+FAR_KM, CORE_KM = 35, 6      # core < 6 km, satellite 6-35 km, standalone beyond
 LOW_BY_SPEC = {"Paris", "Rome", "London", "Athens"}      # named in the spec as low-rise, whatever the catalog's towers say
 # baseline models the catalog lacks: name -> (lat, lng, approximate published height in m)
 KEPT = {"Arc de Triomphe": (48.874, 2.295, 50), "Château de Gordes": (43.912, 5.200, 25), "Elizabeth Tower (Big Ben)": (51.501, -0.125, 96),
@@ -76,7 +76,7 @@ def main():
         if not path.startswith(repo + os.sep): continue
         d, cid = min((bake.km(c["la"], c["lo"], L["lat"], L["lng"]), c["id"]) for c in cities.values())
         rows[L["id"]] = {"id": L["id"], "name": L["name"], "type": M.get("type", ""), "tags": set(M.get("tags", [])), "wd": "wikidata" in L,
-                         "city": cid, "km": d, "bearing": L.get("bearing", 0), "lat": L["lat"], "lng": L["lng"]}
+                         "city": cid, "km": d, "wdid": L.get("wikidata"), "bearing": L.get("bearing", 0), "lat": L["lat"], "lng": L["lng"]}
         jobs.append((L["id"], path, L.get("bearing", 0)))
     with mp.Pool() as pool:
         for ident, h, v in pool.imap_unordered(measure, jobs, chunksize=8): rows[ident].update(h=h, wall=v)
@@ -96,6 +96,15 @@ def main():
                              "h": h, "wall": 0j, "lat": la, "lng": lo}
     floor |= {"base:" + n for n in kept_floor}
     picked = {i for i, r in rows.items() if keep(r)}
+    # one record per landmark: same Wikidata item within 1 km, or "<name> (variant)" beside "<name>"
+    merged = []
+    for i in sorted(picked, key=lambda i: (i not in floor, len(rows[i]["name"]), i)):
+        r = rows[i]
+        base = lambda n: n.split(" (")[0].strip().lower()
+        twin = next((q for q in merged if bake.km(r["lat"], r["lng"], q["lat"], q["lng"]) < 1 and
+                     ((r.get("wdid") and r.get("wdid") == q.get("wdid")) or (base(r["name"]) == base(q["name"]) and ("(" in r["name"]) != ("(" in q["name"])))), None)
+        if twin: picked.discard(i); print("merged", r["name"], "into", twin["name"])
+        else: merged.append(r)
     by_city = {}
     for r in rows.values():
         if r["km"] <= FAR_KM: by_city.setdefault(r["city"], []).append(r)
@@ -113,23 +122,24 @@ def main():
     single = {c: rs for c, rs in chosen.items() if len(rs) == 1}
     multi = {c: rs for c, rs in chosen.items() if len(rs) > 1}
     name = lambda c: cities[c]["n"] + " (" + cities[c]["c"] + ")"
-    where = lambda r: "core" if r["km"] <= CORE_KM else "edge %d km" % round(r["km"])
+    where = lambda r: "core" if r["km"] < CORE_KM else "edge %d km" % round(r["km"])
 
     stats = []
     for c, rs in sorted(multi.items(), key=lambda kv: (-len(kv[1]), cities[kv[0]]["n"])):
-        core = [r for r in rs if r["km"] <= CORE_KM]
-        every = [r for r in by_city[c] if r["km"] <= CORE_KM] or by_city[c]     # filler still tells us the street grid
+        core = [r for r in rs if r["km"] < CORE_KM]
+        every = [r for r in by_city[c] if r["km"] < CORE_KM]     # filler still tells us the street grid; satellites never do
         walls = [r["wall"] for r in every if abs(r["wall"]) > 0.3]
         yaw, agree = grid(walls) if len(walls) >= 4 else (0.0, 0.0)          # one or two buildings do not make a street grid
+        use = round(yaw) if agree >= 0.35 and len(walls) >= 4 and len(core) >= 3 else 0
         bys = [complex(math.cos(4 * math.radians(r["bearing"])), math.sin(4 * math.radians(r["bearing"]))) for r in every if r["bearing"]]
         byaw, bagree = grid(bys)
-        env, med, tall = envelope(every)
+        env, med, tall = envelope(every or by_city[c])
         if cities[c]["n"] in LOW_BY_SPEC: env = "low-rise (spec)"
         top = max(rs, key=lambda r: r["h"])
-        stats.append({"city": c, "n": len(rs), "core": len(core), "yaw": round(yaw), "agree": round(agree, 2), "byaw": round(byaw), "bagree": round(bagree, 2),
+        stats.append({"city": c, "n": len(rs), "core": len(core), "yaw": round(yaw), "use": use, "measured": len(walls), "agree": round(agree, 2), "byaw": round(byaw), "bagree": round(bagree, 2),
                       "env": env, "med": round(med), "tall": round(100 * tall), "top": top["name"], "toph": round(top["h"])})
 
-    out = ["# Landmark audit (nothing baked yet)", "",
+    out = ["# Landmark audit", "",
            "Source: github.com/alexwohlbruck/landmarks (CC0 models; placements (c) OpenStreetMap contributors, ODbL). Regenerate with `scripts/audit-landmarks.py`.", "",
            "| | count |", "|---|---|",
            "| Catalog placements read | %d |" % (len(rows) - len(kept_floor)), "| Picked, including the baseline keeps | %d |" % len(picked),
@@ -155,15 +165,26 @@ def main():
     for r in far: out.append("| %s | %s | %d |" % (r["name"], name(r["city"]), round(r["km"])))
     out += ["", "## Satellite landmarks in the picks (6 to 35 km out, true offset, no dense blocks)", "", "| City | Landmarks |", "|---|---|"]
     for c, rs in sorted(chosen.items(), key=lambda kv: cities[kv[0]]["n"]):
-        edge = [r for r in rs if r["km"] > CORE_KM]
+        edge = [r for r in rs if r["km"] >= CORE_KM]
         if edge: out.append("| %s | %s |" % (name(c), ", ".join("%s (%d km)" % (r["name"], round(r["km"])) for r in sorted(edge, key=lambda r: r["km"]))))
     open(os.path.join(ROOT, "docs", "landmark-audit.md"), "w", encoding="utf-8").write("\n".join(out) + "\n")
-    json.dump({"picked": sorted(picked), "floorKept": kept_floor, "cities": {s["city"]: {"yaw": s["yaw"] if s["agree"] >= 0.35 else 0, "skyline": s["env"]} for s in stats}},
-              open(os.path.join(ROOT, "lab", "landmark-roster.json"), "w"), separators=(",", ":"))
+    remote_ids = {r["id"] for r in far}
+    records = {}
+    for i in sorted(picked):
+        r = rows[i]; city = cities[r["city"]]
+        mode = "standalone" if i in remote_ids else "core" if r["km"] < CORE_KM else "satellite"
+        east = 111 * (((r["lng"] - city["lo"] + 180) % 360) - 180) * math.cos(math.radians(city["la"])); north = 111 * (r["lat"] - city["la"])
+        records[i] = {"name": r["name"], "city": r["city"], "mode": mode, "km": round(r["km"], 2), "e": round(east, 3), "n": round(north, 3),
+                      "h": round(r["h"]), "type": r["type"], "lat": round(r["lat"], 5), "lng": round(r["lng"], 5)}
+    rules = {s["city"]: {"yaw": s["use"], "measuredYaw": s["yaw"], "agree": s["agree"], "measured": s["measured"], "core": s["core"],
+                         "skyline": s["env"].split(" ")[0], "med": s["med"]} for s in stats}
+    for c, rs in single.items():
+        env, med, _ = envelope(rs); rules[c] = {"yaw": 0, "skyline": "low-rise" if cities[c]["n"] in LOW_BY_SPEC else env, "med": round(med), "core": sum(r["km"] < CORE_KM for r in rs)}
+    json.dump({"landmarks": records, "cities": rules}, open(os.path.join(ROOT, "lab", "landmark-roster.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print("\n".join(out[4:21]))
     for s in stats:
         if cities[s["city"]]["n"] in LOW_BY_SPEC | {"Sydney", "Cairo", "Washington D.C.", "Halifax"}: print(">>", name(s["city"]), s["n"], s["core"], s["yaw"], s["agree"], s["env"])
-    print("town", len(town), "satellite", sum(r["km"] > CORE_KM for rs in chosen.values() for r in rs))
+    print("town", len(town), "satellite", sum(r["km"] >= CORE_KM for rs in chosen.values() for r in rs))
     for n in ["Palace of Versailles", "Taj Mahal", "Stonehenge", "Mont-Saint-Michel Abbey", "Leaning Tower of Pisa", "Taipei 101"]:
         print([(r["name"], name(r["city"]), round(r["km"]), r["id"] in picked) for r in rows.values() if r["name"].startswith(n)][:3])
     for s in stats[:30]: print(name(s["city"]), s["n"], s["yaw"], s["agree"], s["byaw"], s["bagree"], s["env"], s["med"], s["tall"], s["top"], s["toph"])
