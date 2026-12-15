@@ -1,7 +1,7 @@
 /* Midnight Agency - isometric city clusters on the live map (Wave 32). Needs iso-theme.js and iso-city.js; map-fx.js calls it.
  * Data: data/iso-clusters.json (geometry for the landmarks the map draws) + assets/landmarks/*.webp (tone-level sprites, recoloured here from
  * the theme tokens, so a palette change needs no new art). Everything is local; if anything fails to load the map keeps its flat skylines.
- * Pure helpers (expand, zoomStep, cityIdFor, build, targetWidth) work in Node for tests. */
+ * Pure helpers (expand, zoomStep, cityIdFor, build, unitScale) work in Node for tests. */
 (function (g) {
   "use strict";
   var node = typeof module === "object" && module.exports, I = node ? require("./iso-city.js") : g.IsoCity, Th = node ? require("./iso-theme.js") : g.IsoTheme;
@@ -31,7 +31,10 @@
     return best;
   }
   // how wide a cluster is drawn on screen, in css px
-  function targetWidth(tier, chosen) { return tier === "desk" ? (chosen ? 200 : 110) : (chosen ? 150 : 90); }
+  // Wave 33: ONE world scale. Every cluster and every standalone site is painted at the same css-px-per-engine-unit, so a landmark is the same size
+  // next to its neighbouring blocks wherever it stands. Only a gentle zoom damp (0.9 zoomed out .. 1.1 zoomed right in) varies it - never per-cluster fitting.
+  function zoomDamp(viewW) { var w = Math.max(10, Math.min(260, Number(viewW) || 130)); return 0.9 + 0.2 * (1 - Math.log(w / 10) / Math.log(26)); }
+  function unitScale(tier, viewW) { return (tier === "desk" ? 0.4 : 0.32) * zoomDamp(viewW == null ? 60 : viewW); }
   function hash32(str) { var h = 2166136261; str = String(str); for (var i = 0; i < str.length; i += 1) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 
   // ---- loading (all optional: failure leaves the old flat skylines in place)
@@ -90,7 +93,7 @@
     });
     return { w: 2 * Math.max(Math.abs(b.x0), Math.abs(b.x1)), h: b.y1 - b.y0, missing: missing };
   }
-  var api = { expand: expand, build: build, zoomStep: zoomStep, cityIdFor: cityIdFor, targetWidth: targetWidth, hash32: hash32, load: load, ready: ready, data: data, rows: function () { return state.rows; }, standalones: standalones,
+  var api = { expand: expand, build: build, zoomStep: zoomStep, cityIdFor: cityIdFor, unitScale: unitScale, zoomDamp: zoomDamp, hash32: hash32, load: load, ready: ready, data: data, rows: function () { return state.rows; }, standalones: standalones,
     scene: scene, paint: paint, sprite: sprite, onSprite: onSprite, retheme: retheme, failed: function () { return state.failed; }, _set: function (raw, rows) { state.raw = raw; state.rows = rows; state.data = null; } };
   if (node) module.exports = api; else g.IsoLive = api;
 })(typeof window !== "undefined" ? window : globalThis);

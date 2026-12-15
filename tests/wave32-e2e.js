@@ -33,6 +33,9 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; }; const shots = process.en
     ok(r.w >= 60 && r.w <= 420, tag + "cluster is " + Math.round(r.w) + "px wide, readable and not crowding");
     if (vp.width === 1280) ok(r.imgs >= 3 && r.polys >= 20, tag + "desk shows landmarks + blocks (" + r.imgs + " images, " + r.polys + " faces)");
     const css = fs.readFileSync(path.join(root, "css/iso-theme.css"), "utf8"); ok(/\.iso-top/.test(css) && /\.cm-iso/.test(css), tag + "map colours live in iso-theme.css");
+    // Wave 33: one world scale - every cluster group is drawn with the very same scale
+    const sc = await page.evaluate(() => [...new Set([...document.querySelectorAll(".cm-fx-city > g > g.cm-iso")].map(g => (g.getAttribute("transform").match(/scale\(([^)]+)\)/) || [])[1]))]);
+    ok(sc.length === 1 && +sc[0] > 0, tag + "all clusters share one world scale (" + sc.join(",") + ")");
     if (shots) await page.screenshot({ path: shots + "/w32-sel-" + vp.width + ".png" });
     // tapping through: clicking a cluster must hit the map pin / country, not the art
     const hit = await page.evaluate(() => { const g = document.querySelector(".cm-fx-city > g > g.cm-iso"), b = g.getBoundingClientRect(), e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !e || !e.closest(".cm-fx-city"); });
@@ -51,6 +54,8 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; }; const shots = process.en
     await page.evaluate(() => { MidnightAgencyConfig.writePlayer({ onboarded: true }); const l = document.getElementById("layer"); if (l) l.innerHTML = ""; document.querySelectorAll(".ring,#callVeil").forEach(e => e.remove()); __desk.setStage("map"); __desk.render(); });
     await page.waitForFunction(() => window.IsoLive && IsoLive.ready(), null, { timeout: 8000 });
     const s = await page.evaluate(async () => { const a = IsoLive.standalones(); const t = a.find(x => /stonehenge/i.test(x.id)) || a[0]; __desk.map().focusRegion(t.lat, t.lon, 20); await new Promise(r => setTimeout(r, 1200)); return { n: a.length, drawn: document.querySelectorAll('.cm-fx-city > g > g[id^="cm-iso-"]').length }; });
+    const so = await page.evaluate(() => { const all = [...document.querySelectorAll('.cm-fx-city > g > g[id^="cm-iso-"]')].map(g => (g.getAttribute("transform").match(/scale\(([^)]+)\)/) || [])[1]); return [...new Set(all)]; });
+    ok(so.length === 1, "standalone sites use the same world scale as city clusters (" + so.join(",") + ")");
     ok(s.n >= 30 && s.drawn >= 1, "standalone landmarks draw when zoomed in (" + s.drawn + " of " + s.n + ")");
     await ctx.close(); }
   // budget

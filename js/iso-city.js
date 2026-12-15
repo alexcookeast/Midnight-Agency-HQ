@@ -40,17 +40,17 @@
   }
   // on-screen height from real height: a log scale, so towers stand tall without flattening everything else
   function shownHeight(h) { return clamp(24 + 20 * Math.log2(Math.max(h, 15) / 15), 24, 132); }
-  function sizeOf(r, alone) {
+  // One size rule for every landmark - in a cluster, alone in a city, or standalone out in the countryside. No boost for being alone (Wave 33).
+  function sizeOf(r) {
     var w = r.bounds.x1 - r.bounds.x0, h = r.bounds.y1 - r.bounds.y0;
-    var f = Math.max(Math.min(shownHeight(r.h) / h, 120 / w), Math.min(44 / w, 150 / h));
-    return Math.min(1, alone ? Math.max(f, 0.85) : f);
+    return Math.min(1, Math.max(Math.min(shownHeight(r.h) / h, 120 / w), Math.min(44 / w, 150 / h)));
   }
   function screenRect(r, x, y, f) { var p = project3D(x, y, 0, 0, 0, 0), b = r.bounds; return { x0: p[0] + b.x0 * f, y0: p[1] + b.y0 * f, x1: p[0] + b.x1 * f, y1: p[1] + b.y1 * f }; }
   // real offsets, core at true scale and the satellite ring drawn in closer; then nudged, in order of prominence, until none overlap
   function placeLandmarks(data, ids) {
     var placed = [];
     ids.forEach(function (id) {
-      var r = data.landmarks[id], f = sizeOf(r, ids.length === 1);
+      var r = data.landmarks[id], f = sizeOf(r);
       var km = Math.hypot(r.e, r.n), reach = km < 6 ? km * 45 : 270 + (km - 6) * 6, k = km ? reach / km : 0;
       var want = project3D(r.e * k, -r.n * k, 0, 0, 0, 0), at, rect;
       for (var ring = 0; ; ring++) {
@@ -119,7 +119,7 @@
     var data = o.data, zoom = o.zoom == null ? 4 : o.zoom;
     if (o.solo) {
       var r = data.landmarks[o.solo];
-      return { kind: "standalone", marks: zoom < 2 ? [] : [{ id: o.solo, rec: r, x: 0, y: 0, f: 1, rect: screenRect(r, 0, 0, 1) }], blocks: [], total: 1, profile: null, plinth: zoom >= 2 };
+      return { kind: "standalone", marks: zoom < 2 ? [] : [{ id: o.solo, rec: r, x: 0, y: 0, f: sizeOf(r), rect: screenRect(r, 0, 0, sizeOf(r)) }], blocks: [], total: 1, profile: null, plinth: zoom >= 2 };
     }
     var ids = rank(data, o.city), all = placeLandmarks(data, ids), marks = all.slice(0, shown(zoom, all.length, o.narrow)), pro = profile(data, o.city);
     var count = zoom < 3 ? 0 : Math.max(3, Math.round(pro.count * (o.narrow ? 0.65 : 1)));

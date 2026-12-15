@@ -327,12 +327,12 @@
       });
     }
     // One isometric cluster at map point xy. Drawn once, then repeated by reference in the other two world copies. Returns false if it could not be drawn.
-    function cluster(gid, scn, xy, upx, chosen, cls) {
+    function cluster(gid, scn, xy, upx, cls, vw) {
       var first = null, k = 1;
       var ok = fx.city.copies.every(function (copy, ci) {
         if (ci === 0) {
           var g = s("g", { id: gid, "class": "cm-lm cm-iso" + cls }, copy), res = IL.paint(g, scn, s); if (!res) { g.remove(); return false; }
-          k = Math.min(IL.targetWidth(cur.tier, chosen) / res.w, 1.3); first = g;
+          k = IL.unitScale(cur.tier, vw); first = g;
           g.setAttribute("transform", "translate(" + xy[0].toFixed(2) + " " + (xy[1] - upx * 20).toFixed(2) + ") scale(" + (upx * k).toFixed(5) + ")");
           s("path", { d: "M" + (-res.w / 2).toFixed(1) + " 0 H" + (res.w / 2).toFixed(1), "class": "cm-iso-ground" }, g);
           if (res.missing) spriteTick += 0;                                   // sprites still loading: onSprite redraws when they land
@@ -358,10 +358,10 @@
         var p = WF.findPlace(id); if (!p) return;
         var xy = G.project(p.lon, p.lat), cls = id === sel ? " sel" : route.indexOf(id) !== -1 ? " route" : "", cid = iso ? IL.cityIdFor(p, IL.rows(), IL.data()) : null;
         var scn = cid && IL.scene({ cityId: cid, zoom: IL.zoomStep(v.w), narrow: cur.tier !== "desk" });
-        if (!scn || !cluster("cm-iso-" + id, scn, xy, upx, id === sel, cls)) { fx.city.copies.forEach(function (c) { var bad = c.querySelector("#cm-iso-" + id); if (bad) bad.remove(); }); badge(id, p, xy, upx, px, sel, route); }
+        if (!scn || !cluster("cm-iso-" + id, scn, xy, upx, cls, v.w)) { fx.city.copies.forEach(function (c) { var bad = c.querySelector("#cm-iso-" + id); if (bad) bad.remove(); }); badge(id, p, xy, upx, px, sel, route); }
       });
       solos.forEach(function (a) {
-        var scn = IL.scene({ solo: a.id, zoom: Math.max(3, IL.zoomStep(v.w)) }); if (scn) cluster("cm-iso-" + a.id.replace(/[^A-Za-z0-9_-]/g, "_"), scn, G.project(a.lon, a.lat), upx, false, "");
+        var scn = IL.scene({ solo: a.id, zoom: Math.max(3, IL.zoomStep(v.w)) }); if (scn) cluster("cm-iso-" + a.id.replace(/[^A-Za-z0-9_-]/g, "_"), scn, G.project(a.lon, a.lat), upx, "", v.w);
       });
     }
     if (IL) {
