@@ -27,6 +27,8 @@ FLOOR = {"golden-gate": "sf-golden-gate-bridge", "empire-state": "empire-state-b
          "transamerica": "sf-transamerica-pyramid", "hagia-sophia": "istanbul-hagia-sophia", "st-peters": "vatican-st-peters-basilica",
          "versailles": "versailles-palace", "mont-saint-michel": "mont-saint-michel-abbey", "chambord": "chambord-chateau"}
 FAR_KM, CORE_KM = 35, 6      # core < 6 km, satellite 6-35 km, standalone beyond
+# venues that keep a stealable treasure (js/treasures.js): picked whatever the filter says, so the treasure has a real home on the map
+TREASURE_HOMES = {"tokyo-national-museum", "phl-liberty-bell-center", "dc-natural-history"}
 LOW_BY_SPEC = {"Paris", "Rome", "London", "Athens"}      # named in the spec as low-rise, whatever the catalog's towers say
 # baseline models the catalog lacks: name -> (lat, lng, approximate published height in m)
 KEPT = {"Arc de Triomphe": (48.874, 2.295, 50), "Château de Gordes": (43.912, 5.200, 25), "Elizabeth Tower (Big Ben)": (51.501, -0.125, 96),
@@ -83,7 +85,7 @@ def main():
     floor = {v for v in FLOOR.values() if v in rows}
 
     def keep(r):
-        if r["id"] in floor: return True
+        if r["id"] in floor or r["id"] in TREASURE_HOMES: return True
         if "las-vegas" in r["id"] or r["id"].startswith("wdw-") or r["type"] in FILLER_TYPES or r["tags"] & FILLER_TAGS: return False
         if r["type"] in ("sculpture", "fountain"): return r["wd"] and r["h"] >= 20
         return r["wd"] and (bool(r["tags"] & ICON_TAGS) or r["type"] in ("monument", "tower", "landmark") or r["h"] >= 150)

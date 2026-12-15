@@ -1,4 +1,4 @@
-const assert = require("assert"), fs = require("fs"), path = require("path"), I = require("../lab/iso-city.js"), Th = require("../lab/iso-theme.js"), D = require("../lab/landmarks-iso.js"), BASE = require("../lab/landmarks-base.js");
+const assert = require("assert"), fs = require("fs"), path = require("path"), I = require("../js/iso-city.js"), Th = require("../js/iso-theme.js"), D = require("../lab/landmarks-iso.js"), BASE = require("../lab/landmarks-base.js");
 const roster = require("../lab/landmark-roster.json"), W = require("../lab/iso-wonders.js");
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const lab = f => path.join(__dirname, "..", "lab", f), L = D.landmarks, C = D.cities;
@@ -9,7 +9,7 @@ ok(I.mulberry32(7)() === I.mulberry32(7)(), "seeded");
 const g = I.ground(...I.project3D(37, -12, 0, 0, 0, 0)); ok(Math.abs(g[0] - 37) < 1e-9 && Math.abs(g[1] + 12) < 1e-9, "ground() undoes project3D");
 
 // one record per landmark, one placement mode
-const ids = Object.keys(L); ok(ids.length === 1077, "1077 landmarks: " + ids.length);
+const ids = Object.keys(L); ok(ids.length === 1080, "1080 landmarks: " + ids.length);
 ok(ids.every(i => ["core", "satellite", "standalone"].includes(L[i].mode)), "one mode each");
 ok(new Set(ids.map(i => L[i].name + "|" + L[i].lat.toFixed(3) + "|" + L[i].lng.toFixed(3))).size === ids.length, "no repeated record");
 ok(!ids.some(i => /\(plaza level\)|\(tower W5\)/.test(L[i].name)), "variants merged");
@@ -75,8 +75,8 @@ ok(tight.blocks.length < wide.blocks.length && tight.marks.length < wide.marks.l
 ok(I.scene({ data: D, city: "c-us-new-york-city", seed: 1, zoom: 1 }).marks.length === 0, "nothing at zoom 1");
 
 // theme: no colour literals in the engine; changing a token changes every palette
-for (const f of ["iso-city.js", "iso-wonders.js"]) ok(!/#[0-9a-fA-F]{3,8}\b/.test(fs.readFileSync(lab(f), "utf8")), f + " has no colour literals");
-const css = fs.readFileSync(lab("iso-theme.css"), "utf8");
+for (const f of ["../js/iso-city.js", "iso-wonders.js"]) ok(!/#[0-9a-fA-F]{3,8}\b/.test(fs.readFileSync(lab(f), "utf8")), f + " has no colour literals");
+const css = fs.readFileSync(path.join(__dirname, "..", "css", "iso-theme.css"), "utf8");
 for (const [k, v] of Object.entries({ top: "#F4EFE2", lit: "#E6DEC8", side: "#334155", shade: "#1E293B", ink: "#0F172A", teal: "#2DD4BF", amber: "#F59E0B", alert: "#EF4444" })) ok(css.includes("--iso-" + k + ": " + v), "token " + k);
 ok(Object.entries(Th.tokens).every(([k, v]) => k === "bg" || css.toUpperCase().includes(v.toUpperCase())), "defaults match the css");
 const was = { ...Th.tokens }, before = JSON.stringify(Th.ramp()); Th.set({ top: "#FFFFFF" }); ok(JSON.stringify(Th.ramp()) !== before && Th.ramp()[255].join() === "255,255,255", "ramp follows the tokens"); Th.set(was);

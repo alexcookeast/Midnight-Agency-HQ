@@ -311,30 +311,63 @@
       });
     }
 
-    // ---- exaggerated landmark silhouettes over cities (CityHero shapes, drawn tall and simple, never tappable)
+    // ---- city clusters over the map (Wave 32): the isometric skyline from IsoLive, with the hero landmarks at their real places.
+    // Falls back to the flat Wave 22 badge for any city IsoLive cannot draw (data still loading, or not available). Never tappable.
+    var IL = global.IsoLive, spriteTick = 0, hereKey = "";
+    function badge(id, p, xy, upx, px, sel, route) {
+      var d = CH.landmarkPath(CH.landmarkFor(p)); if (!d) return;
+      var sc = (upx * px / (BADGE_R * 2)).toFixed(4), lift = (upx * (px / 2 + 22)).toFixed(3), blds = badgeBuildings(id, cur.tier, sizeTier(p));   // sit above the pin and its label
+      fx.city.copies.forEach(function (copy) {
+        var g = s("g", { "class": "cm-lm" + (id === sel ? " sel" : route.indexOf(id) !== -1 ? " route" : ""), transform: "translate(" + xy[0].toFixed(2) + " " + (xy[1] - lift).toFixed(2) + ") scale(" + sc + ")" }, copy);
+        blds.forEach(function (b) { s("rect", { x: b.x, y: b.top, width: b.w, height: b.bottom - b.top, rx: 1, "class": "cm-lm-bld" }, g); });
+        var hg = s("g", { transform: "translate(0 12) scale(.6)" }, g);       // hero landmark: standing in front, taller than every building
+        s("path", { d: d, "class": "cm-lm-shape" }, hg);
+        s("path", { d: "M-26 0 H26", "class": "cm-lm-ground" }, hg);
+        s("path", { d: "M-24 " + GROUND + " H24", "class": "cm-lm-ground" }, g);
+      });
+    }
+    // One isometric cluster at map point xy. Drawn once, then repeated by reference in the other two world copies. Returns false if it could not be drawn.
+    function cluster(gid, scn, xy, upx, chosen, cls) {
+      var first = null, k = 1;
+      var ok = fx.city.copies.every(function (copy, ci) {
+        if (ci === 0) {
+          var g = s("g", { id: gid, "class": "cm-lm cm-iso" + cls }, copy), res = IL.paint(g, scn, s); if (!res) { g.remove(); return false; }
+          k = Math.min(IL.targetWidth(cur.tier, chosen) / res.w, 1.3); first = g;
+          g.setAttribute("transform", "translate(" + xy[0].toFixed(2) + " " + (xy[1] - upx * 20).toFixed(2) + ") scale(" + (upx * k).toFixed(5) + ")");
+          s("path", { d: "M" + (-res.w / 2).toFixed(1) + " 0 H" + (res.w / 2).toFixed(1), "class": "cm-iso-ground" }, g);
+          if (res.missing) spriteTick += 0;                                   // sprites still loading: onSprite redraws when they land
+        } else s("use", { href: "#" + gid, "class": "cm-lm cm-iso" + cls }, copy);
+        return true;
+      });
+      return ok;
+    }
+    function inView(xy, v, margin) { return fx.offsets.some(function (o) { var x = xy[0] + o; return x >= v.x - margin && x <= v.x + v.w + margin; }) && xy[1] >= v.y - margin && xy[1] <= v.y + v.h + margin; }
     function drawCityArt() {
       if (!cur || !CH || !CH.landmarkPath || !WF) return;
-      var route = fx.routeIds(), sel = fx.selectedPlace(), v = map.view();
+      var route = fx.routeIds(), sel = fx.selectedPlace(), v = map.view(), iso = !!(IL && IL.ready());
       var ids = cityArtIds(cur.cityArt, v.w, sel, fx.pinIds(), cur.tier === "desk" ? 24 : 4, route);
-      var upx = fx.unitsPerPx(), key = ids.join(",") + "|" + (sel || "") + "|" + route.join(",") + "|" + upx.toFixed(4) + "|" + cur.tier;
+      var upx = fx.unitsPerPx(), solos = [];
+      if (iso && cur.cityArt !== "none" && v.w <= (cur.tier === "desk" ? CITY_ART_ALL_VIEW_W : 90)) {
+        solos = IL.standalones().filter(function (a) { return inView(G.project(a.lon, a.lat), v, v.w * 0.1); }).slice(0, cur.tier === "desk" ? 8 : 2);
+      }
+      var key = ids.join(",") + "|" + (sel || "") + "|" + route.join(",") + "|" + upx.toFixed(4) + "|" + cur.tier + "|" + (iso ? "iso" + IL.zoomStep(v.w) + "|" + solos.map(function (a) { return a.id; }).join(",") + "|" + spriteTick : "flat");
       if (key === artKey) return; artKey = key;
       fx.city.copies.forEach(function (c) { c.innerHTML = ""; });
-      var px = cur.tier === "desk" ? 56 : 60;                          // on-screen diameter of a city badge, in css px (bigger on the tablet for small fingers and eyes)
+      var px = cur.tier === "desk" ? 56 : 60;                          // on-screen diameter of a flat badge, in css px (bigger on the tablet for small fingers and eyes)
       ids.forEach(function (id) {
         var p = WF.findPlace(id); if (!p) return;
-        var xy = G.project(p.lon, p.lat), d = CH.landmarkPath(CH.landmarkFor(p)); if (!d) return;
-        var sc = (upx * px / (BADGE_R * 2)).toFixed(4);
-        var lift = (upx * (px / 2 + 22)).toFixed(3);                    // sit above the pin and its label
-        var blds = badgeBuildings(id, cur.tier, sizeTier(p));
-        fx.city.copies.forEach(function (copy) {
-          var g = s("g", { "class": "cm-lm" + (id === sel ? " sel" : route.indexOf(id) !== -1 ? " route" : ""), transform: "translate(" + xy[0].toFixed(2) + " " + (xy[1] - lift).toFixed(2) + ") scale(" + sc + ")" }, copy);
-          blds.forEach(function (b) { s("rect", { x: b.x, y: b.top, width: b.w, height: b.bottom - b.top, rx: 1, "class": "cm-lm-bld" }, g); });
-          var hg = s("g", { transform: "translate(0 12) scale(.6)" }, g);       // hero landmark: standing in front, taller than every building
-          s("path", { d: d, "class": "cm-lm-shape" }, hg);
-          s("path", { d: "M-26 0 H26", "class": "cm-lm-ground" }, hg);
-          s("path", { d: "M-24 " + GROUND + " H24", "class": "cm-lm-ground" }, g);
-        });
+        var xy = G.project(p.lon, p.lat), cls = id === sel ? " sel" : route.indexOf(id) !== -1 ? " route" : "", cid = iso ? IL.cityIdFor(p, IL.rows(), IL.data()) : null;
+        var scn = cid && IL.scene({ cityId: cid, zoom: IL.zoomStep(v.w), narrow: cur.tier !== "desk" });
+        if (!scn || !cluster("cm-iso-" + id, scn, xy, upx, id === sel, cls)) { fx.city.copies.forEach(function (c) { var bad = c.querySelector("#cm-iso-" + id); if (bad) bad.remove(); }); badge(id, p, xy, upx, px, sel, route); }
       });
+      solos.forEach(function (a) {
+        var scn = IL.scene({ solo: a.id, zoom: Math.max(3, IL.zoomStep(v.w)) }); if (scn) cluster("cm-iso-" + a.id.replace(/[^A-Za-z0-9_-]/g, "_"), scn, G.project(a.lon, a.lat), upx, false, "");
+      });
+    }
+    if (IL) {
+      IL.onSprite(function () { spriteTick += 1; artKey = ""; drawCityArt(); });
+      var loadIso = function () { IL.load(global.MapCities && global.MapCities.rows()).then(function (ok) { if (ok) { artKey = ""; drawCityArt(); } }); };
+      loadIso(); if (global.MapCities && !global.MapCities.rows().length) setTimeout(loadIso, 1500);
     }
 
     // Only the desk tier animates boats; ~12 fps is plenty for ships and keeps a laptop cool. Paused when the tab is hidden.

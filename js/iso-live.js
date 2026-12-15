@@ -1,0 +1,96 @@
+/* Midnight Agency - isometric city clusters on the live map (Wave 32). Needs iso-theme.js and iso-city.js; map-fx.js calls it.
+ * Data: data/iso-clusters.json (geometry for the landmarks the map draws) + assets/landmarks/*.webp (tone-level sprites, recoloured here from
+ * the theme tokens, so a palette change needs no new art). Everything is local; if anything fails to load the map keeps its flat skylines.
+ * Pure helpers (expand, zoomStep, cityIdFor, build, targetWidth) work in Node for tests. */
+(function (g) {
+  "use strict";
+  var node = typeof module === "object" && module.exports, I = node ? require("./iso-city.js") : g.IsoCity, Th = node ? require("./iso-theme.js") : g.IsoTheme;
+  var TIERS = ["core", "satellite", "standalone"], TYPES = ["building", "tower", "monument", "bridge", "landmark", "stadium", "sculpture", "fountain", "landscape"], SKY = ["high-rise", "mixed", "low-rise"];
+  var state = { raw: null, data: null, rows: null, promise: null, failed: false }, sprites = {}, waiting = [];
+
+  // a compact cluster row -> the record the engine reads
+  function expand(id, r) {
+    return { name: "", city: r[0], mode: TIERS[r[1]], km: 0, e: r[2], n: r[3], h: r[4], type: TYPES[r[5]] || "building", footprint: { w: r[6], d: r[7] }, yaw: r[8],
+      bounds: { x0: r[9], y0: r[10], x1: r[11], y1: r[12] }, img: { x: r[13], y: r[14], w: r[15], h: r[16] }, file: r[17] || id };
+  }
+  // the engine's data object: the landmarks that ship, and every map city with the street grid and skyline we measured for it
+  function build(raw, rows) {
+    var lm = {}, cities = {};
+    Object.keys(raw.l).forEach(function (id) { lm[id] = expand(id, raw.l[id]); });
+    (rows || []).forEach(function (c) { var sk = raw.sky[c.id]; cities[c.id] = { n: c.n, c: c.c, t: c.t || 2, yaw: raw.yaw[c.id] || 0, skyline: sk ? SKY[sk[0]] : null, med: sk ? sk[1] : null }; });
+    return { landmarks: lm, cities: cities };
+  }
+  // map zoom (view width in map units: 720 = whole world) -> detail step 1..6 for IsoCity.scene
+  function zoomStep(viewW) { var w = Number(viewW); return w <= 24 ? 6 : w <= 48 ? 5 : w <= 90 ? 4 : w <= 160 ? 3 : w <= 260 ? 2 : 1; }
+  // a playable place and a map-city row can be the same city under two ids: match by id, else by position
+  function cityIdFor(place, rows, data) {
+    if (!place) return null;
+    if (data && data.cities[place.id]) return place.id;
+    var best = null, bd = 0.4;
+    (rows || []).forEach(function (c) { var d = Math.max(Math.abs(c.la - place.lat), Math.abs(c.lo - place.lon)); if (d < bd) { bd = d; best = c.id; } });
+    return best;
+  }
+  // how wide a cluster is drawn on screen, in css px
+  function targetWidth(tier, chosen) { return tier === "desk" ? (chosen ? 200 : 110) : (chosen ? 150 : 90); }
+  function hash32(str) { var h = 2166136261; str = String(str); for (var i = 0; i < str.length; i += 1) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+
+  // ---- loading (all optional: failure leaves the old flat skylines in place)
+  function load(rows) {
+    if (rows) state.rows = rows;
+    if (state.promise) return state.promise;
+    state.promise = (typeof fetch === "function" ? fetch("data/iso-clusters.json") : Promise.reject(new Error("no fetch")))
+      .then(function (r) { if (!r.ok) throw new Error("iso-clusters"); return r.json(); })
+      .then(function (raw) { state.raw = raw; state.data = null; return true; })
+      .catch(function () { state.failed = true; return false; });
+    return state.promise;
+  }
+  function data() { if (!state.raw) return null; if (!state.data) state.data = build(state.raw, state.rows || (g.MapCities && g.MapCities.rows())); return state.data; }
+  function ready() { var d = data(); return !!(d && Object.keys(d.cities).length); }
+  function standalones() { return state.raw ? Object.keys(state.raw.s).map(function (id) { return { id: id, lat: state.raw.s[id][0], lon: state.raw.s[id][1] }; }) : []; }
+
+  // ---- sprites: grey tone levels on disk, coloured from the theme once, kept as data URLs so they cost no more requests
+  function onSprite(fn) { waiting.push(fn); }
+  function sprite(file) {
+    var key = file + "|" + Th.signature(), c = sprites[key];
+    if (c) return c.url || null;
+    c = sprites[key] = { url: null };
+    var img = new g.Image();
+    img.onload = function () {
+      try {
+        var cv = g.document.createElement("canvas"); cv.width = img.width; cv.height = img.height; var x = cv.getContext("2d"); x.drawImage(img, 0, 0);
+        var d = x.getImageData(0, 0, cv.width, cv.height), p = d.data, ramp = Th.ramp();
+        for (var i = 0; i < p.length; i += 4) { var t = ramp[p[i]]; p[i] = t[0]; p[i + 1] = t[1]; p[i + 2] = t[2]; }
+        x.putImageData(d, 0, 0); c.url = cv.toDataURL("image/png");
+      } catch (e) { c.url = img.src; }                 // a browser that will not read pixels shows the grey levels rather than nothing
+      waiting.forEach(function (fn) { try { fn(file); } catch (e) { /* the map must never stop for art */ } });
+    };
+    img.onerror = function () { c.url = ""; };
+    img.src = "assets/landmarks/" + encodeURIComponent(file) + ".webp";
+    return null;
+  }
+  function retheme() { Th.read(); sprites = {}; waiting.forEach(function (fn) { try { fn(null); } catch (e) {} }); }
+
+  // ---- one city (or one standalone landmark) as an engine scene
+  function scene(opts) {
+    var d = data(); if (!d) return null;
+    if (opts.solo) return d.landmarks[opts.solo] ? I.scene({ data: d, solo: opts.solo, zoom: Math.max(2, opts.zoom) }) : null;
+    var cid = opts.cityId; if (!cid || !d.cities[cid]) return null;
+    return I.scene({ data: d, city: cid, seed: hash32(cid) & 0x7fffffff, zoom: opts.zoom, narrow: !!opts.narrow });
+  }
+  // Paint a scene into an SVG group. s(tag, attrs, parent) makes nodes. Units are engine units; the caller scales the group.
+  // Returns { w, h, missing } - missing counts sprites still loading, so the caller can redraw when they arrive.
+  function paint(group, sc, s) {
+    var disp = I.display(sc), b = disp.box; if (!b) return null; var missing = 0;
+    var inner = s("g", { transform: "translate(0 " + (-b.y1).toFixed(2) + ")" }, group);
+    disp.items.forEach(function (it) {
+      if (it.k === "poly") { s("polygon", { points: it.pts.map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" "), "class": "iso-" + it.tok }, inner); return; }
+      var m = it.m, url = sprite(m.rec.file), im = m.rec.img;
+      if (!url) { if (url === null) missing += 1; return; }
+      s("image", { href: url, x: (it.x + im.x * m.f).toFixed(2), y: (it.y + im.y * m.f).toFixed(2), width: (im.w * m.f).toFixed(2), height: (im.h * m.f).toFixed(2), preserveAspectRatio: "none", "class": "iso-mark" }, inner);
+    });
+    return { w: 2 * Math.max(Math.abs(b.x0), Math.abs(b.x1)), h: b.y1 - b.y0, missing: missing };
+  }
+  var api = { expand: expand, build: build, zoomStep: zoomStep, cityIdFor: cityIdFor, targetWidth: targetWidth, hash32: hash32, load: load, ready: ready, data: data, rows: function () { return state.rows; }, standalones: standalones,
+    scene: scene, paint: paint, sprite: sprite, onSprite: onSprite, retheme: retheme, failed: function () { return state.failed; }, _set: function (raw, rows) { state.raw = raw; state.rows = rows; state.data = null; } };
+  if (node) module.exports = api; else g.IsoLive = api;
+})(typeof window !== "undefined" ? window : globalThis);

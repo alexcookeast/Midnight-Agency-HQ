@@ -1,0 +1,19 @@
+/* The one place to change the isometric palette. Buildings, landmarks and wonders all read these. */
+:root {
+  --iso-top: #F4EFE2;    /* faces turned up */
+  --iso-lit: #E6DEC8;    /* faces toward the light */
+  --iso-side: #334155;   /* faces turned away */
+  --iso-shade: #1E293B;  /* deepest faces and water */
+  --iso-ink: #0F172A;    /* outlines */
+  --iso-bg: #090D16;
+  --iso-teal: #2DD4BF;
+  --iso-amber: #F59E0B;
+  --iso-alert: #EF4444;
+}
+
+/* City clusters on the live map (js/iso-live.js). Faces take their colour from the tokens above; nothing here is tappable. */
+.iso-top { fill:var(--iso-top); } .iso-lit { fill:var(--iso-lit); } .iso-side { fill:var(--iso-side); } .iso-shade { fill:var(--iso-shade); }
+.cm-iso polygon { stroke:var(--iso-ink); stroke-width:.9; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
+.cm-iso, .cm-iso * { pointer-events:none; }
+.cm-iso-ground { stroke:var(--iso-teal); stroke-width:1.4; opacity:.55; vector-effect:non-scaling-stroke; fill:none; }
+.cm-iso.route .cm-iso-ground { stroke:var(--iso-amber); opacity:.8; } .cm-iso.sel .cm-iso-ground { stroke:var(--iso-top); opacity:.7; }

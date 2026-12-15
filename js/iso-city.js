@@ -155,15 +155,32 @@
     return out;
   }
   function path(ctx, pts) { ctx.beginPath(); pts.forEach(function (p, i) { if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); }
-  function drawBuilding(ctx, b) {
-    solids(b).forEach(function (s) {
-      s.faces.forEach(function (f) {
+  // a block's visible faces, back to front, as screen polygons with the theme token each one is painted with
+  function buildingFaces(b) {
+    var out = [];
+    solids(b).forEach(function (sol) {
+      sol.faces.forEach(function (f) {
         var n = normal(f), fc = [0, 1, 2].map(function (k) { return f.reduce(function (a, p) { return a + p[k]; }, 0) / f.length; });
-        if (n[0] * (fc[0] - s.mid[0]) + n[1] * (fc[1] - s.mid[1]) + n[2] * (fc[2] - s.mid[2]) < 0) n = [-n[0], -n[1], -n[2]];
+        if (n[0] * (fc[0] - sol.mid[0]) + n[1] * (fc[1] - sol.mid[1]) + n[2] * (fc[2] - sol.mid[2]) < 0) n = [-n[0], -n[1], -n[2]];
         if (n[0] + n[1] + n[2] <= 1e-6) return;
-        path(ctx, f.map(function (p) { return project3D(p[0], p[1], p[2], 0, 0, 0); })); ctx.closePath(); ctx.fillStyle = T[TONES[s.tone][shade(n)]]; ctx.fill(); ctx.stroke();
+        out.push({ pts: f.map(function (p) { return project3D(p[0], p[1], p[2], 0, 0, 0); }), tok: TONES[sol.tone][shade(n)] });
       });
     });
+    return out;
+  }
+  function drawBuilding(ctx, b) {
+    buildingFaces(b).forEach(function (f) { path(ctx, f.pts); ctx.closePath(); ctx.fillStyle = T[f.tok]; ctx.fill(); ctx.stroke(); });
+  }
+  // The scene as one back-to-front list, for painters that are not canvas (the live map draws SVG): { box, items }
+  //   { k: "poly", pts: [[x, y]...], tok }   a block face, in the same coordinates as a landmark's rect
+  //   { k: "mark", m, x, y }                 a landmark: m.rec.img / m.f give its sprite box relative to (x, y)
+  function display(sc) {
+    var items = sc.blocks.map(function (b) { return { d: b.x + b.y, b: b }; }).concat(sc.marks.map(function (m) { return { d: m.x + m.y, m: m }; })), out = [];
+    items.sort(function (a, b) { return a.d - b.d; }).forEach(function (it) {
+      if (it.b) buildingFaces(it.b).forEach(function (f) { out.push({ k: "poly", pts: f.pts, tok: f.tok }); });
+      else { var p = project3D(it.m.x, it.m.y, 0, 0, 0, 0); out.push({ k: "mark", m: it.m, x: p[0], y: p[1] }); }
+    });
+    return { box: extent(sc), items: out };
   }
   function drawVector(ctx, snap, x, y, f) {
     ctx.save(); ctx.translate(x, y); ctx.scale(f, f); ctx.lineWidth = 0.9 / Math.max(0.5, f);
@@ -203,6 +220,6 @@
     ctx.restore(); return { k: k, x: tx, y: ty };
   }
   var api = { ISO_X: ISO_X, ISO_Y: ISO_Y, GAP: GAP, TONES: TONES, shade: shade, mulberry32: mulberry32, project3D: project3D, ground: ground, normal: normal, rectDistance: rectDistance, radius: radius, hits: hits,
-    rank: rank, profile: profile, placeLandmarks: placeLandmarks, blocks: blocks, blockRect: blockRect, shown: shown, shownHeight: shownHeight, scene: scene, solids: solids, extent: extent, draw: draw };
+    rank: rank, display: display, buildingFaces: buildingFaces, profile: profile, placeLandmarks: placeLandmarks, blocks: blocks, blockRect: blockRect, shown: shown, shownHeight: shownHeight, scene: scene, solids: solids, extent: extent, draw: draw };
   if (typeof module === "object" && module.exports) module.exports = api; else g.IsoCity = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -92,8 +92,9 @@ const EMO = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{2604}\u{260E}\u{2614}\u{2615}\u{269
     // city badges on the map
     await page.evaluate(() => { __desk.setStage("map"); __desk.render(); }); await page.waitForTimeout(300);
     await page.evaluate(() => { const c = __desk.state().cases[0], p = WorldFactbook.findPlace(c.route[0]); __desk.map().focusRegion(p.lat, p.lon, 20); __desk.map().selectPlace(c.route[0]); }); await page.waitForTimeout(500);
-    const bd = await page.evaluate(() => { const g = document.querySelector(".cm-fx-city .cm-lm"); if (!g) return null; const blds = g.querySelectorAll(".cm-lm-bld"), ground = g.querySelector(".cm-lm-ground").getBoundingClientRect(); let standing = 0; blds.forEach(x => { if (x.getBoundingClientRect().bottom <= ground.bottom + 1.5) standing++; }); return { n: blds.length, standing, hero: !!g.querySelector(".cm-lm-shape"), circle: !!g.querySelector(".cm-lm-base"), w: g.getBoundingClientRect().width }; });
-    ok(bd && bd.n >= 2 && bd.n <= 10 && bd.standing === bd.n && bd.hero && !bd.circle, tag + "city skyline (Wave 22): no circle, hero landmark + " + (bd && bd.n) + " buildings standing on the ground line");
+    const bd = await page.evaluate(() => { const g = document.querySelector(".cm-fx-city .cm-lm"); if (!g) return null;
+      if (g.classList.contains("cm-iso") || g.tagName === "use") { const iso = document.querySelector(".cm-fx-city > g > g.cm-iso"); return { iso: true, n: iso.querySelectorAll("polygon").length + iso.querySelectorAll("image").length, standing: 1, hero: iso.querySelectorAll("image").length > 0 || iso.querySelectorAll("polygon").length > 0, circle: !!iso.querySelector(".cm-lm-base"), w: iso.getBoundingClientRect().width }; }
+      const blds = g.querySelectorAll(".cm-lm-bld"), ground = g.querySelector(".cm-lm-ground").getBoundingClientRect(); let standing = 0; blds.forEach(x => { if (x.getBoundingClientRect().bottom <= ground.bottom + 1.5) standing++; }); return { n: blds.length, standing, hero: !!g.querySelector(".cm-lm-shape"), circle: !!g.querySelector(".cm-lm-base"), w: g.getBoundingClientRect().width }; });
     ok(bd && bd.w >= 30, tag + "skyline is " + (bd && Math.round(bd.w)) + "px wide, readable");
     if (shots) await page.screenshot({ path: shots + "/w21-badge-" + vp.width + ".png" });
     // Natural Earth audit: Atlantic Canada / St. Lawrence

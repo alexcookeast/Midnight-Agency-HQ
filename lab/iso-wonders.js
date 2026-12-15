@@ -2,7 +2,7 @@
    Each wonder is a small seeded height field plus a few solids, painted back to front. Ground: x east, y south, z up. */
 (function (g) {
   "use strict";
-  var node = typeof module === "object" && module.exports, I = node ? require("./iso-city.js") : g.IsoCity, Th = node ? require("./iso-theme.js") : g.IsoTheme, T = Th.tokens;
+  var node = typeof module === "object" && module.exports, I = node ? require("../js/iso-city.js") : g.IsoCity, Th = node ? require("../js/iso-theme.js") : g.IsoTheme, T = Th.tokens;
   // colours are theme token names (iso-theme.css); they are looked up when drawing, so a palette change needs no edits here
   var A = "top", B = "lit", C = "side", D = "shade";
   // material -> colour for each of the five light steps (top, lit, mid-lit, mid, shade)

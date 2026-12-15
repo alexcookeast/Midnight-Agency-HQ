@@ -5,7 +5,7 @@ Source: github.com/alexwohlbruck/landmarks (CC0 models; placements (c) OpenStree
 | | count |
 |---|---|
 | Catalog placements read | 3114 |
-| Picked, including the baseline keeps | 1077 |
+| Picked, including the baseline keeps | 1080 |
 | Game cities with one picked landmark | 60 |
 | Game cities with several | 94 |
 | Standalone, over 35 km from any game city | 40 |
@@ -35,10 +35,10 @@ Yaw is the street-grid angle in degrees from north-aligned, measured from the wa
 | Houston (US) | 22 | 19 | 33 | 0.43 | 35 | high-rise | 39 | 24% | Wells Fargo Plaza, 303 m |
 | Pittsburgh (US) | 22 | 22 | 31 | 0.13 | 30 | high-rise | 70 | 21% | U.S. Steel Tower, 256 m |
 | São Paulo (BR) | 22 | 20 | 32 | 0.16 | 34 | mixed | 44 | 13% | Edifício Itália, 184 m |
-| Tokyo (JP) | 21 | 5 | -12 | 0.58 | -10 | high-rise | 204 | 57% | Tokyo Skytree, 634 m |
+| Tokyo (JP) | 22 | 5 | -12 | 0.58 | -10 | high-rise | 204 | 57% | Tokyo Skytree, 634 m |
+| Philadelphia (US) | 21 | 20 | 10 | 0.72 | 10 | high-rise | 56 | 25% | Comcast Center, 297 m |
 | Amsterdam (NL) | 20 | 19 | -16 | 0.17 | -8 | low-rise | 38 | 0% | Rembrandttoren, 150 m |
 | Berlin (DE) | 20 | 17 | -11 | 0.21 | -19 | low-rise | 47 | 0% | Berliner Fernsehturm, 368 m |
-| Philadelphia (US) | 20 | 19 | 10 | 0.72 | 10 | high-rise | 56 | 25% | Comcast Center, 297 m |
 | Seoul (KR) | 19 | 11 | 1 | 0.40 | 2 | low-rise | 26 | 0% | Lotte World Tower, 554 m |
 | Denver (US) | 17 | 16 | -4 | 0.18 | -43 | mixed | 43 | 15% | Republic Plaza, 218 m |
 | Detroit (US) | 17 | 14 | -26 | 0.71 | -27 | mixed | 67 | 15% | Renaissance Center, 228 m |
@@ -55,8 +55,8 @@ Yaw is the street-grid angle in degrees from north-aligned, measured from the wa
 | Atlanta (US) | 14 | 11 | 2 | 0.24 | 42 | high-rise | 70 | 27% | Bank of America Plaza, 313 m |
 | Kansas City (US) | 13 | 10 | 0 | 0.78 | -1 | mixed | 71 | 11% | One Kansas City Place, 190 m |
 | New Orleans (US) | 13 | 13 | 32 | 0.51 | 33 | mixed | 31 | 9% | Hancock Whitney Center, 212 m |
+| Washington D.C. (US) | 13 | 13 | 25 | 0.29 | 32 | low-rise | 24 | 0% | Washington Monument, 169 m |
 | San Francisco (US) | 12 | 10 | -25 | 0.20 | -29 | high-rise | 50 | 21% | Salesforce Tower, 327 m |
-| Washington D.C. (US) | 12 | 12 | 25 | 0.29 | 32 | low-rise | 24 | 0% | Washington Monument, 169 m |
 | Cairo (EG) | 10 | 5 | 35 | 0.35 | 33 | mixed | 67 | 0% | Cairo Tower, 187 m |
 | Los Angeles (US) | 10 | 5 | 34 | 0.53 | 36 | high-rise | 74 | 29% | Wilshire Grand Center, 335 m |
 | Osaka (JP) | 10 | 6 | 0 | 0.66 | 0 | mixed | 53 | 15% | Abeno Harukas, 300 m |
@@ -291,6 +291,6 @@ Yaw is the street-grid angle in degrees from north-aligned, measured from the wa
 | Sydney (AU) | Accor Stadium (14 km) |
 | São Paulo (BR) | MorumBIS (10 km), Neo Química Arena (16 km) |
 | Tbilisi (GE) | Chronicle of Georgia (6 km) |
-| Tokyo (JP) | The National Art Center, Tokyo (7 km), Akasaka Palace (7 km), Roppongi Hills Mori Tower (7 km), Tokyo Midtown Tower (7 km), Azabudai Hills Mori JP Tower (8 km), Sunshine 60 (9 km), National Diet Building (9 km), Tokyo Tower (9 km), Toranomon Hills Mori Tower (9 km), Zōjō-ji Daiden (9 km), Fushimi-yagura (9 km), Rainbow Bridge (11 km), National Museum of Western Art (12 km), Edo-Tokyo Museum (13 km), Sensō-ji (14 km), Tokyo Skytree (15 km) |
+| Tokyo (JP) | The National Art Center, Tokyo (7 km), Akasaka Palace (7 km), Roppongi Hills Mori Tower (7 km), Tokyo Midtown Tower (7 km), Azabudai Hills Mori JP Tower (8 km), Sunshine 60 (9 km), National Diet Building (9 km), Tokyo Tower (9 km), Toranomon Hills Mori Tower (9 km), Zōjō-ji Daiden (9 km), Fushimi-yagura (9 km), Rainbow Bridge (11 km), National Museum of Western Art (12 km), Tokyo National Museum, Honkan (12 km), Edo-Tokyo Museum (13 km), Sensō-ji (14 km), Tokyo Skytree (15 km) |
 | Wuhan (CN) | Wuhan Center (7 km) |
 | Yangon (MM) | Shwedagon Pagoda (9 km) |
