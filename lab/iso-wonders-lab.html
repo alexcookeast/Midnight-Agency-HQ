@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Natural wonders lab</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; background:#090D16; color:#F4EFE2; font:14px/1.3 system-ui,sans-serif; }
+  header { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:8px 12px; background:rgba(18,25,42,.88); border-bottom:1px solid rgba(45,212,191,.35); }
+  button, select { min-height:44px; border-radius:10px; border:1px solid #2DD4BF; background:#1B2740; color:#F4EFE2; font:inherit; padding:0 12px; }
+  button[aria-pressed=true] { background:#2DD4BF; color:#0F172A; font-weight:700; }
+  label { display:inline-flex; gap:6px; align-items:center; min-height:44px; }
+  #stage { position:relative; margin:0 auto; overflow:hidden; }
+  #land, #motion { position:absolute; left:0; top:0; }
+  #motion, #name { pointer-events:none; }
+  #name { position:absolute; left:16px; top:12px; padding:8px 14px; border-radius:14px; background:rgba(18,25,42,.88); border:1px solid rgba(45,212,191,.35); }
+  #name b { display:block; font-size:18px; }
+  #sheet { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:8px; padding:12px; }
+  #sheet button { height:auto; padding:6px; background:#090D16; border-color:rgba(45,212,191,.25); }
+  #sheet canvas { display:block; margin:0 auto; max-width:100%; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <button id="prev">Previous</button>
+  <label>Wonder <select id="pick"></select></label>
+  <button id="next">Next</button>
+  <label>Frame <select id="frame"><option value="">Window</option><option value="1280x800">1280×800</option><option value="1024x600">1024×600</option></select></label>
+  <label><input id="still" type="checkbox"> Reduced motion</label>
+  <button id="all" aria-pressed="false">All wonders</button>
+  <span id="info" role="status"></span>
+</header>
+<div id="stage"><canvas id="land" aria-label="Wonder preview"></canvas><canvas id="motion" aria-hidden="true"></canvas><div id="name"><b></b><span></span></div></div>
+<div id="sheet" hidden></div>
+<script src="./iso-city.js"></script>
+<script src="./iso-wonders.js"></script>
+<script>
+(function () {
+  var W = window.IsoWonders, $ = function (id) { return document.getElementById(id); }, q = new URLSearchParams(location.search);
+  var built = null, at = null, raf = 0, frames = 0, sheet = false, d = window.devicePixelRatio || 1, media = matchMedia("(prefers-reduced-motion: reduce)");
+  var groups = {};
+  W.list.forEach(function (w) { if (!groups[w.kind]) { groups[w.kind] = document.createElement("optgroup"); groups[w.kind].label = w.kind; $("pick").appendChild(groups[w.kind]); } var o = document.createElement("option"); o.value = w.id; o.textContent = w.name; groups[w.kind].appendChild(o); });
+  $("pick").value = q.get("wonder") || "fuji"; if (q.get("frame")) $("frame").value = q.get("frame");
+  function still() { return media.matches || $("still").checked; }
+  function fit(c, w, h) { c.width = w * d; c.height = h * d; c.style.width = w + "px"; c.style.height = h + "px"; var x = c.getContext("2d"); x.setTransform(d, 0, 0, d, 0, 0); return x; }
+  function frame(t) {
+    var m = $("motion").getContext("2d"), s = $("stage"); m.clearRect(0, 0, s.clientWidth, s.clientHeight);
+    W.animate(m, built, at, still() ? 0 : t / 1000); frames++;
+    raf = still() || sheet ? 0 : requestAnimationFrame(frame);
+  }
+  function show() {
+    cancelAnimationFrame(raf); raf = 0;
+    var f = $("frame").value.split("x"), w = f.length === 2 ? +f[0] : document.documentElement.clientWidth, h = f.length === 2 ? +f[1] : Math.max(360, innerHeight - document.querySelector("header").offsetHeight);
+    $("stage").style.width = w + "px"; $("stage").style.height = h + "px";
+    built = W.build($("pick").value); var x = fit($("land"), w, h); fit($("motion"), w, h);
+    x.clearRect(0, 0, w, h); at = W.draw(x, built, { x: 24, y: 56, w: w - 48, h: h - 80 });
+    $("name").querySelector("b").textContent = built.name; $("name").querySelector("span").textContent = built.kind;
+    $("info").textContent = W.list.length + " wonders" + (built.fx.length ? "" : " · no motion on this one");
+    frame(0);
+  }
+  function showSheet() {
+    var box = $("sheet"); if (box.childElementCount) return;
+    W.list.forEach(function (w) {
+      var b = document.createElement("button"), c = document.createElement("canvas"), x = fit(c, 220, 170), one = W.build(w.id), t = W.draw(x, one, { x: 6, y: 6, w: 208, h: 158 });
+      W.animate(x, one, t, 0); b.appendChild(c); b.appendChild(document.createTextNode(w.name)); b.dataset.id = w.id;
+      b.onclick = function () { $("pick").value = w.id; $("all").click(); }; box.appendChild(b);
+    });
+  }
+  function step(n) { var i = W.list.findIndex(function (w) { return w.id === $("pick").value; }); $("pick").value = W.list[(i + n + W.list.length) % W.list.length].id; show(); }
+  $("prev").onclick = function () { step(-1); }; $("next").onclick = function () { step(1); };
+  $("all").onclick = function () { sheet = !sheet; this.setAttribute("aria-pressed", sheet); $("stage").hidden = sheet; $("sheet").hidden = !sheet; if (sheet) { cancelAnimationFrame(raf); raf = 0; showSheet(); } else show(); };
+  ["pick", "frame", "still"].forEach(function (k) { $(k).addEventListener("change", show); });
+  media.addEventListener("change", show); addEventListener("resize", function () { if (!sheet) show(); }); show();
+  window.__lab = { state: function () { return { id: built.id, animating: !!raf, frames: frames }; } };
+})();
+</script>
+</body>
+</html>
