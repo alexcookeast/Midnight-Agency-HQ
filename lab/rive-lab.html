@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rive rig lab</title>
+<link rel="stylesheet" href="../css/iso-theme.css">
+<style>
+:root { --glass:rgba(18,25,42,.88); }
+body { margin:0; background:var(--iso-bg); color:var(--iso-top); font:16px/1.4 system-ui,sans-serif; min-height:100vh; display:grid; place-items:center; }
+main { width:min(900px,94vw); background:var(--glass); border:1px solid var(--iso-teal); border-radius:18px; padding:20px; display:grid; grid-template-columns:260px 1fr; gap:20px; }
+canvas { width:240px; aspect-ratio:4 / 5; border-radius:16px; border:2px solid var(--iso-teal); background:var(--iso-top); }
+h1 { margin:0 0 8px; font-size:22px; } p { margin:6px 0; color:var(--iso-lit); }
+.row { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; }
+button, label.file { min-height:44px; padding:0 16px; border-radius:12px; border:1px solid var(--iso-teal); background:transparent; color:var(--iso-top); font:inherit; cursor:pointer; display:inline-flex; align-items:center; }
+button[aria-pressed="true"] { background:var(--iso-teal); color:var(--iso-ink); }
+pre { background:var(--iso-bg); border-radius:10px; padding:10px; margin:0; min-height:4.5em; font-size:13px; color:var(--iso-teal); }
+@media (max-width:760px) { main { grid-template-columns:1fr; } }
+</style></head><body>
+<main>
+  <div><canvas id="rig" width="400" height="500" aria-label="Character preview"></canvas></div>
+  <div>
+    <h1>Rive rig lab</h1>
+    <p>Pick a <b>.riv</b> file from your computer. It needs a state machine named <b>Character</b> with a number input named <b>state</b>: 0 idle, 1 walk, 2 scan, 3 caught. Without a file you see the stand-in figure.</p>
+    <div class="row"><label class="file">Choose .riv file<input id="file" type="file" accept=".riv" hidden></label><button id="stand" type="button">Use stand-in</button></div>
+    <div class="row" id="states"></div>
+    <div class="row"><button id="flip" type="button" aria-pressed="false">Face left</button><button id="still" type="button" aria-pressed="false">Reduced motion</button></div>
+    <pre id="out" role="status" aria-live="polite"></pre>
+  </div>
+</main>
+<script src="../js/iso-theme.js"></script><script src="../js/rive-hook.js"></script><script src="../js/character-rig.js"></script>
+<script>
+(function () {
+  function $(i) { return document.getElementById(i); }
+  IsoTheme.read(); RiveHook.setDir("./vendor/rive/");              // lab only: the runtime lives beside this page, never on a CDN
+  var rig = null, facing = 1, state = "idle", still = null, blob = null;
+  function show() { var g = rig.get(); $("out").textContent = "state " + g.state + " · facing " + (g.facing < 0 ? "left" : "right") + " · " + (g.rive ? "Rive file" : "stand-in") + (g.reduced ? " · motion held" : "") + (RiveHook.loaded() ? " · runtime loaded" : ""); }
+  function make() { if (rig) rig.destroy(); rig = CharacterRig.create($("rig"), { rig: blob ? "lab" : null, reduced: still ? true : null }); rig.setState(state); rig.setFacing(facing); show(); setTimeout(show, 800); }
+  RiveHook.STATES.forEach(function (s) { var b = document.createElement("button"); b.type = "button"; b.textContent = s; b.onclick = function () { state = s; rig.setState(s); show(); }; $("states").appendChild(b); });
+  $("flip").onclick = function () { facing = -facing; this.setAttribute("aria-pressed", facing < 0); this.textContent = facing < 0 ? "Face right" : "Face left"; rig.setFacing(facing); show(); };
+  $("still").onclick = function () { still = still ? null : true; this.setAttribute("aria-pressed", !!still); make(); };
+  $("file").onchange = function () { var f = this.files[0]; if (!f) return; if (blob) URL.revokeObjectURL(blob); blob = URL.createObjectURL(f); RiveHook.register({ lab: blob }); make(); };
+  $("stand").onclick = function () { RiveHook.unregister("lab"); blob = null; make(); };
+  make();
+})();
+</script></body></html>

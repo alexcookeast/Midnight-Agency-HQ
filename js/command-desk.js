@@ -397,6 +397,8 @@
       A ? row("Ambience & effects volume", slider("volAmb", "ambience", "Ambience and effects volume")) : null,
       el("h2", { class: "set-h" }, "Display"),
       CV ? toggle("setMotion", "Motion effects (recon pan, scanlines)", function () { return CV.motionOn(); }, function () { CV.setMotion(!CV.motionOn()); }) : null,
+      el("h2", { class: "set-h" }, "Alerts"),
+      toggle("setIntruder", "Full-screen warning when the HQ tripwire spots something", intruderOn, function () { writeIntruder(!intruderOn()); }),
       el("h2", { class: "set-h" }, "Story updates"),
       window.PlotSync ? storyRow() : null,
       el("h2", { class: "set-h" }, "Game"),
@@ -1312,7 +1314,8 @@
   // The one Sofia control: her picture opens her City Scene, her words open Comms (or whatever she is waiting on).
   function renderSofiaWindow(box, c) {
     var win = $("sofiaWin"), a = state.agents[PARTNER_ID], d = AR.byId(PARTNER_ID);
-    win.hidden = !c || !a || view.stage === "finale";
+    var wasHidden = win.hidden; win.hidden = !c || !a || view.stage === "finale";
+    if (wasHidden && !win.hidden && !reducedMotion()) { win.classList.remove("sofia-pop"); void win.offsetWidth; win.classList.add("sofia-pop"); setTimeout(function () { win.classList.remove("sofia-pop"); }, 800); }   // portrait pops up; instant under reduced motion
     document.body.classList.toggle("sofia-compact", !!c && (view.stage === "scene" || view.stage === "counter"));
     if (win.hidden) return;
     var st = agentStatus(c, PARTNER_ID), latest = c.board && c.board.length ? c.board[c.board.length - 1] : null, first = d.name.split(" ")[0];
@@ -2257,6 +2260,35 @@
     if (quick) { gone(); return; }
     setTimeout(function () { sp.classList.add("out"); setTimeout(gone, 450); }, 700);
   }
+  // ---- Full-screen intruder warning (Wave 33). Alerts are ALWAYS logged to Comms; this only controls the big warning.
+  // It waits behind any other popup (same rule as incoming calls), pauses the clocks like any sheet, and only shows for a fresh alert.
+  function intruderOn() { try { return localStorage.getItem("ma_intruder_warning") !== "off"; } catch (e) { return true; } }
+  function writeIntruder(v) { try { localStorage.setItem("ma_intruder_warning", v ? "on" : "off"); } catch (e) {} }
+  function intruderCheck() {
+    var T = window.Tripwire; if (!T || !state || !T.unwarned) return;
+    var list = T.unwarned(); if (!list.length) return;
+    var now = Date.now(), live = [], old = [];
+    list.forEach(function (e) { var t = T.timeOf(e); (now - (t.known ? t.at : (e.seenAt || now)) <= T.FRESH_MS ? live : old).push(e); });
+    function keys(a) { return a.map(function (e) { return e.key; }); }
+    if (old.length) T.markWarned(keys(old));
+    if (!live.length) return;
+    if (!intruderOn()) { T.markWarned(keys(live)); return; }                      // switched off: logged, not shown
+    if (popupBusy() || document.querySelector(".intruder-veil")) return;          // single-popup queue: try again next second
+    T.markWarned(keys(live));
+    var inc = T.rollUp([], live).sort(function (a, b) { return (a.kind === "tamper" ? 0 : 1) - (b.kind === "tamper" ? 0 : 1); })[0]; if (!inc) return;
+    var m = T.mailFor(inc), tamper = inc.kind === "tamper";
+    sfx("text");
+    openLayer(el("div", { class: "sheet intruder-sheet" + (tamper ? " tamper" : ""), id: "intruderSheet", role: "alertdialog", "aria-modal": "true", "aria-label": m.subject }, [
+      el("div", { class: "intr-ico", "aria-hidden": "true" }, ico("alert", 64)),
+      el("h1", { class: "intr-h" }, tamper ? "Check the HQ gadget" : "Motion in HQ"),
+      el("p", { class: "intr-p" }, m.body),
+      el("div", { class: "intr-actions" }, [
+        el("button", { class: "btn gold", id: "intruderOk", on: { click: closeLayer } }, "Got it"),
+        el("button", { class: "btn", id: "intruderComms", on: { click: function () { closeLayer(); openDrawer(); } } }, "Open Comms")])
+    ]));
+    var v = document.querySelector("#layer .veil"); if (v) { v.classList.add("intruder-veil"); v.insertBefore(el("div", { class: "intr-pulse", "aria-hidden": "true" }), v.firstChild); }   // decorative; pointer-events none in CSS
+    var ok = $("intruderOk"); if (ok) ok.focus();
+  }
   // Real-room tripwire alerts show in Comms, one HQ email per incident (repeat hits update it).
   function tripwireMail() {
     var T = window.Tripwire; if (!T || !state) return;
@@ -2264,7 +2296,7 @@
     var now = Date.now();
     T.rollUp(CE.hqIncidents(state), list).forEach(function (inc, i) { CE.upsertHqMail(state, inc, now + i, T.mailFor); });
     save(); T.markMailed(list.map(function (e) { return e.key; }));
-    checkIncoming(false); renderBar(); if (view.drawer) renderDrawer();
+    checkIncoming(false); renderBar(); if (view.drawer) renderDrawer(); intruderCheck();
   }
   function boot() {
     if (!CLASSIC) { document.body.classList.add("hq"); if (window.HqShell) window.HqShell.start(); }
@@ -2280,7 +2312,7 @@
     var sc = CE.scopeOf(state); if (sc && map && map.focusRegion && !CE.activeCases(state).length) map.focusRegion(sc.focus.lat, sc.focus.lon, sc.focus.span);
     startOnboarding();
     window.addEventListener("ma-tripwire", tripwireMail); tripwireMail();
-    setInterval(function () { liveUpdate(); maybeOfferCodename(); }, 1000);
+    setInterval(function () { liveUpdate(); maybeOfferCodename(); intruderCheck(); }, 1000);
     document.addEventListener("visibilitychange", function () { if (!document.hidden) runTick(false); });
     window.addEventListener("storage", function (e) { if (e.key === MA.STORAGE_KEY) renderBar(); });
     if (window.VoicePlayer) window.VoicePlayer.onDegraded(function (on) { var r = $("roster"); if (r) r.classList.toggle("comms-degraded", !!on); });

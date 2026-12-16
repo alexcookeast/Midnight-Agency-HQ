@@ -15,9 +15,12 @@
     var link = node("input", { id: "link", type: "password", placeholder: "Paste the relay link (…/exec?key=…)", autocomplete: "off", "aria-label": "Relay link" });
     var setup = node("form", { class: "sec-row", id: "setupForm" }, [link, node("button", { type: "submit", class: "sec-btn go" }, ["Save"])]);
     function say(t) { out.textContent += (out.textContent ? "\n" : "") + t; out.scrollTop = out.scrollHeight; }
+    // Alerts are listed the way Comms counts them (one line per incident, with its hit count); guard changes stay one line each.
     function recent() {
-      var list = T.events().filter(function (e) { return WORDS[e.event]; }).slice(-5);
-      say(list.length ? list.map(function (e) { return "  " + when(e.timestamp) + " · " + WORDS[e.event]; }).join("\n") : "  No alerts saved.");
+      var rows = T.incidents().map(function (i) { return { at: i.lastSeen, known: i.timeKnown, text: (i.kind === "tamper" ? WORDS.TAMPER_ALERT : WORDS.INTRUDER_ALERT) + (i.hitCount > 1 ? " x" + i.hitCount : "") }; });
+      T.events().forEach(function (e) { if (e.event === "MOTION_ARMED" || e.event === "MOTION_DISARMED") { var t = T.timeOf(e); rows.push({ at: t.at, known: t.known, text: WORDS[e.event] }); } });
+      rows.sort(function (x, y) { return x.at - y.at; }); rows = rows.slice(-5);
+      say(rows.length ? rows.map(function (r) { return "  " + (r.known ? when(r.at) : "time unknown") + " \u00b7 " + r.text; }).join("\n") : "  No alerts saved.");
     }
     function report(j, sent) {
       if (!j) { say("HQ can't send orders to the tripwire right now."); return; }

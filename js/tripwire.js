@@ -7,7 +7,7 @@
    Motion alerts are rolled into incidents (firstSeen, lastSeen, hitCount) so Comms is not flooded. */
 (function (global) {
   "use strict";
-  var URL_KEY = "ma_tripwire_url", EVENTS_KEY = "ma_tripwire_events", MAX_SAVED = 200, MIN_GAP_MS = 60000, TIMEOUT_MS = 10000, ROLLUP_MS = 900000;
+  var URL_KEY = "ma_tripwire_url", EVENTS_KEY = "ma_tripwire_events", MAX_SAVED = 200, MIN_GAP_MS = 60000, TIMEOUT_MS = 10000, ROLLUP_MS = 900000, FRESH_MS = 600000;
   var ALERTS = { INTRUDER_ALERT: "motion", TAMPER_ALERT: "tamper" };   // check-ins and arm/disarm are status, not alerts
 
   function cleanUrl(u) {
@@ -15,6 +15,8 @@
     return /^https:\/\/[^\s]+$/i.test(u) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/[^\s]*$/i.test(u) ? u : "";
   }
   function keyOf(e) { return String(e.id) + "@" + String(e.timestamp || ""); }
+  // The same hit can come back under a new id (a relay restart reuses ids, or a re-post): a real device timestamp + device + kind is the same event.
+  function altKeyOf(e) { var t = Date.parse(e.timestamp); return t > 946684800000 ? "t:" + e.device + "|" + e.event + "|" + t : ""; }
   // The relay is on the open internet, so never trust the reply's shape.
   function normalize(reply) {
     var list = Array.isArray(reply) ? reply : reply && (reply.events || reply.data), out = [];
@@ -27,14 +29,15 @@
   }
   function merge(saved, incoming, now) {
     var list = Array.isArray(saved) ? saved.slice() : [], seen = {}, added = [], ackIds = [];
-    list.forEach(function (e) { seen[e.key] = true; });
+    list.forEach(function (e) { seen[e.key] = true; var a = altKeyOf(e); if (a) seen[a] = true; });
     incoming.forEach(function (e) {
-      var k = keyOf(e); ackIds.push(e.id);
-      if (seen[k]) return; seen[k] = true;
+      var k = keyOf(e), a = altKeyOf(e); ackIds.push(e.id);
+      if (seen[k] || (a && seen[a])) return; seen[k] = true; if (a) seen[a] = true;
       var rec = { key: k, id: e.id, device: e.device, event: e.event, detail: e.detail, armed: e.armed, timestamp: e.timestamp, seenAt: now || 0 };
       list.push(rec); added.push(rec);
     });
-    if (list.length > MAX_SAVED) list = list.slice(list.length - MAX_SAVED);
+    // Over the cap: forget the oldest events that are already mailed and warned about, never an alert still waiting to be shown.
+    if (list.length > MAX_SAVED) { var extra = list.length - MAX_SAVED; list = list.filter(function (e) { if (extra > 0 && (!ALERTS[e.event] || (e.mailed && e.warned))) { extra -= 1; return false; } return true; }); if (list.length > MAX_SAVED + 100) list = list.slice(list.length - (MAX_SAVED + 100)); }
     return { list: list, added: added, ackIds: ackIds };
   }
   // A device that never reached a time server reports 1970: fall back to when we fetched it.
@@ -75,6 +78,11 @@
     function saveEvents(list) { try { store().setItem(EVENTS_KEY, JSON.stringify(list)); return true; } catch (e) { return false; } }
     // Alerts not yet shown in Comms. The flag lives with the saved event, so a progress reset never re-sends old ones.
     function unmailed() { return events().filter(function (e) { return ALERTS[e.event] && !e.mailed; }); }
+    // Alerts the full-screen warning has not shown yet. Only a fresh one (heard within FRESH_MS) is shown; older ones are marked warned silently.
+    function unwarned() { return events().filter(function (e) { return ALERTS[e.event] && !e.warned; }); }
+    function markWarned(keys) { var list = events(); list.forEach(function (e) { if (keys.indexOf(e.key) !== -1) e.warned = true; }); return saveEvents(list); }
+    // Everything saved, rolled into incidents - the one count that Comms, the warning and the terminal all agree on.
+    function incidents() { var inc = []; rollUp(inc, events()); return inc; }
     function markMailed(keys) { var list = events(); list.forEach(function (e) { if (keys.indexOf(e.key) !== -1) e.mailed = true; }); return saveEvents(list); }
     function emit(name) { try { global.dispatchEvent(new global.Event(name)); } catch (e) {} }
 
@@ -126,12 +134,12 @@
 
     return { sync: sync, start: start, getUrl: getUrl, setUrl: setUrl, events: events, unmailed: unmailed, markMailed: markMailed,
       getConfig: function () { return order({ getConfig: true }); }, setConfig: function (c) { return order({ setConfig: c }); },
-      status: function () { return Object.assign({}, last); } };
+      incidents: incidents, unwarned: unwarned, markWarned: markWarned, status: function () { return Object.assign({}, last); } };
   }
 
   var api = createTripwireRelayClient();
   api.createTripwireRelayClient = createTripwireRelayClient;
-  api.keyOf = keyOf; api.normalize = normalize; api.merge = merge; api.rollUp = rollUp; api.mailFor = mailFor; api.MAX_SAVED = MAX_SAVED; api.ROLLUP_MS = ROLLUP_MS;
+  api.keyOf = keyOf; api.altKeyOf = altKeyOf; api.timeOf = timeOf; api.FRESH_MS = FRESH_MS; api.ALERTS = ALERTS; api.normalize = normalize; api.merge = merge; api.rollUp = rollUp; api.mailFor = mailFor; api.MAX_SAVED = MAX_SAVED; api.ROLLUP_MS = ROLLUP_MS;
   global.Tripwire = api;
   global.createTripwireRelayClient = createTripwireRelayClient;
 })(typeof window !== "undefined" ? window : globalThis);
