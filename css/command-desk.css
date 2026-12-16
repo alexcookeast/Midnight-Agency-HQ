@@ -78,7 +78,13 @@ h1, h2 { margin:0 0 6px; } h2 { font-size:17px; } h1 { font-size:22px; }
 .mapwrap, .cmap { position:relative; width:100%; height:100%; border-radius:16px; border:1px solid var(--line); background:var(--sea); overflow:hidden; }
 .cmap svg { width:100%; height:100%; display:block; }
 .cm-country { fill:var(--land); stroke:#4B4A8A; stroke-width:.35; cursor:pointer; vector-effect:non-scaling-stroke; }
-.cm-country:hover { fill:var(--land2); } .cm-country.cm-sel { fill:#5A3A78; stroke:var(--pink); stroke-width:1.2; }
+.cm-country:hover { fill:var(--land2); }
+/* selected country: dark frosted slate, ink border, and a teal wash that glows at the edge and fades inward (the .cm-selwash strokes, clipped to the country) */
+.cm-country.cm-sel { fill:rgba(18,25,42,.88); stroke:var(--iso-ink); stroke-width:1.2; }
+.cm-selwash, .cm-selwash * { pointer-events:none; } .cm-selwash path { fill:none; stroke:var(--iso-teal); vector-effect:non-scaling-stroke; stroke-linejoin:round; }
+.cm-selwash path:nth-child(1) { stroke-width:30; stroke-opacity:.07; } .cm-selwash path:nth-child(2) { stroke-width:16; stroke-opacity:.12; } .cm-selwash path:nth-child(3) { stroke-width:6; stroke-opacity:.26; }
+/* map labels and landmark art never underline */
+.cm-clbl, .cm-pin text, .cm-city text, .cm-fx text, .cm-fx-city *, .cm-adminlbl text { text-decoration:none; }
 .cm-static { pointer-events:none; }
 .cm-hit { fill:transparent; cursor:pointer; } .cm-dot { fill:var(--gold); stroke:#0B1220; stroke-width:1.4; }
 .cm-lbl { font:700 8px "Trebuchet MS",system-ui,sans-serif; fill:#fff; paint-order:stroke; stroke:#0B1220; stroke-width:2.6px; pointer-events:none; }
@@ -237,11 +243,15 @@ html.cv-still .cv-art svg, html.cv-still .cv-art .photo, html.cv-still .cv-photo
 /* ---- Wave 5: state/province borders, rivers, labels (fade in with zoom; never take a tap) ---- */
 .cm-admin, .cm-rivers, .cm-adminlbl, .cm-admin *, .cm-rivers *, .cm-adminlbl * { pointer-events:none; }
 .cm-admin1 { fill:none; stroke:#6E6DB8; stroke-width:.5; stroke-opacity:0; stroke-dasharray:3 2; vector-effect:non-scaling-stroke; transition:stroke-opacity .25s; }
-.cm-river { fill:none; stroke:#5B9BD5; stroke-width:1.1; stroke-opacity:0; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke; transition:stroke-opacity .25s; }
+/* Rivers: muted slate-teal channels with round caps and joins. Width follows Natural Earth scalerank (rk1 biggest); big rivers taper head -> mouth in three steps (t0..t2). Each rank fades in at its own zoom. */
+.cm-river { fill:none; stroke:var(--iso-teal); stroke-width:.7; stroke-opacity:0; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke; transition:stroke-opacity .25s; }
+.cm-river.cm-rk1 { stroke-width:1.5; } .cm-river.cm-rk2 { stroke-width:1.1; } .cm-river.cm-rk3 { stroke-width:.8; } .cm-river.cm-rk4 { stroke-width:.6; }
+.cm-river.cm-t0 { stroke-width:.65; } .cm-river.cm-t1 { stroke-width:.95; } .cm-river.cm-rk1.cm-t0 { stroke-width:.95; } .cm-river.cm-rk1.cm-t1 { stroke-width:1.25; }
 .cm-adminlbl text, .cm-admin1l { font-family:"Trebuchet MS",system-ui,sans-serif; font-weight:600; fill:#9C9AD0; opacity:0; paint-order:stroke; stroke:#0B1220; stroke-linejoin:round; letter-spacing:.06em; text-transform:uppercase; transition:opacity .2s; pointer-events:none; }
 .cm-admin1l.on { opacity:.5; }
-svg.cm-z1 .cm-river { stroke-opacity:.6; } svg.cm-z1 .cm-admin1 { stroke-opacity:.45; }
-svg.cm-z2 .cm-river { stroke-opacity:.8; } svg.cm-z2 .cm-admin1 { stroke-opacity:.65; }
+svg.cm-z1 .cm-river.cm-rk1 { stroke-opacity:.5; } svg.cm-z1 .cm-admin1 { stroke-opacity:.45; }
+svg.cm-z2 .cm-river.cm-rk1, svg.cm-z2 .cm-river.cm-rk2 { stroke-opacity:.5; } svg.cm-z2 .cm-admin1 { stroke-opacity:.65; }
+svg.cm-z3 .cm-river.cm-rk3 { stroke-opacity:.45; } svg.cm-z4 .cm-river.cm-rk4 { stroke-opacity:.4; }
 @media (prefers-contrast: more) { svg.cm-z1 .cm-admin1 { stroke-opacity:.8; } }
 .ic-group { margin:8px 0 2px; font:800 11px/1.2 system-ui,sans-serif; letter-spacing:.12em; text-transform:uppercase; color:var(--gold,#F59E0B); border-bottom:1px solid var(--line,#3a3470); padding-bottom:2px; }
 
@@ -973,3 +983,16 @@ body.hq #sofiaWin.sofia-pop .rcard.hqsofia { animation:popIn .35s ease-out both;
 .intr-actions { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; } .intr-actions .btn { min-height:52px; min-width:150px; }
 @media (max-width:1100px) { .intr-h { font-size:28px; } .intr-p { font-size:16px; } }
 @media (prefers-reduced-motion:reduce) { .intr-pulse { animation:none; opacity:.7; } body.hq #sofiaWin.sofia-pop .sofia-port, body.hq #sofiaWin.sofia-pop .rcard.hqsofia { animation:none; } }
+
+/* Landmark art fades in when the set of cities changes (not on every zoom tick); never under reduced motion */
+@keyframes isoIn { from { opacity:0; } to { opacity:1; } }
+.cm-fx-city[data-fade="1"] .cm-iso { animation:isoIn .35s ease-out both; }
+@media (prefers-reduced-motion:reduce) { .cm-fx-city[data-fade="1"] .cm-iso { animation:none; } }
+
+/* Landmark ID card: compact frosted slate with a parchment note */
+.sheet.lm-card { max-width:460px; text-align:left; background:rgba(18,25,42,.88); border:1px solid var(--iso-teal); }
+.lm-type { font:800 12px/1.2 system-ui,sans-serif; letter-spacing:.12em; text-transform:uppercase; color:var(--iso-teal); }
+.lm-name { font-size:26px; margin:4px 0 2px; } .lm-where { color:var(--mute); margin-bottom:10px; }
+.lm-note { background:var(--cream); color:var(--ink-dk); border-radius:12px; padding:10px 12px; margin:0 0 10px; line-height:1.4; }
+.lm-hook { border-left:3px solid var(--gold); padding:4px 0 4px 10px; display:grid; gap:2px; line-height:1.4; } .lm-hook b { color:var(--gold); font-size:12px; letter-spacing:.1em; text-transform:uppercase; }
+.lm-actions { margin-top:14px; display:flex; justify-content:flex-end; } .lm-actions .btn { min-height:48px; min-width:130px; }

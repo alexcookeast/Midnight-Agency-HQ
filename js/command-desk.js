@@ -441,6 +441,30 @@
     var v = el("div", { class: "veil", on: { click: function (e) { if (e.target === v) closeLayer(); } } }, sheet);
     stopVoice(); var l = $("layer"); l.innerHTML = ""; l.appendChild(v); parkClock(); updateGauge(); syncPaused();
   }
+  // ---- Landmark ID card (Wave 34): tap a landmark on the map once zoomed in. A normal sheet, so it takes the single popup slot and pauses the clocks.
+  // Only landmark facts: name, type, a short note, and a clue hook built from what you can SEE. Never a suspect, never an answer.
+  var LM_TYPES = { tower: "Tower or skyscraper", bridge: "Bridge or viaduct", monument: "Monument, arch or obelisk", religious: "Cathedral, mosque or temple", palace: "Palace, castle or tomb", civic: "Museum, library or civic hall", site: "Ancient or standalone site", wonder: "Natural wonder" };
+  function landmarkCardData(id) {
+    var H = window.LandmarkHints; if (!H || !H.ready()) return null; var d = H.describe(id), c = d && H.clue(id); if (!d) return null;
+    var rows = (window.MapCities && MapCities.rows()) || [], city = rows.filter(function (r) { return r.id === d.city; })[0], where = "";
+    try { where = new Intl.DisplayNames(["en"], { type: "region" }).of(d.country); } catch (e) { where = d.country; }
+    var cityName = city ? city.n : "";
+    var note = [d.style ? d.style.charAt(0).toUpperCase() + d.style.slice(1) + " style." : "", d.heightM ? "About " + d.heightM + " m tall." : "", c && c.setting ? "It stands " + c.setting + (cityName ? " of " + cityName : "") + "." : ""].filter(Boolean).join(" ");
+    return { id: id, name: d.name, type: LM_TYPES[d.category] || "Landmark", place: (cityName && d.tier !== "standalone" ? cityName + ", " : "") + where, note: note || "A landmark you can spot from the air.",
+      hook: c ? "Look for " + c.silhouette + ". Check its style and setting against the Factbook: climate, region and building traditions all narrow down where a clue was seen." : "" };
+  }
+  function openLandmark(id) {
+    if (popupBusy()) return;                                                // single-popup queue: nothing stacks on top of another popup
+    var go = function () {
+      var c = landmarkCardData(id); if (!c) return; sfx("click");
+      openLayer(el("div", { class: "sheet lm-card", id: "lmCard", role: "dialog", "aria-modal": "true", "aria-label": c.name }, [
+        el("div", { class: "lm-type" }, c.type), el("h1", { class: "lm-name" }, c.name), el("div", { class: "lm-where" }, c.place),
+        el("p", { class: "lm-note" }, c.note), c.hook ? el("div", { class: "lm-hook" }, [el("b", null, "Clue hook"), el("span", null, c.hook)]) : null,
+        el("div", { class: "lm-actions" }, el("button", { class: "btn gold", id: "lmOk", on: { click: closeLayer } }, "Got it"))]));
+      var ok = $("lmOk"); if (ok) ok.focus();
+    };
+    if (window.LandmarkHints && LandmarkHints.ready()) go(); else if (window.LandmarkHints) LandmarkHints.load().then(go);
+  }
   function chooseAgent(list, target, done) {
     openLayer(el("div", { class: "sheet" }, [
       heroFor(target, 90),
@@ -810,6 +834,7 @@
       cardFor: pinCard,
       onPlace: function (p) { sfx("click"); view.mapPlace = p.id; setIntel(p); if (travel) pickDest(p.id); },
       onHover: function (kind) { if (kind === "country") sfx("tick"); },
+      onLandmark: function (id) { openLandmark(id); },
       onAgent: function (id) { sfx("click"); agentTapped(id); },
       onAlert: function (placeId) { var a = crew()[0]; sfx("click"); if (a && !popupBusy()) startPlot(a.id, placeId); },
       onCountry: function (iso2) {
@@ -818,6 +843,8 @@
         openFactbook(iso2);
       }
     });
+    if (window.LandmarkHints) LandmarkHints.load();                          // offline file, tiny: ready before the first landmark tap
+
     var land = MG.getLand();
     if (land) map.setLand(land);
     if (MG.getOverlays && MG.getOverlays()) map.setOverlays(MG.getOverlays());

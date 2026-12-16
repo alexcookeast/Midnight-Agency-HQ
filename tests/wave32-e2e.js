@@ -27,7 +27,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; }; const shots = process.en
     });
     ok(r.iso >= 1 && r.sel, tag + "isometric clusters are on the live map (" + r.iso + "), the selected city has one");
     ok(r.uses === 2 * r.iso, tag + "world-wrap copies reuse the drawing (" + r.uses + " <use> for " + r.iso + ")");
-    ok(r.ground >= 1 && r.circles === 0, tag + "ground line, no circular tokens");
+    ok(r.ground === 0 && r.circles === 0, tag + "no ground line under the art, no circular tokens");
     ok(r.fill && r.fill !== "rgb(0, 0, 0)" && r.fill !== "none" || r.polys === 0, tag + "faces take their colour from theme tokens (" + r.fill + ")");
     ok(r.pe === "none" && r.fxPe === "none", tag + "decorative overlay ignores pointer events");
     ok(r.w >= 60 && r.w <= 420, tag + "cluster is " + Math.round(r.w) + "px wide, readable and not crowding");

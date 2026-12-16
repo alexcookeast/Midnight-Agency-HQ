@@ -41,5 +41,18 @@
     if (list) return Promise.resolve(list);
     return fetch(url || "data/map-cities.json").then(function (r) { if (!r.ok) throw new Error("map-cities"); return r.json(); }).then(function (j) { list = j.cities || []; return list; });
   }
-  global.MapCities = { load: load, rows: function () { return list || []; }, tierForZoom: tierForZoom, landmassFor: landmassFor, toPlaces: toPlaces, setRows: function (r) { list = r; } };
+  // Two records on (nearly) the same spot are one place: keep the better one - a capital first, then the lower tier, then the first listed - so each spot gets ONE pin and ONE label.
+  // The hidden twin stays a real place (travel and cases still know it); it just is not drawn on top of its neighbour. Works for every pair in the data, never for a named city.
+  var MIN_SEP_DEG = 0.13;
+  function rank(r) { return (r.k === "cap" ? 0 : 1) * 10 + (r.t || 2); }
+  function dedupe(rows, minDeg) {
+    var lim = minDeg == null ? MIN_SEP_DEG : minDeg, order = rows.map(function (r, i) { return i; }).sort(function (a, b) { return rank(rows[a]) - rank(rows[b]) || a - b; }), kept = [], out = [];
+    order.forEach(function (i) {
+      var r = rows[i], c = Math.cos(r.la * Math.PI / 180);
+      for (var n = 0; n < kept.length; n += 1) { var k = kept[n]; if (Math.abs(k.la - r.la) < lim && Math.hypot((k.lo - r.lo) * c, k.la - r.la) < lim) return; }
+      kept.push(r); out[i] = r;
+    });
+    return out.filter(Boolean);
+  }
+  global.MapCities = { load: load, dedupe: dedupe, MIN_SEP_DEG: MIN_SEP_DEG, rows: function () { return list || []; }, tierForZoom: tierForZoom, landmassFor: landmassFor, toPlaces: toPlaces, setRows: function (r) { list = r; } };
 })(typeof window !== "undefined" ? window : globalThis);

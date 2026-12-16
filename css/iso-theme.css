@@ -15,5 +15,4 @@
 .iso-top { fill:var(--iso-top); } .iso-lit { fill:var(--iso-lit); } .iso-side { fill:var(--iso-side); } .iso-shade { fill:var(--iso-shade); }
 .cm-iso polygon { stroke:var(--iso-ink); stroke-width:.9; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
 .cm-iso, .cm-iso * { pointer-events:none; }
-.cm-iso-ground { stroke:var(--iso-teal); stroke-width:1.4; opacity:.55; vector-effect:non-scaling-stroke; fill:none; }
-.cm-iso.route .cm-iso-ground { stroke:var(--iso-amber); opacity:.8; } .cm-iso.sel .cm-iso-ground { stroke:var(--iso-top); opacity:.7; }
+.cm-iso.route 

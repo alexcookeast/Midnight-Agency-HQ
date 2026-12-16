@@ -83,15 +83,16 @@
   // Paint a scene into an SVG group. s(tag, attrs, parent) makes nodes. Units are engine units; the caller scales the group.
   // Returns { w, h, missing } - missing counts sprites still loading, so the caller can redraw when they arrive.
   function paint(group, sc, s) {
-    var disp = I.display(sc), b = disp.box; if (!b) return null; var missing = 0;
+    var disp = I.display(sc), b = disp.box; if (!b) return null; var missing = 0, hits = [];
     var inner = s("g", { transform: "translate(0 " + (-b.y1).toFixed(2) + ")" }, group);
     disp.items.forEach(function (it) {
       if (it.k === "poly") { s("polygon", { points: it.pts.map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" "), "class": "iso-" + it.tok }, inner); return; }
       var m = it.m, url = sprite(m.rec.file), im = m.rec.img;
       if (!url) { if (url === null) missing += 1; return; }
+      hits.push({ id: m.id, x: it.x + im.x * m.f, y: it.y + im.y * m.f - b.y1, w: im.w * m.f, h: im.h * m.f });   // where the sprite sits, so a tap can find it without any art taking a tap
       s("image", { href: url, x: (it.x + im.x * m.f).toFixed(2), y: (it.y + im.y * m.f).toFixed(2), width: (im.w * m.f).toFixed(2), height: (im.h * m.f).toFixed(2), preserveAspectRatio: "none", "class": "iso-mark" }, inner);
     });
-    return { w: 2 * Math.max(Math.abs(b.x0), Math.abs(b.x1)), h: b.y1 - b.y0, missing: missing };
+    return { w: 2 * Math.max(Math.abs(b.x0), Math.abs(b.x1)), h: b.y1 - b.y0, missing: missing, hits: hits };
   }
   var api = { expand: expand, build: build, zoomStep: zoomStep, cityIdFor: cityIdFor, unitScale: unitScale, zoomDamp: zoomDamp, hash32: hash32, load: load, ready: ready, data: data, rows: function () { return state.rows; }, standalones: standalones,
     scene: scene, paint: paint, sprite: sprite, onSprite: onSprite, retheme: retheme, failed: function () { return state.failed; }, _set: function (raw, rows) { state.raw = raw; state.rows = rows; state.data = null; } };

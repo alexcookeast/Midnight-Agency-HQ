@@ -45,7 +45,7 @@
       view = { x: x, y: y, w: w, h: h };
       svg.setAttribute("viewBox", x + " " + y + " " + w + " " + h);
       // zoom classes drive which detail layers show: states/provinces and rivers fade in as you zoom, labels last
-      svg.setAttribute("class", (k() > 0.55 ? "cm-far" : "") + (view.w <= 420 ? " cm-z1" : "") + (view.w <= 260 ? " cm-z2" : "") + (view.w <= 130 ? " cm-z3" : ""));
+      svg.setAttribute("class", (k() > 0.55 ? "cm-far" : "") + (view.w <= 420 ? " cm-z1" : "") + (view.w <= 260 ? " cm-z2" : "") + (view.w <= 130 ? " cm-z3" : "") + (view.w <= 60 ? " cm-z4" : ""));
       lodSoon(); scalePins(); cityVisibility(); if (tzOn) placeTzLabels(); if (card) placeCard(); if (viewHook) { try { viewHook(); } catch (e) {} } fxEmit("view");
     }
     function fxEmit(kind) { fxHooks.forEach(function (fn) { try { fn(kind); } catch (e) {} }); }
@@ -104,6 +104,8 @@
     svg.addEventListener("pointerup", up);
     svg.addEventListener("pointercancel", function (e) { delete pointers[e.pointerId]; drag = null; pinch = null; });
 
+    var tapHook = null;
+    function mapPoint(e) { try { var m = svg.getScreenCTM(); if (!m) return null; var p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; p = p.matrixTransform(m.inverse()); return { x: p.x, y: p.y }; } catch (x) { return null; } }
     function activate(t, e) {
       var n = t;
       if (plotMode) {          // Route Plotting Mode: only lit nodes respond; any other tap just closes the HUD
@@ -115,9 +117,10 @@
         if (n.getAttribute && n.getAttribute("data-alert") && opts.onAlert) { closeCard(); opts.onAlert(n.getAttribute("data-alert")); return; }
         if (n.getAttribute && n.getAttribute("data-agent") && opts.onAgent) { closeCard(); opts.onAgent(n.getAttribute("data-agent")); return; }
         if (n.getAttribute && n.getAttribute("data-place")) { api.selectPlace(n.getAttribute("data-place")); return; }
-        if (n.getAttribute && n.getAttribute("data-iso")) { api.selectCountry(n.getAttribute("data-iso")); return; }
+        if (n.getAttribute && n.getAttribute("data-iso")) { if (tapHook && e && tapHook(e)) return; api.selectCountry(n.getAttribute("data-iso")); return; }   // a pin or label above always wins; then a landmark; then the country
         n = n.parentNode;
       }
+      if (tapHook && e && tapHook(e)) return;                      // a landmark over open sea or a lake
       closeCard();
     }
 
@@ -158,7 +161,10 @@
       // water over the land fill: shoreline first, then the water itself, so the lakes and the Seaway read as water with a clear edge
       gLakes.copies.forEach(function (copy) { (o.channels || []).forEach(function (c) { var k = c.w * 2; s("path", { d: c.d, "class": "cm-chshore", "stroke-width": (k + 0.16).toFixed(2) }, copy); }); (o.lakes || []).forEach(function (l) { var p = s("path", { d: l.d, "class": "cm-lake" }, copy); p.setAttribute("data-lake", l.name); }); (o.channels || []).forEach(function (c) { var q = s("path", { d: c.d, "class": "cm-channel", "stroke-width": (c.w * 2).toFixed(2) }, copy); q.setAttribute("data-lake", c.name); }); });
       gAdmin.copies.forEach(function (copy) { if (o.admin) s("path", { d: o.admin, "class": "cm-admin1" }, copy); });
-      gRivers.copies.forEach(function (copy) { o.rivers.forEach(function (r) { var p = s("path", { d: r.d, "class": "cm-river" }, copy); p.setAttribute("data-river", r.name); }); });
+      gRivers.copies.forEach(function (copy) { o.rivers.forEach(function (r) {
+        var rk = r.rank <= 2 ? 1 : r.rank <= 4 ? 2 : r.rank <= 6 ? 3 : 4;          // width / zoom class: 1 = the great rivers, 4 = small ones (CSS gates each by zoom)
+        (r.parts || [r.d]).forEach(function (d, i, all) { var p = s("path", { d: d, "class": "cm-river cm-rk" + rk + (all.length > 1 ? " cm-t" + i : "") }, copy); p.setAttribute("data-river", r.name); });
+      }); });
       adminLbls = o.labels.map(function (l) { return { id: l.abbr, name: l.name, x: l.x, y: l.y, pri: l.pri, els: [] }; });
       gAdminLbl.copies.forEach(function (copy) { adminLbls.forEach(function (l) { var t = s("text", { x: l.x, y: l.y, "class": "cm-admin1l", "text-anchor": "middle" }, copy); t.textContent = l.name; t.setAttribute("data-abbr", l.id); l.els.push(t); }); });
       cityVisibility();
@@ -184,11 +190,21 @@
       var t = e.target, iso = t && t.getAttribute && t.getAttribute("data-iso");
       if (iso && iso !== hoverIso) { hoverIso = iso; opts.onHover("country", iso); } else if (!iso) hoverIso = null;
     });
+    var washN = 0;
     function refreshSelection() {
       var paths = svg.querySelectorAll(".cm-country");
       for (var i = 0; i < paths.length; i += 1) {
         var on = state.selectedIso && paths[i].getAttribute("data-iso") === state.selectedIso;
         if (on) paths[i].setAttribute("class", "cm-country cm-sel"); else if (paths[i].getAttribute("class") === "cm-country cm-sel") paths[i].setAttribute("class", "cm-country");
+      }
+      // Frosted teal wash INSIDE the selected country: stacked teal strokes clipped to the country's own outline fade from the edge inward. Decoration only (never takes a tap).
+      var old = svg.querySelectorAll(".cm-selwash, .cm-selclip"); for (var o = 0; o < old.length; o += 1) old[o].parentNode.removeChild(old[o]);
+      var sel = svg.querySelectorAll(".cm-country.cm-sel");
+      for (var j = 0; j < sel.length; j += 1) {
+        var par = sel[j].parentNode, d = sel[j].getAttribute("d"), id = "cm-selclip-" + j + "-" + (++washN);
+        var cp = s("clipPath", { id: id, "class": "cm-selclip" }, par); s("path", { d: d }, cp);
+        var wg = s("g", { "class": "cm-selwash", "clip-path": "url(#" + id + ")" }, par); for (var w = 0; w < 3; w += 1) s("path", { d: d }, wg);
+        par.insertBefore(wg, sel[j].nextSibling);
       }
     }
 
@@ -248,7 +264,7 @@
     var cityNodes = [], cityIndex = {}, cityRaf = 0, cityRows = [], adminLbls = [];
     // Rows are kept as data; only the tiers needed for the current zoom get SVG nodes (a few hundred small cities would slow a tablet).
     function drawCities(rows) {
-      clear(gCities); cityNodes = []; cityIndex = {}; cityRows = (rows || []).slice().sort(function (a, b) { return (a.t || 2) - (b.t || 2); });
+      clear(gCities); cityNodes = []; cityIndex = {}; cityRows = (global.MapCities && global.MapCities.dedupe ? global.MapCities.dedupe(rows || []) : (rows || [])).slice().sort(function (a, b) { return (a.t || 2) - (b.t || 2); });
       buildCities(global.MapCities ? global.MapCities.tierForZoom(k()) : 1);
       scalePins(); cityVisibility();
     }
@@ -524,6 +540,7 @@
       fx: {
         sea: gFxSea, city: gFxCity, sky: gFxSky, offsets: OFFS,
         listen: function (fn) { fxHooks.push(fn); },
+        onLandmark: opts.onLandmark, setTapHook: function (fn) { tapHook = fn; }, mapPoint: mapPoint, viewW: function () { return view.w; },
         zoomK: function () { return k(); },
         unitsPerPx: function () { var r = svg.getBoundingClientRect(); return r.width ? Math.max(view.w / r.width, view.h / (r.height || 1)) : 1; },
         selectedPlace: function () { return state.selectedPlace; },

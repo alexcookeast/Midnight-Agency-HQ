@@ -326,16 +326,33 @@
         s("path", { d: "M-24 " + GROUND + " H24", "class": "cm-lm-ground" }, g);
       });
     }
+    // Share of the cluster's footprint that is land, and the best bounded shift (at most 60% of its half-width) when much of it would sit in the sea.
+    function landShare(x, y, hw, h) {
+      var G2 = global.MapGeo; if (!G2 || !G2.isLand) return 1;
+      var pts = [[0, 0], [-0.8, -0.1], [0.8, -0.1], [-0.4, -0.45], [0.4, -0.45], [0, -0.8]], n = 0;
+      pts.forEach(function (p) { var u = G2.unproject(x + p[0] * hw, y + p[1] * h * 0.5); if (G2.isLand(u.lon, u.lat)) n += 1; });
+      return n / pts.length;
+    }
+    function landNudge(xy, hw, h, upx) {
+      var base = landShare(xy[0], xy[1], hw, h); if (base >= 0.67 || hw <= 0) return [0, 0];
+      var best = [0, 0], bs = base, step = hw * 0.6;
+      [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]].forEach(function (d) {
+        for (var f = 0.5; f <= 1.001; f += 0.5) { var dx = d[0] * step * f, dy = d[1] * step * f * 0.6, sh = landShare(xy[0] + dx, xy[1] + dy, hw, h); if (sh > bs + 0.01) { bs = sh; best = [dx, dy]; } }
+      });
+      return best;
+    }
     // One isometric cluster at map point xy. Drawn once, then repeated by reference in the other two world copies. Returns false if it could not be drawn.
+    var hitList = [], lastIds = "";
     function cluster(gid, scn, xy, upx, cls, vw) {
       var first = null, k = 1;
       var ok = fx.city.copies.every(function (copy, ci) {
         if (ci === 0) {
           var g = s("g", { id: gid, "class": "cm-lm cm-iso" + cls }, copy), res = IL.paint(g, scn, s); if (!res) { g.remove(); return false; }
           k = IL.unitScale(cur.tier, vw); first = g;
-          g.setAttribute("transform", "translate(" + xy[0].toFixed(2) + " " + (xy[1] - upx * 20).toFixed(2) + ") scale(" + (upx * k).toFixed(5) + ")");
-          s("path", { d: "M" + (-res.w / 2).toFixed(1) + " 0 H" + (res.w / 2).toFixed(1), "class": "cm-iso-ground" }, g);
-          if (res.missing) spriteTick += 0;                                   // sprites still loading: onSprite redraws when they land
+          var nd = landNudge(xy, res.w / 2 * k * upx, res.h * k * upx, upx);       // coastal city: slide the art onto the land side (bounded), never out to sea
+          var tx = xy[0] + nd[0], ty = xy[1] + nd[1] - upx * 20, sc2 = upx * k;
+          g.setAttribute("transform", "translate(" + tx.toFixed(2) + " " + ty.toFixed(2) + ") scale(" + sc2.toFixed(5) + ")");
+          (res.hits || []).forEach(function (h) { hitList.push({ id: h.id, x0: tx + h.x * sc2, y0: ty + h.y * sc2, x1: tx + (h.x + h.w) * sc2, y1: ty + (h.y + h.h) * sc2 }); });
         } else s("use", { href: "#" + gid, "class": "cm-lm cm-iso" + cls }, copy);
         return true;
       });
@@ -352,7 +369,8 @@
       }
       var key = ids.join(",") + "|" + (sel || "") + "|" + route.join(",") + "|" + upx.toFixed(4) + "|" + cur.tier + "|" + (iso ? "iso" + IL.zoomStep(v.w) + "|" + solos.map(function (a) { return a.id; }).join(",") + "|" + spriteTick : "flat");
       if (key === artKey) return; artKey = key;
-      fx.city.copies.forEach(function (c) { c.innerHTML = ""; });
+      fx.city.copies.forEach(function (c) { c.innerHTML = ""; }); hitList = [];
+      var idsNow = ids.join(",") + "|" + solos.map(function (a) { return a.id; }).join(","); fxRoot().setAttribute("data-fade", idsNow !== lastIds ? "1" : "0"); lastIds = idsNow;   // art fades in only when the set of cities changes, not on every zoom tick
       var px = cur.tier === "desk" ? 56 : 60;                          // on-screen diameter of a flat badge, in css px (bigger on the tablet for small fingers and eyes)
       ids.forEach(function (id) {
         var p = WF.findPlace(id); if (!p) return;
@@ -364,6 +382,20 @@
         var scn = IL.scene({ solo: a.id, zoom: Math.max(3, IL.zoomStep(v.w)) }); if (scn) cluster("cm-iso-" + a.id.replace(/[^A-Za-z0-9_-]/g, "_"), scn, G.project(a.lon, a.lat), upx, "", v.w);
       });
     }
+    function fxRoot() { return fx.city.copies[0].parentNode; }
+    // Landmark taps. The art never takes a tap itself (pointer-events none); the map asks us where a tap landed. Pins and labels are checked first by the map.
+    // Only past a clear zoom-in (desk: view <= 130 units across, tablet: <= 90) so the world overview stays calm.
+    function tapWidth() { return cur && cur.tier === "desk" ? CITY_ART_ALL_VIEW_W : 90; }
+    function landmarkAt(x, y) {
+      var best = null, bd = 1e9; for (var i = hitList.length - 1; i >= 0; i -= 1) { var h = hitList[i];
+        [-720, 0, 720].forEach(function (o) { var px = x + o; if (px >= h.x0 && px <= h.x1 && y >= h.y0 && y <= h.y1) { var d = Math.hypot(px - (h.x0 + h.x1) / 2, y - (h.y0 + h.y1) / 2); if (d < bd) { bd = d; best = h.id; } } }); }
+      return best;
+    }
+    fx.landmarkAt = landmarkAt; fx.landmarkTapWidth = tapWidth; fx.hits = function () { return hitList.slice(); };
+    fx.setTapHook(function (e) {
+      if (!fx.onLandmark || fx.viewW() > tapWidth()) return false; var p = fx.mapPoint(e); if (!p) return false;
+      var id = landmarkAt(p.x, p.y); if (!id) return false; fx.onLandmark(id, e); return true;
+    });
     if (IL) {
       IL.onSprite(function () { spriteTick += 1; artKey = ""; drawCityArt(); });
       var loadIso = function () { IL.load(global.MapCities && global.MapCities.rows()).then(function (ok) { if (ok) { artKey = ""; drawCityArt(); } }); };
