@@ -14,6 +14,7 @@ spec = importlib.util.spec_from_file_location("bake", os.path.join(ROOT, "script
 bake = importlib.util.module_from_spec(spec); spec.loader.exec_module(bake)
 
 PER_CITY = int(os.environ.get("PER_CITY", 3))
+FORCE = {"nyc-brooklyn-bridge", "sf-golden-gate-bridge", "rome-colosseum", "tor-cn-tower"}
 PX, QUALITY = 0.9, 62
 CATS = ["tower", "bridge", "monument", "religious", "palace", "civic", "site"]
 STYLES = ["", "gothic", "baroque", "neoclassical", "ottoman", "art deco", "modern", "beaux-arts", "romanesque", "domed", "classical"]
@@ -120,6 +121,7 @@ def main():
     ranked = node_json("const I=require('./js/iso-city.js'),D=require('./lab/landmarks-iso.js'),o={};for(const c in D.cities){const r=I.rank(D,c);if(r.length)o[c]=r}console.log(JSON.stringify(o))")
     treasure_homes = {x for v in TREASURE_LM.values() for x in v}
     ship = set(treasure_homes & set(L))
+    ship |= FORCE & set(L)                       # Wave 37: flagships that must always be on the live map, even when a city has more landmarks than PER_CITY
     for c, ids in ranked.items(): ship |= set(ids[:PER_CITY])
     ship |= {i for i, r in L.items() if r["mode"] == "standalone"}
     # a landmark that is shipped must also be near its city's other shipped ones (satellites keep their place); drop nothing else

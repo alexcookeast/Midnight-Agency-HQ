@@ -87,6 +87,31 @@ for (const id of ["c-us-new-york-city", "c-gb-london", "c-fr-paris", "c-jp-tokyo
 }
 ok(JSON.stringify(I.scene({ data: D, city: "c-us-new-york-city", seed: 3, zoom: 6, narrow: false }).blocks.slice(0, 0)) === "[]", "scene still returns a block list");
 
+// Wave 37: a starter set of buildings for every town and city, land-aware placement, bridges turned onto a diagonal
+{
+  const live = require("../data/iso-clusters.json");
+  const full = c => I.scene({ data: D, city: c, seed: 11, zoom: 6, narrow: false }), lean = c => I.scene({ data: D, city: c, seed: 11, zoom: 3, narrow: true });
+  let minFull = 99, minLean = 99; Object.keys(D.cities).forEach(c => { minFull = Math.min(minFull, full(c).slots); minLean = Math.min(minLean, lean(c).blocks.length); });
+  ok(minFull >= 8, "every city has at least 8 building slots at full detail: " + minFull);
+  ok(minLean >= 4, "every city shows at least 4 buildings from zoom 3 on a narrow screen: " + minLean);
+  ok(I.FLOOR === 4 && I.blockCount(3, 8, true) >= 4 && I.blockCount(2, 8, false) === 0, "floor applies from zoom 3, nothing before");
+  // a land test: everything left of a vertical line is land. Landmarks and filler end up on that side, and bridges keep their real offset.
+  const dry = (sx, sy) => sx < 0, CITY = "c-jp-tokyo";
+  const wet = I.scene({ data: D, city: CITY, seed: 5, zoom: 6, narrow: false, land: dry }), plain = I.scene({ data: D, city: CITY, seed: 5, zoom: 6, narrow: false });
+  const own = m => dry(...I.project3D(m.x, m.y, 0, 0, 0, 0)), dryShare = ms => { const k = ms.filter(m => m.rec.type !== "bridge"); return k.filter(own).length / k.length; };
+  ok(wet.blocks.length >= 6, "a land rule keeps a city's starter set");
+  ok(wet.blocks.every(b => dry(...I.project3D(b.x, b.y, 0, 0, 0, 0))), "filler stays on land");
+  ok(dryShare(wet.marks) > dryShare(plain.marks) + 0.3, "far more landmarks stand on land under the rule: " + dryShare(wet.marks).toFixed(2) + " vs " + dryShare(plain.marks).toFixed(2));
+  ok(wet.marks.filter(m => m.rec.type === "bridge").every(m => { const q = plain.marks.find(x => x.id === m.id); return !q || Math.hypot(q.x - m.x, q.y - m.y) < 400; }), "a bridge keeps to its real offset (no land rule for bridges)");
+  const same = I.scene({ data: D, city: CITY, seed: 5, zoom: 6, narrow: false, land: dry }); ok(JSON.stringify(same.blocks) === JSON.stringify(wet.blocks), "same land rule, same layout");
+  const z4 = I.scene({ data: D, city: CITY, seed: 5, zoom: 4, narrow: false, land: dry }); ok(z4.blocks.every(b => wet.blocks.some(o => o.x === b.x && o.y === b.y)), "zoom still never moves a building under a land rule");
+  ok(plain.marks.length === wet.marks.length, "land rule never drops a landmark");
+  // bridges are baked with the span on a screen diagonal
+  ok(["nyc-brooklyn-bridge", "sf-golden-gate-bridge", "london-tower-bridge"].every(i => Math.abs(((L[i].yaw / (Math.PI / 2)) % 1 + 1) % 1) < 0.001 || Math.abs(((L[i].yaw / (Math.PI / 2)) % 1 + 1) % 1 - 1) < 0.001), "flagship bridges are snapped to a quarter turn");
+  ok(["nyc-brooklyn-bridge", "sf-golden-gate-bridge", "rome-colosseum", "tor-cn-tower"].every(i => live.l[i]), "the four flagships ship on the live map");
+  ok(["nyc-brooklyn-bridge", "sf-golden-gate-bridge", "rome-colosseum", "tor-cn-tower"].every(i => I.isFamous(i)), "and all four are on the famous list");
+}
+
 // theme: no colour literals in the engine; changing a token changes every palette
 for (const f of ["../js/iso-city.js", "iso-wonders.js"]) ok(!/#[0-9a-fA-F]{3,8}\b/.test(fs.readFileSync(lab(f), "utf8")), f + " has no colour literals");
 const css = fs.readFileSync(path.join(__dirname, "..", "css", "iso-theme.css"), "utf8");

@@ -47,15 +47,18 @@
   }
   function screenRect(r, x, y, f) { var p = project3D(x, y, 0, 0, 0, 0), b = r.bounds; return { x0: p[0] + b.x0 * f, y0: p[1] + b.y0 * f, x1: p[0] + b.x1 * f, y1: p[1] + b.y1 * f }; }
   // real offsets, core at true scale and the satellite ring drawn in closer; then nudged, in order of prominence, until none overlap
-  function placeLandmarks(data, ids) {
+  function placeLandmarks(data, ids, land) {
     var placed = [];
     ids.forEach(function (id) {
       var r = data.landmarks[id], f = sizeOf(r);
       var km = Math.hypot(r.e, r.n), reach = km < 6 ? km * 45 : 270 + (km - 6) * 6, k = km ? reach / km : 0;
-      var want = project3D(r.e * k, -r.n * k, 0, 0, 0, 0), at, rect;
+      var want = project3D(r.e * k, -r.n * k, 0, 0, 0, 0), at, rect, dry = !!land && r.type !== "bridge";
+      // Wave 37: a landmark whose real bearing points out to sea is pulled back toward the city centre until it stands on land. Bridges keep their real offset: they cross water.
+      if (dry && !land(want[0], want[1])) for (var q = 0, fs = [0.85, 0.7, 0.55, 0.4, 0.25, 0]; q < fs.length; q++) { var w2 = project3D(r.e * k * fs[q], -r.n * k * fs[q], 0, 0, 0, 0); if (land(w2[0], w2[1]) || q === fs.length - 1) { want = w2; break; } }
       for (var ring = 0; ; ring++) {
         for (var a = 0, n = ring ? Math.min(64, 8 + ring * 4) : 1; a < n; a++) {
           var t = a * 2 * Math.PI / n, sx = want[0] + Math.cos(t) * ring * 10, sy = want[1] + Math.sin(t) * ring * 7, gp = ground(sx, sy);
+          if (dry && ring < 14 && !land(sx, sy)) continue;
           rect = screenRect(r, gp[0], gp[1], f);
           if (!placed.some(function (p) { return hits(rect, p.rect, GAP); })) { at = gp; break; }
         }
@@ -67,7 +70,7 @@
   }
 
   // ---- filler blocks ----
-  var TIER = { 1: { count: 22, h: [16, 52], w: [11, 21], step: 32 }, 2: { count: 16, h: [13, 38], w: [12, 22], step: 34 }, 3: { count: 11, h: [11, 28], w: [13, 23], step: 36 }, 4: { count: 6, h: [8, 18], w: [13, 21], step: 40 } };
+  var TIER = { 1: { count: 22, h: [16, 52], w: [11, 21], step: 32 }, 2: { count: 16, h: [13, 38], w: [12, 22], step: 34 }, 3: { count: 11, h: [11, 28], w: [13, 23], step: 36 }, 4: { count: 8, h: [8, 18], w: [13, 21], step: 40 } };
   var SKY = { "high-rise": { h: [24, 0], w: [10, 17], crowns: ["setback", "mast", "flat", "setback"] }, mixed: { h: [14, 40], w: [12, 22], crowns: ["flat", "setback", "roof", "mansard"] },
     "low-rise": { h: [9, 19], w: [17, 27], crowns: ["mansard", "roof", "courtyard", "courtyard"] } };
   // what a city's filler should be: from its landmarks where it has them, else from its size tier alone
@@ -83,7 +86,7 @@
     var p = project3D(b.x, b.y, 0, 0, 0, 0), half = (b.w + b.d) * ISO_X / 2, deep = (b.w + b.d) / 4;
     return { x0: p[0] - half, x1: p[0] + half, y0: p[1] - b.h - b.elev - (b.crown === "mast" ? 16 : 11) - deep, y1: p[1] + deep };
   }
-  function blocks(pro, seed, marks, count) {
+  function blocks(pro, seed, marks, count, land) {
     var rnd = mulberry32(seed), out = [], cells = [], step = pro.step, c = Math.cos(pro.yaw), s = Math.sin(pro.yaw), reach = 18;
     function range(a, b) { return a + rnd() * (b - a); }
     for (var i = -reach; i <= reach; i++) for (var j = -reach; j <= reach; j++) cells.push({ i: i, j: j, k: Math.hypot(i, j) + rnd() * 1.6 });
@@ -98,6 +101,7 @@
       var b = { x: gx * c - gy * s, y: gx * s + gy * c, w: w, d: d, h: Math.max(7, h), elev: rnd() < 0.18 ? Math.round(range(3, 8)) : 0,
         yaw: +(pro.yaw + (core ? 0 : range(-0.9, 0.9) * spread)).toFixed(4), core: core, crown: pro.crowns[Math.floor(rnd() * pro.crowns.length)], tone: rnd() < 0.55 ? "parch" : "slate" };
       var rb = radius(b), rect = blockRect(b);
+      if (land) { var bp = project3D(b.x, b.y, 0, 0, 0, 0); if (!land(bp[0], bp[1])) continue; }        // Wave 37: filler never stands in the sea
       if (out.some(function (o) { return Math.hypot(o.x - b.x, o.y - b.y) < rb + radius(o) + GAP; })) continue;
       if (marks.some(function (m) {
         if (m.satellite && Math.hypot(m.x - b.x, m.y - b.y) < 90) return true;                          // nothing dense around a satellite
@@ -107,14 +111,15 @@
       })) continue;
       out.push(b);
     }
+    if (land && out.length < Math.min(count, 6)) return blocks(pro, seed, marks, count, null);   // an island or a thin coast: keep the starter set rather than leave a city empty
     // importance: tall and wide first, the core ahead of the outskirts; the order never changes once the layout exists
     out.map(function (b, i) { return { b: b, i: i, v: b.h + 0.6 * (b.w + b.d) / 2 + (b.core ? 15 : 0) }; }).sort(function (p, q) { return q.v - p.v || p.i - q.i; }).forEach(function (e, r) { e.b.rank = r; e.b.step = blockStep(r, out.length); });
     return out;
   }
   // how much of a city's filler shows at a zoom step: nothing below 3, then 35%, 60%, 85%, all. A narrow screen shows about two thirds of each step.
-  var FRAC = { 3: 0.35, 4: 0.6, 5: 0.85, 6: 1 };
-  function blockCount(zoom, n, narrow) { if (zoom < 3 || !n) return 0; return Math.max(Math.min(3, n), Math.ceil(n * FRAC[Math.min(6, zoom)] * (narrow ? 0.65 : 1))); }
-  function blockStep(rank, n) { for (var z = 3; z <= 6; z += 1) if (rank < Math.max(Math.min(3, n), Math.ceil(n * FRAC[z]))) return z; return 6; }
+  var FRAC = { 3: 0.35, 4: 0.6, 5: 0.85, 6: 1 }, FLOOR = 4;   // Wave 37: every town and city shows at least 4 buildings from zoom 3 (8 at full detail for the smallest tier)
+  function blockCount(zoom, n, narrow) { if (zoom < 3 || !n) return 0; return Math.max(Math.min(FLOOR, n), Math.ceil(n * FRAC[Math.min(6, zoom)] * (narrow ? 0.65 : 1))); }
+  function blockStep(rank, n) { for (var z = 3; z <= 6; z += 1) if (rank < Math.max(Math.min(FLOOR, n), Math.ceil(n * FRAC[z]))) return z; return 6; }
   // how many landmarks show at a zoom step (1..6); a narrow screen shows about two thirds. Everything shows at 6.
   function shown(zoom, total, narrow) {
     if (zoom < 2) return 0; if (zoom < 3) return Math.min(1, total); if (zoom >= 6) return total;
@@ -127,10 +132,10 @@
       var r = data.landmarks[o.solo];
       return { kind: "standalone", marks: zoom < 2 ? [] : [{ id: o.solo, rec: r, x: 0, y: 0, f: sizeOf(r), rect: screenRect(r, 0, 0, sizeOf(r)) }], blocks: [], total: 1, profile: null, plinth: zoom >= 2 };
     }
-    var ids = rank(data, o.city), all = placeLandmarks(data, ids), marks = all.slice(0, shown(zoom, all.length, o.narrow)), pro = profile(data, o.city);
+    var ids = rank(data, o.city), all = placeLandmarks(data, ids, o.land), marks = all.slice(0, shown(zoom, all.length, o.narrow)), pro = profile(data, o.city);
     // Wave 36: ONE layout per city. Every landmark slot and every filler slot is fixed by the city and its seed alone, never by the zoom, the screen or which landmarks happen to
     // be showing. Zooming only decides how many of those slots are shown: the biggest buildings first, the small infill later, each in the slot it already owned.
-    var full = blocks(pro, o.seed == null ? 1 : o.seed, all, pro.count), n = full.length, shownN = blockCount(zoom, n, o.narrow);
+    var full = blocks(pro, o.seed == null ? 1 : o.seed, all, pro.count, o.land), n = full.length, shownN = blockCount(zoom, n, o.narrow);
     return { kind: ids.length ? "city" : "plain", marks: marks, blocks: full.filter(function (b) { return b.rank < shownN; }), total: ids.length, profile: pro, plinth: false, slots: n };
   }
 
@@ -228,6 +233,6 @@
     ctx.restore(); return { k: k, x: tx, y: ty };
   }
   var api = { ISO_X: ISO_X, ISO_Y: ISO_Y, GAP: GAP, TONES: TONES, shade: shade, mulberry32: mulberry32, project3D: project3D, ground: ground, normal: normal, rectDistance: rectDistance, radius: radius, hits: hits,
-    rank: rank, display: display, buildingFaces: buildingFaces, profile: profile, placeLandmarks: placeLandmarks, blocks: blocks, blockRect: blockRect, shown: shown, blockCount: blockCount, shownHeight: shownHeight, scene: scene, solids: solids, extent: extent, draw: draw };
+    rank: rank, display: display, buildingFaces: buildingFaces, profile: profile, placeLandmarks: placeLandmarks, blocks: blocks, blockRect: blockRect, shown: shown, blockCount: blockCount, isFamous: function (id) { return FAMOUS.indexOf(id) >= 0; }, FLOOR: FLOOR, shownHeight: shownHeight, scene: scene, solids: solids, extent: extent, draw: draw };
   if (typeof module === "object" && module.exports) module.exports = api; else g.IsoCity = api;
 })(typeof window !== "undefined" ? window : globalThis);

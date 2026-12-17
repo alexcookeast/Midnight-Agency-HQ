@@ -36,6 +36,7 @@
   // ---- zoom gates (pure). viewW = map units across the screen (720 = whole world, 260 = a continent, 130 = a region).
   var BOAT_MAX_VIEW_W = 140;      // boats only at regional zoom or closer: never at world or continent zoom
   var CITY_ART_MAX_VIEW_W = 260;  // the tapped city and the case route get their skyline from continent zoom inwards
+  var CITY_ART_FLAG_VIEW_W = 180; // Wave 37: a flagship city (Colosseum, CN Tower ...) shows its hero a little before every other pin does; the home view (about 230) stays clean
   var CITY_ART_ALL_VIEW_W = 130;  // every other pinned city only once the player has zoomed in close (Wave 22: a clean world map)
   function boatsVisible(viewW) { return Number(viewW) <= BOAT_MAX_VIEW_W; }
   // City skyline geometry (unit space). Wave 22: no circle; a small skyline stands straight on the map, its building count scaled by city size
@@ -64,12 +65,14 @@
 
   // Which cities get a landmark silhouette, most important first: the tapped city, then the active case's route, then (desk only) every
   // case pin. mode "zoom" = all three (desk); "active" = tapped + route (tablet). Capped so a view never turns into a pile of towers.
-  function cityArtIds(mode, viewW, selected, pinIds, cap, routeIds) {
+  // Wave 37: flagIds = the pins of cities with a flagship landmark (Colosseum, CN Tower ...); on the desk they get their hero landmark from continent zoom inwards, ahead of ordinary pins.
+  function cityArtIds(mode, viewW, selected, pinIds, cap, routeIds, flagIds) {
     if (mode === "none" || !cityArtVisible(viewW)) return [];
     var out = [];
     function add(id) { if (id && out.indexOf(id) === -1) out.push(id); }
     add(selected);
     (routeIds || []).forEach(add);
+    if (mode === "zoom" && Number(viewW) <= CITY_ART_FLAG_VIEW_W) (flagIds || []).forEach(function (id) { if ((pinIds || []).indexOf(id) !== -1) add(id); });
     if (mode === "zoom" && Number(viewW) <= CITY_ART_ALL_VIEW_W) (pinIds || []).forEach(add);
     return out.slice(0, cap || 24);
   }
@@ -350,6 +353,16 @@
       var key = gid + "|" + cur.tier; if (nudges[key]) return nudges[key];
       var k0 = IL.unitScale(cur.tier, 130); return (nudges[key] = landNudge(xy, 100 * k0 * REF_UPX, 110 * k0 * REF_UPX, REF_UPX));
     }
+    // Wave 37: is an engine-space point of this city's art on land? Worked out at the same fixed reference scale as the nudge (so layouts never change with zoom) and remembered.
+    var landMemo = {};
+    function landFor(gid, xy) {
+      var nd = fixedNudge(gid, xy), k0 = IL.unitScale(cur.tier, 130), sc = REF_UPX * k0, tx = xy[0] + nd[0], ty = xy[1] + nd[1], G2 = global.MapGeo, key = gid + "|" + cur.tier, memo = landMemo[key] || (landMemo[key] = {});
+      if (!G2 || !G2.isLand) return null;
+      return function (sx, sy) {
+        var mk = Math.round(sx / 3) + "," + Math.round(sy / 3); if (mk in memo) return memo[mk];
+        var u = G2.unproject(tx + sx * sc, ty + (sy - IL.LIFT) * sc); return (memo[mk] = !!G2.isLand(u.lon, u.lat));
+      };
+    }
     function cluster(gid, scn, xy, upx, cls, vw, fadeFrom, age) {
       var first = null, k = 1;
       var ok = fx.city.copies.every(function (copy, ci) {
@@ -369,7 +382,16 @@
     function drawCityArt() {
       if (!cur || !CH || !CH.landmarkPath || !WF) return;
       var route = fx.routeIds(), sel = fx.selectedPlace(), v = map.view(), iso = !!(IL && IL.ready());
-      var ids = cityArtIds(cur.cityArt, v.w, sel, fx.pinIds(), cur.tier === "desk" ? 24 : 4, route);
+      var flagSet = iso ? IL.flagCities() : {}, flagIds = iso && v.w <= CITY_ART_FLAG_VIEW_W ? fx.pinIds().filter(function (id) { var fp = WF.findPlace(id), fc = fp && IL.cityIdFor(fp, IL.rows(), IL.data()); return fc && flagSet[fc]; }) : [];
+      var ids = cityArtIds(cur.cityArt, v.w, sel, fx.pinIds(), cur.tier === "desk" ? 24 : 4, route, flagIds);
+      // Wave 37: a flagship city that is not a pin (Rome's Colosseum, Paris's Eiffel Tower ...) still shows its hero landmark from continent zoom on the desk; nearest the middle of the view first, at most 6.
+      if (iso && cur.cityArt === "zoom" && cur.tier === "desk" && v.w <= CITY_ART_FLAG_VIEW_W) {
+        var haveC = {}; ids.forEach(function (i) { var hp = WF.findPlace(i), hc = hp && IL.cityIdFor(hp, IL.rows(), IL.data()); if (hc) haveC[hc] = 1; });
+        var vcx = v.x + v.w / 2, vcy = v.y + v.h / 2;
+        IL.rows().filter(function (r) { return flagSet[r.id] && !haveC[r.id] && inView(G.project(r.lo, r.la), v, v.w * 0.05) && WF.findPlace(r.id); })
+          .map(function (r) { var q = G.project(r.lo, r.la); return { id: r.id, d: Math.hypot(q[0] - vcx, q[1] - vcy) }; }).sort(function (x, y) { return x.d - y.d || (x.id < y.id ? -1 : 1); })
+          .slice(0, Math.min(6, Math.max(0, 24 - ids.length))).forEach(function (r) { ids.push(r.id); });
+      }
       var upx = fx.unitsPerPx(), solos = [];
       if (iso && cur.cityArt !== "none" && v.w <= (cur.tier === "desk" ? CITY_ART_ALL_VIEW_W : 90)) {
         solos = IL.standalones().filter(function (a) { return inView(G.project(a.lon, a.lat), v, v.w * 0.1); }).slice(0, cur.tier === "desk" ? 8 : 2);
@@ -387,7 +409,7 @@
       ids.forEach(function (id) {
         var p = WF.findPlace(id); if (!p) return;
         var xy = G.project(p.lon, p.lat), cls = id === sel ? " sel" : route.indexOf(id) !== -1 ? " route" : "", cid = iso ? IL.cityIdFor(p, IL.rows(), IL.data()) : null;
-        var scn = cid && IL.scene({ cityId: cid, zoom: IL.zoomStep(v.w), narrow: cur.tier !== "desk" });
+        var scn = cid && IL.scene({ cityId: cid, zoom: IL.zoomStep(v.w), narrow: cur.tier !== "desk", land: landFor("cm-iso-" + id, xy) });
         if (!scn || !cluster("cm-iso-" + id, scn, xy, upx, cls, v.w, fadeFrom, age)) { fx.city.copies.forEach(function (c) { var bad = c.querySelector("#cm-iso-" + id); if (bad) bad.remove(); }); badge(id, p, xy, upx, px, sel, route); }
       });
       solos.forEach(function (a) {
@@ -478,7 +500,7 @@
   }
 
   global.MapFx = {
-    KEY: KEY, LANES: LANES, BOAT_MAX_VIEW_W: BOAT_MAX_VIEW_W, CITY_ART_MAX_VIEW_W: CITY_ART_MAX_VIEW_W,
+    KEY: KEY, LANES: LANES, BOAT_MAX_VIEW_W: BOAT_MAX_VIEW_W, CITY_ART_MAX_VIEW_W: CITY_ART_MAX_VIEW_W, CITY_ART_FLAG_VIEW_W: CITY_ART_FLAG_VIEW_W,
     badgeBuildings: badgeBuildings, sizeTier: sizeTier, BADGE_R: BADGE_R,
     tierFor: tierFor, settingsFor: settingsFor, boatsVisible: boatsVisible, cityArtVisible: cityArtVisible, cityArtIds: cityArtIds,
     lanePoint: lanePoint, isWater: isWater, boatsAt: boatsAt, attach: attach,

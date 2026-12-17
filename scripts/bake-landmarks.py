@@ -15,6 +15,8 @@ ISO_X, ISO_Y = math.cos(math.pi / 6), 0.5
 MAX_W, MAX_H = 170.0, 180.0      # the hero's box, in cluster engine units
 PX = 2.0                         # sprite pixels per engine unit
 SS = 2                           # supersampling while rendering
+BRIDGE_DIL = 2                   # bridges: thicken thin cables and towers by this many supersampled pixels
+SNAP_BRIDGES = True              # bridges: turn the span onto the nearest screen diagonal (a vertical span hides its towers)
 def read_glb(path):
     b = open(path, "rb").read()
     n = struct.unpack_from("<I", b, 12)[0]
@@ -85,7 +87,9 @@ def project(P):
 def bake(args):
     ident, path, bearing, kind, keep = args
     T, tone, dark, uv, mask, textures = mesh(path)
-    yaw = math.radians(bearing); c, s = math.cos(yaw), math.sin(yaw)
+    yaw = math.radians(bearing)
+    if kind == "bridge" and SNAP_BRIDGES: yaw = round(yaw / (math.pi / 2)) * (math.pi / 2)   # the recorded yaw is the snapped one, so footprints and anchors still match the sprite
+    c, s = math.cos(yaw), math.sin(yaw)
     lo = T.reshape(-1, 3).min(0); hi = T.reshape(-1, 3).max(0)
     squeeze = 1.0
     if kind == "bridge":                                # a bridge at true length is a hairline: shorten its long axis
@@ -127,6 +131,12 @@ def bake(args):
             q = q - np.floor(q)
             ins &= a[(q[..., 1] * (a.shape[0] - 1)).astype(int), (q[..., 0] * (a.shape[1] - 1)).astype(int)] >= 128
         depth[win][ins] = z[ins]; pix[win][ins] = col[i]; face[win][ins] = i
+    if kind == "bridge":                                # Wave 37: cables and towers are hairlines at this size - fatten them by DIL supersampled pixels so the profile reads
+        for _ in range(BRIDGE_DIL):
+            for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+                src = np.roll(pix, (dy, dx), (0, 1)); sd = np.roll(depth, (dy, dx), (0, 1)); sf = np.roll(face, (dy, dx), (0, 1))
+                fill = (pix < 0) & (src >= 0)
+                pix = np.where(fill, src, pix); depth = np.where(fill, sd, depth); face = np.where(fill, sf, face)
     solid = pix >= 0
     rgb = np.zeros((H, W, 3), np.uint8); rgb[solid] = LEVELS[pix[solid]][:, None]
     # ink: the silhouette, jumps in depth, and hard creases

@@ -30,6 +30,14 @@
     (rows || []).forEach(function (c) { var d = Math.max(Math.abs(c.la - place.lat), Math.abs(c.lo - place.lon)); if (d < bd) { bd = d; best = c.id; } });
     return best;
   }
+  // Wave 37: the data-city ids that have a flagship landmark (the FAMOUS list: Colosseum, CN Tower, Eiffel ...). Their art shows from continent zoom, not only up close.
+  var flags = null;
+  function flagCities(d) {
+    d = d || data(); if (!d) return {};
+    if (flags && flags.d === d) return flags.set;
+    var set = {}; Object.keys(d.landmarks).forEach(function (id) { var r = d.landmarks[id]; if (r.mode !== "standalone" && I.isFamous(id)) set[r.city] = true; });
+    flags = { d: d, set: set }; return set;
+  }
   // how wide a cluster is drawn on screen, in css px
   // Wave 33: ONE world scale. Every cluster and every standalone site is painted at the same css-px-per-engine-unit, so a landmark is the same size
   // next to its neighbouring blocks wherever it stands. Only a gentle zoom damp (0.9 zoomed out .. 1.1 zoomed right in) varies it - never per-cluster fitting.
@@ -78,7 +86,7 @@
     var d = data(); if (!d) return null;
     if (opts.solo) return d.landmarks[opts.solo] ? I.scene({ data: d, solo: opts.solo, zoom: Math.max(2, opts.zoom) }) : null;
     var cid = opts.cityId; if (!cid || !d.cities[cid]) return null;
-    return I.scene({ data: d, city: cid, seed: hash32(cid) & 0x7fffffff, zoom: opts.zoom, narrow: !!opts.narrow });
+    return I.scene({ data: d, city: cid, seed: hash32(cid) & 0x7fffffff, zoom: opts.zoom, narrow: !!opts.narrow, land: opts.land || null });
   }
   // Paint a scene into an SVG group. s(tag, attrs, parent) makes nodes. Units are engine units; the caller scales the group.
   // Returns { w, h, missing } - missing counts sprites still loading, so the caller can redraw when they arrive.
@@ -97,7 +105,7 @@
     });
     return { w: 2 * Math.max(Math.abs(b.x0), Math.abs(b.x1)), h: b.y1 - b.y0, missing: missing, hits: hits, lift: LIFT };
   }
-  var api = { LIFT: LIFT, expand: expand, build: build, zoomStep: zoomStep, cityIdFor: cityIdFor, unitScale: unitScale, zoomDamp: zoomDamp, hash32: hash32, load: load, ready: ready, data: data, rows: function () { return state.rows; }, standalones: standalones,
+  var api = { flagCities: flagCities, LIFT: LIFT, expand: expand, build: build, zoomStep: zoomStep, cityIdFor: cityIdFor, unitScale: unitScale, zoomDamp: zoomDamp, hash32: hash32, load: load, ready: ready, data: data, rows: function () { return state.rows; }, standalones: standalones,
     scene: scene, paint: paint, sprite: sprite, onSprite: onSprite, retheme: retheme, failed: function () { return state.failed; }, _set: function (raw, rows) { state.raw = raw; state.rows = rows; state.data = null; } };
   if (node) module.exports = api; else g.IsoLive = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -36,6 +36,11 @@ ok(F.cityArtIds("zoom", 720, "a", ["a", "b"]).length === 0, "no landmarks at wor
 ok(JSON.stringify(F.cityArtIds("zoom", 120, "c", ["a", "b"])) === '["c","a","b"]', "desk: selected first, then pins (close zoom)");
 ok(JSON.stringify(F.cityArtIds("zoom", 200, "c", ["a", "b"], 24, ["r"])) === '["c","r"]', "Wave 22: at continent zoom only the tapped city and the route show skylines, other pins wait for a close zoom");
 ok(JSON.stringify(F.cityArtIds("active", 200, "c", ["a", "b"])) === '["c"]', "tablet: tapped city, no plain pins");
+ok(JSON.stringify(F.cityArtIds("zoom", 170, "c", ["a", "b", "f"], 24, ["r"], ["f", "x"])) === '["c","r","f"]', "Wave 37: a flagship city (pinned) shows its hero from a wider zoom than other pins, after the tapped city and the route");
+ok(JSON.stringify(F.cityArtIds("zoom", 230, "c", ["a", "f"], 24, [], ["f"])) === '["c"]', "Wave 37: the home view (about 230) stays clean");
+ok(JSON.stringify(F.cityArtIds("zoom", 120, "c", ["a", "b", "f"], 24, [], ["f"])) === '["c","f","a","b"]', "Wave 37: flagship first among the pins when zoomed in close");
+ok(F.cityArtIds("zoom", 720, "c", ["f"], 24, [], ["f"]).length === 0, "Wave 37: still nothing at world zoom");
+ok(JSON.stringify(F.cityArtIds("active", 170, "c", ["f"], 24, [], ["f"])) === '["c"]', "Wave 37: the tablet keeps only the tapped city and the route");
 ok(F.cityArtIds("active", 200, null, ["a"]).length === 0, "tablet: nothing with no tap and no case");
 ok(JSON.stringify(F.cityArtIds("active", 200, "c", ["a", "b"], 4, ["r1", "c", "r2"])) === '["c","r1","r2"]', "tablet: tapped city then the case route, no duplicates");
 ok(F.cityArtIds("active", 200, null, [], 4, ["r1", "r2", "r3", "r4", "r5", "r6"]).length === 4, "tablet: capped at 4");
