@@ -989,6 +989,28 @@ body.hq #sofiaWin.sofia-pop .rcard.hqsofia { animation:popIn .35s ease-out both;
 .cm-fx-city[data-fade="1"] .cm-iso { animation:isoIn .35s ease-out both; }
 @media (prefers-reduced-motion:reduce) { .cm-fx-city[data-fade="1"] .cm-iso { animation:none; } }
 
+/* Natural wonders (Wave 35). The sprite is the still frame; the motion marks below are decoration (never take a tap), colours come from the iso theme tokens.
+   Motion stops under prefers-reduced-motion and while a popup has the clocks paused (body.pins-paused). */
+.cm-fx-city[data-fade="1"] .cm-wonder { animation:isoIn .35s ease-out both; }
+.cm-wonder, .wn-fx, .wn-fx * { pointer-events:none; }
+.wn-puff { fill:var(--iso-lit); transform-box:fill-box; transform-origin:center; animation:wnRise 9s linear infinite; }
+.wn-puff.wn-mist { animation-duration:7s; }
+.wn-cloud ellipse { fill:var(--iso-lit); } .wn-drift { animation:wnDrift 16s ease-in-out infinite alternate; }
+.wn-fall-base { stroke:var(--iso-lit); stroke-linecap:round; }
+.wn-fall-run { stroke:var(--iso-top); stroke-linecap:round; stroke-dasharray:5 9; animation:wnFall 1.3s linear infinite; }
+.wn-jet { stroke:var(--iso-top); fill:var(--iso-lit); transform-box:fill-box; transform-origin:50% 100%; animation:wnSpout 6s ease-in-out infinite; }
+.wn-ring { fill:none; stroke:var(--iso-lit); stroke-width:1; transform-box:fill-box; transform-origin:center; animation:wnRing 12s linear infinite; }
+.wn-surf { stroke:var(--iso-lit); stroke-width:1.1; stroke-linecap:round; animation:wnSurf 6s ease-in-out infinite alternate; }
+@keyframes wnRise { 0% { transform:translate(0,0) scale(.6); opacity:.5; } 100% { transform:translate(var(--dx,0),var(--dy,-20px)) scale(1.5); opacity:0; } }
+@keyframes wnDrift { from { transform:translateX(-9px); } to { transform:translateX(9px); } }
+@keyframes wnFall { to { stroke-dashoffset:-28; } }
+@keyframes wnSpout { 0%,100% { transform:scaleY(.05); opacity:0; } 45% { transform:scaleY(1); opacity:.6; } 70% { transform:scaleY(.3); opacity:.2; } }
+@keyframes wnRing { 0% { transform:scale(.3); opacity:.3; } 100% { transform:scale(1); opacity:0; } }
+@keyframes wnSurf { from { opacity:.12; } to { opacity:.5; } }
+body.pins-paused .wn-fx * { animation-play-state:paused; }
+.cm-fx-reduced .wn-fx * { animation:none !important; }
+@media (prefers-reduced-motion:reduce) { .wn-fx *, .cm-fx-city[data-fade="1"] .cm-wonder { animation:none !important; } }
+
 /* Landmark ID card: compact frosted slate with a parchment note */
 .sheet.lm-card { max-width:460px; text-align:left; background:rgba(18,25,42,.88); border:1px solid var(--iso-teal); }
 .lm-type { font:800 12px/1.2 system-ui,sans-serif; letter-spacing:.12em; text-transform:uppercase; color:var(--iso-teal); }

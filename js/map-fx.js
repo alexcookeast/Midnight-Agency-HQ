@@ -224,6 +224,7 @@
       cur = set;
       host.setAttribute("data-fx-tier", set.tier);
       host.classList.toggle("cm-fx-still", !set.cloudsMove);
+      host.classList.toggle("cm-fx-reduced", reducedMotion());                 // OS setting or the in-game motion switch: wonder motion stops
       var msvg = host.querySelector("svg"), lensOn = !!(set.lens && lensWanted() && msvg), old = host.querySelector("svg.cm-lens-defs"); if (old) old.remove();
       if (lensOn) {
         var defs = s("svg", { "class": "cm-lens-defs", width: 0, height: 0, "aria-hidden": "true", focusable: "false" }, host);
@@ -313,7 +314,7 @@
 
     // ---- city clusters over the map (Wave 32): the isometric skyline from IsoLive, with the hero landmarks at their real places.
     // Falls back to the flat Wave 22 badge for any city IsoLive cannot draw (data still loading, or not available). Never tappable.
-    var IL = global.IsoLive, spriteTick = 0, hereKey = "";
+    var IL = global.IsoLive, WN = global.Wonders, spriteTick = 0, hereKey = "";
     function badge(id, p, xy, upx, px, sel, route) {
       var d = CH.landmarkPath(CH.landmarkFor(p)); if (!d) return;
       var sc = (upx * px / (BADGE_R * 2)).toFixed(4), lift = (upx * (px / 2 + 22)).toFixed(3), blds = badgeBuildings(id, cur.tier, sizeTier(p));   // sit above the pin and its label
@@ -367,10 +368,14 @@
       if (iso && cur.cityArt !== "none" && v.w <= (cur.tier === "desk" ? CITY_ART_ALL_VIEW_W : 90)) {
         solos = IL.standalones().filter(function (a) { return inView(G.project(a.lon, a.lat), v, v.w * 0.1); }).slice(0, cur.tier === "desk" ? 8 : 2);
       }
-      var key = ids.join(",") + "|" + (sel || "") + "|" + route.join(",") + "|" + upx.toFixed(4) + "|" + cur.tier + "|" + (iso ? "iso" + IL.zoomStep(v.w) + "|" + solos.map(function (a) { return a.id; }).join(",") + "|" + spriteTick : "flat");
+      var wons = iso && WN && WN.ready() && cur.cityArt !== "none" && v.w <= (cur.tier === "desk" ? CITY_ART_ALL_VIEW_W : 90) ? wonderList(v, cur.tier === "desk" ? 6 : 2) : [];
+      var key = wons.map(function (w) { return w.id; }).join(",") + "|" + ids.join(",") + "|" + (sel || "") + "|" + route.join(",") + "|" + upx.toFixed(4) + "|" + cur.tier + "|" + (iso ? "iso" + IL.zoomStep(v.w) + "|" + solos.map(function (a) { return a.id; }).join(",") + "|" + spriteTick : "flat");
       if (key === artKey) return; artKey = key;
       fx.city.copies.forEach(function (c) { c.innerHTML = ""; }); hitList = [];
       var idsNow = ids.join(",") + "|" + solos.map(function (a) { return a.id; }).join(","); fxRoot().setAttribute("data-fade", idsNow !== lastIds ? "1" : "0"); lastIds = idsNow;   // art fades in only when the set of cities changes, not on every zoom tick
+      var cityAnchors = wons.length ? ((global.MapCities && global.MapCities.rows()) || []).map(function (r) { return G.project(r.lo, r.la); }).filter(function (xy) { return inView(xy, v, v.w * 0.1); })   // every drawn pin: keep wonders off pins and their labels
+        .concat(solos.map(function (a) { return G.project(a.lon, a.lat); })) : [];
+      wons.forEach(function (w) { wonder(w, cityAnchors, upx, v.w); });
       var px = cur.tier === "desk" ? 56 : 60;                          // on-screen diameter of a flat badge, in css px (bigger on the tablet for small fingers and eyes)
       ids.forEach(function (id) {
         var p = WF.findPlace(id); if (!p) return;
@@ -380,6 +385,30 @@
       });
       solos.forEach(function (a) {
         var scn = IL.scene({ solo: a.id, zoom: Math.max(3, IL.zoomStep(v.w)) }); if (scn) cluster("cm-iso-" + a.id.replace(/[^A-Za-z0-9_-]/g, "_"), scn, G.project(a.lon, a.lat), upx, "", v.w);
+      });
+    }
+    // ---- natural wonders (Wave 35): drawn first, so city art always sits on top; the same world scale as every landmark, times a small landform factor
+    function wonderList(v, cap) {
+      var cx = v.x + v.w / 2, cy = v.y + v.h / 2;
+      return WN.list().filter(function (w) { return inView(G.project(w.lon, w.lat), v, v.w * 0.1); }).map(function (w) { var p = G.project(w.lon, w.lat); w.d = Math.hypot(p[0] - cx, p[1] - cy); return w; })
+        .sort(function (a, b) { return a.d - b.d; }).slice(0, cap);
+    }
+    function wonder(w, anchors, upx, vw) {
+      var k = IL.unitScale(cur.tier, vw) * WN.SCALE, sc2 = upx * k, xy = G.project(w.lon, w.lat), hw = w.w / 2 * sc2, h = w.h * sc2;
+      var sep = hw + 45 * IL.unitScale(cur.tier, vw) * upx, mv = WN.separate(xy, anchors, sep);              // too close to a pin or city art: moved to one side (a little toward the back), by at most sep
+      if (mv.moved && w.setting !== "m") { var other = WN.separate(xy, anchors, sep, true); if (landShare(other.x, other.y, hw, h) > landShare(mv.x, mv.y, hw, h) + 0.15) mv = other; }   // pick the side with more land under it
+      var x = mv.x, y = mv.y;
+      if (mv.moved && w.setting !== "m") { var nd = landNudge([x, y], hw, h, upx); x += nd[0]; y += nd[1]; }          // a moved wonder never ends up out at sea
+      var gid = "cm-wn-" + w.id, first = null;
+      fx.city.copies.forEach(function (copy, ci) {
+        if (ci === 0) {
+          var g = s("g", { id: gid, "class": "cm-lm cm-wonder" }, copy), res = WN.paint(g, w, s);
+          if (!res || res.missing) { g.remove(); return; }
+          g.setAttribute("transform", "translate(" + x.toFixed(2) + " " + y.toFixed(2) + ") scale(" + sc2.toFixed(5) + ")");
+          var ix = w.w * 0.18, ty = y - w.ay * sc2;                                                                      // the tap area is the landform itself, not the faint apron around it
+          hitList.push({ id: WN.tapId(w.id), x0: x - (w.ax - ix) * sc2, x1: x + (w.w - w.ax - ix) * sc2, y0: ty + w.h * 0.1 * sc2, y1: ty + w.h * 0.88 * sc2 });
+          first = g;
+        } else if (first) s("use", { href: "#" + gid, "class": "cm-lm cm-wonder" }, copy);
       });
     }
     function fxRoot() { return fx.city.copies[0].parentNode; }
@@ -401,6 +430,7 @@
       var loadIso = function () { IL.load(global.MapCities && global.MapCities.rows()).then(function (ok) { if (ok) { artKey = ""; drawCityArt(); } }); };
       loadIso(); if (global.MapCities && !global.MapCities.rows().length) setTimeout(loadIso, 1500);
     }
+    if (WN) WN.load().then(function (ok) { if (ok) { artKey = ""; drawCityArt(); } });
 
     // Only the desk tier animates boats; ~12 fps is plenty for ships and keeps a laptop cool. Paused when the tab is hidden.
     function tick(force) {

@@ -179,6 +179,6 @@
     });
     ctx.restore();
   }
-  var api = { list: W.map(function (w) { return { id: w.id, name: w.name, kind: w.kind }; }), build: build, place: place, draw: draw, animate: animate, tokens: ["top", "lit", "side", "shade"], materials: MAT };
+  var api = { list: W.map(function (w) { return { id: w.id, name: w.name, kind: w.kind }; }), build: build, place: place, draw: draw, animate: animate, tokens: ["top", "lit", "side", "shade"], materials: MAT, R: R };
   if (typeof module === "object" && module.exports) module.exports = api; else g.IsoWonders = api;
 })(typeof window !== "undefined" ? window : globalThis);

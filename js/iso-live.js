@@ -53,8 +53,8 @@
 
   // ---- sprites: grey tone levels on disk, coloured from the theme once, kept as data URLs so they cost no more requests
   function onSprite(fn) { waiting.push(fn); }
-  function sprite(file) {
-    var key = file + "|" + Th.signature(), c = sprites[key];
+  function sprite(file, dir) {
+    var folder = dir || "landmarks", key = folder + "/" + file + "|" + Th.signature(), c = sprites[key];
     if (c) return c.url || null;
     c = sprites[key] = { url: null };
     var img = new g.Image();
@@ -68,7 +68,7 @@
       waiting.forEach(function (fn) { try { fn(file); } catch (e) { /* the map must never stop for art */ } });
     };
     img.onerror = function () { c.url = ""; };
-    img.src = "assets/landmarks/" + encodeURIComponent(file) + ".webp";
+    img.src = "assets/" + folder + "/" + encodeURIComponent(file) + ".webp";
     return null;
   }
   function retheme() { Th.read(); sprites = {}; waiting.forEach(function (fn) { try { fn(null); } catch (e) {} }); }

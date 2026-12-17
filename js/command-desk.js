@@ -445,6 +445,10 @@
   // Only landmark facts: name, type, a short note, and a clue hook built from what you can SEE. Never a suspect, never an answer.
   var LM_TYPES = { tower: "Tower or skyscraper", bridge: "Bridge or viaduct", monument: "Monument, arch or obelisk", religious: "Cathedral, mosque or temple", palace: "Palace, castle or tomb", civic: "Museum, library or civic hall", site: "Ancient or standalone site", wonder: "Natural wonder" };
   function landmarkCardData(id) {
+    if (window.Wonders && Wonders.isTapId(id)) {                              // Wave 35: a natural wonder uses the same card
+      var wd = Wonders.get(id.slice(2)), rn = ""; if (!wd) return null; try { rn = new Intl.DisplayNames(["en"], { type: "region" }).of(wd.cc); } catch (e) { rn = wd.cc; }
+      return Wonders.card(id, rn);
+    }
     var H = window.LandmarkHints; if (!H || !H.ready()) return null; var d = H.describe(id), c = d && H.clue(id); if (!d) return null;
     var rows = (window.MapCities && MapCities.rows()) || [], city = rows.filter(function (r) { return r.id === d.city; })[0], where = "";
     try { where = new Intl.DisplayNames(["en"], { type: "region" }).of(d.country); } catch (e) { where = d.country; }
@@ -463,6 +467,7 @@
         el("div", { class: "lm-actions" }, el("button", { class: "btn gold", id: "lmOk", on: { click: closeLayer } }, "Got it"))]));
       var ok = $("lmOk"); if (ok) ok.focus();
     };
+    if (window.Wonders && Wonders.isTapId(id)) { go(); return; }
     if (window.LandmarkHints && LandmarkHints.ready()) go(); else if (window.LandmarkHints) LandmarkHints.load().then(go);
   }
   function chooseAgent(list, target, done) {

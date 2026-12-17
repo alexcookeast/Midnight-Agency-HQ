@@ -1,0 +1,344 @@
+{
+ "fuji": {
+  "lat": 35.3606,
+  "lon": 138.7274,
+  "cc": "JP",
+  "s": "i",
+  "region": "Honshu",
+  "note": "A near-perfect snow-capped cone of about 3,776 m, a dormant volcano that rises alone above lakes and forest.",
+  "hook": "Look for a lone, symmetrical, snow-capped cone with lakes at its foot."
+ },
+ "kilimanjaro": {
+  "lat": -3.0674,
+  "lon": 37.3556,
+  "cc": "TZ",
+  "s": "i",
+  "region": "Northern Tanzania",
+  "note": "Africa's tallest mountain, about 5,895 m: a flat-topped volcano with glaciers sitting on a hot, dry plain.",
+  "hook": "A witness saw snow on a mountain that stands in the middle of a hot savanna."
+ },
+ "eyjafjallajokull": {
+  "lat": 63.63,
+  "lon": -19.62,
+  "cc": "IS",
+  "s": "i",
+  "region": "Southern Iceland",
+  "note": "A small ice-capped volcano of about 1,650 m whose ash once grounded flights across a continent.",
+  "hook": "A steaming, ice-capped crater above green farmland and a cold black-sand coast."
+ },
+ "thera": {
+  "lat": 36.404,
+  "lon": 25.396,
+  "cc": "GR",
+  "s": "m",
+  "region": "Aegean Sea",
+  "note": "A ring of cliffs left when a volcano collapsed into the sea, with whitewashed villages along the rim.",
+  "hook": "White villages cling to a curved cliff that circles a deep blue bay."
+ },
+ "crater-lake": {
+  "lat": 42.94,
+  "lon": -122.11,
+  "cc": "US",
+  "s": "i",
+  "region": "Oregon, Cascade Range",
+  "note": "A lake about 594 m deep that fills the crater of a collapsed volcano, with no river flowing in.",
+  "hook": "A round, very deep blue lake sits inside a mountain's broken top."
+ },
+ "barringer": {
+  "lat": 35.0275,
+  "lon": -111.0225,
+  "cc": "US",
+  "s": "i",
+  "region": "Arizona high desert",
+  "note": "A bowl about 1.2 km wide and 170 m deep, dug by a meteorite roughly 50,000 years ago.",
+  "hook": "A perfectly round bowl in flat, dry plains, wider than a few city blocks."
+ },
+ "everest": {
+  "lat": 27.9881,
+  "lon": 86.925,
+  "cc": "NP",
+  "s": "i",
+  "region": "Himalaya",
+  "note": "The highest point on Earth at about 8,849 m, a pyramid of rock and ice on a border ridge.",
+  "hook": "The tallest peak anywhere, wrapped in wind-blown snow and thin air."
+ },
+ "matterhorn": {
+  "lat": 45.9763,
+  "lon": 7.6586,
+  "cc": "CH",
+  "s": "i",
+  "region": "The Alps",
+  "note": "A steep four-sided pyramid of rock, about 4,478 m, that stands apart from the peaks around it.",
+  "hook": "A sharp, leaning rock pyramid above alpine meadows and glaciers."
+ },
+ "torres-del-paine": {
+  "lat": -50.9423,
+  "lon": -73.4068,
+  "cc": "CL",
+  "s": "i",
+  "region": "Patagonia",
+  "note": "Three granite towers of about 2,500 m beside turquoise lakes and wind-bent grasslands.",
+  "hook": "Three dark granite spires above blue-green glacier lakes in a very windy land."
+ },
+ "machapuchare": {
+  "lat": 28.4958,
+  "lon": 83.9483,
+  "cc": "NP",
+  "s": "i",
+  "region": "Annapurna Himalaya",
+  "note": "A twin-tailed 'fishtail' peak of about 6,993 m that climbers treat as sacred and have not summited.",
+  "hook": "A peak with a split, fish-tail summit that no one is allowed to climb."
+ },
+ "vihren": {
+  "lat": 41.7677,
+  "lon": 23.3984,
+  "cc": "BG",
+  "s": "i",
+  "region": "Pirin Mountains",
+  "note": "A marble peak of about 2,914 m, the highest of its range, with glacier-cut lakes below.",
+  "hook": "A pale marble summit above small mountain lakes and dark pine forest."
+ },
+ "zhangjiajie": {
+  "lat": 29.3167,
+  "lon": 110.4333,
+  "cc": "CN",
+  "s": "i",
+  "region": "Hunan",
+  "note": "Thousands of slim sandstone pillars, some over 200 m tall, rising out of misty forest.",
+  "hook": "Hundreds of tall, thin stone pillars poking up through morning mist."
+ },
+ "chocolate-hills": {
+  "lat": 9.8333,
+  "lon": 124.1667,
+  "cc": "PH",
+  "s": "i",
+  "region": "Bohol",
+  "note": "More than a thousand grass-covered limestone mounds of nearly equal shape that turn brown in the dry season.",
+  "hook": "Rows of smooth, round hills that look like upside-down bowls, brown in dry months."
+ },
+ "yosemite": {
+  "lat": 37.7456,
+  "lon": -119.5936,
+  "cc": "US",
+  "s": "i",
+  "region": "Sierra Nevada",
+  "note": "A glacier-carved valley with sheer granite walls about 1 km high and tall waterfalls.",
+  "hook": "A flat valley floor between enormous smooth granite walls and thin waterfalls."
+ },
+ "grand-canyon": {
+  "lat": 36.1069,
+  "lon": -112.1129,
+  "cc": "US",
+  "s": "r",
+  "region": "Arizona",
+  "note": "A gorge up to 1.8 km deep and about 450 km long, cut by a river through layers of red rock.",
+  "hook": "Layered red cliffs drop away to a thin river far below in a dry plateau."
+ },
+ "delicate-arch": {
+  "lat": 38.7436,
+  "lon": -109.4993,
+  "cc": "US",
+  "s": "i",
+  "region": "Utah red-rock desert",
+  "note": "A freestanding sandstone arch about 14 m high, standing on the edge of a bowl of red rock.",
+  "hook": "A lone red arch framed against distant snowy mountains."
+ },
+ "table-mountain": {
+  "lat": -33.9628,
+  "lon": 18.4098,
+  "cc": "ZA",
+  "s": "c",
+  "region": "Cape Peninsula",
+  "note": "A flat-topped sandstone mountain of about 1,085 m above a city and harbour, often covered by a cloud 'tablecloth'.",
+  "hook": "A long, flat-topped mountain above a harbour city, with cloud pouring over the edge."
+ },
+ "vinicunca": {
+  "lat": -13.8697,
+  "lon": -71.3033,
+  "cc": "PE",
+  "s": "i",
+  "region": "Andes",
+  "note": "A ridge near 5,000 m with stripes of red, gold and green caused by different minerals.",
+  "hook": "A high, cold mountain painted in bands of red, yellow and turquoise."
+ },
+ "uluru": {
+  "lat": -25.3444,
+  "lon": 131.0369,
+  "cc": "AU",
+  "s": "i",
+  "region": "Central Australia",
+  "note": "A single sandstone monolith about 348 m tall and 9 km around, rising from flat red desert.",
+  "hook": "One huge red rock standing alone on a perfectly flat desert."
+ },
+ "iguazu": {
+  "lat": -25.6953,
+  "lon": -54.4367,
+  "cc": "AR",
+  "s": "r",
+  "region": "Border of two countries",
+  "note": "About 275 waterfalls spread over almost 3 km, with a throat called the Devil's Throat.",
+  "hook": "A wide curved wall of waterfalls in rainforest, thick with spray and rainbows."
+ },
+ "gullfoss": {
+  "lat": 64.3271,
+  "lon": -20.1199,
+  "cc": "IS",
+  "s": "r",
+  "region": "Southwest Iceland",
+  "note": "A two-step waterfall that drops into a narrow canyon, fed by a glacier river.",
+  "hook": "A glacier river drops in two steps into a narrow, steaming canyon."
+ },
+ "nachi": {
+  "lat": 33.6683,
+  "lon": 135.8903,
+  "cc": "JP",
+  "s": "i",
+  "region": "Kii Peninsula",
+  "note": "A waterfall about 133 m tall, the highest single drop in its country, beside an old shrine.",
+  "hook": "A tall, thin waterfall in cedar forest beside a red pagoda."
+ },
+ "lysefjord": {
+  "lat": 59.0333,
+  "lon": 6.2,
+  "cc": "NO",
+  "s": "c",
+  "region": "Southwest Norway",
+  "note": "A 42 km fjord with sheer walls rising about 1 km straight out of the water.",
+  "hook": "A long, narrow sea inlet between smooth cliffs, with a flat rock ledge high above."
+ },
+ "milford-sound": {
+  "lat": -44.6414,
+  "lon": 167.897,
+  "cc": "NZ",
+  "s": "c",
+  "region": "Fiordland",
+  "note": "A fjord with a pointed peak, rising straight from the sea, in one of the rainiest places on Earth.",
+  "hook": "A pointed peak rising from still water, with waterfalls pouring down after rain."
+ },
+ "dover": {
+  "lat": 51.1279,
+  "lon": 1.3134,
+  "cc": "GB",
+  "s": "c",
+  "region": "English Channel coast",
+  "note": "A wall of white chalk about 110 m high that faces the narrowest part of a busy strait.",
+  "hook": "A tall white cliff on a busy strait, with another coast visible on a clear day."
+ },
+ "giants-causeway": {
+  "lat": 55.2408,
+  "lon": -6.5116,
+  "cc": "GB",
+  "s": "c",
+  "region": "Northern coast",
+  "note": "About 40,000 six-sided basalt columns, packed together like paving stones, running into the sea.",
+  "hook": "A staircase of six-sided stone columns stepping down into the waves."
+ },
+ "barrier-reef": {
+  "lat": -18.2871,
+  "lon": 147.6992,
+  "cc": "AU",
+  "s": "m",
+  "region": "Coral Sea",
+  "note": "The largest reef system on Earth: about 2,300 km of coral and sand islands, visible from space.",
+  "hook": "A chain of pale coral reefs and small sandy islands in bright warm shallows."
+ },
+ "galapagos": {
+  "lat": -0.6667,
+  "lon": -90.55,
+  "cc": "EC",
+  "s": "m",
+  "region": "Pacific Ocean",
+  "note": "A group of volcanic islands on the equator with animals found almost nowhere else.",
+  "hook": "Dark, young volcanic islands on the equator, home to giant tortoises."
+ },
+ "blue-hole": {
+  "lat": 17.3156,
+  "lon": -87.5347,
+  "cc": "BZ",
+  "s": "m",
+  "region": "Caribbean Sea",
+  "note": "A round marine sinkhole about 300 m across and 125 m deep, ringed by a pale reef.",
+  "hook": "A dark round circle of deep blue inside a pale ring of shallow reef."
+ },
+ "blowholes": {
+  "lat": -21.2,
+  "lon": -175.37,
+  "cc": "TO",
+  "s": "c",
+  "region": "Southern Pacific",
+  "note": "A line of sea caves where waves shoot water high into the air through holes in the rock.",
+  "hook": "Plumes of seawater jet out of holes in a low coral-rock coast."
+ },
+ "bermuda": {
+  "lat": 32.3078,
+  "lon": -64.7505,
+  "cc": "BM",
+  "s": "m",
+  "region": "North Atlantic",
+  "note": "A small island chain at the edge of a famous stretch of ocean where ships and planes are said to vanish.",
+  "hook": "A small hook of islands in a huge, empty ocean with a stormy reputation."
+ },
+ "dead-sea": {
+  "lat": 31.5,
+  "lon": 35.5,
+  "cc": "IL",
+  "s": "l",
+  "region": "Jordan Rift Valley",
+  "note": "A salt lake about 430 m below sea level, the lowest dry land on Earth, so salty that people float.",
+  "hook": "A very salty lake in a deep, dry valley where swimmers float without trying."
+ },
+ "ha-long": {
+  "lat": 20.9101,
+  "lon": 107.1839,
+  "cc": "VN",
+  "s": "c",
+  "region": "Gulf of Tonkin",
+  "note": "About 1,600 limestone islands and pillars rising from calm green water.",
+  "hook": "Hundreds of steep green islets standing in calm, sheltered water."
+ },
+ "redwoods": {
+  "lat": 41.2132,
+  "lon": -124.0046,
+  "cc": "US",
+  "s": "i",
+  "region": "Northern California coast",
+  "note": "The tallest trees on Earth, some over 115 m, growing in fog from the cold Pacific.",
+  "hook": "Enormous, straight trees in thick coastal fog, taller than any building around."
+ },
+ "pantanal": {
+  "lat": -17.65,
+  "lon": -57.45,
+  "cc": "BR",
+  "s": "r",
+  "region": "Central South America",
+  "note": "The largest tropical wetland on Earth, flooding each wet season and full of caimans and jaguars.",
+  "hook": "A vast flat wetland where floodwater comes and goes with the seasons."
+ },
+ "valley-of-flowers": {
+  "lat": 30.728,
+  "lon": 79.6053,
+  "cc": "IN",
+  "s": "i",
+  "region": "Western Himalaya",
+  "note": "A high meadow at about 3,500 m that blooms with hundreds of wildflower species in the monsoon.",
+  "hook": "A high mountain meadow covered in blossoms during the rainy season."
+ },
+ "eye-of-sahara": {
+  "lat": 21.1244,
+  "lon": -11.4003,
+  "cc": "MR",
+  "s": "i",
+  "region": "Sahara Desert",
+  "note": "A ring of rock rings, about 40 km wide, that shows up clearly from space in the middle of a desert.",
+  "hook": "A huge set of circles in rock, seen best from far above the desert."
+ },
+ "pamukkale": {
+  "lat": 37.9203,
+  "lon": 29.1187,
+  "cc": "TR",
+  "s": "i",
+  "region": "Western Anatolia",
+  "note": "White stone terraces made of calcium left by hot springs, holding shallow pools on the hillside.",
+  "hook": "A hillside of bright white terraces holding pools of warm, milky-blue water."
+ }
+}
