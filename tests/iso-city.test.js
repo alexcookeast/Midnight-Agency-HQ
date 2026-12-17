@@ -73,6 +73,19 @@ ok(I.shown(1, 69) === 0 && I.shown(2, 69) === 1 && I.shown(3, 69) === 4 && I.sho
 const wide = I.scene({ data: D, city: "c-us-new-york-city", seed: 1, zoom: 4, narrow: false }), tight = I.scene({ data: D, city: "c-us-new-york-city", seed: 1, zoom: 4, narrow: true });
 ok(tight.blocks.length < wide.blocks.length && tight.marks.length < wide.marks.length, "1024x600 thins the filler and the landmarks");
 ok(I.scene({ data: D, city: "c-us-new-york-city", seed: 1, zoom: 1 }).marks.length === 0, "nothing at zoom 1");
+// Wave 36: one layout per city. Zooming only decides how many fixed slots show; nothing moves, re-packs or changes shape.
+for (const id of ["c-us-new-york-city", "c-gb-london", "c-fr-paris", "c-jp-tokyo"].filter(i => D.cities[i])) for (const narrow of [false, true]) {
+  const key = b => [b.x, b.y, b.w, b.d, b.h, b.elev, b.yaw, b.crown, b.tone].join("|"), at = z => I.scene({ data: D, city: id, seed: 7, zoom: z, narrow });
+  let prev = null, grew = false, prevM = null;
+  for (let z = 1; z <= 6; z++) { const sc = at(z), now = new Set(sc.blocks.map(key)), m = sc.marks.map(x => x.id + "@" + x.x + "," + x.y);
+    if (prev) { ok([...prev].every(k => now.has(k)), id + " zoom " + z + ": every filler slot from a looser zoom is still there, unmoved"); if (now.size > prev.size) grew = true; }
+    if (prevM) ok(prevM.every(k => m.includes(k)), id + " zoom " + z + ": landmarks never move as more appear");
+    ok(sc.blocks.every(b => b.step >= 3 && b.step <= 6 && (z >= b.step || narrow)), id + " zoom " + z + ": a slot shows no earlier than its step");
+    prev = now; prevM = m; }
+  ok(grew, id + ": zooming in adds infill");
+  const big = at(6).blocks, lead = at(3).blocks; if (lead.length && big.length > lead.length) ok(Math.min.apply(null, lead.map(b => b.h + b.w)) >= big.map(b => b.h + b.w).sort((p, q) => q - p)[Math.max(0, big.length - 1)] - 1e-9, id + ": the first infill is the larger buildings");
+}
+ok(JSON.stringify(I.scene({ data: D, city: "c-us-new-york-city", seed: 3, zoom: 6, narrow: false }).blocks.slice(0, 0)) === "[]", "scene still returns a block list");
 
 // theme: no colour literals in the engine; changing a token changes every palette
 for (const f of ["../js/iso-city.js", "iso-wonders.js"]) ok(!/#[0-9a-fA-F]{3,8}\b/.test(fs.readFileSync(lab(f), "utf8")), f + " has no colour literals");

@@ -107,8 +107,14 @@
       })) continue;
       out.push(b);
     }
+    // importance: tall and wide first, the core ahead of the outskirts; the order never changes once the layout exists
+    out.map(function (b, i) { return { b: b, i: i, v: b.h + 0.6 * (b.w + b.d) / 2 + (b.core ? 15 : 0) }; }).sort(function (p, q) { return q.v - p.v || p.i - q.i; }).forEach(function (e, r) { e.b.rank = r; e.b.step = blockStep(r, out.length); });
     return out;
   }
+  // how much of a city's filler shows at a zoom step: nothing below 3, then 35%, 60%, 85%, all. A narrow screen shows about two thirds of each step.
+  var FRAC = { 3: 0.35, 4: 0.6, 5: 0.85, 6: 1 };
+  function blockCount(zoom, n, narrow) { if (zoom < 3 || !n) return 0; return Math.max(Math.min(3, n), Math.ceil(n * FRAC[Math.min(6, zoom)] * (narrow ? 0.65 : 1))); }
+  function blockStep(rank, n) { for (var z = 3; z <= 6; z += 1) if (rank < Math.max(Math.min(3, n), Math.ceil(n * FRAC[z]))) return z; return 6; }
   // how many landmarks show at a zoom step (1..6); a narrow screen shows about two thirds. Everything shows at 6.
   function shown(zoom, total, narrow) {
     if (zoom < 2) return 0; if (zoom < 3) return Math.min(1, total); if (zoom >= 6) return total;
@@ -122,8 +128,10 @@
       return { kind: "standalone", marks: zoom < 2 ? [] : [{ id: o.solo, rec: r, x: 0, y: 0, f: sizeOf(r), rect: screenRect(r, 0, 0, sizeOf(r)) }], blocks: [], total: 1, profile: null, plinth: zoom >= 2 };
     }
     var ids = rank(data, o.city), all = placeLandmarks(data, ids), marks = all.slice(0, shown(zoom, all.length, o.narrow)), pro = profile(data, o.city);
-    var count = zoom < 3 ? 0 : Math.max(3, Math.round(pro.count * (o.narrow ? 0.65 : 1)));
-    return { kind: ids.length ? "city" : "plain", marks: marks, blocks: blocks(pro, o.seed == null ? 1 : o.seed, marks, count), total: ids.length, profile: pro, plinth: false };
+    // Wave 36: ONE layout per city. Every landmark slot and every filler slot is fixed by the city and its seed alone, never by the zoom, the screen or which landmarks happen to
+    // be showing. Zooming only decides how many of those slots are shown: the biggest buildings first, the small infill later, each in the slot it already owned.
+    var full = blocks(pro, o.seed == null ? 1 : o.seed, all, pro.count), n = full.length, shownN = blockCount(zoom, n, o.narrow);
+    return { kind: ids.length ? "city" : "plain", marks: marks, blocks: full.filter(function (b) { return b.rank < shownN; }), total: ids.length, profile: pro, plinth: false, slots: n };
   }
 
   // ---- painting ----
@@ -177,7 +185,7 @@
   function display(sc) {
     var items = sc.blocks.map(function (b) { return { d: b.x + b.y, b: b }; }).concat(sc.marks.map(function (m) { return { d: m.x + m.y, m: m }; })), out = [];
     items.sort(function (a, b) { return a.d - b.d; }).forEach(function (it) {
-      if (it.b) buildingFaces(it.b).forEach(function (f) { out.push({ k: "poly", pts: f.pts, tok: f.tok }); });
+      if (it.b) buildingFaces(it.b).forEach(function (f) { out.push({ k: "poly", pts: f.pts, tok: f.tok, step: it.b.step }); });
       else { var p = project3D(it.m.x, it.m.y, 0, 0, 0, 0); out.push({ k: "mark", m: it.m, x: p[0], y: p[1] }); }
     });
     return { box: extent(sc), items: out };
@@ -220,6 +228,6 @@
     ctx.restore(); return { k: k, x: tx, y: ty };
   }
   var api = { ISO_X: ISO_X, ISO_Y: ISO_Y, GAP: GAP, TONES: TONES, shade: shade, mulberry32: mulberry32, project3D: project3D, ground: ground, normal: normal, rectDistance: rectDistance, radius: radius, hits: hits,
-    rank: rank, display: display, buildingFaces: buildingFaces, profile: profile, placeLandmarks: placeLandmarks, blocks: blocks, blockRect: blockRect, shown: shown, shownHeight: shownHeight, scene: scene, solids: solids, extent: extent, draw: draw };
+    rank: rank, display: display, buildingFaces: buildingFaces, profile: profile, placeLandmarks: placeLandmarks, blocks: blocks, blockRect: blockRect, shown: shown, blockCount: blockCount, shownHeight: shownHeight, scene: scene, solids: solids, extent: extent, draw: draw };
   if (typeof module === "object" && module.exports) module.exports = api; else g.IsoCity = api;
 })(typeof window !== "undefined" ? window : globalThis);

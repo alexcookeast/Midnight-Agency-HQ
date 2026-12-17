@@ -453,17 +453,48 @@
     var rows = (window.MapCities && MapCities.rows()) || [], city = rows.filter(function (r) { return r.id === d.city; })[0], where = "";
     try { where = new Intl.DisplayNames(["en"], { type: "region" }).of(d.country); } catch (e) { where = d.country; }
     var cityName = city ? city.n : "";
-    var note = [d.style ? d.style.charAt(0).toUpperCase() + d.style.slice(1) + " style." : "", d.heightM ? "About " + d.heightM + " m tall." : "", c && c.setting ? "It stands " + c.setting + (cityName ? " of " + cityName : "") + "." : ""].filter(Boolean).join(" ");
+    var note = [d.style ? d.style.charAt(0).toUpperCase() + d.style.slice(1) + " style." : "", d.heightM ? "About " + d.heightM + " m tall." : "", c && c.setting ? (d.tier === "standalone" ? "It stands out in open country, well away from any large city." : "It stands " + c.setting + (cityName ? " of " + cityName : "") + ".") : ""].filter(Boolean).join(" ");
     return { id: id, name: d.name, type: LM_TYPES[d.category] || "Landmark", place: (cityName && d.tier !== "standalone" ? cityName + ", " : "") + where, note: note || "A landmark you can spot from the air.",
       hook: c ? "Look for " + c.silhouette + ". Check its style and setting against the Factbook: climate, region and building traditions all narrow down where a clue was seen." : "" };
   }
+  // ---- landmark and wonder info (Wave 36): hover shows only the name; a tap opens a panel with a larger render and plain facts. No clue hooks here.
+  function landmarkName(id) {
+    if (window.Wonders && Wonders.isTapId(id)) { var w = Wonders.get(id.slice(2)); return w ? w.name : ""; }
+    var H = window.LandmarkHints, d = H && H.ready() && H.describe(id); return d ? d.name : "";
+  }
+  var tipEl = null;
+  function hoverTip(id, e) {
+    var wrap = document.querySelector(".mapwrap"), name = id && !popupBusy() && e ? landmarkName(id) : "";
+    if (!name) { if (tipEl) tipEl.hidden = true; if (wrap) wrap.classList.remove("lm-hot"); return; }
+    if (!tipEl) { tipEl = el("div", { class: "lm-tip", "aria-hidden": "true" }); document.body.appendChild(tipEl); }
+    tipEl.textContent = name; tipEl.hidden = false; tipEl.style.left = e.clientX + "px"; tipEl.style.top = (e.clientY - 12) + "px"; if (wrap) wrap.classList.add("lm-hot");
+  }
+  function motionStill() { var r = false; try { r = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) {} try { if (localStorage.getItem("ma_recon_motion") === "off") r = true; } catch (e) {} return r; }
+  function svgNode(tag, attrs, parent) { var n = document.createElementNS("http://www.w3.org/2000/svg", tag); Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); }); if (parent) parent.appendChild(n); return n; }
+  // the same recoloured sprite the map uses, drawn large; a wonder keeps its gentle motion unless motion is off
+  function landmarkRender(id) {
+    var box = el("div", { class: "lm-render" + (motionStill() ? " still" : ""), "aria-hidden": "true" }), tries = 0;
+    function fill() {
+      var svg = null;
+      if (window.Wonders && Wonders.isTapId(id)) {
+        var w = Wonders.get(id.slice(2)); if (!w) return; svg = svgNode("svg", { viewBox: (-w.ax) + " " + (-w.ay) + " " + w.w + " " + w.h, preserveAspectRatio: "xMidYMid meet" });
+        var res = Wonders.paint(svgNode("g", {}, svg), w, svgNode); if (!res || res.missing) svg = null;
+      } else if (window.IsoLive && IsoLive.ready()) {
+        var rec = IsoLive.data().landmarks[id], url = rec && IsoLive.sprite(rec.file); if (!rec) return;
+        if (url) { var im = rec.img; svg = svgNode("svg", { viewBox: im.x + " " + im.y + " " + im.w + " " + im.h, preserveAspectRatio: "xMidYMid meet" }); svgNode("image", { href: url, x: im.x, y: im.y, width: im.w, height: im.h }, svg); }
+      }
+      if (svg) { box.innerHTML = ""; box.appendChild(svg); } else if (tries++ < 8 && box.isConnected !== false) setTimeout(fill, 250);
+    }
+    fill(); return box;
+  }
   function openLandmark(id) {
     if (popupBusy()) return;                                                // single-popup queue: nothing stacks on top of another popup
+    hoverTip(null);
     var go = function () {
       var c = landmarkCardData(id); if (!c) return; sfx("click");
       openLayer(el("div", { class: "sheet lm-card", id: "lmCard", role: "dialog", "aria-modal": "true", "aria-label": c.name }, [
         el("div", { class: "lm-type" }, c.type), el("h1", { class: "lm-name" }, c.name), el("div", { class: "lm-where" }, c.place),
-        el("p", { class: "lm-note" }, c.note), c.hook ? el("div", { class: "lm-hook" }, [el("b", null, "Clue hook"), el("span", null, c.hook)]) : null,
+        landmarkRender(id), el("p", { class: "lm-note" }, c.note),
         el("div", { class: "lm-actions" }, el("button", { class: "btn gold", id: "lmOk", on: { click: closeLayer } }, "Got it"))]));
       var ok = $("lmOk"); if (ok) ok.focus();
     };
@@ -840,6 +871,7 @@
       onPlace: function (p) { sfx("click"); view.mapPlace = p.id; setIntel(p); if (travel) pickDest(p.id); },
       onHover: function (kind) { if (kind === "country") sfx("tick"); },
       onLandmark: function (id) { openLandmark(id); },
+      onHover: function (id, e) { hoverTip(id, e); },
       onAgent: function (id) { sfx("click"); agentTapped(id); },
       onAlert: function (placeId) { var a = crew()[0]; sfx("click"); if (a && !popupBusy()) startPlot(a.id, placeId); },
       onCountry: function (iso2) {

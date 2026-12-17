@@ -343,15 +343,21 @@
       return best;
     }
     // One isometric cluster at map point xy. Drawn once, then repeated by reference in the other two world copies. Returns false if it could not be drawn.
-    var hitList = [], lastIds = "";
-    function cluster(gid, scn, xy, upx, cls, vw) {
+    var hitList = [], lastIds = "", lastStep = 0, fadeFromStep = 0, fadeStamp = 0;
+    // Wave 36: the nudge that slides coastal art onto land is worked out ONCE per place, at one fixed reference scale, and kept: art never re-clamps as the zoom changes.
+    var REF_UPX = 0.06, nudges = {};
+    function fixedNudge(gid, xy) {
+      var key = gid + "|" + cur.tier; if (nudges[key]) return nudges[key];
+      var k0 = IL.unitScale(cur.tier, 130); return (nudges[key] = landNudge(xy, 100 * k0 * REF_UPX, 110 * k0 * REF_UPX, REF_UPX));
+    }
+    function cluster(gid, scn, xy, upx, cls, vw, fadeFrom, age) {
       var first = null, k = 1;
       var ok = fx.city.copies.every(function (copy, ci) {
         if (ci === 0) {
-          var g = s("g", { id: gid, "class": "cm-lm cm-iso" + cls }, copy), res = IL.paint(g, scn, s); if (!res) { g.remove(); return false; }
+          var g = s("g", { id: gid, "class": "cm-lm cm-iso" + cls }, copy), res = IL.paint(g, scn, s, fadeFrom, age); if (!res) { g.remove(); return false; }
           k = IL.unitScale(cur.tier, vw); first = g;
-          var nd = landNudge(xy, res.w / 2 * k * upx, res.h * k * upx, upx);       // coastal city: slide the art onto the land side (bounded), never out to sea
-          var tx = xy[0] + nd[0], ty = xy[1] + nd[1] - upx * 20, sc2 = upx * k;
+          var nd = fixedNudge(gid, xy);                                              // coastal city: slide the art onto the land side (bounded), never out to sea, never re-clamped by zoom
+          var tx = xy[0] + nd[0], ty = xy[1] + nd[1], sc2 = upx * k;                 // the city's ground origin sits on its place; the art is lifted inside the group by a fixed amount
           g.setAttribute("transform", "translate(" + tx.toFixed(2) + " " + ty.toFixed(2) + ") scale(" + sc2.toFixed(5) + ")");
           (res.hits || []).forEach(function (h) { hitList.push({ id: h.id, x0: tx + h.x * sc2, y0: ty + h.y * sc2, x1: tx + (h.x + h.w) * sc2, y1: ty + (h.y + h.h) * sc2 }); });
         } else s("use", { href: "#" + gid, "class": "cm-lm cm-iso" + cls }, copy);
@@ -371,20 +377,21 @@
       var wons = iso && WN && WN.ready() && cur.cityArt !== "none" && v.w <= (cur.tier === "desk" ? CITY_ART_ALL_VIEW_W : 90) ? wonderList(v, cur.tier === "desk" ? 6 : 2) : [];
       var key = wons.map(function (w) { return w.id; }).join(",") + "|" + ids.join(",") + "|" + (sel || "") + "|" + route.join(",") + "|" + upx.toFixed(4) + "|" + cur.tier + "|" + (iso ? "iso" + IL.zoomStep(v.w) + "|" + solos.map(function (a) { return a.id; }).join(",") + "|" + spriteTick : "flat");
       if (key === artKey) return; artKey = key;
+      var stepNow = iso ? IL.zoomStep(v.w) : 0;
       fx.city.copies.forEach(function (c) { c.innerHTML = ""; }); hitList = [];
-      var idsNow = ids.join(",") + "|" + solos.map(function (a) { return a.id; }).join(","); fxRoot().setAttribute("data-fade", idsNow !== lastIds ? "1" : "0"); lastIds = idsNow;   // art fades in only when the set of cities changes, not on every zoom tick
-      var cityAnchors = wons.length ? ((global.MapCities && global.MapCities.rows()) || []).map(function (r) { return G.project(r.lo, r.la); }).filter(function (xy) { return inView(xy, v, v.w * 0.1); })   // every drawn pin: keep wonders off pins and their labels
-        .concat(solos.map(function (a) { return G.project(a.lon, a.lat); })) : [];
-      wons.forEach(function (w) { wonder(w, cityAnchors, upx, v.w); });
+      var idsNow = ids.join(",") + "|" + solos.map(function (a) { return a.id; }).join(","); var citiesChanged = idsNow !== lastIds; fxRoot().setAttribute("data-fade", citiesChanged ? "1" : "0"); lastIds = idsNow;
+      if (citiesChanged) fadeFromStep = 0; else if (stepNow > lastStep && lastStep > 0) { fadeFromStep = lastStep; fadeStamp = Date.now(); }   // zooming in: only the slots that just unlocked fade in
+      lastStep = stepNow; var age = (Date.now() - fadeStamp) / 1000, fadeFrom = fadeFromStep && age < 0.45 ? fadeFromStep : 0;   // art fades in only when the set of cities changes, not on every zoom tick
+      wons.forEach(function (w) { wonder(w, upx, v.w); });
       var px = cur.tier === "desk" ? 56 : 60;                          // on-screen diameter of a flat badge, in css px (bigger on the tablet for small fingers and eyes)
       ids.forEach(function (id) {
         var p = WF.findPlace(id); if (!p) return;
         var xy = G.project(p.lon, p.lat), cls = id === sel ? " sel" : route.indexOf(id) !== -1 ? " route" : "", cid = iso ? IL.cityIdFor(p, IL.rows(), IL.data()) : null;
         var scn = cid && IL.scene({ cityId: cid, zoom: IL.zoomStep(v.w), narrow: cur.tier !== "desk" });
-        if (!scn || !cluster("cm-iso-" + id, scn, xy, upx, cls, v.w)) { fx.city.copies.forEach(function (c) { var bad = c.querySelector("#cm-iso-" + id); if (bad) bad.remove(); }); badge(id, p, xy, upx, px, sel, route); }
+        if (!scn || !cluster("cm-iso-" + id, scn, xy, upx, cls, v.w, fadeFrom, age)) { fx.city.copies.forEach(function (c) { var bad = c.querySelector("#cm-iso-" + id); if (bad) bad.remove(); }); badge(id, p, xy, upx, px, sel, route); }
       });
       solos.forEach(function (a) {
-        var scn = IL.scene({ solo: a.id, zoom: Math.max(3, IL.zoomStep(v.w)) }); if (scn) cluster("cm-iso-" + a.id.replace(/[^A-Za-z0-9_-]/g, "_"), scn, G.project(a.lon, a.lat), upx, "", v.w);
+        var scn = IL.scene({ solo: a.id, zoom: Math.max(3, IL.zoomStep(v.w)) }); if (scn) cluster("cm-iso-" + a.id.replace(/[^A-Za-z0-9_-]/g, "_"), scn, G.project(a.lon, a.lat), upx, "", v.w, 0, 0);
       });
     }
     // ---- natural wonders (Wave 35): drawn first, so city art always sits on top; the same world scale as every landmark, times a small landform factor
@@ -393,12 +400,22 @@
       return WN.list().filter(function (w) { return inView(G.project(w.lon, w.lat), v, v.w * 0.1); }).map(function (w) { var p = G.project(w.lon, w.lat); w.d = Math.hypot(p[0] - cx, p[1] - cy); return w; })
         .sort(function (a, b) { return a.d - b.d; }).slice(0, cap);
     }
-    function wonder(w, anchors, upx, vw) {
-      var k = IL.unitScale(cur.tier, vw) * WN.SCALE, sc2 = upx * k, xy = G.project(w.lon, w.lat), hw = w.w / 2 * sc2, h = w.h * sc2;
-      var sep = hw + 45 * IL.unitScale(cur.tier, vw) * upx, mv = WN.separate(xy, anchors, sep);              // too close to a pin or city art: moved to one side (a little toward the back), by at most sep
-      if (mv.moved && w.setting !== "m") { var other = WN.separate(xy, anchors, sep, true); if (landShare(other.x, other.y, hw, h) > landShare(mv.x, mv.y, hw, h) + 0.15) mv = other; }   // pick the side with more land under it
+    // Wave 36: where a wonder stands is worked out once (at the fixed reference scale, against every city pin and standalone site, not just the ones in view) and kept.
+    var wonderSpots = {}, allAnchors = null;
+    function wonderSpot(w) {
+      var key = w.id + "|" + cur.tier; if (wonderSpots[key]) return wonderSpots[key];
+      var rows = (global.MapCities && global.MapCities.rows()) || []; if (!rows.length) return null;
+      if (!allAnchors) allAnchors = rows.map(function (r) { return G.project(r.lo, r.la); }).concat(IL.standalones().map(function (a) { return G.project(a.lon, a.lat); }));
+      var u0 = IL.unitScale(cur.tier, 130), sc0 = REF_UPX * u0 * WN.SCALE, hw = w.w / 2 * sc0, h = w.h * sc0, xy = G.project(w.lon, w.lat);
+      var sep = hw + 45 * u0 * REF_UPX, mv = WN.separate(xy, allAnchors, sep);                              // too close to a pin or city art: moved to one side (a little toward the back), by at most sep
+      if (mv.moved && w.setting !== "m") { var other = WN.separate(xy, allAnchors, sep, true); if (landShare(other.x, other.y, hw, h) > landShare(mv.x, mv.y, hw, h) + 0.15) mv = other; }   // the side with more land under it
       var x = mv.x, y = mv.y;
-      if (mv.moved && w.setting !== "m") { var nd = landNudge([x, y], hw, h, upx); x += nd[0]; y += nd[1]; }          // a moved wonder never ends up out at sea
+      if (mv.moved && w.setting !== "m") { var nd = landNudge([x, y], hw, h, REF_UPX); x += nd[0]; y += nd[1]; }          // a moved wonder never ends up out at sea
+      return (wonderSpots[key] = { x: x, y: y });
+    }
+    function wonder(w, upx, vw) {
+      var sc2 = upx * IL.unitScale(cur.tier, vw) * WN.SCALE, spot = wonderSpot(w); if (!spot) return;
+      var x = spot.x, y = spot.y;
       var gid = "cm-wn-" + w.id, first = null;
       fx.city.copies.forEach(function (copy, ci) {
         if (ci === 0) {
@@ -424,6 +441,12 @@
     fx.setTapHook(function (e) {
       if (!fx.onLandmark || fx.viewW() > tapWidth()) return false; var p = fx.mapPoint(e); if (!p) return false;
       var id = landmarkAt(p.x, p.y); if (!id) return false; fx.onLandmark(id, e); return true;
+    });
+    // Hover (zoomed in, mouse or pen): the name of the landmark under the pointer, nothing else. Pins and labels above always win.
+    fx.setHoverHook(function (e) {
+      if (!fx.onHover) return;
+      if (!e || fx.viewW() > tapWidth() || (e.target && e.target.closest && e.target.closest(".cm-city, .cm-pin, .cm-clbl"))) { fx.onHover(null); return; }
+      var p = fx.mapPoint(e), id = p ? landmarkAt(p.x, p.y) : null; fx.onHover(id, e);
     });
     if (IL) {
       IL.onSprite(function () { spriteTick += 1; artKey = ""; drawCityArt(); });

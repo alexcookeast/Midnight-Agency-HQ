@@ -82,6 +82,7 @@
     });
     svg.addEventListener("pointermove", function (e) {
       if (pointers[e.pointerId]) pointers[e.pointerId] = e;
+      if (hoverHook && !pinch && !drag && e.pointerType !== "touch") hoverHook(e);                // hover is a mouse/pen thing; a finger has no hover
       if (pinch && Object.keys(pointers).length === 2) {
         var ps = Object.keys(pointers).map(function (i) { return pointers[i]; });
         var d = Math.hypot(ps[0].clientX - ps[1].clientX, ps[0].clientY - ps[1].clientY);
@@ -104,7 +105,8 @@
     svg.addEventListener("pointerup", up);
     svg.addEventListener("pointercancel", function (e) { delete pointers[e.pointerId]; drag = null; pinch = null; });
 
-    var tapHook = null;
+    var tapHook = null, hoverHook = null;
+    svg.addEventListener("pointerleave", function () { if (hoverHook) hoverHook(null); });
     function mapPoint(e) { try { var m = svg.getScreenCTM(); if (!m) return null; var p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; p = p.matrixTransform(m.inverse()); return { x: p.x, y: p.y }; } catch (x) { return null; } }
     function activate(t, e) {
       var n = t;
@@ -203,7 +205,7 @@
       for (var j = 0; j < sel.length; j += 1) {
         var par = sel[j].parentNode, d = sel[j].getAttribute("d"), id = "cm-selclip-" + j + "-" + (++washN);
         var cp = s("clipPath", { id: id, "class": "cm-selclip" }, par); s("path", { d: d }, cp);
-        var wg = s("g", { "class": "cm-selwash", "clip-path": "url(#" + id + ")" }, par); for (var w = 0; w < 3; w += 1) s("path", { d: d }, wg);
+        var wg = s("g", { "class": "cm-selwash", "clip-path": "url(#" + id + ")" }, par); for (var w = 0; w < 5; w += 1) s("path", { d: d }, wg);                                  // five stacked strokes: a smooth glow at the edge that fades inward, not three visible bands
         par.insertBefore(wg, sel[j].nextSibling);
       }
     }
@@ -540,7 +542,7 @@
       fx: {
         sea: gFxSea, city: gFxCity, sky: gFxSky, offsets: OFFS,
         listen: function (fn) { fxHooks.push(fn); },
-        onLandmark: opts.onLandmark, setTapHook: function (fn) { tapHook = fn; }, mapPoint: mapPoint, viewW: function () { return view.w; },
+        onLandmark: opts.onLandmark, onHover: opts.onHover, setTapHook: function (fn) { tapHook = fn; }, setHoverHook: function (fn) { hoverHook = fn; }, mapPoint: mapPoint, viewW: function () { return view.w; },
         zoomK: function () { return k(); },
         unitsPerPx: function () { var r = svg.getBoundingClientRect(); return r.width ? Math.max(view.w / r.width, view.h / (r.height || 1)) : 1; },
         selectedPlace: function () { return state.selectedPlace; },

@@ -1,5 +1,5 @@
 /* Command Desk - landscape, touch-first (44px+ targets), dark, no external fonts. */
-:root { --barh:56px; --rosterh:96px; --cream:#F4EFE2; --cream2:#E6DFCB; --ink-dk:#1C2434; --bg:#0B1120; --card:#161F33; --card2:#1B2740; --line:rgba(148,163,184,.22); --ink:#F1F5F9; --mute:#94A3B8; --pink:#2DD4BF; --gold:#F59E0B; --mint:#2DD4BF; --red:#EF4444; --sea:#0B1424; --land:#26344D; --land2:#32425F; }
+:root { --barh:56px; --rosterh:96px; --cream:#F4EFE2; --cream2:#E6DFCB; --ink-dk:#1C2434; --bg:#0B1120; --card:#161F33; --card2:#1B2740; --line:rgba(148,163,184,.22); --ink:#F1F5F9; --mute:#94A3B8; --pink:#2DD4BF; --gold:#F59E0B; --mint:#2DD4BF; --red:#EF4444; --sea:#0B1424; --land:#26344D; --land-sel:#3D5073; --land2:#32425F; }
 * { box-sizing:border-box; }
 html, body { height:100%; }
 body { margin:0; background:var(--bg); color:var(--ink); overflow:hidden; font-family:"Trebuchet MS","Segoe UI",system-ui,Arial,sans-serif; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
@@ -80,9 +80,9 @@ h1, h2 { margin:0 0 6px; } h2 { font-size:17px; } h1 { font-size:22px; }
 .cm-country { fill:var(--land); stroke:#4B4A8A; stroke-width:.35; cursor:pointer; vector-effect:non-scaling-stroke; }
 .cm-country:hover { fill:var(--land2); }
 /* selected country: dark frosted slate, ink border, and a teal wash that glows at the edge and fades inward (the .cm-selwash strokes, clipped to the country) */
-.cm-country.cm-sel { fill:rgba(18,25,42,.88); stroke:var(--iso-ink); stroke-width:1.2; }
+.cm-country.cm-sel { fill:var(--land-sel); stroke:var(--iso-ink); stroke-width:1.4; }   /* Wave 36: the same slate family as the other land, one step up, so it reads clearly as land against the water */
 .cm-selwash, .cm-selwash * { pointer-events:none; } .cm-selwash path { fill:none; stroke:var(--iso-teal); vector-effect:non-scaling-stroke; stroke-linejoin:round; }
-.cm-selwash path:nth-child(1) { stroke-width:30; stroke-opacity:.07; } .cm-selwash path:nth-child(2) { stroke-width:16; stroke-opacity:.12; } .cm-selwash path:nth-child(3) { stroke-width:6; stroke-opacity:.26; }
+.cm-selwash path:nth-child(1) { stroke-width:38; stroke-opacity:.06; } .cm-selwash path:nth-child(2) { stroke-width:27; stroke-opacity:.09; } .cm-selwash path:nth-child(3) { stroke-width:18; stroke-opacity:.13; } .cm-selwash path:nth-child(4) { stroke-width:10; stroke-opacity:.2; } .cm-selwash path:nth-child(5) { stroke-width:4; stroke-opacity:.5; }
 /* map labels and landmark art never underline */
 .cm-clbl, .cm-pin text, .cm-city text, .cm-fx text, .cm-fx-city *, .cm-adminlbl text { text-decoration:none; }
 .cm-static { pointer-events:none; }
@@ -992,6 +992,9 @@ body.hq #sofiaWin.sofia-pop .rcard.hqsofia { animation:popIn .35s ease-out both;
 /* Natural wonders (Wave 35). The sprite is the still frame; the motion marks below are decoration (never take a tap), colours come from the iso theme tokens.
    Motion stops under prefers-reduced-motion and while a popup has the clocks paused (body.pins-paused). */
 .cm-fx-city[data-fade="1"] .cm-wonder { animation:isoIn .35s ease-out both; }
+.iso-new { animation:isoIn .45s ease-out both; }                       /* a filler slot that just unlocked fades in where it already stood */
+@media (prefers-reduced-motion:reduce) { .iso-new { animation:none; } }
+.cm-fx-reduced .iso-new { animation:none; }
 .cm-wonder, .wn-fx, .wn-fx * { pointer-events:none; }
 .wn-puff { fill:var(--iso-lit); transform-box:fill-box; transform-origin:center; animation:wnRise 9s linear infinite; }
 .wn-puff.wn-mist { animation-duration:7s; }
@@ -1016,5 +1019,14 @@ body.pins-paused .wn-fx * { animation-play-state:paused; }
 .lm-type { font:800 12px/1.2 system-ui,sans-serif; letter-spacing:.12em; text-transform:uppercase; color:var(--iso-teal); }
 .lm-name { font-size:26px; margin:4px 0 2px; } .lm-where { color:var(--mute); margin-bottom:10px; }
 .lm-note { background:var(--cream); color:var(--ink-dk); border-radius:12px; padding:10px 12px; margin:0 0 10px; line-height:1.4; }
-.lm-hook { border-left:3px solid var(--gold); padding:4px 0 4px 10px; display:grid; gap:2px; line-height:1.4; } .lm-hook b { color:var(--gold); font-size:12px; letter-spacing:.1em; text-transform:uppercase; }
+.lm-render { height:170px; margin:8px 0 10px; border-radius:14px; border:1px solid var(--line); background:radial-gradient(ellipse at 50% 70%, rgba(45,212,191,.12), rgba(11,20,36,.55) 70%); display:flex; align-items:center; justify-content:center; overflow:hidden; pointer-events:none; }
+.lm-render svg { width:100%; height:100%; display:block; }
+@media (max-height:680px) { .lm-render { height:128px; margin:6px 0 8px; } }
+/* the panel is itself the popup that pauses the clocks, so its own render keeps its gentle motion unless the player asked for none */
+body.pins-paused .lm-render .wn-fx * { animation-play-state:running; }
+.lm-render.still .wn-fx *, .lm-render.still .iso-new { animation:none !important; }
+@media (prefers-reduced-motion:reduce) { .lm-render .wn-fx * { animation:none !important; } }
+/* hover name label (desktop pointers only): just the name */
+.lm-tip { position:fixed; z-index:30; transform:translate(-50%,-100%); pointer-events:none; padding:5px 10px; border-radius:9px; background:rgba(18,25,42,.88); border:1px solid var(--iso-teal); color:var(--cream); font:700 13px/1.2 system-ui,sans-serif; white-space:nowrap; max-width:280px; overflow:hidden; text-overflow:ellipsis; }
+.mapwrap.lm-hot, .mapwrap.lm-hot svg { cursor:pointer; }
 .lm-actions { margin-top:14px; display:flex; justify-content:flex-end; } .lm-actions .btn { min-height:48px; min-width:130px; }
