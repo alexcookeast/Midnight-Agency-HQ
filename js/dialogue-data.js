@@ -108,8 +108,10 @@
   };
   var GENERIC = {
     atmosphere: ["{city} feels alive tonight! I love {sight}. Stay sharp!", "Wow, {sight}! {city} is lovely, but stay sharp.", "I could stare at {sight} all day. Let's keep looking, partner!"],
-    nudge: ["Every clue is a tiny puzzle piece. Which one should we check first?", "Flags, money, language: any one of those can shrink our list.", "Something feels off here. Let's ask around before the trail goes cold.", "Detective tip: one weird little detail can crack the whole case!"],
+    nudge: ["Every clue is a tiny puzzle piece. Which one should we check first?", "Flags, money, language: any one of those can shrink our list.", "Something feels off here. Let's ask around and see what turns up.", "Detective tip: one weird little detail can crack the whole case!"],
     memory: ["Remember the last time we were here? I saw {memory}!", "Back in {city}! Last time I spotted {memory}."],
+    first: ["First time in {city}! I'll take {sight} as a good sign.", "So this is {city}! Everyone says to look out for {sight}.", "{city} at last! New place, fresh eyes. Where should we begin?"],
+    again: ["Back in {city} again! I'm starting to know my way around.", "{city} again. I remember the streets now, which helps.", "Familiar faces, familiar streets. Let's find something new in {city}."],
     delicacy: ["{city}! Their {food} is so good, I'd eat it all day!", "Not to be hungry, but {food} in {city} is amazing, right?", "If we solve this fast, we're having {food} here. Deal?"]
   };
   function hash(s) { var h = 2166136261 >>> 0; s = String(s); for (var i = 0; i < s.length; i += 1) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
@@ -118,8 +120,11 @@
   var ORDER = ["delicacy", "atmosphere", "memory", "nudge", "delicacy", "memory", "atmosphere", "nudge"];
   // cities outside the catalog (capitals and extra map cities) only get lines that need no local detail
   var ORDER_GENERIC = ["atmosphere", "nudge", "atmosphere", "nudge"];
-  function banter(placeId, cityName, seed, n) {
+  // Wave 38: `visits` = how many times she has been here before (0 = first arrival). First arrivals never "remember" the place; returning ones do. Pure flavour, never a clue.
+  var ORDER_FIRST = ["first", "atmosphere", "delicacy", "nudge"], ORDER_AGAIN = ["again", "memory", "delicacy", "again", "atmosphere"], ORDER_AGAIN_GENERIC = ["again", "atmosphere", "again", "nudge"];
+  function banter(placeId, cityName, seed, n, visits) {
     var known = CITIES[placeId], info = known || { food: "", sight: "the glowing skyline", memory: "" }, h = hash(String(seed) + ":" + placeId), order = known ? ORDER : ORDER_GENERIC;
+    if (visits != null) order = visits > 0 ? (known ? ORDER_AGAIN : ORDER_AGAIN_GENERIC) : (known ? ORDER_FIRST : ["first", "atmosphere", "nudge"]);
     var kind = order[((h % order.length) + (n || 0)) % order.length], pool = GENERIC[kind], t = pool[(h >>> 3) % pool.length];
     return { kind: kind, text: fill(t, { city: cityName, food: info.food, sight: info.sight, memory: info.memory }) };
   }

@@ -346,6 +346,7 @@
       return best;
     }
     // One isometric cluster at map point xy. Drawn once, then repeated by reference in the other two world copies. Returns false if it could not be drawn.
+    var artBoxes = [];                                  // Wave 38: where city art and wonders are drawn (map units), so labels can keep clear of them
     var hitList = [], lastIds = "", lastStep = 0, fadeFromStep = 0, fadeStamp = 0;
     // Wave 36: the nudge that slides coastal art onto land is worked out ONCE per place, at one fixed reference scale, and kept: art never re-clamps as the zoom changes.
     var REF_UPX = 0.06, nudges = {};
@@ -372,6 +373,7 @@
           var nd = fixedNudge(gid, xy);                                              // coastal city: slide the art onto the land side (bounded), never out to sea, never re-clamped by zoom
           var tx = xy[0] + nd[0], ty = xy[1] + nd[1], sc2 = upx * k;                 // the city's ground origin sits on its place; the art is lifted inside the group by a fixed amount
           g.setAttribute("transform", "translate(" + tx.toFixed(2) + " " + ty.toFixed(2) + ") scale(" + sc2.toFixed(5) + ")");
+          try { var bb = g.getBBox(); if (bb && bb.width) artBoxes.push({ id: gid, x0: tx + bb.x * sc2, y0: ty + bb.y * sc2, x1: tx + (bb.x + bb.width) * sc2, y1: ty + (bb.y + bb.height) * sc2 }); } catch (e) { /* no box, no label rule: the map never stops for art */ }
           (res.hits || []).forEach(function (h) { hitList.push({ id: h.id, x0: tx + h.x * sc2, y0: ty + h.y * sc2, x1: tx + (h.x + h.w) * sc2, y1: ty + (h.y + h.h) * sc2 }); });
         } else s("use", { href: "#" + gid, "class": "cm-lm cm-iso" + cls }, copy);
         return true;
@@ -400,7 +402,7 @@
       var key = wons.map(function (w) { return w.id; }).join(",") + "|" + ids.join(",") + "|" + (sel || "") + "|" + route.join(",") + "|" + upx.toFixed(4) + "|" + cur.tier + "|" + (iso ? "iso" + IL.zoomStep(v.w) + "|" + solos.map(function (a) { return a.id; }).join(",") + "|" + spriteTick : "flat");
       if (key === artKey) return; artKey = key;
       var stepNow = iso ? IL.zoomStep(v.w) : 0;
-      fx.city.copies.forEach(function (c) { c.innerHTML = ""; }); hitList = [];
+      fx.city.copies.forEach(function (c) { c.innerHTML = ""; }); hitList = []; artBoxes = [];
       var idsNow = ids.join(",") + "|" + solos.map(function (a) { return a.id; }).join(","); var citiesChanged = idsNow !== lastIds; fxRoot().setAttribute("data-fade", citiesChanged ? "1" : "0"); lastIds = idsNow;
       if (citiesChanged) fadeFromStep = 0; else if (stepNow > lastStep && lastStep > 0) { fadeFromStep = lastStep; fadeStamp = Date.now(); }   // zooming in: only the slots that just unlocked fade in
       lastStep = stepNow; var age = (Date.now() - fadeStamp) / 1000, fadeFrom = fadeFromStep && age < 0.45 ? fadeFromStep : 0;   // art fades in only when the set of cities changes, not on every zoom tick
@@ -415,6 +417,7 @@
       solos.forEach(function (a) {
         var scn = IL.scene({ solo: a.id, zoom: Math.max(3, IL.zoomStep(v.w)) }); if (scn) cluster("cm-iso-" + a.id.replace(/[^A-Za-z0-9_-]/g, "_"), scn, G.project(a.lon, a.lat), upx, "", v.w, 0, 0);
       });
+      if (fx.setArtBoxes) fx.setArtBoxes(artBoxes.slice());
     }
     // ---- natural wonders (Wave 35): drawn first, so city art always sits on top; the same world scale as every landmark, times a small landform factor
     function wonderList(v, cap) {
@@ -445,6 +448,7 @@
           if (!res || res.missing) { g.remove(); return; }
           g.setAttribute("transform", "translate(" + x.toFixed(2) + " " + y.toFixed(2) + ") scale(" + sc2.toFixed(5) + ")");
           var ix = w.w * 0.18, ty = y - w.ay * sc2;                                                                      // the tap area is the landform itself, not the faint apron around it
+          artBoxes.push({ id: gid, x0: x - w.ax * sc2, x1: x + (w.w - w.ax) * sc2, y0: ty + w.h * 0.1 * sc2, y1: ty + w.h * 0.88 * sc2 });
           hitList.push({ id: WN.tapId(w.id), x0: x - (w.ax - ix) * sc2, x1: x + (w.w - w.ax - ix) * sc2, y0: ty + w.h * 0.1 * sc2, y1: ty + w.h * 0.88 * sc2 });
           first = g;
         } else if (first) s("use", { href: "#" + gid, "class": "cm-lm cm-wonder" }, copy);

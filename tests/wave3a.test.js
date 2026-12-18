@@ -56,3 +56,13 @@ for (let seed = 1; seed <= 25; seed++) {
   }
 }
 console.log("wave3a: " + n + " checks passed (" + spoken + " spoken bodies inspected)");
+// Wave 38: visit-aware arrival banter (first arrival never "remembers" the city; returning arrivals do; neither is a clue)
+{
+  const D = require("../js/dialogue-data.js"), L = (typeof globalThis.Dialogue !== "undefined" ? globalThis.Dialogue : D);
+  const first = [], again = [];
+  for (let i = 0; i < 12; i++) { first.push(L.banter("london", "London", "s" + i, i, 0).text); again.push(L.banter("london", "London", "s" + i, i, 2).text); }
+  ok(first.every(t => !/last time|remember|back in|again/i.test(t)), "first arrival: no memory lines");
+  ok(again.some(t => /last time|remember|back in|again|familiar/i.test(t)) && again.every(t => !/first time/i.test(t)), "returning arrival: remembers, never 'first time'");
+  ok(first.concat(again).every(t => !/trail goes cold|gone cold|suspect/i.test(t)), "arrival chatter never says the trail is cold or names a suspect");
+  const gen = [L.banter("oslo-extra", "Springfield", "a", 0, 0).text, L.banter("oslo-extra", "Springfield", "a", 0, 1).text]; ok(gen.every(t => t.length > 10), "a city with no local detail still gets a line");
+}

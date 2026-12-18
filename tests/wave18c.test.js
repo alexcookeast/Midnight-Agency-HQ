@@ -23,7 +23,8 @@ const fs2 = require("fs"), desk = fs2.readFileSync("js/command-desk.js", "utf8")
   CE.noteLab(st, 7); CE.noteLab(st, 3.4); CE.noteLab(st, -5); CE.noteLab(st, "x"); ok(CE.profileStats(st).labScore === 10, "lab score adds whole non-negative points");
   const old = { passport: [{ iso2: "JP" }, { iso2: "FR" }], stats: { solved: 4 }, cases: [{ visited: { tokyo: true, paris: true, rome: false } }] };
   const s2 = CE.profileStats(old); ok(s2.cities === 2 && s2.arrests === 4 && s2.countries === 2 && s2.labScore === 0, "an old save is backfilled from its cases, solved count and passport");
-  ok(JSON.parse(JSON.stringify(st)).profile.cities.tokyo === 1, "profile survives a save/load round trip");
+  ok(JSON.parse(JSON.stringify(st)).profile.cities.tokyo === 2, "profile survives a save/load round trip (Wave 38: it now counts visits)");
+  ok(CE.visitCount(st, "tokyo") === 2 && CE.visitCount(st, "osaka") === 1 && CE.visitCount(st, "paris") === 0 && CE.visitCount(null, "x") === 0, "Wave 38: visit counts per city, 0 before the first arrival");
 }
 // ---- 2. the Chief's wrap-up call can be found and carries the debrief
 {

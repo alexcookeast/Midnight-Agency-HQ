@@ -5,7 +5,8 @@
   var list = null;
   // Zoom factor k (1 = whole world, smaller = closer) -> the highest tier shown.
   // 1 = whole world, 2 = other capitals, 3 = more cities, 4 = small cities (zoomed in close).
-  function tierForZoom(k) { return k > 0.62 ? 1 : k > 0.42 ? 2 : k > 0.26 ? 3 : 4; }
+  // Wave 38: later than before, so the home view (k about 0.32) shows the 207 biggest cities rather than 368, and the 375 small towns wait until about 120 map units across.
+  function tierForZoom(k) { return k > 0.55 ? 1 : k > 0.30 ? 2 : k > 0.17 ? 3 : 4; }
   function landmassFor(c, region, subregion) {
     var iso = c;
     var ISLAND = { GB: "uk-ireland", IE: "uk-ireland", IS: "iceland", JP: "japan", AU: "australia" };

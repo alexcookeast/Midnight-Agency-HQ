@@ -119,10 +119,10 @@
   // Wave 17: Sofia's stop banter. It lives on her bottom status card (view.banter), never opens a popup and never pauses the clocks.
   // It describes the city she is standing in, so it cannot point at the suspect's next stop.
   var BANTER_MS = 14000, banterTimer = null;
-  function stopBanter(agentId, placeId) {
+  function stopBanter(agentId, placeId, visits) {
     var D = window.Dialogue; if (!D) { speak(agentId, "I'm in " + cityName(placeId) + ". Where should I look?"); return; }
     if (!view.banter) view.banter = {}; view.bn = (view.bn || 0) + 1;
-    var b = D.banter(placeId, cityName(placeId), agentId + ":" + (view.caseId || ""), view.bn);
+    var b = D.banter(placeId, cityName(placeId), agentId + ":" + (view.caseId || ""), view.bn, visits);
     view.banter[agentId] = { text: b.text, kind: b.kind, placeId: placeId, at: Date.now() };
     // chatter yields to a fresh clue line: if the City Scene is about to read one out, the banter stays on the card as text only
     var at = view.banter[agentId].at; setTimeout(function () { if (!(view.sceneSpokeAt && view.sceneSpokeAt >= at)) speak(agentId, b.text); }, 80);
@@ -135,7 +135,7 @@
       save();
       evs.forEach(function (e) {
         if (e.type === "deadend" && AP && e.placeId) { var cc = CE.getCase(state, e.caseId); if (cc && AP.checkDecoy(cc, e.placeId)) { var df = AR.byId(e.agentId); speak(e.agentId, "I checked " + cityName(e.placeId) + ". Nothing there, that one was a false lead. Let's look at the others."); e.text = (df ? df.name.split(" ")[0] : "Sofia") + " checked " + cityName(e.placeId) + ": a false lead."; } }
-        if (e.type === "arrived") { CE.noteVisit(state, e.placeId); arrivalFor(e.placeId); stopBanter(e.agentId, e.placeId); plotEvent("arrive", { placeId: e.placeId }); }
+        if (e.type === "arrived") { var priorVisits = CE.visitCount ? CE.visitCount(state, e.placeId) : null; CE.noteVisit(state, e.placeId); arrivalFor(e.placeId); stopBanter(e.agentId, e.placeId, priorVisits); plotEvent("arrive", { placeId: e.placeId }); }
         if (!quiet) toast(e.text);
       });
       render();
@@ -453,8 +453,9 @@
     var rows = (window.MapCities && MapCities.rows()) || [], city = rows.filter(function (r) { return r.id === d.city; })[0], where = "";
     try { where = new Intl.DisplayNames(["en"], { type: "region" }).of(d.country); } catch (e) { where = d.country; }
     var cityName = city ? city.n : "";
-    var note = [d.style ? d.style.charAt(0).toUpperCase() + d.style.slice(1) + " style." : "", d.heightM ? "About " + d.heightM + " m tall." : "", c && c.setting ? (d.tier === "standalone" ? "It stands out in open country, well away from any large city." : "It stands " + c.setting + (cityName ? " of " + cityName : "") + ".") : ""].filter(Boolean).join(" ");
-    return { id: id, name: d.name, type: LM_TYPES[d.category] || "Landmark", place: (cityName && d.tier !== "standalone" ? cityName + ", " : "") + where, note: note || "A landmark you can spot from the air.",
+    // Wave 38: a concrete type ("Historic House", "Bridge", "Castle" ...) and one factual "why it matters" sentence; no filler about distance from cities
+    var why = H.why(id, cityName), isTall = d.category === "tower" && d.heightM, note = [why, d.heightM && !isTall && !/m high|m tall|metre/.test(why) ? "About " + d.heightM + " m tall." : ""].filter(Boolean).join(" ");
+    return { id: id, name: d.name, type: H.kind(id) || LM_TYPES[d.category] || "Landmark", place: (cityName && d.tier !== "standalone" ? cityName + ", " : "") + where, note: note || "A landmark you can spot from the air.",
       hook: c ? "Look for " + c.silhouette + ". Check its style and setting against the Factbook: climate, region and building traditions all narrow down where a clue was seen." : "" };
   }
   // ---- landmark and wonder info (Wave 36): hover shows only the name; a tap opens a panel with a larger render and plain facts. No clue hooks here.
@@ -480,7 +481,11 @@
         var w = Wonders.get(id.slice(2)); if (!w) return; svg = svgNode("svg", { viewBox: (-w.ax) + " " + (-w.ay) + " " + w.w + " " + w.h, preserveAspectRatio: "xMidYMid meet" });
         var res = Wonders.paint(svgNode("g", {}, svg), w, svgNode); if (!res || res.missing) svg = null;
       } else if (window.IsoLive && IsoLive.ready()) {
-        var rec = IsoLive.data().landmarks[id], url = rec && IsoLive.sprite(rec.file); if (!rec) return;
+        // Wave 38: a larger, lower-angle (front / three-quarter) render of the model; the few landmarks without one fall back to the map sprite after a moment
+        var rec = IsoLive.data().landmarks[id]; if (!rec) return;
+        var big = /^base:/.test(id) ? null : IsoLive.sprite(rec.file, "landmarks/view");   // the 14 older "base:" landmarks have no model to render larger: they use the map sprite
+        if (big) { box.innerHTML = ""; box.appendChild(el("img", { class: "lm-view", src: big, alt: "" })); return; }
+        var url = (tries >= 4 || /^base:/.test(id)) && IsoLive.sprite(rec.file);
         if (url) { var im = rec.img; svg = svgNode("svg", { viewBox: im.x + " " + im.y + " " + im.w + " " + im.h, preserveAspectRatio: "xMidYMid meet" }); svgNode("image", { href: url, x: im.x, y: im.y, width: im.w, height: im.h }, svg); }
       }
       if (svg) { box.innerHTML = ""; box.appendChild(svg); } else if (tries++ < 8 && box.isConnected !== false) setTimeout(fill, 250);
@@ -1312,6 +1317,12 @@
       (query.get("dev") && MA.timeMode() === "real") ? el("span", { class: "chip", title: "GM Suite: real travel times" }, "Real time") : null,
       query.get("dev") ? el("button", { class: "btn", id: "devBtn", "aria-label": "Dev tools", title: "Dev tools", on: { click: devPanel } }, "Dev") : null,
     ].forEach(function (n) { if (n) bar.appendChild(n); });
+    // Wave 38: new Comms are unmistakable: a count badge (teal = email, amber = text, crimson = a call waiting), a short pulse and a walkie chime when the count goes up.
+    // The pulse is skipped under reduced motion (the badge itself stays); the chime follows the sound toggle. It is not a popup, so no clock is touched.
+    var ucs = CE.unreadCounts(state), lvl = ucs.call ? "crit" : ucs.text ? "warn" : "info";
+    var nd = tools.comms.querySelector(".ndot"); if (nd) nd.classList.add("lv-" + lvl);
+    if (typeof view.lastUnread === "number" && unread > view.lastUnread) { if (!motionStill()) { tools.comms.classList.add("comms-pulse"); setTimeout(function () { tools.comms.classList.remove("comms-pulse"); }, 3600); } sfx("radio"); }
+    view.lastUnread = unread;
     [tools.file, tools.comms, tools.factbook, tools.labs, tools.security, tools.settings].forEach(function (n) { if (n) dock.appendChild(n); });
     if (!CLASSIC) dock.classList.toggle("has-news", !!(unread || (cur && pendingQuiz(cur))));
   }

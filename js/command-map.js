@@ -163,10 +163,15 @@
       // water over the land fill: shoreline first, then the water itself, so the lakes and the Seaway read as water with a clear edge
       gLakes.copies.forEach(function (copy) { (o.channels || []).forEach(function (c) { var k = c.w * 2; s("path", { d: c.d, "class": "cm-chshore", "stroke-width": (k + 0.16).toFixed(2) }, copy); }); (o.lakes || []).forEach(function (l) { var p = s("path", { d: l.d, "class": "cm-lake" }, copy); p.setAttribute("data-lake", l.name); }); (o.channels || []).forEach(function (c) { var q = s("path", { d: c.d, "class": "cm-channel", "stroke-width": (c.w * 2).toFixed(2) }, copy); q.setAttribute("data-lake", c.name); }); });
       gAdmin.copies.forEach(function (copy) { if (o.admin) s("path", { d: o.admin, "class": "cm-admin1" }, copy); });
-      gRivers.copies.forEach(function (copy) { o.rivers.forEach(function (r) {
-        var rk = r.rank <= 2 ? 1 : r.rank <= 4 ? 2 : r.rank <= 6 ? 3 : 4;          // width / zoom class: 1 = the great rivers, 4 = small ones (CSS gates each by zoom)
-        (r.parts || [r.d]).forEach(function (d, i, all) { var p = s("path", { d: d, "class": "cm-river cm-rk" + rk + (all.length > 1 ? " cm-t" + i : "") }, copy); p.setAttribute("data-river", r.name); });
-      }); });
+      // Wave 38: one group per size class (4 per world copy, not one per river): the fade is applied to the group, so a river's tapered pieces and its tributaries never double up
+      // where they meet, and the browser composites four layers instead of thousands.
+      gRivers.copies.forEach(function (copy) {
+        var groups = [1, 2, 3, 4].map(function (k) { return s("g", { "class": "cm-rg cm-rk" + k }, copy); });
+        o.rivers.forEach(function (r) {
+          var rk = r.rank <= 2 ? 1 : r.rank <= 4 ? 2 : r.rank <= 6 ? 3 : 4, rg = groups[rk - 1];          // width / zoom class: 1 = the great rivers, 4 = small ones (CSS gates each by zoom)
+          (r.parts || [r.d]).forEach(function (d, i, all) { var p = s("path", { d: d, "class": "cm-river cm-rk" + rk + (all.length > 1 ? " cm-t" + i : "") }, rg); p.setAttribute("data-river", r.name); });
+        });
+      });
       adminLbls = o.labels.map(function (l) { return { id: l.abbr, name: l.name, x: l.x, y: l.y, pri: l.pri, els: [] }; });
       gAdminLbl.copies.forEach(function (copy) { adminLbls.forEach(function (l) { var t = s("text", { x: l.x, y: l.y, "class": "cm-admin1l", "text-anchor": "middle" }, copy); t.textContent = l.name; t.setAttribute("data-abbr", l.id); l.els.push(t); }); });
       cityVisibility();
@@ -232,7 +237,7 @@
           }
           gs.push(g); inners.push(inner);
         });
-        pinNodes[p.id] = { gs: gs, inners: inners, xy: p.xy };
+        pinNodes[p.id] = { gs: gs, inners: inners, xy: p.xy, label: p.label, below: false };
       });
       scalePins();
       markRoute();
@@ -295,6 +300,21 @@
       if (cityRaf) return;
       cityRaf = (global.requestAnimationFrame || function (f) { return setTimeout(f, 16); })(function () { cityRaf = 0; applyCityVisibility(); });
     }
+    // Wave 38: one global rule for every label, no per-city overrides. A pin's name sits above its dot, unless that would cover city art or a wonder and the spot below the dot is clearer;
+    // a city dot's small name is dropped when it would sit on someone else's art. Names always have a dark halo (css).
+    var artBoxes = [];
+    function overlapArea(a, b) { var w = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), h = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0); return w > 0 && h > 0 ? w * h : 0; }
+    function labelBox(xy, kk, len, below, font) { var w = len * (font || 4.6) * kk, cy = xy[1] + (below ? 18 : -8) * kk; return { x0: xy[0] - w / 2, x1: xy[0] + w / 2, y0: cy - 8 * kk, y1: cy + 2 * kk }; }
+    function artHit(box, skip) { var t = 0; for (var i = 0; i < artBoxes.length; i += 1) { if (skip && skip(artBoxes[i])) continue; t += overlapArea(box, artBoxes[i]); } return t; }
+    function placePinLabels(kk) {
+      Object.keys(pinNodes).forEach(function (id) {
+        if (id === "__hq") return; var n = pinNodes[id], len = (n.label || "").length || 6;
+        var up = artHit(labelBox(n.xy, kk, len, false)), dn = up ? artHit(labelBox(n.xy, kk, len, true)) : 0, below = up > 0 && dn < up * 0.6;
+        if (n.below === below) return; n.below = below;
+        n.inners.forEach(function (inner) { var t = inner.querySelector(".cm-lbl"); if (t) t.setAttribute("y", below ? 18 : -8); });
+      });
+    }
+    function setArtBoxes(list) { artBoxes = list || []; cityVisibility(); }
     function applyCityVisibility() {
       var maxTier = global.MapCities ? global.MapCities.tierForZoom(k()) : 1, kk = Math.max(0.05, k());
       var before = cityNodes.length; buildCities(maxTier); if (cityNodes.length !== before) scalePins();
@@ -309,9 +329,11 @@
         if (c.hidden) { c.labels.forEach(function (t) { t.setAttribute("class", "cm-clbl cm-nolbl"); }); return; }
         var off = nearestOff(c.xy[0]), x = c.xy[0] + off, w = c.w * kk, h = 8 * kk, ok = true;
         for (var i = 0; i < placed.length; i += 1) { var p = placed[i]; if (Math.abs(p[0] + off * 0 - c.xy[0]) < (p[2] + w) / 2 && Math.abs(p[1] - (c.xy[1] - 6 * kk)) < (p[3] + h)) { ok = false; break; } }
+        if (ok && artBoxes.length && artHit({ x0: c.xy[0] - w / 2, x1: c.xy[0] + w / 2, y0: c.xy[1] - 6 * kk - h / 2, y1: c.xy[1] - 6 * kk + h / 2 }, function (b) { return b.id === "cm-iso-" + c.id; }) > 0) ok = false;   // never on someone else's buildings or a wonder
         if (ok) placed.push([c.xy[0], c.xy[1] - 6 * kk, w, h]);
         c.labels.forEach(function (t) { t.setAttribute("class", "cm-clbl" + (ok ? "" : " cm-nolbl")); });
       });
+      placePinLabels(kk);
       // boxes the state names must stay clear of: every visible city dot + its label, every case pin
       var upx = view.w / Math.max(300, host.clientWidth || 800), avoid = [];
       cityNodes.forEach(function (c) { if (c.hidden) return; var off = nearestOff(c.xy[0]); avoid.push({ x: c.xy[0] + off, y: c.xy[1], w: 16 * upx, h: 16 * upx }); if (c.labels[0] && !/cm-nolbl/.test(c.labels[0].getAttribute("class") || "")) avoid.push({ x: c.xy[0] + off, y: c.xy[1] - 6 * kk, w: c.w * kk, h: 8 * kk }); });
@@ -542,9 +564,13 @@
       fx: {
         sea: gFxSea, city: gFxCity, sky: gFxSky, offsets: OFFS,
         listen: function (fn) { fxHooks.push(fn); },
-        onLandmark: opts.onLandmark, onHover: opts.onHover, setTapHook: function (fn) { tapHook = fn; }, setHoverHook: function (fn) { hoverHook = fn; }, mapPoint: mapPoint, viewW: function () { return view.w; },
+        onLandmark: opts.onLandmark, onHover: opts.onHover, setTapHook: function (fn) { tapHook = fn; }, setHoverHook: function (fn) { hoverHook = fn; }, setArtBoxes: setArtBoxes, mapPoint: mapPoint, viewW: function () { return view.w; },
         zoomK: function () { return k(); },
-        unitsPerPx: function () { var r = svg.getBoundingClientRect(); return r.width ? Math.max(view.w / r.width, view.h / (r.height || 1)) : 1; },
+        unitsPerPx: function () {
+          // Wave 38: never 1.0 before the first layout (that drew every building about five times too big for a frame, then shrank them): fall back to the host or window size
+          var r = svg.getBoundingClientRect(), W = r.width || host.clientWidth || global.innerWidth || 1280, H = r.height || host.clientHeight || global.innerHeight || 800;
+          return Math.max(view.w / W, view.h / H);
+        },
         selectedPlace: function () { return state.selectedPlace; },
         routeIds: function () { return (state.caseRoute || []).slice(); },
         pinIds: function () { return Object.keys(pinNodes).filter(function (id) { return id !== "__hq"; }); }

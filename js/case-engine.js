@@ -950,7 +950,9 @@
     }
     return state.profile;
   }
-  function noteVisit(state, placeId) { if (state && placeId) profileOf(state).cities[placeId] = 1; }
+  // Wave 38: how many times Sofia has arrived in a city (older saves held 1 for 'been there'). Drives first-visit vs returning arrival lines; no stat bonus of any kind.
+  function visitCount(state, placeId) { var n = state && placeId && profileOf(state).cities[placeId]; return typeof n === "number" ? n : 0; }
+  function noteVisit(state, placeId) { if (state && placeId) { var cs = profileOf(state).cities; cs[placeId] = visitCount(state, placeId) + 1; } }
   function noteArrest(state) { if (state) profileOf(state).arrests += 1; }
   function noteLab(state, points) { points = Math.max(0, Math.round(Number(points) || 0)); if (state && points) profileOf(state).labScore += points; }
   function profileStats(state) { var p = profileOf(state); return { cities: Object.keys(p.cities).length, countries: (state.passport || []).length, arrests: p.arrests, labScore: p.labScore }; }
@@ -1113,7 +1115,7 @@
     // Wave 13 alert pins: ctx.trail "hot" (arrived with the ring still running) = fresh clues and a direct next-city lead; "cold" = vaguer clues, an extra step, and no suspect to catch here.
     var trailQ = ctx && ctx.trail, coldVague = false;
     if (trailQ === "hot" && !isFinal) { wantTrail = true; wantSuspect = true; }
-    if (trailQ === "cold") { c.coldPaid = c.coldPaid || {}; if (!c.coldPaid[idx]) { c.coldPaid[idx] = true; coldVague = true; wantTrail = false; wantSuspect = !isFinal; } }
+    if (trailQ === "cold") { c.coldPaid = c.coldPaid || {}; if (!c.coldPaid[idx]) { c.coldPaid[idx] = true; coldVague = true; wantTrail = false; wantSuspect = !isFinal; } else if (!isFinal) wantTrail = true; }   // Wave 38: the second Ask Around after a cold first one always finds the next lead, so a cold trail is never a dead end
 
     var luckyChance = global.AgentRoster.luckyBreakChance(a, def, focus.id);
     if (rng() < luckyChance) {
@@ -1246,7 +1248,7 @@
     agentPositions: agentPositions,
     addPing: addPing,
     toggleRuledOut: toggleRuledOut,
-    bonusClue: bonusClue, cipherLeads: cipherLeads, profileOf: profileOf, noteVisit: noteVisit, noteArrest: noteArrest, noteLab: noteLab, profileStats: profileStats, isTravelClue: isTravelClue, hasTravelClue: hasTravelClue, deliverCipherLead: deliverCipherLead,
+    bonusClue: bonusClue, cipherLeads: cipherLeads, profileOf: profileOf, noteVisit: noteVisit, visitCount: visitCount, noteArrest: noteArrest, noteLab: noteLab, profileStats: profileStats, isTravelClue: isTravelClue, hasTravelClue: hasTravelClue, deliverCipherLead: deliverCipherLead,
     currentCandidates: currentCandidates,
     uncoverTrait: uncoverTrait,
     softEscalate: softEscalate,

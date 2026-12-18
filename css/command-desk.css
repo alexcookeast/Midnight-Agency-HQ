@@ -244,14 +244,15 @@ html.cv-still .cv-art svg, html.cv-still .cv-art .photo, html.cv-still .cv-photo
 .cm-admin, .cm-rivers, .cm-adminlbl, .cm-admin *, .cm-rivers *, .cm-adminlbl * { pointer-events:none; }
 .cm-admin1 { fill:none; stroke:#6E6DB8; stroke-width:.5; stroke-opacity:0; stroke-dasharray:3 2; vector-effect:non-scaling-stroke; transition:stroke-opacity .25s; }
 /* Rivers: muted slate-teal channels with round caps and joins. Width follows Natural Earth scalerank (rk1 biggest); big rivers taper head -> mouth in three steps (t0..t2). Each rank fades in at its own zoom. */
-.cm-river { fill:none; stroke:var(--iso-teal); stroke-width:.7; stroke-opacity:0; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke; transition:stroke-opacity .25s; }
+.cm-rg { opacity:0; }   /* instant: a fade on a whole size class of rivers is a heavy compositing job for little gain */
+.cm-river { fill:none; stroke:var(--iso-teal); stroke-width:.7; stroke-opacity:1; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
 .cm-river.cm-rk1 { stroke-width:1.5; } .cm-river.cm-rk2 { stroke-width:1.1; } .cm-river.cm-rk3 { stroke-width:.8; } .cm-river.cm-rk4 { stroke-width:.6; }
 .cm-river.cm-t0 { stroke-width:.65; } .cm-river.cm-t1 { stroke-width:.95; } .cm-river.cm-rk1.cm-t0 { stroke-width:.95; } .cm-river.cm-rk1.cm-t1 { stroke-width:1.25; }
 .cm-adminlbl text, .cm-admin1l { font-family:"Trebuchet MS",system-ui,sans-serif; font-weight:600; fill:#9C9AD0; opacity:0; paint-order:stroke; stroke:#0B1220; stroke-linejoin:round; letter-spacing:.06em; text-transform:uppercase; transition:opacity .2s; pointer-events:none; }
 .cm-admin1l.on { opacity:.5; }
-svg.cm-z1 .cm-river.cm-rk1 { stroke-opacity:.5; } svg.cm-z1 .cm-admin1 { stroke-opacity:.45; }
-svg.cm-z2 .cm-river.cm-rk1, svg.cm-z2 .cm-river.cm-rk2 { stroke-opacity:.5; } svg.cm-z2 .cm-admin1 { stroke-opacity:.65; }
-svg.cm-z3 .cm-river.cm-rk3 { stroke-opacity:.45; } svg.cm-z4 .cm-river.cm-rk4 { stroke-opacity:.4; }
+svg.cm-z1 .cm-rg.cm-rk1 { opacity:.5; } svg.cm-z1 .cm-admin1 { stroke-opacity:.45; }
+svg.cm-z2 .cm-rg.cm-rk1, svg.cm-z2 .cm-rg.cm-rk2 { opacity:.5; } svg.cm-z2 .cm-admin1 { stroke-opacity:.65; }
+svg.cm-z3 .cm-rg.cm-rk3 { opacity:.45; } svg.cm-z4 .cm-rg.cm-rk4 { opacity:.4; }
 @media (prefers-contrast: more) { svg.cm-z1 .cm-admin1 { stroke-opacity:.8; } }
 .ic-group { margin:8px 0 2px; font:800 11px/1.2 system-ui,sans-serif; letter-spacing:.12em; text-transform:uppercase; color:var(--gold,#F59E0B); border-bottom:1px solid var(--line,#3a3470); padding-bottom:2px; }
 
@@ -1019,8 +1020,9 @@ body.pins-paused .wn-fx * { animation-play-state:paused; }
 .lm-type { font:800 12px/1.2 system-ui,sans-serif; letter-spacing:.12em; text-transform:uppercase; color:var(--iso-teal); }
 .lm-name { font-size:26px; margin:4px 0 2px; } .lm-where { color:var(--mute); margin-bottom:10px; }
 .lm-note { background:var(--cream); color:var(--ink-dk); border-radius:12px; padding:10px 12px; margin:0 0 10px; line-height:1.4; }
-.lm-render { height:170px; margin:8px 0 10px; border-radius:14px; border:1px solid var(--line); background:radial-gradient(ellipse at 50% 70%, rgba(45,212,191,.12), rgba(11,20,36,.55) 70%); display:flex; align-items:center; justify-content:center; overflow:hidden; pointer-events:none; }
+.lm-render { height:200px; margin:8px 0 10px; border-radius:14px; border:1px solid var(--line); background:radial-gradient(ellipse at 50% 70%, rgba(45,212,191,.12), rgba(11,20,36,.55) 70%); display:flex; align-items:center; justify-content:center; overflow:hidden; pointer-events:none; }
 .lm-render svg { width:100%; height:100%; display:block; }
+.lm-render img.lm-view { max-width:100%; max-height:100%; width:auto; height:100%; object-fit:contain; display:block; }   /* Wave 38: the larger front / three-quarter render */
 @media (max-height:680px) { .lm-render { height:128px; margin:6px 0 8px; } }
 /* the panel is itself the popup that pauses the clocks, so its own render keeps its gentle motion unless the player asked for none */
 body.pins-paused .lm-render .wn-fx * { animation-play-state:running; }
@@ -1030,3 +1032,9 @@ body.pins-paused .lm-render .wn-fx * { animation-play-state:running; }
 .lm-tip { position:fixed; z-index:30; transform:translate(-50%,-100%); pointer-events:none; padding:5px 10px; border-radius:9px; background:rgba(18,25,42,.88); border:1px solid var(--iso-teal); color:var(--cream); font:700 13px/1.2 system-ui,sans-serif; white-space:nowrap; max-width:280px; overflow:hidden; text-overflow:ellipsis; }
 .mapwrap.lm-hot, .mapwrap.lm-hot svg { cursor:pointer; }
 .lm-actions { margin-top:14px; display:flex; justify-content:flex-end; } .lm-actions .btn { min-height:48px; min-width:130px; }
+
+/* Wave 38: stronger Comms cue */
+#commsBtn { position:relative; }
+.iconbtn .ndot.lv-info { background:#2DD4BF; color:#0F172A; } .iconbtn .ndot.lv-warn { background:#F59E0B; color:#0F172A; } .iconbtn .ndot.lv-crit { background:#EF4444; color:#fff; }
+@media (prefers-reduced-motion:no-preference) { #commsBtn.comms-pulse { animation:commsPulse 1.2s ease-out 3; } }
+@keyframes commsPulse { 0% { box-shadow:0 0 0 0 rgba(45,212,191,.7); } 100% { box-shadow:0 0 0 16px rgba(45,212,191,0); } }

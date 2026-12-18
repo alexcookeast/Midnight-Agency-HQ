@@ -71,10 +71,12 @@ const lum = c => { const m = c.match(/[\d.]+/g).map(Number), f = v => { v /= 255
     ok(lt.shown && lt.text === lt.name, tag + "a city landmark hover shows its name: " + lt.text);
     // click -> panel with a larger render, no clue hook
     await page.mouse.click(lmSpot.x, lmSpot.y); await page.waitForSelector("#lmCard", { timeout: 3000 });
-    const pn = await page.evaluate(() => { const c = document.getElementById("lmCard"), r = c.getBoundingClientRect(), rd = c.querySelector(".lm-render svg"), im = rd && rd.querySelector("image"), rr = rd && rd.getBoundingClientRect();
-      return { text: c.innerText, hooks: c.querySelectorAll(".lm-hook").length, fit: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, btn: document.getElementById("lmOk").getBoundingClientRect().height, img: im ? im.getAttribute("href").slice(0, 10) : "", rw: rr ? rr.width : 0, rh: rr ? rr.height : 0,
+    await page.waitForSelector("#lmCard .lm-render img.lm-view, #lmCard .lm-render svg", { timeout: 4000 });
+    const pn = await page.evaluate(() => { const c = document.getElementById("lmCard"), r = c.getBoundingClientRect(), rd = c.querySelector(".lm-render img.lm-view, .lm-render svg"), im = rd && (rd.tagName === "IMG" ? rd : rd.querySelector("image")), rr = rd && rd.getBoundingClientRect();
+      return { text: c.innerText, hooks: c.querySelectorAll(".lm-hook").length, fit: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, btn: document.getElementById("lmOk").getBoundingClientRect().height, img: im ? (im.getAttribute("href") || im.getAttribute("src") || "").slice(0, 10) : "", rw: rr ? rr.width : 0, rh: rr ? rr.height : 0,
         veils: document.querySelectorAll(".veil").length, paused: document.body.classList.contains("pins-paused"), type: c.querySelector(".lm-type").textContent, where: c.querySelector(".lm-where").textContent, name: c.querySelector(".lm-name").textContent }; });
     ok(/^data:image/.test(pn.img) && pn.rw >= 200 && pn.rh >= 100, tag + "the panel shows a larger render (" + Math.round(pn.rw) + "x" + Math.round(pn.rh) + " px)");
+    ok(!/well away|museum, library or civic|large city/i.test(pn.text) && pn.type.length > 2, tag + "Wave 38: a concrete type and no filler copy (" + pn.type + ")");
     ok(pn.hooks === 0 && !/clue|look for|factbook/i.test(pn.text), tag + "no clue hook in the info panel"); ok(pn.fit && pn.btn >= 44 && pn.veils === 1 && pn.paused, tag + "fits the screen, 44px+ button, one popup, clocks paused");
     ok(pn.type.length > 3 && pn.where.length > 3 && pn.text.length > 80, tag + "facts present: " + pn.name + " / " + pn.type + " / " + pn.where);
     ok(!(await page.evaluate(() => { const t = document.querySelector(".lm-tip"); return !!t && !t.hidden; })), tag + "no hover label while the panel is open");

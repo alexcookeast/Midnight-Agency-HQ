@@ -280,6 +280,7 @@
       if (kind === "tick") { if (now - lastTick < 90) return; lastTick = now; }
       if (a.state === "suspended" && a.resume) a.resume();
       var spec = kind === "tick" ? [[1900, 0, 0.03, 0.04]] : kind === "click" ? [[760, 0, 0.06, 0.09], [1140, 0.03, 0.05, 0.05]]
+        : kind === "radio" ? [[1320, 0, 0.08, 0.1], [1760, 0.11, 0.08, 0.1], [1320, 0.24, 0.16, 0.09]]                     // Wave 38: crisp two-tone walkie alert for new Comms
         : kind === "text" ? [[1568, 0, 0.07, 0.09], [1568, 0.1, 0.07, 0.09], [2093, 0.2, 0.1, 0.08]]          // quick triple blip = SMS
         : kind === "typing" ? [[440, 0, 0.05, 0.035], [494, 0.16, 0.05, 0.035], [554, 0.32, 0.06, 0.035]]                // three soft bubble pops while a text is being typed
         : kind === "lock" ? [[1318, 0, 0.16, 0.08], [1976, 0.14, 0.3, 0.085], [1976, 0.52, 0.24, 0.03]]            // radar ping + soft echo = candidate pins locked on

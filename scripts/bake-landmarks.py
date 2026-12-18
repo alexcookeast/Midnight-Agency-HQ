@@ -107,11 +107,12 @@ def bake(args):
     W, H = (int(math.ceil((mx[0] - mn[0]) * f)) + 2 * pad, int(math.ceil((mx[1] - mn[1]) * f)) + 2 * pad)
     W += W % SS; H += H % SS
     S = (P - mn) * f + pad
-    D = R.sum(2)                                        # nearness along the (1,1,1) view direction
+    VZ = 2 * ISO_Y                                      # the view direction is (1, 1, 2*ISO_Y): (1,1,1) for the map sprites, flatter for the info-panel views
+    D = R[:, :, 0] + R[:, :, 1] + R[:, :, 2] * VZ        # nearness along the view direction
     N = np.cross(R[:, 1] - R[:, 0], R[:, 2] - R[:, 0])
     ln = np.linalg.norm(N, axis=1); good = ln > 1e-12
     N[good] /= ln[good, None]
-    N[N.sum(1) < 0] *= -1
+    N[(N[:, 0] + N[:, 1] + N[:, 2] * VZ) < 0] *= -1
     col = tone * 5 + np.minimum(4, shade_steps(N) + dark)
     depth = np.full((H, W), -np.inf); pix = np.full((H, W), -1, np.int16); face = np.full((H, W), -1, np.int32)
     x0 = np.clip(np.floor(S[:, :, 0].min(1) - 0.5).astype(int), 0, W); x1 = np.clip(np.ceil(S[:, :, 0].max(1) + 0.5).astype(int), 0, W)

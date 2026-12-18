@@ -48,7 +48,7 @@ const isl = cities.filter(c => c.i); const islIso = new Set(isl.map(c => c.c));
 for (const i of ["MV", "SC", "MT", "SG", "BH", "KM", "CV", "ST", "MU", "BB", "AG", "DM", "GD", "KN", "LC", "VC", "FJ", "WS", "TO", "KI", "FM", "MH", "NR", "PW", "TV", "SB", "VU", "AD", "LI", "MC", "SM", "VA"]) ok(islIso.has(i), i + " capital is ringed");
 ok(isl.every(c => c.k === "cap" && c.t <= 2), "ringed places are capitals shown by mid zoom"); ok(!islIso.has("US") && !islIso.has("FR") && !islIso.has("JP"), "big countries are not ringed");
 // ---- zoom tiers
-const T = MapCities.tierForZoom; ok(T(1) === 1 && T(0.7) === 1 && T(0.5) === 2 && T(0.3) === 3 && T(0.2) === 4 && T(0.125) === 4, "zoom tiers");
+const T = MapCities.tierForZoom; ok(T(1) === 1 && T(0.7) === 1 && T(0.5) === 2 && T(0.32) === 2 && T(0.3) === 3 && T(0.2) === 3 && T(0.15) === 4 && T(0.125) === 4, "zoom tiers (Wave 38: home view shows tiers 1-2 only)");
 let prev = 0; for (let k = 1; k >= 0.1; k -= 0.01) { const t = T(k); ok(t >= prev, "tiers never go back when zooming in"); prev = t; }
 const places = MapCities.toPlaces(cities.filter(c => c.i).slice(0, 3), idx, null, []); ok(places.every(p => p.isl === true && p.tier <= 2), "island flag travels to the places the game uses");
 // ---- time zone offsets for the map layer
