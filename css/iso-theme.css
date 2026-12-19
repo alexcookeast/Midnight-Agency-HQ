@@ -9,6 +9,8 @@
   --iso-teal: #2DD4BF;
   --iso-amber: #F59E0B;
   --iso-alert: #EF4444;
+  /* live-map land fills: warm parchment and cool slate, alternated between neighbouring countries */
+  --land-p1: #F4EFE2; --land-p2: #E6DEC8; --land-s1: #334155; --land-s2: #475569;
 }
 
 /* City clusters on the live map (js/iso-live.js). Faces take their colour from the tokens above; nothing here is tappable. */

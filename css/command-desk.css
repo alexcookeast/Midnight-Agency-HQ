@@ -1,5 +1,5 @@
 /* Command Desk - landscape, touch-first (44px+ targets), dark, no external fonts. */
-:root { --barh:56px; --rosterh:96px; --cream:#F4EFE2; --cream2:#E6DFCB; --ink-dk:#1C2434; --bg:#0B1120; --card:#161F33; --card2:#1B2740; --line:rgba(148,163,184,.22); --ink:#F1F5F9; --mute:#94A3B8; --pink:#2DD4BF; --gold:#F59E0B; --mint:#2DD4BF; --red:#EF4444; --sea:#0B1424; --land:#26344D; --land-sel:#3D5073; --land2:#32425F; }
+:root { --barh:56px; --rosterh:96px; --cream:#F4EFE2; --cream2:#E6DFCB; --ink-dk:#1C2434; --bg:#0B1120; --card:#161F33; --card2:#1B2740; --line:rgba(148,163,184,.22); --ink:#F1F5F9; --mute:#94A3B8; --pink:#2DD4BF; --gold:#F59E0B; --mint:#2DD4BF; --red:#EF4444; --sea:#090D16; --land:#334155; --land-sel:#30476A; --land2:#475569; }
 * { box-sizing:border-box; }
 html, body { height:100%; }
 body { margin:0; background:var(--bg); color:var(--ink); overflow:hidden; font-family:"Trebuchet MS","Segoe UI",system-ui,Arial,sans-serif; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
@@ -77,22 +77,28 @@ h1, h2 { margin:0 0 6px; } h2 { font-size:17px; } h1 { font-size:22px; }
 /* map */
 .mapwrap, .cmap { position:relative; width:100%; height:100%; border-radius:16px; border:1px solid var(--line); background:var(--sea); overflow:hidden; }
 .cmap svg { width:100%; height:100%; display:block; }
-.cm-country { fill:var(--land); stroke:#4B4A8A; stroke-width:.35; cursor:pointer; vector-effect:non-scaling-stroke; }
-.cm-country:hover { fill:var(--land2); }
+.cm-country { fill:var(--land); stroke:var(--iso-ink); stroke-width:1.1; stroke-linejoin:round; stroke-linecap:round; cursor:pointer; vector-effect:non-scaling-stroke; }
+/* rounded-vector board: neighbouring countries alternate warm parchment and cool slate (the tone comes from MapGeo, see assignTones) */
+.cm-country[data-tone="0"] { fill:var(--land-p1); } .cm-country[data-tone="1"] { fill:var(--land-s1); } .cm-country[data-tone="2"] { fill:var(--land-p2); } .cm-country[data-tone="3"] { fill:var(--land-s2); }
+.cm-country:hover { fill-opacity:.86; }
+/* ocean graticule and radar ticks: decorative, under the land, never take a tap */
+.cm-grat, .cm-grat * { pointer-events:none; } .cm-grat-l { fill:none; stroke:var(--iso-teal); stroke-opacity:.09; stroke-width:.7; vector-effect:non-scaling-stroke; } .cm-grat-t { fill:none; stroke:var(--iso-teal); stroke-opacity:.3; stroke-width:1; stroke-linecap:round; vector-effect:non-scaling-stroke; }
 /* selected country: dark frosted slate, ink border, and a teal wash that glows at the edge and fades inward (the .cm-selwash strokes, clipped to the country) */
-.cm-country.cm-sel { fill:var(--land-sel); stroke:var(--iso-ink); stroke-width:1.4; }   /* Wave 36: the same slate family as the other land, one step up, so it reads clearly as land against the water */
+.cm-country.cm-sel, .cm-country.cm-sel[data-tone] { fill:var(--land-sel); stroke:var(--iso-ink); stroke-width:1.6; }   /* Wave 36: the same slate family as the other land, one step up, so it reads clearly as land against the water */
 .cm-selwash, .cm-selwash * { pointer-events:none; } .cm-selwash path { fill:none; stroke:var(--iso-teal); vector-effect:non-scaling-stroke; stroke-linejoin:round; }
 .cm-selwash path:nth-child(1) { stroke-width:38; stroke-opacity:.06; } .cm-selwash path:nth-child(2) { stroke-width:27; stroke-opacity:.09; } .cm-selwash path:nth-child(3) { stroke-width:18; stroke-opacity:.13; } .cm-selwash path:nth-child(4) { stroke-width:10; stroke-opacity:.2; } .cm-selwash path:nth-child(5) { stroke-width:4; stroke-opacity:.5; }
 /* map labels and landmark art never underline */
 .cm-clbl, .cm-pin text, .cm-city text, .cm-fx text, .cm-fx-city *, .cm-adminlbl text { text-decoration:none; }
 .cm-static { pointer-events:none; }
-.cm-hit { fill:transparent; cursor:pointer; } .cm-dot { fill:var(--gold); stroke:#0B1220; stroke-width:1.4; }
+.cm-hit { fill:transparent; cursor:pointer; } .cm-dot { fill:var(--gold); stroke:var(--iso-ink); stroke-width:1.6; }
+.cm-beacon { fill:var(--iso-teal); fill-opacity:.16; stroke:var(--iso-teal); stroke-opacity:.7; stroke-width:1.2; vector-effect:non-scaling-stroke; pointer-events:none; } .cm-beacon2 { fill-opacity:.07; stroke-opacity:.28; }
 .cm-lbl { font:700 8px "Trebuchet MS",system-ui,sans-serif; fill:#fff; paint-order:stroke; stroke:#0B1220; stroke-width:2.6px; pointer-events:none; }
 .cm-onroute .cm-dot { fill:var(--pink); } .cm-chosen .cm-dot { fill:var(--mint); } .cm-hqdot { fill:var(--mint); stroke:#0B1220; stroke-width:1.2; } .cm-hqlbl { fill:var(--mint); }
 .cm-agent-bg { fill:#0B1220; stroke:var(--mint); stroke-width:1.6; } .cm-agent.cm-traveling .cm-agent-bg { stroke:var(--gold); } .cm-agent.cm-onScene .cm-agent-bg { stroke:var(--pink); }
 .cm-agent-ico { font-size:11px; pointer-events:none; } .cm-eta { font:800 7px system-ui,sans-serif; fill:var(--gold); paint-order:stroke; stroke:#0B1220; stroke-width:2.4px; pointer-events:none; }
-.cm-track { fill:none; stroke:var(--gold); stroke-width:1.4; stroke-dasharray:3 3; opacity:.55; vector-effect:non-scaling-stroke; pointer-events:none; }
-.cm-track.now { opacity:1; } .cm-track.done { opacity:.25; } .cm-track.fly { stroke:#7FB2FF; }
+.cm-track { fill:none; stroke:var(--iso-teal); stroke-width:1.6; stroke-dasharray:3 3; stroke-linecap:round; opacity:.6; vector-effect:non-scaling-stroke; pointer-events:none; }
+.cm-track.now { opacity:1; } .cm-track.done { opacity:.25; } .cm-track.fly { stroke-dasharray:6 4; }
+.cm-mode { display:none; pointer-events:none; } .cm-mode.on { display:block; } .cm-mode-bg { fill:var(--iso-ink); stroke:var(--iso-teal); stroke-width:1.2; } .cm-mode-ico { fill:var(--iso-teal); }
 .cm-ping circle { fill:none; stroke:var(--pink); stroke-width:2; transform-box:fill-box; transform-origin:center; animation:ping 2s ease-out infinite; vector-effect:non-scaling-stroke; }
 .cm-ping-arrived circle { stroke:var(--mint); } .cm-ping-clue circle { stroke:var(--gold); }
 @keyframes ping { 0% { transform:scale(.4); opacity:.95; } 100% { transform:scale(3); opacity:0; } }
@@ -165,7 +171,7 @@ h1, h2 { margin:0 0 6px; } h2 { font-size:17px; } h1 { font-size:22px; }
 #dossierSheet .dossier-body { max-height:72vh; overflow-y:auto; }
 
 /* map: gap-hiding underlay, cities (capitals + majors), tappable agents */
-.cm-underlay { fill:var(--land); stroke:var(--land); stroke-width:1.4; vector-effect:non-scaling-stroke; pointer-events:none; }
+.cm-underlay { fill:var(--iso-ink); stroke:var(--iso-ink); stroke-width:1.4; stroke-linejoin:round; vector-effect:non-scaling-stroke; pointer-events:none; }
 .cm-city .cm-hit { fill:transparent; cursor:pointer; pointer-events:all; }
 .cm-cdot { fill:#CFC8FF; stroke:#0B1220; stroke-width:1; pointer-events:none; } .cm-cdot.cm-cap { fill:var(--gold); }
 .cm-city.cm-chosen .cm-cdot { fill:var(--mint); }
@@ -242,7 +248,7 @@ html.cv-still .cv-art svg, html.cv-still .cv-art .photo, html.cv-still .cv-photo
 
 /* ---- Wave 5: state/province borders, rivers, labels (fade in with zoom; never take a tap) ---- */
 .cm-admin, .cm-rivers, .cm-adminlbl, .cm-admin *, .cm-rivers *, .cm-adminlbl * { pointer-events:none; }
-.cm-admin1 { fill:none; stroke:#6E6DB8; stroke-width:.5; stroke-opacity:0; stroke-dasharray:3 2; vector-effect:non-scaling-stroke; transition:stroke-opacity .25s; }
+.cm-admin1 { fill:none; stroke:var(--iso-ink); stroke-width:.5; stroke-opacity:0; stroke-dasharray:3 2; vector-effect:non-scaling-stroke; transition:stroke-opacity .25s; }
 /* Rivers: muted slate-teal channels with round caps and joins. Width follows Natural Earth scalerank (rk1 biggest); big rivers taper head -> mouth in three steps (t0..t2). Each rank fades in at its own zoom. */
 .cm-rg { opacity:0; }   /* instant: a fade on a whole size class of rivers is a heavy compositing job for little gain */
 .cm-river { fill:none; stroke:var(--iso-teal); stroke-width:.7; stroke-opacity:1; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
@@ -359,8 +365,8 @@ svg.cm-z3 .cm-rg.cm-rk3 { opacity:.45; } svg.cm-z4 .cm-rg.cm-rk4 { opacity:.4; }
 .quiz .q-opts { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .quiz .q-opt { min-height:52px; white-space:normal; line-height:1.15; }
 
 /* ---- Wave 9: lakes and the Seaway are water, not land */
-.cm-lake { fill:var(--sea); stroke:#6C86C9; stroke-width:.9; stroke-opacity:.8; stroke-linejoin:round; vector-effect:non-scaling-stroke; pointer-events:none; }
-.cm-chshore { fill:none; stroke:#6C86C9; stroke-opacity:.75; stroke-linecap:round; stroke-linejoin:round; pointer-events:none; }
+.cm-lake { fill:var(--sea); stroke:var(--iso-ink); stroke-width:1; stroke-opacity:1; stroke-linejoin:round; vector-effect:non-scaling-stroke; pointer-events:none; }
+.cm-chshore { fill:none; stroke:var(--iso-ink); stroke-opacity:1; stroke-linecap:round; stroke-linejoin:round; pointer-events:none; }
 .cm-channel { fill:none; stroke:var(--sea); stroke-linecap:round; stroke-linejoin:round; pointer-events:none; }
 
 /* ---- Wave 9: real photos with a clean placeholder until a file is dropped in (assets/treasures, assets/cities) */
@@ -928,7 +934,7 @@ body.hq #dock.has-news:not(.open)::before { opacity:.9; animation:sofiaPulse 2.2
 body.hq #sofiaWin { position:fixed; left:24px; bottom:24px; z-index:21; width:330px; }
 body.hq #sofiaWin[hidden] { display:none; }
 body.hq #roster { display:block; padding:0; overflow:visible; border:0; background:none; box-shadow:none; }
-body.hq #roster .rcard.hqsofia { display:flex; flex-direction:row; align-items:center; gap:10px; width:100%; height:108px; min-height:108px; overflow:hidden; padding:6px 10px; border-radius:18px; background:var(--glass); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); border:1px solid rgba(45,212,191,.32); color:#F4EFE2; cursor:default; transform:none; animation:none; }
+body.hq #roster .rcard.hqsofia { display:flex; flex-direction:row; align-items:center; gap:10px; width:100%; height:108px; min-height:108px; overflow:hidden; padding:6px 10px; border-radius:18px; background:var(--glass); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); border:2px solid var(--iso-teal); box-shadow:0 0 0 2px var(--iso-ink), 0 10px 28px rgba(0,0,0,.42); color:#F4EFE2; cursor:default; transform:none; animation:none; }   /* bold ink outline + teal rim, matching the rounded map board */
 body.hq #roster .rcard.r-alert { border-color:#F4B740; }
 body.hq #roster .hqsofia .sofia-port { position:relative; flex:none; width:68px; aspect-ratio:4 / 5; height:auto; padding:0; border:2px solid #2DD4BF; border-radius:16px; background:#F4EFE2; cursor:pointer; }
 body.hq #roster .hqsofia .sofia-port > :first-child { border-radius:13px; overflow:hidden; width:100%; height:100%; }

@@ -30,7 +30,14 @@
     function mk(cls) { var g = s("g", { "class": cls }, svg); g.copies = OFFS.map(function (o) { return s("g", { transform: "translate(" + o + " 0)" }, g); }); return g; }
     function clear(layer) { layer.copies.forEach(function (c) { c.innerHTML = ""; }); }
     function mod(x) { return ((x % W) + W) % W; }
-    var gLand = mk("cm-land"), gAdmin = mk("cm-admin"), gLakes = mk("cm-lakes"), gRivers = mk("cm-rivers"), gFxSea = mk("cm-fx-sea"), gFxCity = mk("cm-fx-city"), gFxSky = mk("cm-fx-sky"), gAdminLbl = mk("cm-adminlbl"), gTz = mk("cm-tz"), gTracks = mk("cm-tracks"), gCities = mk("cm-cities"), gPins = mk("cm-pins"), gPings = mk("cm-pings"), gPlot = mk("cm-plot"), gAgents = mk("cm-agents"), gAlerts = mk("cm-alerts"), alertMarkers = {};
+    var gGrat = mk("cm-grat"), gLand = mk("cm-land"), gAdmin = mk("cm-admin"), gLakes = mk("cm-lakes"), gRivers = mk("cm-rivers"), gFxSea = mk("cm-fx-sea"), gFxCity = mk("cm-fx-city"), gFxSky = mk("cm-fx-sky"), gAdminLbl = mk("cm-adminlbl"), gTz = mk("cm-tz"), gTracks = mk("cm-tracks"), gCities = mk("cm-cities"), gPins = mk("cm-pins"), gPings = mk("cm-pings"), gPlot = mk("cm-plot"), gAgents = mk("cm-agents"), gAlerts = mk("cm-alerts"), alertMarkers = {};
+    // faint graticule + radar ticks on the ocean (the land is opaque and covers them). Decorative: pointer-events none in CSS, no motion.
+    (function () {
+      var g = "", t = "", x, y;
+      for (x = 60; x < W; x += 60) g += "M" + x + " 0V360"; for (y = 60; y < 360; y += 60) g += "M0 " + y + "H" + W;
+      for (x = 0; x <= W; x += 20) t += "M" + x + " 178.4V181.6"; for (y = 0; y <= 360; y += 20) t += "M358.4 " + y + "H361.6";   // every 10 degrees along the equator and the prime meridian
+      gGrat.copies.forEach(function (copy) { s("path", { d: g, "class": "cm-grat-l" }, copy); s("path", { d: t, "class": "cm-grat-t" }, copy); });
+    })();
     function nearestOff(x) { var cx = view.x + view.w / 2, best = 0, bd = Infinity; OFFS.forEach(function (o) { var d = Math.abs(x + o - cx); if (d < bd) { bd = d; best = o; } }); return best; }
 
     var zoomBox = document.createElement("div");
@@ -152,6 +159,7 @@
           var p = s("path", { d: c.d, "class": "cm-country" + (c.iso2 ? "" : " cm-static"), "data-iso": c.iso2 || "" }, copy);
           if (!c.iso2) p.removeAttribute("data-iso");
           if (c.iso2) p.setAttribute("aria-label", c.iso2);
+          p.setAttribute("data-tone", c.tone == null ? 0 : c.tone);
           lodRefs.push({ c: c, el: p, off: OFFS[ci], sharp: false });
         });
       });
@@ -232,6 +240,7 @@
             s("text", { y: 14, "text-anchor": "middle", "class": "cm-lbl cm-hqlbl" }, inner).textContent = "HQ";
           } else {
             s("circle", { r: 22, "class": "cm-hit" }, inner);              // 44px-class tap target at default zoom
+            s("circle", { r: 9.4, "class": "cm-beacon cm-beacon2" }, inner); s("circle", { r: 6.6, "class": "cm-beacon" }, inner);   // agency-teal beacon rings
             s("circle", { r: 4.2, "class": "cm-dot" }, inner);
             s("text", { y: -8, "text-anchor": "middle", "class": "cm-lbl" }, inner).textContent = p.label;
           }
@@ -400,6 +409,8 @@
     }
 
     // ---- agents + tracks + pings (called every second)
+    // minimal vector transport glyphs (about 8 units across, centred on 0,0): a plane for flights, a little tram body for rail and road
+    var MODE_ICON = { fly: "M0 -4L1.1 -1.3L4 .7V1.7L1.1 .9L.9 3L1.9 3.8V4.4L0 3.9L-1.9 4.4V3.8L-.9 3L-1.1 .9L-4 1.7V.7L-1.1 -1.3Z", land: "M-3.6 -2.2H3.6Q4.2 -2.2 4.2 -1.6V1.2Q4.2 1.8 3.6 1.8H-3.6Q-4.2 1.8 -4.2 1.2V-1.6Q-4.2 -2.2 -3.6 -2.2ZM-2.4 3.2h1.6v-.9h-1.6ZM.8 3.2h1.6v-.9H.8Z" };
     function badgeOf(a) { return a.badge || ""; }
     function update(data) {
       if (data.agents) state.agents = data.agents;
@@ -413,18 +424,21 @@
         var xy = G.project(a.lon, a.lat);
         var m = markers[a.id];
         if (!m) {
-          m = markers[a.id] = { gs: [], inners: [], icos: [], etas: [] };
+          m = markers[a.id] = { gs: [], inners: [], icos: [], etas: [], modes: [] };
           gAgents.copies.forEach(function (copy) {
             var g = s("g", { "class": "cm-agent", "data-agent": a.id }, copy), inner = s("g", {}, g);
             s("circle", { r: 16, "class": "cm-hit" }, inner);
             s("circle", { r: 9, "class": "cm-agent-bg" }, inner);
             var tx = s("text", { y: 4, "text-anchor": "middle", "class": "cm-agent-ico" }, inner);
+            var md = s("g", { "class": "cm-mode", transform: "translate(9 -9)" }, inner); s("circle", { r: 5.4, "class": "cm-mode-bg" }, md); s("path", { "class": "cm-mode-ico", d: "" }, md); m.modes.push(md);
             var eta = s("text", { y: -12, "text-anchor": "middle", "class": "cm-eta" }, inner);
             m.gs.push(g); m.inners.push(inner); m.icos.push(tx); m.etas.push(eta);
             inner.setAttribute("transform", "scale(" + kk.toFixed(3) + ")");
           });
         }
         m.icos.forEach(function (n) { n.textContent = badgeOf(a); });
+        var leg = a.status === "traveling" && a.__legs ? a.__legs[a.legIndex] : null, mode = leg ? (leg.kind === "flight" ? "fly" : "land") : "";
+        m.modes.forEach(function (g) { g.setAttribute("class", "cm-mode" + (mode ? " on" : "")); if (mode !== g.getAttribute("data-mode")) { g.setAttribute("data-mode", mode); g.lastChild.setAttribute("d", MODE_ICON[mode] || ""); } });
         m.gs.forEach(function (g) { g.setAttribute("transform", "translate(" + xy[0].toFixed(2) + " " + xy[1].toFixed(2) + ")"); g.setAttribute("class", "cm-agent cm-" + a.status); });
         m.etas.forEach(function (n) { n.textContent = ""; });   // no numeric countdown: the animated flight arc shows the trip
         // multi-leg track: full path of the trip, completed legs dim, current leg bright

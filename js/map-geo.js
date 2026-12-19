@@ -20,6 +20,42 @@
     return d + "Z";
   }
 
+  // Rounded-vector look (js/map-smooth.js): sawtooth vertices drop out, corners are filleted, and at world zoom the tiny islands are left out.
+  // The detail layer (1:10m, drawn once you zoom in) still has every island. Units are map units (2 per degree).
+  var SMOOTH = { world: { vw: 0.3, r: 1.3, prune: 1.6 }, detail: { vw: 0.01, r: 0.3 } };
+  function projRing(flat) {
+    var pts = [], i, p, q;
+    for (i = 0; i < flat.length; i += 2) { p = project(flat[i], flat[i + 1]); q = pts[pts.length - 1]; if (!q || q[0] !== p[0] || q[1] !== p[1]) pts.push(p); }
+    if (pts.length > 1 && pts[0][0] === pts[pts.length - 1][0] && pts[0][1] === pts[pts.length - 1][1]) pts.pop();
+    return pts;
+  }
+  function smoothRing(flat, o, nd) {
+    var MS = global.MapSmooth; if (!MS) return ringPath(flat, nd);
+    var pts = projRing(flat); if (pts.length < 4) return ringPath(flat, nd);
+    return MS.roundedPath(MS.denoise(pts, o.vw), o.r, nd);
+  }
+  function worldPath(rings) {
+    var MS = global.MapSmooth; if (!MS) return rings.map(function (r) { return ringPath(r); }).join("");
+    var big = [], best = -1, bi = -1;
+    rings.forEach(function (r, i) { var a = MS.ringArea(projRing(r)); if (a >= SMOOTH.world.prune) big.push(r); if (a > best) { best = a; bi = i; } });
+    if (!big.length && bi >= 0) big.push(rings[bi]);          // a country made only of tiny islands keeps its biggest one, so it can still be tapped
+    return big.map(function (r) { return smoothRing(r, SMOOTH.world, 1); }).join("");
+  }
+  // Neighbouring countries get different fills: the outlines share vertices along borders, so two countries with a vertex in common are neighbours.
+  // Greedy colouring, most-bordered countries first, over four tones (0/2 warm parchment, 1/3 cool slate; see css/iso-theme.css).
+  function assignTones(list) {
+    var at = {}, nb = {}, i;
+    list.forEach(function (c) { c.rings.forEach(function (r) { for (i = 0; i < r.length; i += 2) { var k = Math.round(r[i] * 10) + "," + Math.round(r[i + 1] * 10), a = at[k] || (at[k] = []); if (a.indexOf(c.key) < 0) a.push(c.key); } }); });
+    Object.keys(at).forEach(function (k) { var a = at[k]; if (a.length < 2) return; a.forEach(function (x) { a.forEach(function (y) { if (x !== y) (nb[x] || (nb[x] = {}))[y] = 1; }); }); });
+    var tone = {}, order = list.slice().sort(function (a, b) { var da = Object.keys(nb[a.key] || {}).length, db = Object.keys(nb[b.key] || {}).length; return db - da || (a.key < b.key ? -1 : 1); });
+    order.forEach(function (c) {
+      var used = [0, 0, 0, 0], ns = Object.keys(nb[c.key] || {}); ns.forEach(function (n) { if (tone[n] != null) used[tone[n]]++; });
+      var t = -1; for (i = 0; i < 4; i++) if (!used[i]) { t = i; break; }
+      if (t < 0) { t = 0; for (i = 1; i < 4; i++) if (used[i] < used[t]) t = i; }
+      if (!ns.length) { var h = 0; for (i = 0; i < c.key.length; i++) h += c.key.charCodeAt(i); t = h % 4; }   // islands: a little variety, nothing to clash with
+      tone[c.key] = t; c.tone = t;
+    });
+  }
   function ringBox(f) { var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (var i = 0; i < f.length; i += 2) { if (f[i] < x0) x0 = f[i]; if (f[i] > x1) x1 = f[i]; if (f[i + 1] < y0) y0 = f[i + 1]; if (f[i + 1] > y1) y1 = f[i + 1]; } return [x0, y0, x1, y1]; }
   // Is this lon/lat on land (1:50m outlines)? Used to keep city art on the land side of a coast. Ray casting, bounding boxes first.
   function isLand(lon, lat) {
@@ -47,7 +83,7 @@
   function loadDetail(url) {
     if (detailP) return detailP;
     detailP = fetch(url || "data/geo/land-detail.json").then(function (r) { if (!r.ok) throw new Error("land-detail " + r.status); return r.json(); }).then(function (j) {
-      detail = {}; (j.countries || []).forEach(function (c) { detail[c.iso2 || ("name:" + c.name)] = c.rings.map(function (r) { return ringPath(r, 2); }).join(""); });   // detail uses 0.01-unit precision: no stair-steps at full zoom
+      detail = {}; (j.countries || []).forEach(function (c) { detail[c.iso2 || ("name:" + c.name)] = c.rings.map(function (r) { return smoothRing(r, SMOOTH.detail, 2); }).join(""); });   // detail uses 0.01-unit precision: no stair-steps at full zoom
       return detail;
     }).catch(function () { detail = null; return null; });
     return detailP;
@@ -58,7 +94,8 @@
       if (!r.ok) throw new Error("land.json " + r.status);
       return r.json();
     }).then(function (j) {
-      land = (j.countries || []).map(function (c) { return { iso2: c.iso2 || null, name: c.name || null, key: c.iso2 || ("name:" + c.name), d: c.rings.map(ringPath).join(""), bb: bbox(c.rings), rings: c.rings, rbb: c.rings.map(ringBox) }; });
+      land = (j.countries || []).map(function (c) { return { iso2: c.iso2 || null, name: c.name || null, key: c.iso2 || ("name:" + c.name), d: worldPath(c.rings), bb: bbox(c.rings), rings: c.rings, rbb: c.rings.map(ringBox) }; });
+      assignTones(land);
       return land;
     });
   }

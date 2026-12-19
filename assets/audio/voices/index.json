@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-17T17:43:58.548Z",
+ "generatedAt": "2026-12-19T00:40:06.445Z",
  "kokoro": false,
  "totalBytes": 0,
  "clipCount": 0,
@@ -259,11 +259,11 @@
    "voice": "af_heart",
    "text": "Flags, money, language: any one of those can shrink our list."
   },
-  "sofia-qayc4p": {
+  "sofia-zgqt74": {
    "role": "sofia",
    "lang": "en",
    "voice": "af_heart",
-   "text": "Something feels off here. Let's ask around before the trail goes cold."
+   "text": "Something feels off here. Let's ask around and see what turns up."
   },
   "sofia-ueke6f": {
    "role": "sofia",
