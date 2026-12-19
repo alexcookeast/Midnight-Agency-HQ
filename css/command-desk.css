@@ -98,7 +98,11 @@ h1, h2 { margin:0 0 6px; } h2 { font-size:17px; } h1 { font-size:22px; }
 .cm-agent-ico { font-size:11px; pointer-events:none; } .cm-eta { font:800 7px system-ui,sans-serif; fill:var(--gold); paint-order:stroke; stroke:#0B1220; stroke-width:2.4px; pointer-events:none; }
 .cm-track { fill:none; stroke:var(--iso-teal); stroke-width:1.6; stroke-dasharray:3 3; stroke-linecap:round; opacity:.6; vector-effect:non-scaling-stroke; pointer-events:none; }
 .cm-track.now { opacity:1; } .cm-track.done { opacity:.25; } .cm-track.fly { stroke-dasharray:6 4; }
-.cm-mode { display:none; pointer-events:none; } .cm-mode.on { display:block; } .cm-mode-bg { fill:var(--iso-ink); stroke:var(--iso-teal); stroke-width:1.2; } .cm-mode-ico { fill:var(--iso-teal); }
+/* vehicle rigs on a travelling agent: parchment bodies with a thick ink outline, teal accents while the leg is live */
+.cm-rig { display:none; pointer-events:none; } .cm-rig.on { display:block; } .cm-rig *, .cm-rig-in * { pointer-events:none; }
+.rig-body { fill:var(--iso-top); stroke:var(--iso-ink); stroke-width:1.7; stroke-linejoin:round; paint-order:stroke; vector-effect:non-scaling-stroke; }
+.rig-glass { fill:var(--iso-side); stroke:none; } .rig-accent { fill:var(--iso-teal); stroke:var(--iso-ink); stroke-width:.5; stroke-linejoin:round; } .rig-wheel { fill:var(--iso-ink); stroke:none; }
+.rig-wave { fill:none; stroke:var(--iso-teal); stroke-width:1.4; stroke-linecap:round; vector-effect:non-scaling-stroke; }
 .cm-ping circle { fill:none; stroke:var(--pink); stroke-width:2; transform-box:fill-box; transform-origin:center; animation:ping 2s ease-out infinite; vector-effect:non-scaling-stroke; }
 .cm-ping-arrived circle { stroke:var(--mint); } .cm-ping-clue circle { stroke:var(--gold); }
 @keyframes ping { 0% { transform:scale(.4); opacity:.95; } 100% { transform:scale(3); opacity:0; } }
@@ -933,10 +937,15 @@ body.hq #dock.has-news:not(.open)::before { opacity:.9; animation:sofiaPulse 2.2
 /* Sofia window, bottom left */
 body.hq #sofiaWin { position:fixed; left:24px; bottom:24px; z-index:21; width:330px; }
 body.hq #sofiaWin[hidden] { display:none; }
+/* Sofia winks out while she travels: the panel squashes like a screen switching off, then it is gone. The comms channel (her voice) is untouched. */
+body.hq #sofiaWin.sofia-wink { transform-origin:0 100%; pointer-events:none; animation:sofiaWink .4s cubic-bezier(.5,0,.75,.4) forwards; }
+@keyframes sofiaWink { 0% { opacity:1; transform:scale(1,1); } 55% { opacity:1; transform:scale(1,.05); } 100% { opacity:0; transform:scale(0,.05); } }
+@media (prefers-reduced-motion:reduce) { body.hq #sofiaWin.sofia-wink { animation:none; } }
 body.hq #roster { display:block; padding:0; overflow:visible; border:0; background:none; box-shadow:none; }
 body.hq #roster .rcard.hqsofia { display:flex; flex-direction:row; align-items:center; gap:10px; width:100%; height:108px; min-height:108px; overflow:hidden; padding:6px 10px; border-radius:18px; background:var(--glass); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); border:2px solid var(--iso-teal); box-shadow:0 0 0 2px var(--iso-ink), 0 10px 28px rgba(0,0,0,.42); color:#F4EFE2; cursor:default; transform:none; animation:none; }   /* bold ink outline + teal rim, matching the rounded map board */
 body.hq #roster .rcard.r-alert { border-color:#EF4444; }
 body.hq #roster .hqsofia .sofia-port { position:relative; flex:none; width:68px; aspect-ratio:4 / 5; height:auto; padding:0; border:2px solid #2DD4BF; border-radius:16px; background:#F4EFE2; cursor:pointer; }
+body.hq #roster.comms-degraded .hqsofia .sofia-port { z-index:2; }
 body.hq #roster .hqsofia .sofia-port > :first-child { border-radius:13px; overflow:hidden; width:100%; height:100%; }
 body.hq #roster .hqsofia .sofia-txt { flex:1; min-width:0; min-height:85px; display:flex; flex-direction:column; justify-content:center; gap:3px; padding:0 4px; border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; }
 body.hq #roster .hqsofia .sofia-say { -webkit-line-clamp:3; white-space:normal; }

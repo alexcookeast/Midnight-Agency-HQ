@@ -64,7 +64,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     const cc = await page.evaluate(() => { const r = document.getElementById("chiefCall").getBoundingClientRect(), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2; return { body: document.getElementById("chiefCallBody").textContent, centred: Math.abs(cx - innerWidth / 2) < 40 && Math.abs(cy - innerHeight / 2) < innerHeight * 0.3, fits: r.top >= 0 && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1, busy: __desk.popupBusy(), ring: document.querySelectorAll(".ring").length, spoke: window.__spoken.some(t => t.length > 10), unread: __desk.state().cases[0].comms.filter(m => /^chief-wrap-/.test(m.boardId) && m.state === "new").length }; });
     ok(cc.body.length > 10 && cc.centred && cc.fits && cc.busy, tag + "the Chief's debrief is a front-and-centre popup: " + cc.body);
     ok(cc.ring === 0 && cc.unread === 0, tag + "no ring banner, and the call is already marked read");
-    await page.click("#chiefCallOk"); await page.waitForTimeout(250); ok(await page.locator("#chiefCall").count() === 0 && !(await page.evaluate(() => __desk.popupBusy())), tag + "it closes cleanly and the clocks are free again");
+    await page.click("#chiefCallOk"); await page.waitForTimeout(250); ok(await page.locator("#chiefCall").count() === 0 && !(await page.evaluate(() => __desk.popupBusy() && !document.querySelector("#chiefOffer"))), tag + "it closes cleanly and the clocks are free again (the next case offer may ring)");
     await page.click("#agentChip"); await page.waitForSelector("#pfArrests");
     ok(await page.evaluate(() => /^1\b/.test(document.querySelector("#pfArrests .pf-n").textContent.trim())), tag + "the arrest shows up in the profile"); await ctx.close();
   }

@@ -55,6 +55,54 @@ const URL0 = "http://localhost:8183/player-dashboard.html";
       ok(await page.evaluate(() => __desk.mapFx().settings().clouds > 0), tag + "and back on");
       await ctx.close(); }
 
+    // ---------- Pass 2
+    { const { ctx, page } = await boot("?speed=30&counter=0&layout=hq");
+      await page.addInitScript(() => {});
+      await page.waitForSelector("#chiefOffer", { timeout: 8000 }); await page.click("#chiefOfferLater"); await page.waitForTimeout(500);
+      await page.evaluate(() => { document.getElementById("layer").innerHTML = ""; __desk.setStage("map"); __desk.render();
+        window.__cancels = 0; const wrap = (o, k) => { if (o && o[k]) { const f = o[k].bind(o); o[k] = function () { window.__cancels++; return f.apply(null, arguments); }; } }; wrap(window.VoicePlayer, "cancel"); wrap(window.speechSynthesis, "cancel"); });
+      // Sofia's card frame: 4:5 portrait, teal rim, ink ring, and the window stays clear of the zoom controls
+      const fr = await page.evaluate(() => { const w = document.getElementById("sofiaWin"), p = w.querySelector(".sofia-port"), card = w.querySelector(".hqsofia"), z = document.querySelector(".cm-zoom"), cs = getComputedStyle, r = e => e.getBoundingClientRect();
+        return { hidden: w.hidden, ratio: r(p).width / r(p).height, rim: cs(card).borderTopColor, rimW: cs(card).borderTopWidth, ring: cs(card).boxShadow, wr: r(w), zr: r(z), vw: innerWidth }; });
+      ok(!fr.hidden && Math.abs(fr.ratio - 0.8) < 0.03, tag + "Sofia's portrait is 4:5 (" + fr.ratio.toFixed(2) + ")");
+      ok(fr.rim === "rgb(45, 212, 191)" && fr.rimW === "2px" && /rgb\(15, 23, 42\)/.test(fr.ring), tag + "Sofia's frame has the teal rim and the #0F172A outer ring");
+      ok(fr.wr.right < fr.zr.left - 8 && fr.wr.left >= 0, tag + "Sofia's window is clear of the right-hand controls (window right " + Math.round(fr.wr.right) + ", controls left " + Math.round(fr.zr.left) + ")");
+      // the degraded tag never sits on her portrait
+      const dg = await page.evaluate(() => { document.getElementById("roster").classList.add("comms-degraded"); const t = document.querySelector("#sofiaWin .r-comms"), p = document.querySelector("#sofiaWin .sofia-port"), a = t.getBoundingClientRect(), b = p.getBoundingClientRect(); const over = !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom); document.getElementById("roster").classList.remove("comms-degraded"); return { shown: a.width > 0, over }; });
+      ok(dg.shown && !dg.over, tag + "the Comms degraded tag sits beside her portrait, not over it");
+      // wink-out while she travels, voice untouched, back when she lands
+      const c0 = await page.evaluate(() => window.__cancels);
+      await page.evaluate(() => { const st = __desk.state(), ag = st.agents.sofia, c = st.cases.filter(x => x.status !== "solved")[0], now = Date.now(); ag.status = "traveling"; ag.assignment = { caseId: c.id, fromPlaceId: ag.stationPlaceId, toPlaceId: "tokyo", departureTime: now, arrivalTime: now + 600000, arrived: false, legs: [] }; __desk.render(); });
+      const w1 = await page.evaluate(() => { const w = document.getElementById("sofiaWin"); return { wink: w.classList.contains("sofia-wink"), hidden: w.hidden }; });
+      if (reduce) ok(w1.hidden && !w1.wink, tag + "reduced motion: her panel is simply gone while she travels"); else ok(w1.wink && !w1.hidden, tag + "her panel starts to wink out");
+      await page.waitForTimeout(700);
+      const w2 = await page.evaluate(() => { const w = document.getElementById("sofiaWin"); return { hidden: w.hidden, wink: w.classList.contains("sofia-wink"), disp: getComputedStyle(w).display }; });
+      ok(w2.hidden && !w2.wink && w2.disp === "none", tag + "and is gone while she is in transit");
+      await page.evaluate(() => { __desk.render(); __desk.render(); }); ok(await page.evaluate(() => document.getElementById("sofiaWin").hidden), tag + "re-renders do not bring her back mid-trip");
+      ok((await page.evaluate(() => window.__cancels)) === c0, tag + "no voice or speech was cancelled by the wink-out");
+      await page.evaluate(() => { const ag = __desk.state().agents.sofia; ag.status = "onScene"; ag.assignment.arrived = true; __desk.render(); });
+      ok(await page.evaluate(() => !document.getElementById("sofiaWin").hidden), tag + "she is back when she lands");
+      await ctx.close(); }
+
+    // vehicle rigs: five of them, oriented along the arc, mirrored heading west, ink outlines and teal accents
+    { const { ctx, page } = await boot("?speed=30&counter=0&layout=hq");
+      await page.evaluate(() => { document.getElementById("layer").innerHTML = ""; });
+      const rigs = [["bus", "bus"], ["ferry", "boat"], ["rail", "train"], ["flight", "plane"], ["charter", "jet"]];
+      for (const [mode, name] of rigs) for (const dir of ["west", "east"]) {
+        const r = await page.evaluate(([mode, name, dir]) => { const WF = WorldFactbook, AR = AgentRoster, from = dir === "west" ? "london" : "new-york", to = dir === "west" ? "new-york" : "london", fp = WF.findPlace(from), tp = WF.findPlace(to), q = AR.interpolate(fp, tp, 0.4);
+          const kind = mode === "flight" || mode === "charter" ? "flight" : mode === "rail" ? "rail" : "ground";
+          __desk.map().update({ agents: [{ id: "rigtest", lon: q.lon, lat: q.lat, status: "traveling", badge: "R", legIndex: 0, __legs: [{ fromPlaceId: from, toPlaceId: to, kind, modeId: mode }] }] });
+          const g = document.querySelector('.cm-agent[data-agent="rigtest"] .cm-rig'), inn = g.firstChild, cs = getComputedStyle, body = inn.querySelector(".rig-body"), acc = inn.querySelector(".rig-accent, .rig-wave");
+          return { on: g.getAttribute("class"), shapes: inn.children.length, tr: inn.getAttribute("transform") || "", bodyStroke: cs(body).stroke, bodyFill: cs(body).fill, acc: acc ? (cs(acc).fill !== "none" ? cs(acc).fill : cs(acc).stroke) : "", pe: cs(g).pointerEvents, shown: cs(g).display }; }, [mode, name, dir]);
+        ok(/ on /.test(r.on) && r.on.includes("cm-rig-" + name) && r.shapes >= 3 && r.shown === "block", tag + name + " rig is drawn for a " + mode + " leg (" + dir + ")");
+        ok(/^rotate\(-?[\d.]+\)/.test(r.tr) && (dir === "west") === /scale\(-1 1\)/.test(r.tr), tag + name + " heads " + dir + ": " + r.tr + (dir === "west" ? " is mirrored" : " is not mirrored"));
+        ok(r.bodyStroke === "rgb(15, 23, 42)" && r.bodyFill === "rgb(244, 239, 226)" && r.acc === "rgb(45, 212, 191)" && r.pe === "none", tag + name + " has the #0F172A ink outline, parchment body, #2DD4BF accent and ignores taps");
+      }
+      // no leg, no rig
+      const gone = await page.evaluate(() => { __desk.map().update({ agents: [{ id: "rigtest", lon: 0, lat: 51, status: "idle", badge: "R" }] }); return getComputedStyle(document.querySelector('.cm-agent[data-agent="rigtest"] .cm-rig')).display; });
+      ok(gone === "none", tag + "an agent who is not travelling shows no rig");
+      await ctx.close(); }
+
     // dock: five-plus-Security icons, no tray, no rings, one unread dot, static under reduced motion
     { const { ctx, page } = await boot("?speed=30&counter=0&layout=hq");
       await page.waitForSelector("#chiefOffer", { timeout: 8000 }); await page.click("#chiefOfferLater"); await page.waitForTimeout(300);

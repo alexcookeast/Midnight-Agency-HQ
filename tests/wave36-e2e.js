@@ -14,7 +14,7 @@ const lum = c => { const m = c.match(/[\d.]+/g).map(Number), f = v => { v /= 255
     page.on("response", r => { if (r.status() >= 400 && /localhost:8167/.test(r.url())) bad.push(r.status() + " " + r.url()); });
     page.on("request", r => { if (!/^(http:\/\/localhost:8167|data:|blob:)/.test(r.url()) && !/open-meteo|googleapis|gstatic/.test(r.url())) outside.push(r.url()); });
     await page.route(/open-meteo|googleapis/, r => r.abort());
-    await page.goto("http://localhost:8167/player-dashboard.html?dev=1&speed=30&counter=0"); await page.waitForSelector(".cm-country");
+    await page.goto("http://localhost:8167/player-dashboard.html?dev=1&speed=30&counter=0&chief=0"); await page.waitForSelector(".cm-country");
     await page.evaluate(() => { MidnightAgencyConfig.writePlayer({ onboarded: true }); const l = document.getElementById("layer"); if (l) l.innerHTML = ""; document.querySelectorAll(".ring,#callVeil").forEach(e => e.remove()); });
     await page.waitForFunction(() => window.IsoLive && IsoLive.ready() && window.Wonders && Wonders.ready(), null, { timeout: 9000 });
     const go = async (lat, lon, span, sel) => page.evaluate(async ([la, lo, sp, s]) => { document.getElementById("layer").innerHTML = ""; if (s) __desk.map().selectPlace(s); document.getElementById("layer").innerHTML = ""; __desk.map().focusRegion(la, lo, sp); await new Promise(x => setTimeout(x, 1600)); }, [lat, lon, span, sel || null]);

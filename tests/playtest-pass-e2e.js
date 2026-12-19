@@ -14,17 +14,17 @@ const NOREC = "delete window.SpeechRecognition; delete window.webkitSpeechRecogn
   let { ctx, page, errs } = await open({ passCode: "4321", realName: "Maya Chen" }, NOREC);
   await page.waitForSelector("#obRing"); await page.evaluate(() => { const l = document.getElementById("obLater"); if (l) l.click(); });   // dismiss the ring without answering
   const cases0 = () => page.evaluate(() => window.__desk.state().cases.length);
-  await page.click("#chiefOfferAnswer"); await page.waitForSelector("#obGate"); ok(/Chief is waiting/.test(await page.locator("#obGate").innerText()) && (await cases0()) === 0, "dismissing the call does not let you take a case: the gate asks first");
+  await page.click(".empty .btn.pink, #chiefOfferAnswer"); await page.waitForSelector("#obGate"); ok(/Chief is waiting/.test(await page.locator("#obGate").innerText()) && (await cases0()) === 0, "dismissing the call does not let you take a case: the gate asks first");
   for (const sel of ["#gateCall", "#gateSkip"]) { const bx = await page.locator(sel).boundingBox(); ok(bx.height >= 43.5, sel + " is 44px+"); }
   await page.locator("#gateSkip").tap(); await page.waitForSelector("#gateSkipYes"); ok(/Skip the briefing\?/.test(await page.locator("#obGate").innerText()) && (await cases0()) === 0, "skipping asks you to confirm"); ok(!(await page.evaluate(() => MidnightAgencyConfig.read().player.onboarded)), "still not onboarded after one tap");
   await page.locator("#gateBack").tap(); await page.waitForSelector("#gateCall"); ok(true, "Go back returns to the choice");
   await page.locator("#gateCall").tap(); await page.waitForSelector("#obWelcome, #obRing, .callveil", { timeout: 8000 }); ok((await cases0()) === 0, "'Take the Chief's call' starts the briefing, no case yet"); await ctx.close();
   ({ ctx, page, errs } = await open({ passCode: "4321", realName: "Maya Chen" }, NOREC));
-  await page.waitForSelector("#obRing"); await page.evaluate(() => { const l = document.getElementById("obLater"); if (l) l.click(); }); await page.click("#chiefOfferAnswer"); await page.waitForSelector("#gateSkip"); await page.locator("#gateSkip").tap(); await page.locator("#gateSkipYes").tap();
+  await page.waitForSelector("#obRing"); await page.evaluate(() => { const l = document.getElementById("obLater"); if (l) l.click(); }); await page.click(".empty .btn.pink, #chiefOfferAnswer"); await page.waitForSelector("#gateSkip"); await page.locator("#gateSkip").tap(); await page.locator("#gateSkipYes").tap();
   await page.waitForFunction(() => window.__desk.state().cases.length === 1); ok(await page.evaluate(() => MidnightAgencyConfig.read().player.onboarded === true), "explicit skip marks you onboarded and the case starts"); ok(!(await page.locator("#obGate").count()), "gate closes");
   ok(errs.length === 0, "no errors: " + errs.join("|")); await ctx.close();
   // someone who finished the briefing is never gated
-  ({ ctx, page, errs } = await open({ passCode: "4321", onboarded: true, stars: 2 }, NOREC)); await page.click("#chiefOfferAnswer"); await page.waitForSelector(".cm-country"); ok(!(await page.locator("#obGate").count()), "no gate after the briefing"); await ctx.close();
+  ({ ctx, page, errs } = await open({ passCode: "4321", onboarded: true, stars: 2 }, NOREC)); await page.click(".empty .btn.pink, #chiefOfferAnswer"); await page.waitForSelector(".cm-country"); ok(!(await page.locator("#obGate").count()), "no gate after the briefing"); await ctx.close();
 
   // ---------- 2. waveform: flat until speech starts for live calls; recorded ones are drawn up front
   const FAKE = `window.__t0=0; window.SpeechSynthesisUtterance=function(t){this.text=t}; Object.defineProperty(window,"speechSynthesis",{configurable:true,value:{cancel(){},getVoices(){return [{name:"Google US English",lang:"en-US"}]},speak(u){ setTimeout(()=>u.onstart&&u.onstart(),2600); setTimeout(()=>u.onend&&u.onend(),5200); }}});`;

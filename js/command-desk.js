@@ -168,13 +168,18 @@
   // (briefing, voice, first lead). Later files the case straight into Case and drops the Chief's note in Comms with one unread dot.
   // It is a normal popup: it waits for any other popup, takes the single slot and pauses the clocks.
   function scheduleChiefOffer() {
-    if (view.chiefOffered || view.chiefOfferTimer || CLASSIC) return;
+    if (view.chiefOffered || view.chiefOfferTimer || CLASSIC || query.get("chief") === "0") return;        // chief=0: test switch, like counter=0
     view.chiefOfferTimer = setTimeout(function () {
       view.chiefOfferTimer = 0;
       if (curCase() || view.chiefOffered) return;
       if (popupBusy() || document.querySelector("#layer .veil")) { scheduleChiefOffer(); return; }
-      view.chiefOffered = true; chiefOfferPopup();
+      view.chiefOffered = true; view.chiefOfferAt = Date.now(); chiefOfferPopup();
     }, 900);
+  }
+  // safety net: if the call was cleared some other way (a layer wipe), ring again after a few seconds so there is always a way to start a case
+  function chiefOfferWatch() {
+    if (CLASSIC || !view.chiefOffered || curCase() || $("chiefOffer") || view.chiefOfferTimer) return;
+    if (Date.now() - (view.chiefOfferAt || 0) > 8000) { view.chiefOffered = false; scheduleChiefOffer(); }
   }
   function chiefOfferPopup() {
     var line = "A new case just came in. Do you have a minute?";
@@ -187,6 +192,7 @@
       ])
     ]));
     chiefSpeak(line);
+    var v = document.querySelector("#layer .veil"); if (v) v.addEventListener("click", function (e) { if (e.target === v) e.stopImmediatePropagation(); }, true);   // a stray tap outside must not strand the player with no way to start a case
     var a = $("chiefOfferAnswer"); if (a) a.focus();
   }
   function fileCaseForLater() {
@@ -895,7 +901,7 @@
     var tag = (e.target && e.target.tagName || "").toLowerCase(); if (tag === "input" || tag === "textarea") { if (e.target.blur) e.target.blur(); }
     if (view.passportPop) { closePassportPop(); e.preventDefault(); return; }
     var l = $("layer");
-    if (l && l.children.length) { if (l.querySelector("#callVeil, #obWelcome")) return; closeLayer(); if (view.dossier) view.dossier = false; e.preventDefault(); return; }   // a live call is ended with its own button
+    if (l && l.children.length) { if (l.querySelector("#callVeil, #obWelcome, #chiefOffer")) return; closeLayer(); if (view.dossier) view.dossier = false; e.preventDefault(); return; }   // a live call is ended with its own button
     if (view.intelOpen) { closeIntel(); e.preventDefault(); return; }
     if (view.drawer) { closeDrawer(); e.preventDefault(); return; }
     if (typeof sideShown === "function" && sideShown()) { closeSide(); render(); e.preventDefault(); return; }
@@ -1424,7 +1430,17 @@
   // The one Sofia control: her picture opens her City Scene, her words open Comms (or whatever she is waiting on).
   function renderSofiaWindow(box, c) {
     var win = $("sofiaWin"), a = state.agents[PARTNER_ID], d = AR.byId(PARTNER_ID);
-    var wasHidden = win.hidden; win.hidden = !c || !a || view.stage === "finale";
+    // Wave 39: while Sofia is dispatched or in transit her panel winks out (a quick CRT-style squash; simply gone under reduced motion). Only the picture goes:
+    // her voice is on the audio channel, not in this panel, so a line she is saying keeps playing. She pops back in when she lands.
+    var away = !!a && a.status === "traveling";
+    if (!away) view.sofiaGone = false;
+    var winking = win.classList.contains("sofia-wink");
+    var wasHidden = win.hidden; win.hidden = !c || !a || view.stage === "finale" || (away && !!view.sofiaGone && !winking);
+    if (away && !view.sofiaGone && !win.hidden) {
+      view.sofiaGone = true;
+      if (reducedMotion()) win.hidden = true;
+      else { win.classList.add("sofia-wink"); setTimeout(function () { win.classList.remove("sofia-wink"); if (view.sofiaGone) win.hidden = true; }, 420); }
+    }
     if (wasHidden && !win.hidden && !reducedMotion()) { win.classList.remove("sofia-pop"); void win.offsetWidth; win.classList.add("sofia-pop"); setTimeout(function () { win.classList.remove("sofia-pop"); }, 800); }   // portrait pops up; instant under reduced motion
     document.body.classList.toggle("sofia-compact", !!c && (view.stage === "scene" || view.stage === "counter"));
     if (win.hidden) return;
@@ -2332,7 +2348,9 @@
   }
   var codenameLater = false;
   function maybeOfferCodename() {
-    if (codenameLater || document.querySelector(".veil") || !OB.needsCodename(MA.read(), MA)) return;
+    if (codenameLater || !OB.needsCodename(MA.read(), MA)) return;
+    if (document.querySelector("#chiefOffer")) { closeLayer(); view.chiefOffered = false; }          // a promotion outranks the Chief's call, which rings again afterwards
+    if (document.querySelector(".veil")) return;
     var shown = [];
     function roll() {
       shown = OB.offerCodenames(Math.random, 3, shown);
@@ -2383,6 +2401,7 @@
     if (old.length) T.markWarned(keys(old));
     if (!live.length) return;
     if (!intruderOn()) { T.markWarned(keys(live)); return; }                      // switched off: logged, not shown
+    if ($("chiefOffer")) { closeLayer(); view.chiefOffered = false; scheduleChiefOffer(); }   // a security warning outranks the Chief's new-case call, which rings again afterwards
     if (popupBusy() || document.querySelector(".intruder-veil")) return;          // single-popup queue: try again next second
     T.markWarned(keys(live));
     var inc = T.rollUp([], live).sort(function (a, b) { return (a.kind === "tamper" ? 0 : 1) - (b.kind === "tamper" ? 0 : 1); })[0]; if (!inc) return;
@@ -2422,7 +2441,7 @@
     var sc = CE.scopeOf(state); if (sc && map && map.focusRegion && !CE.activeCases(state).length) map.focusRegion(sc.focus.lat, sc.focus.lon, sc.focus.span);
     startOnboarding();
     window.addEventListener("ma-tripwire", tripwireMail); tripwireMail();
-    setInterval(function () { liveUpdate(); maybeOfferCodename(); intruderCheck(); }, 1000);
+    setInterval(function () { liveUpdate(); maybeOfferCodename(); intruderCheck(); chiefOfferWatch(); }, 1000);
     document.addEventListener("visibilitychange", function () { if (!document.hidden) runTick(false); });
     window.addEventListener("storage", function (e) { if (e.key === MA.STORAGE_KEY) renderBar(); });
     if (window.VoicePlayer) window.VoicePlayer.onDegraded(function (on) { var r = $("roster"); if (r) r.classList.toggle("comms-degraded", !!on); });

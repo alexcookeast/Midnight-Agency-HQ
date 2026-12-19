@@ -409,8 +409,33 @@
     }
 
     // ---- agents + tracks + pings (called every second)
-    // minimal vector transport glyphs (about 8 units across, centred on 0,0): a plane for flights, a little tram body for rail and road
-    var MODE_ICON = { fly: "M0 -4L1.1 -1.3L4 .7V1.7L1.1 .9L.9 3L1.9 3.8V4.4L0 3.9L-1.9 4.4V3.8L-.9 3L-1.1 .9L-4 1.7V.7L-1.1 -1.3Z", land: "M-3.6 -2.2H3.6Q4.2 -2.2 4.2 -1.6V1.2Q4.2 1.8 3.6 1.8H-3.6Q-4.2 1.8 -4.2 1.2V-1.6Q-4.2 -2.2 -3.6 -2.2ZM-2.4 3.2h1.6v-.9h-1.6ZM.8 3.2h1.6v-.9H.8Z" };
+    // Wave 39: five little vehicle rigs (about 22 x 12 units, drawn facing right and centred on 0,0): bus, boat, train, plane (airliner) and jet (charter).
+    // Shape tags: b body (parchment, ink outline), g glass, a accent (agency teal), w wheel or engine pod, v wave line.
+    var RIGS = {
+      bus:   [["b", "M-8.5 -3.6H7Q9.2 -3.6 9.2 -1.6V2.4Q9.2 3.2 8.4 3.2H-8.5Q-9.3 3.2 -9.3 2.4V-2.8Q-9.3 -3.6 -8.5 -3.6Z"], ["g", "M-7.2 -2.4h3v2.2h-3ZM-3.5 -2.4h3v2.2h-3ZM.2 -2.4h3v2.2h-3ZM3.9 -2.4h3.2v2.2H3.9Z"], ["a", "M-9.3 .9H9.2V1.9H-9.3Z"], ["w", "M-5.2 3.3m-1.5 0a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0ZM5 3.3m-1.5 0a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0Z"]],
+      boat:  [["b", "M-10 0H10L7 4.2H-7.6Z"], ["g", "M-3.2 0V-3.4H3.4L5 0Z"], ["a", "M-.4 -3.4V-5.8H1.8V-3.4Z"], ["v", "M-9 6.2q1.5 -1.3 3 0t3 0t3 0t3 0t3 0"]],
+      train: [["b", "M-12 -2.7H8Q12 -2.7 12 0Q12 2.7 8 2.7H-12Z"], ["g", "M-10 -1.7h2.4v1.9h-2.4ZM-6.6 -1.7h2.4v1.9h-2.4ZM-3.2 -1.7h2.4v1.9h-2.4ZM.2 -1.7h2.4v1.9H.2ZM4.6 -1.7h4v1.9h-4Z"], ["a", "M-12 1.1H12V1.9H-12Z"], ["w", "M-8 3.1m-1.1 0a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0ZM-1 3.1m-1.1 0a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0ZM6 3.1m-1.1 0a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0Z"]],
+      plane: [["b", "M11 0Q10 -1 6 -1L1.2 -7.6H-.9L1.6 -1H-5L-7.2 -3.6H-8.8L-7.6 0L-8.8 3.6H-7.2L-5 1H1.6L-.9 7.6H1.2L6 1Q10 1 11 0Z"], ["a", "M-1 -4.6m-.9 0a.9 .9 0 1 0 1.8 0a.9 .9 0 1 0 -1.8 0ZM-1 4.6m-.9 0a.9 .9 0 1 0 1.8 0a.9 .9 0 1 0 -1.8 0Z"], ["g", "M8.2 -.5H9.6L10 0L9.6 .5H8.2Z"]],
+      jet:   [["b", "M12.5 0Q11.5 -.9 8 -.9L2.6 -6.6H.8L3 -.9H-5.4L-7.2 -2.6H-8.8L-7.8 0L-8.8 2.6H-7.2L-5.4 .9H3L.8 6.6H2.6L8 .9Q11.5 .9 12.5 0Z"], ["a", "M-6.6 -2.6h4v1.3h-4ZM-6.6 1.3h4v1.3h-4Z"], ["g", "M9 -.5H10.6L11 0L10.6 .5H9Z"]]
+    };
+    var RIG_CLS = { b: "rig-body", g: "rig-glass", a: "rig-accent", w: "rig-wheel", v: "rig-wave" };
+    // which rig for which leg: by transit mode, falling back to the leg kind
+    function rigFor(leg) {
+      if (!leg) return "";
+      var m = { bus: "bus", ferry: "boat", rail: "train", flight: "plane", charter: "jet" }[leg.modeId];
+      return m || (leg.kind === "flight" ? "plane" : leg.kind === "rail" ? "train" : "bus");
+    }
+    function drawRig(g, name) { g.innerHTML = ""; (RIGS[name] || []).forEach(function (t) { s("path", { "class": RIG_CLS[t[0]], d: t[1] }, g); }); }
+    // heading along the leg's arc at the agent's spot, in degrees for rotate(); west-bound rigs are mirrored (scaleX(-1)) so nothing rides upside down
+    function legHeading(leg, xy) {
+      var fp = WF.findPlace(leg.fromPlaceId), tp = WF.findPlace(leg.toPlaceId); if (!fp || !tp) return { rot: 0, flip: false };
+      var segs = G.arcSegments(fp, tp, 24), best = Infinity, bs = null, bi = 0;
+      segs.forEach(function (sg) { sg.forEach(function (p, i) { var d = Math.hypot(p[0] - xy[0], p[1] - xy[1]); if (d < best) { best = d; bs = sg; bi = i; } }); });
+      if (!bs || bs.length < 2) return { rot: 0, flip: false };
+      var a = bs[Math.max(0, bi - 1)], b = bs[Math.min(bs.length - 1, bi + 1)], dx = b[0] - a[0], dy = b[1] - a[1];
+      if (dx < 0) return { rot: Math.atan2(-dy, -dx) * 180 / Math.PI, flip: true };
+      return { rot: Math.atan2(dy, dx) * 180 / Math.PI, flip: false };
+    }
     function badgeOf(a) { return a.badge || ""; }
     function update(data) {
       if (data.agents) state.agents = data.agents;
@@ -430,15 +455,19 @@
             s("circle", { r: 16, "class": "cm-hit" }, inner);
             s("circle", { r: 9, "class": "cm-agent-bg" }, inner);
             var tx = s("text", { y: 4, "text-anchor": "middle", "class": "cm-agent-ico" }, inner);
-            var md = s("g", { "class": "cm-mode", transform: "translate(9 -9)" }, inner); s("circle", { r: 5.4, "class": "cm-mode-bg" }, md); s("path", { "class": "cm-mode-ico", d: "" }, md); m.modes.push(md);
+            var md = s("g", { "class": "cm-rig", transform: "translate(0 -20) scale(1.35)" }, inner); s("g", { "class": "cm-rig-in" }, md); m.modes.push(md);
             var eta = s("text", { y: -12, "text-anchor": "middle", "class": "cm-eta" }, inner);
             m.gs.push(g); m.inners.push(inner); m.icos.push(tx); m.etas.push(eta);
             inner.setAttribute("transform", "scale(" + kk.toFixed(3) + ")");
           });
         }
         m.icos.forEach(function (n) { n.textContent = badgeOf(a); });
-        var leg = a.status === "traveling" && a.__legs ? a.__legs[a.legIndex] : null, mode = leg ? (leg.kind === "flight" ? "fly" : "land") : "";
-        m.modes.forEach(function (g) { g.setAttribute("class", "cm-mode" + (mode ? " on" : "")); if (mode !== g.getAttribute("data-mode")) { g.setAttribute("data-mode", mode); g.lastChild.setAttribute("d", MODE_ICON[mode] || ""); } });
+        var leg = a.status === "traveling" && a.__legs ? a.__legs[a.legIndex] : null, rig = rigFor(leg), hd = leg ? legHeading(leg, xy) : null;
+        m.modes.forEach(function (g) {
+          var ing = g.firstChild; g.setAttribute("class", "cm-rig" + (rig ? " on cm-rig-" + rig : "")); g.setAttribute("data-rig", rig);
+          if (rig !== ing.getAttribute("data-rig")) { ing.setAttribute("data-rig", rig); drawRig(ing, rig); }
+          if (hd) { ing.setAttribute("transform", "rotate(" + hd.rot.toFixed(1) + ")" + (hd.flip ? " scale(-1 1)" : "")); g.setAttribute("data-flip", hd.flip ? "1" : "0"); }
+        });
         m.gs.forEach(function (g) { g.setAttribute("transform", "translate(" + xy[0].toFixed(2) + " " + xy[1].toFixed(2) + ")"); g.setAttribute("class", "cm-agent cm-" + a.status); });
         m.etas.forEach(function (n) { n.textContent = ""; });   // no numeric countdown: the animated flight arc shows the trip
         // multi-leg track: full path of the trip, completed legs dim, current leg bright

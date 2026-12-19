@@ -39,7 +39,7 @@ const EMO = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{2604}\u{260E}\u{2614}\u{2615}\u{269
     const { ctx, page } = await fresh(vp);
     // empty state: no emoji
     ok(!EMO.test(await bodyText(page)), tag + "no emoji in the empty / no-case chrome");
-    ok(/No open cases/.test(await bodyText(page)) && await page.locator(".empty-ico svg").count() === 1, tag + "'No open cases' uses a vector icon");
+    await page.waitForSelector("#chiefOffer", { timeout: 8000 }); ok(/The Chief/.test(await bodyText(page)) && await page.locator("#chiefOffer .cc-ico svg, #chiefOffer .cc-ico img").count() >= 1 && !EMO.test(await page.locator("#chiefOffer").innerText()), tag + "the Chief's new-case call uses a vector icon or portrait and no emoji"); await page.click("#chiefOfferLater"); await page.waitForTimeout(300);
     // header
     const hd = await page.evaluate(() => { const c = document.getElementById("agentChip"), cs = getComputedStyle(c), logo = document.getElementById("brandLogo"), nm = c.querySelector(".who-name"), lr = logo.getBoundingClientRect(), nr = nm.getBoundingClientRect();
       return { tag: c.tagName, bg: cs.backgroundColor, bw: cs.borderTopWidth, logoIn: c.contains(logo), gap: nr.left - lr.right, h: c.getBoundingClientRect().height, passBtn: !!document.getElementById("passportBtn"), music: !!document.querySelector(".bar .lbl") && /Music/.test(document.querySelector(".bar").innerText), settings: !!document.getElementById("settingsBtn") }; });
@@ -68,7 +68,7 @@ const EMO = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{2604}\u{260E}\u{2614}\u{2615}\u{269
     ok(!gone, tag + "Corroborating Clues & Syndicate Rings notes are gone");
     await clear(page);
     // new case: ONE case-file email
-    await page.click(".empty .btn.pink, #chiefOfferAnswer"); await page.waitForSelector(".rcard"); await clear(page); await page.waitForTimeout(600);
+    if (await page.locator(".empty .btn.pink, #chiefOfferAnswer").count()) await page.click(".empty .btn.pink, #chiefOfferAnswer"); await page.waitForSelector(".rcard");   // (the Later at the top already filed a case) await clear(page); await page.waitForTimeout(600);
     const cm = await page.evaluate(() => { const c = __desk.state().cases[0]; return { n: c.comms.length, subj: c.comms.map(m => m.subject), inside: c.board.filter(x => x.type === "scene").every(x => c.comms[0].body.indexOf(x.text) !== -1), unread: CaseEngine.unreadCounts(__desk.state()).all, title: c.title, num: c.number }; });
     ok(cm.n === 1 && cm.subj[0] === "New case file" && cm.inside && cm.unread === 1, tag + "one 'New case file' email carries the scene details (" + cm.n + " comm)");
     const bar = await page.evaluate(() => { const bar = document.querySelector(".bar"); return { text: bar.innerText, caseBtn: !!document.getElementById("caseBtn"), labs: !!document.getElementById("labsBtn") }; });
