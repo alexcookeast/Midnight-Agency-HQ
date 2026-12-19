@@ -55,6 +55,37 @@
     return d + "Z";
   }
 
-  var api = { ringArea: ringArea, denoise: denoise, roundedPath: roundedPath };
+  // ---- open polylines (rivers, channels): same two steps, but both end points are pinned so a river still meets its lake or the sea exactly.
+  function denoiseOpen(pts, minArea) {
+    var n = pts.length; if (n <= 3 || !(minArea > 0)) return pts.slice();
+    var prev = new Int32Array(n), next = new Int32Array(n), alive = new Uint8Array(n).fill(1), area = new Float64Array(n).fill(Infinity), ver = new Int32Array(n), heap = [], i;
+    function push(e) { heap.push(e); var c = heap.length - 1; while (c > 0) { var p = (c - 1) >> 1; if (heap[p][0] <= heap[c][0]) break; var t = heap[p]; heap[p] = heap[c]; heap[c] = t; c = p; } }
+    function pop() { var top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; var c = 0; for (;;) { var l = 2 * c + 1, r = l + 1, m = c; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === c) break; var t = heap[m]; heap[m] = heap[c]; heap[c] = t; c = m; } } return top; }
+    for (i = 0; i < n; i++) { prev[i] = i - 1; next[i] = i + 1; }
+    for (i = 1; i < n - 1; i++) { area[i] = tri(pts[i - 1], pts[i], pts[i + 1]); push([area[i], i, 0]); }
+    var left = n;
+    while (heap.length && left > 3) {
+      var e = pop(), v = e[1]; if (!alive[v] || e[2] !== ver[v]) continue;
+      if (e[0] >= minArea) break;
+      alive[v] = 0; left--;
+      var a = prev[v], b = next[v]; next[a] = b; prev[b] = a;
+      if (a > 0) { area[a] = tri(pts[prev[a]], pts[a], pts[b]); ver[a]++; push([area[a], a, ver[a]]); }
+      if (b < n - 1) { area[b] = tri(pts[a], pts[b], pts[next[b]]); ver[b]++; push([area[b], b, ver[b]]); }
+    }
+    var out = []; for (i = 0; i < n; i++) if (alive[i]) out.push(pts[i]);
+    return out;
+  }
+  function roundedOpen(pts, r, nd) {
+    nd = nd == null ? 1 : nd; var n = pts.length; if (n < 2) return ""; function f(v) { return v.toFixed(nd); }
+    var d = "M" + f(pts[0][0]) + " " + f(pts[0][1]);
+    for (var i = 1; i < n - 1; i++) {
+      var p = pts[i - 1], v = pts[i], q = pts[i + 1], d1 = Math.hypot(v[0] - p[0], v[1] - p[1]), d2 = Math.hypot(q[0] - v[0], q[1] - v[1]), rr = Math.min(r, d1 / 2, d2 / 2);
+      if (!(rr > 0)) { d += "L" + f(v[0]) + " " + f(v[1]); continue; }
+      d += "L" + f(v[0] + (p[0] - v[0]) * rr / d1) + " " + f(v[1] + (p[1] - v[1]) * rr / d1) + "Q" + f(v[0]) + " " + f(v[1]) + " " + f(v[0] + (q[0] - v[0]) * rr / d2) + " " + f(v[1] + (q[1] - v[1]) * rr / d2);
+    }
+    return d + "L" + f(pts[n - 1][0]) + " " + f(pts[n - 1][1]);
+  }
+
+  var api = { ringArea: ringArea, denoise: denoise, roundedPath: roundedPath, denoiseOpen: denoiseOpen, roundedOpen: roundedOpen };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.MapSmooth = api;
 })(typeof window !== "undefined" ? window : this);

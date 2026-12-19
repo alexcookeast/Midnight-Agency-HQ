@@ -37,7 +37,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
       ok(!lay.nextbar && !lay.title && !lay.latest && !lay.feed && !lay.side && !lay.tabs, tag + "no title strip, What-next banner, clue ticker, side column or Clues/Agents tabs");
       ok(await page.locator("#caseBtn").count() === 1 && await noOverflow(page), tag + "a single Case button in the header opens the dossier; no overflow");
       // palette tokens + frosted glass
-      const pal = await page.evaluate(() => { const cs = getComputedStyle(document.documentElement), bar = getComputedStyle(document.querySelector("#roster .rcard")); return { pink: cs.getPropertyValue("--pink").trim().toLowerCase(), red: cs.getPropertyValue("--red").trim().toLowerCase(), cream: cs.getPropertyValue("--cream").trim().toLowerCase(), barBg: bar.backgroundColor, blur: bar.backdropFilter || bar.webkitBackdropFilter }; });
+      const pal = await page.evaluate(() => { const cs = getComputedStyle(document.documentElement), bar = getComputedStyle(document.querySelector("#roster .rcard"), "::after"); return { pink: cs.getPropertyValue("--pink").trim().toLowerCase(), red: cs.getPropertyValue("--red").trim().toLowerCase(), cream: cs.getPropertyValue("--cream").trim().toLowerCase(), barBg: bar.backgroundColor, blur: bar.backdropFilter || bar.webkitBackdropFilter }; });
       ok(pal.pink === "#2dd4bf" && pal.red === "#ef4444" && pal.cream === "#f4efe2", tag + "palette: teal accent, crimson alerts, parchment (" + pal.pink + " " + pal.red + " " + pal.cream + ")");
       ok(/rgba\(18, 25, 42, 0\.88\)/.test(pal.barBg) && /blur\(10px\)/.test(pal.blur), tag + "header is frosted slate (" + pal.barBg + ", " + pal.blur + ")");
       // ================= pin: badge + radial ring on the crime-scene city

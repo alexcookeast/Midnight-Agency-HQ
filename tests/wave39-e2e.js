@@ -63,9 +63,9 @@ const URL0 = "http://localhost:8183/player-dashboard.html";
         window.__cancels = 0; const wrap = (o, k) => { if (o && o[k]) { const f = o[k].bind(o); o[k] = function () { window.__cancels++; return f.apply(null, arguments); }; } }; wrap(window.VoicePlayer, "cancel"); wrap(window.speechSynthesis, "cancel"); });
       // Sofia's card frame: 4:5 portrait, teal rim, ink ring, and the window stays clear of the zoom controls
       const fr = await page.evaluate(() => { const w = document.getElementById("sofiaWin"), p = w.querySelector(".sofia-port"), card = w.querySelector(".hqsofia"), z = document.querySelector(".cm-zoom"), cs = getComputedStyle, r = e => e.getBoundingClientRect();
-        return { hidden: w.hidden, ratio: r(p).width / r(p).height, rim: cs(card).borderTopColor, rimW: cs(card).borderTopWidth, ring: cs(card).boxShadow, wr: r(w), zr: r(z), vw: innerWidth }; });
+        return { hidden: w.hidden, ratio: r(p).width / r(p).height, rim: cs(card, "::before").backgroundColor, rimW: "2px", ring: cs(card).filter, chamfer: /polygon/.test(cs(card, "::after").clipPath), wr: r(w), zr: r(z), vw: innerWidth }; });
       ok(!fr.hidden && Math.abs(fr.ratio - 0.8) < 0.03, tag + "Sofia's portrait is 4:5 (" + fr.ratio.toFixed(2) + ")");
-      ok(fr.rim === "rgb(45, 212, 191)" && fr.rimW === "2px" && /rgb\(15, 23, 42\)/.test(fr.ring), tag + "Sofia's frame has the teal rim and the #0F172A outer ring");
+      ok(fr.rim === "rgb(45, 212, 191)" && fr.chamfer && /drop-shadow/.test(fr.ring), tag + "Sofia's card is a chamfered glass card with a teal rim (Wave 39.1)");
       ok(fr.wr.right < fr.zr.left - 8 && fr.wr.left >= 0, tag + "Sofia's window is clear of the right-hand controls (window right " + Math.round(fr.wr.right) + ", controls left " + Math.round(fr.zr.left) + ")");
       // the degraded tag never sits on her portrait
       const dg = await page.evaluate(() => { document.getElementById("roster").classList.add("comms-degraded"); const t = document.querySelector("#sofiaWin .r-comms"), p = document.querySelector("#sofiaWin .sofia-port"), a = t.getBoundingClientRect(), b = p.getBoundingClientRect(); const over = !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom); document.getElementById("roster").classList.remove("comms-degraded"); return { shown: a.width > 0, over }; });

@@ -25,7 +25,7 @@
     function paint() {
       var list = buttons(); if (!list.length) return;
       var open = dock.classList.contains("open"), focus = list.indexOf(document.activeElement);
-      var step = list[0].offsetWidth + 8, first = list[0].getBoundingClientRect();
+      var first = list[0].getBoundingClientRect(), step = list.length > 1 ? list[1].getBoundingClientRect().left - first.left : list[0].offsetWidth + 6;
       var at = x != null ? (x - (first.left + first.width / 2)) / step : focus >= 0 ? focus : null;
       list.forEach(function (b, i) { // a touch screen has no pointer to follow, so every icon shows
         b.style.setProperty("--lv", !open ? 0 : byTouch ? 0.85 : at == null ? 0.5 : levelFor(i - at).toFixed(3)); });
@@ -36,9 +36,8 @@
     dock.addEventListener("pointerleave", function (e) { if (e.pointerType !== "touch") hide(350); });   // a short grace period stops jitter
     dock.addEventListener("focusin", function (e) { if (e.target.matches(":focus-visible")) show(); });
     dock.addEventListener("focusout", function () { hide(350); });
-    // No hover on a touch screen: the first tap only reveals the dock, the next one presses.
-    dock.addEventListener("pointerdown", function (e) { touched = e.pointerType === "touch" && !dock.classList.contains("open"); if (e.pointerType === "touch") { byTouch = true; show(); hide(4000); } });
-    dock.addEventListener("click", function (e) { if (touched) { touched = false; e.stopPropagation(); e.preventDefault(); } }, true);
+    // Touch: a tap presses at once and lets the icons swell briefly.
+    dock.addEventListener("pointerdown", function (e) { if (e.pointerType === "touch") { byTouch = true; show(); hide(2500); } });          // the bezel is always in view, so a tap presses at once
     // the desk rebuilds these buttons on every redraw: size the new ones at once instead of replaying the swell from small
     new MutationObserver(function () { dock.classList.add("snap"); paint(); void dock.offsetWidth; dock.classList.remove("snap"); }).observe(dock, { childList: true });
   }

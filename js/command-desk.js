@@ -1428,6 +1428,12 @@
   function sofiaMood(c, latest) { return counterOpen(c) || apprehendReady(c) ? "urgent" : latest && /^(trail|suspect|scene)$/.test(latest.type) ? "briefing" : "idle"; }
   function sofiaText(b) { return String((b && b.text) || "").replace(/^[^:]{1,24}: /, ""); }
   // The one Sofia control: her picture opens her City Scene, her words open Comms (or whatever she is waiting on).
+  // The card is rebuilt every tick, so each bar's animation starts at a phase taken from the clock: the waveform never restarts or flickers.
+  function sofiaWaveNode() {
+    var ph = (Date.now() % 900) / 1000, bars = [], i;
+    for (i = 0; i < 8; i++) bars.push(el("i", { style: "animation-delay:-" + (ph + ((i * 5) % 8) * 0.11).toFixed(3) + "s" }));
+    return el("span", { class: "sofia-wave", "aria-hidden": "true" }, bars);
+  }
   function renderSofiaWindow(box, c) {
     var win = $("sofiaWin"), a = state.agents[PARTNER_ID], d = AR.byId(PARTNER_ID);
     // Wave 39: while Sofia is dispatched or in transit her panel winks out (a quick CRT-style squash; simply gone under reduced motion). Only the picture goes:
@@ -1461,7 +1467,9 @@
     }
     var sel = view.stage === "scene" && view.sceneAgent === PARTNER_ID;
     box.appendChild(el("div", { class: "rcard hqsofia r-" + st.key + (sel ? " on" : ""), "data-rid": PARTNER_ID, "data-status": st.key }, [
-      el("button", { class: "sofia-port", type: "button", "aria-label": "Visit " + first, on: { click: function () { selectAgent(PARTNER_ID); } } }, [sofiaFace(sofiaMood(c, latest)) || d.badge, el("i", { class: "sofia-live" })]),
+      el("button", { class: "sofia-port", type: "button", "aria-label": "Visit " + first, on: { click: function () { selectAgent(PARTNER_ID); } } }, [sofiaFace(sofiaMood(c, latest)) || d.badge]),
+      el("i", { class: "sofia-live", "aria-hidden": "true" }),
+      sofiaWaveNode(),
       el("button", { id: "sofiaDock", class: "sofia-txt", type: "button", "aria-label": "Talk with " + first + ", " + st.text.toLowerCase(), on: { click: talk } }, [
         el("span", { class: "sofia-who" }, [first + " · ", el("span", { class: "r-badge" }, a.status === "traveling" ? el("span", { "data-reta": PARTNER_ID }, st.text) : st.text)]),
         el("span", { class: "r-comms", "aria-hidden": "true", title: "Voice link is fuzzy: speaking over a backup channel" }, [ico("radio", 16), " COMMS DEGRADED"]),
@@ -2445,6 +2453,7 @@
     document.addEventListener("visibilitychange", function () { if (!document.hidden) runTick(false); });
     window.addEventListener("storage", function (e) { if (e.key === MA.STORAGE_KEY) renderBar(); });
     if (window.VoicePlayer) window.VoicePlayer.onDegraded(function (on) { var r = $("roster"); if (r) r.classList.toggle("comms-degraded", !!on); });
+    if (window.VoicePlayer && window.VoicePlayer.onSpeaking) window.VoicePlayer.onSpeaking(function (on) { var w = $("sofiaWin"); if (w) w.classList.toggle("sofia-speaking", !!on); });
   window.__desk = { mapFx: function () { return mapFx; }, roster: function () { return (roster && roster.crimeRings) || {}; }, popupBusy: popupBusy, openSide: function (t) { view.tab = t || "board"; view.sideOpen = true; if (view.stage === "scene" || view.stage === "counter") view.stage = "map"; render(); }, closeSide: function () { view.sideOpen = false; render(); }, newCase: newCase, plotEvent: plotEvent, plotQueue: function () { return plotQueue.length; }, startOnboarding: startOnboarding, startCoach: startCoach, coachState: function () { return coach && { idx: coach.idx, snap: coachSnap() }; }, showBrief: showBrief, state: function () { return state; }, ctx: ctx, render: render, map: function () { return map; }, openFactbook: openFactbook, openDrawer: openDrawer, startPlot: startPlot, startPlotAdvanced: startPlotAdvanced, travel: function () { return travel; }, pickDest: pickDest, agentSheet: agentSheet, plotter: function () { return plotter; }, agentCheckin: agentCheckin, setStage: function (s) { setStage(s); renderStage(); renderRoster(); }, selectAgent: selectAgent, maybeCounter: maybeCounter, forceCounter: function (kind) { var c = curCase(), CA = window.CounterAttack; if (!c || !CA) return null; if (c.counter && c.counter.status === "open") { setStage("counter"); return c.counter; } var k = CA.KINDS; var save0 = c.counterLog; c.counterLog = kind ? [{ kind: k.filter(function (x) { return x !== kind; })[0], stopIdx: -9 }] : (c.counterLog || []); var cx = ctx(); cx.counterOdds = 1; var deps = quizDeps(); deps.pool = WF.PLACES; var r = CA.roll(c, cx, "orders", deps); if (kind && c.counterLog.length && c.counterLog[0].stopIdx === -9) c.counterLog.shift(); if (r) { save(); view.stage = "counter"; render(); } return r; }, view: function () { return view; } };
   }
   load().then(boot).then(function () { try { if (window.Tripwire) window.Tripwire.start(); } catch (e) {} }).then(hideSplash, hideSplash).catch(function (e) {

@@ -26,3 +26,28 @@
 
 ## Recommended next step
 Triage the three stale suites first (each probably a one-line test update), then queue the Pizza Parlour to Passcode Gate Transformer transition. Decide whether to tidy the Chief bubble / Sofia card overlap at 1024×600 in the same pass.
+
+---
+
+# Wave 39.1 — water smoothing, top bezel dock, Sofia's card (branch `claude/wave39-1`, from `main` at `1e3439c`)
+
+## What changed
+- **Water:** `js/map-smooth.js` gained `denoiseOpen` and `roundedOpen` (open lines, both end points pinned). `js/map-geo.js` runs lakes (closed rings), rivers and the Seaway/Great Lakes channels through them. Tuning is in `WATER` (`lake` vw 0.03 r 0.45, `river` vw 0.006 r 0.3, `channel` vw 0.004 r 0.12). Taper steps are cut from the smoothed line so they still meet end to end. Round caps and joins, scalerank widths and zoom gating are unchanged. `land.json` is untouched.
+- **Dock:** now a centred, chamfered slate bezel flush with the top edge (rim and fill are two pseudo-layers, so hover labels are not clipped), always in view. Six icons (Security kept), evenly spaced, a gentle pointer wave, one crimson `#EF4444` unread dot, no rings. A touch now presses at once (the old "first tap only reveals" is gone).
+- **Sofia:** chamfered translucent card with a teal rim, status dot top right (moved out of the portrait button), a teal waveform along the bottom edge while she speaks (`VoicePlayer.onSpeaking`; the phase comes from the clock so it does not restart when the card is rebuilt). Wink-out, 4:5 portrait and audio continuity unchanged.
+- **Chief's lines vs Sofia:** the toast is now centred in the space to the right of her card (`--sofia-r`), so there is no overlap at 1024×600 or 1280×800. City Scene clearance raised to suit the taller card.
+
+## Checks
+- Unit tests: all pass; `map-smooth.test.js` 55 assertions (12 new for open lines, lakes, rivers, channels, end-point pinning).
+- New `tests/wave39-1-e2e.js`: 47 assertions across 1280×800, 1024×600 and reduced motion (water, bezel, card, waveform, toast clearance, no console errors, no external requests other than the optional weather tick and fonts).
+- Browser sweep: everything passes except the four listed below. Earlier tests updated for the new look: `wave13` (reads the card's glass layer), `wave22` (card height bound 130), `wave26` (bezel visible at rest, icon scales, one touch presses), `wave39` (frame check).
+- Viewed by eye: old vs new Great Lakes and St. Lawrence close-ups (rivers and lakes smoother, the Seaway still runs unbroken from Lake Ontario to the sea), the bezel and Sofia's card at 1280, 1024 and reduced motion, and Sofia speaking with the Chief's toast beside her at 1024. Automated only: waveform animation names and static bars under reduced motion.
+- `sw-manifest.json`: 1814 files, 26.3 MB (budget 25 MB, test limit 27 MB).
+- Secret scan clean.
+
+## Still failing, same as before this wave
+`map-parlour`, `wave3a`, `wave19c` (see above) and `wave7` (the Quebec City card is 412 px tall and does not fit; also fails on `1e3439c`). `wave16` passed on re-run; it showed a random-quip flake once ("Uff!" is shorter than the test's 10-character check).
+
+## Notes
+- The optional weather tick (`api.open-meteo.com`) is the one runtime request that leaves the page; it fails silently offline. Say if you want it removed.
+- Not merged: this branch is pushed but `main` is unchanged.

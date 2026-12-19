@@ -104,9 +104,14 @@
   var overlays = null;
   function flatPath(a) { var d = ""; for (var i = 0; i < a.length; i += 2) { var p = project(a[i], a[i + 1]); d += (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); } return d; }
   // Rivers carry Natural Earth's scalerank (1 = biggest). Big ones are drawn as three stroke steps head -> mouth (a taper), small ones as one line.
+  // Water gets the same rounded-vector pass as the land (js/map-smooth.js). Open lines keep both end points, so a river still meets its lake or the sea.
+  var WATER = { lake: { vw: 0.03, r: 0.45 }, river: { vw: 0.006, r: 0.3 }, channel: { vw: 0.004, r: 0.12 } };
+  function projLine(flat) { var pts = [], i, p, q; for (i = 0; i < flat.length; i += 2) { p = project(flat[i], flat[i + 1]); q = pts[pts.length - 1]; if (!q || q[0] !== p[0] || q[1] !== p[1]) pts.push(p); } return pts; }
+  function lineD(pts, o) { var MS = global.MapSmooth; return MS && pts.length > 2 ? MS.roundedOpen(MS.denoiseOpen(pts, o.vw), o.r, 1) : pts.length ? "M" + pts.map(function (p) { return p[0].toFixed(1) + " " + p[1].toFixed(1); }).join("L") : ""; }
+  function lakeD(flat) { var MS = global.MapSmooth, pts = projRing(flat); return MS && pts.length >= 4 ? MS.roundedPath(MS.denoise(pts, WATER.lake.vw), WATER.lake.r, 1) : flatPath(flat) + "Z"; }
   function riverOf(x) {
-    var rank = x.s || 5, n = x.r.length / 2, o = { name: x.n, rank: rank, d: flatPath(x.r) };
-    if (rank <= 4 && n >= 12) { var a = Math.floor(n * 0.4), b = Math.floor(n * 0.75); o.parts = [flatPath(x.r.slice(0, a * 2 + 2)), flatPath(x.r.slice(a * 2, b * 2 + 2)), flatPath(x.r.slice(b * 2))]; }
+    var rank = x.s || 5, pts = projLine(x.r), n = pts.length, o = { name: x.n, rank: rank, d: lineD(pts, WATER.river) };
+    if (rank <= 4 && n >= 12) { var a = Math.floor(n * 0.4), b = Math.floor(n * 0.75); o.parts = [lineD(pts.slice(0, a + 1), WATER.river), lineD(pts.slice(a, b + 1), WATER.river), lineD(pts.slice(b), WATER.river)]; }
     return o;
   }
   function loadOverlays(base) {
@@ -119,8 +124,8 @@
         admin: a ? a.lines.map(flatPath).join("") : "",
         labels: a ? labelPriority((a.labels || []).map(function (l) { var p = project(l[2], l[3]); return { abbr: l[0], name: l[1], x: p[0], y: p[1] }; })) : [],
         rivers: v ? v.rivers.map(riverOf) : [],
-        lakes: w ? (w.lakes || []).map(function (x) { return { name: x.n, d: flatPath(x.r) + "Z" }; }) : [],
-        channels: w ? (w.channels || []).map(function (x) { return { name: x.n, w: x.w, d: flatPath(x.r) }; }) : []
+        lakes: w ? (w.lakes || []).map(function (x) { return { name: x.n, d: lakeD(x.r) }; }) : [],
+        channels: w ? (w.channels || []).map(function (x) { return { name: x.n, w: x.w, d: lineD(projLine(x.r), WATER.channel) }; }) : []
       };
       return overlays;
     });
