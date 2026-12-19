@@ -99,12 +99,12 @@ const U = "http://localhost:8135/", KEY = "midnight_agency_config_v1", CK = "mid
 
   // agent check-in with a stored agent that has the same id as a built-in agent
   ({ ctx, page, errs } = await open({ passCode: "4321", onboarded: true, stars: 3, trust: 2 }, null));
-  await page.click("text=Take a new case"); await page.waitForSelector(".cm-country"); await page.locator('.seg button:has-text("Agents")').tap(); await page.waitForSelector("[data-call]");
+  await page.click("#chiefOfferAnswer"); await page.waitForSelector(".cm-country"); await page.locator('.seg button:has-text("Agents")').tap(); await page.waitForSelector("[data-call]");
   const aids = ["mika", "priya", "amara", "kofi", "luca", "elsa", "sofia", "diego"]; ok((await page.locator("[data-call]").evaluateAll(es => es.map(e => e.getAttribute("data-call")))).every(i => aids.includes(i)), "all listed agents are known roster ids"); await ctx.close();
   const mkAgent = aid => ({ id: aid, displayName: "Zed Quill", role: "agent", voice: { pitch: 1.3, rate: 1, volume: 0.9, preferredLang: "en-US" }, dialogue: { fieldCheckIn: { text: "{agent} in {city}. Where to, {name}?", cue: "ring", choices: [{ label: "Check the market", matchKeywords: ["market"], nextNodeId: "ok", effects: { trustDelta: -1, grantClue: true, setFlag: "zed-called" } }] }, ok: { text: "On it.", choices: [] } } });
   const agent = aids.map(mkAgent);   // every agent has a stored version, so whichever one is listed is the stored one
   ({ ctx, page, errs } = await open({ passCode: "4321", onboarded: true, stars: 3, trust: 2 }, agent));
-  await page.click("text=Take a new case"); await page.waitForSelector(".cm-country"); await page.locator('.seg button:has-text("Agents")').tap(); await page.waitForSelector("[data-call]");
+  await page.click("#chiefOfferAnswer"); await page.waitForSelector(".cm-country"); await page.locator('.seg button:has-text("Agents")').tap(); await page.waitForSelector("[data-call]");
   const feed0 = await page.evaluate(() => window.__desk.state().cases.slice(-1)[0].board.length);
   await page.locator("[data-call]").first().tap(); ok(await page.locator("#callAnswer").count() === 0, "user-started calls never show Incoming call / Answer"); await page.waitForSelector("#callReplies .callreply");
   ok(/in .+\. Where to, ?(recruit|.+)\?/.test(await page.locator("#callCap").innerText()) && /Zed Quill/.test(await page.locator("#callVeil").innerText()), "agent call uses the stored agent's words and name");
@@ -115,7 +115,7 @@ const U = "http://localhost:8135/", KEY = "midnight_agency_config_v1", CK = "mid
 
   // a stored suspect with the same id as a case suspect is drawn from the record
   ({ ctx, page, errs } = await open({ passCode: "4321", onboarded: true, stars: 3, trust: 2 }, null));
-  await page.click("text=Take a new case"); await page.waitForSelector(".cm-country");
+  await page.click("#chiefOfferAnswer"); await page.waitForSelector(".cm-country");
   const sid = await page.evaluate(() => { const c = window.__desk.state().cases.slice(-1)[0]; return c.suspect && c.suspect.id; }); ok(!!sid, "case has a suspect id: " + sid);
   await page.evaluate(([ck, id]) => localStorage.setItem(ck, JSON.stringify({ version: 1, characters: [{ id: id, displayName: "Custom Culprit", role: "suspect", portrait: { slots: { head: "head-jowly", hair: "hair-curly", glasses: "glasses-dark" }, frame: "dossier" } }] })), [CK, sid]);
   await page.reload(); await page.waitForSelector(".seg button"); await page.locator('.seg button:has-text("Dossier")').tap(); await page.waitForSelector("#dossierSheet"); await page.locator("#dossierSheet [data-sus]").first().tap(); await page.waitForSelector("#suspectFile .dossier .pp, #suspectFile .dossier .sk");

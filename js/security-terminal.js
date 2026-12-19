@@ -32,7 +32,7 @@
     function run(raw) {
       var c = String(raw || "").trim().toUpperCase(); if (!c) return;
       say("> " + c);
-      if (!T || !T.getUrl()) { say("No relay saved yet. Open Grown-up setup."); return; }
+      if (!T || !T.getUrl()) { say("No relay saved yet. Open Station setup."); return; }
       if (c === "ARM" || c === "DISARM") T.setConfig({ armed: c === "ARM" }).then(function (j) { report(j, true); });
       else if (c === "STATUS") T.getConfig().then(function (j) { report(j); });
       // ack:false: the terminal only looks, so Comms still gets every alert.
@@ -41,9 +41,9 @@
     }
     form.addEventListener("submit", function (e) { e.preventDefault(); run(cmd.value); cmd.value = ""; });
     setup.addEventListener("submit", function (e) { e.preventDefault(); say(T && T.setUrl(link.value) ? "Relay saved." : "That link doesn't look right."); link.value = ""; });
-    var box = node("div", { class: "sec-term" }, [out, node("div", { class: "sec-row" }, buttons), form, node("details", {}, [node("summary", {}, ["Grown-up setup"]), setup])]);
+    var box = node("div", { class: "sec-term" }, [out, node("div", { class: "sec-row" }, buttons), form, node("details", {}, [node("summary", {}, ["Station setup"]), setup])]);
     root.appendChild(box);
-    say(T && T.getUrl() ? "HQ terminal ready." : "No relay saved yet. Open Grown-up setup.");
+    say(T && T.getUrl() ? "HQ terminal ready." : "No relay saved yet. Open Station setup.");
     return { run: run };
   }
   g.SecurityTerminal = { mount: mount };

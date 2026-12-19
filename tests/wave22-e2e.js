@@ -16,7 +16,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     await page.addInitScript(() => { window.SpeechSynthesisUtterance = function (t) { this.text = t; }; Object.defineProperty(window, "speechSynthesis", { configurable: true, value: { speak() {}, cancel() {}, getVoices() { return []; }, speaking: false, addEventListener() {} } }); });
     await page.goto("http://localhost:8154/player-dashboard.html" + qs); await page.waitForSelector(".cm-country");
     await page.evaluate(() => { MidnightAgencyConfig.writePlayer({ onboarded: true }); const l = document.getElementById("layer"); if (l) l.innerHTML = ""; });
-    await page.click("text=Take a new case"); await page.waitForTimeout(900);
+    await page.click(".empty .btn.pink, #chiefOfferAnswer"); await page.waitForTimeout(900);
     await page.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; document.querySelectorAll(".ring,#callVeil").forEach(e => e.remove()); });
     return { ctx, page };
   }

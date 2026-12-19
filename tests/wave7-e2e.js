@@ -10,7 +10,7 @@ const hit = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + 
   page.on("pageerror", e => errs.push(e.message)); page.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
   await page.route(/open-meteo/, r => r.abort()); await page.addInitScript(() => { try { localStorage.setItem("ma_desk_sound", "off"); } catch (e) {} });
   await page.goto("http://localhost:8137/player-dashboard.html?dev=1&layout=classic&speed=30"); await page.waitForSelector(".cm-country");
-  await page.evaluate(() => (MidnightAgencyConfig.writePlayer({ onboarded: true }), (() => { if (document.getElementById("obRing")) document.getElementById("layer").innerHTML = ""; })())); await page.click("text=Take a new case"); await page.waitForTimeout(250);
+  await page.evaluate(() => (MidnightAgencyConfig.writePlayer({ onboarded: true }), (() => { if (document.getElementById("obRing")) document.getElementById("layer").innerHTML = ""; })())); await page.click(".empty .btn.pink, #chiefOfferAnswer"); await page.waitForTimeout(250);
   await page.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; });
   // ---- departure board + card: no overprint, fits the map
   for (const id of ["c-ca-quebec-city", "c-us-philadelphia"]) {

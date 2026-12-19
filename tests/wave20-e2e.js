@@ -83,7 +83,7 @@ const shots = process.env.SHOTS || null;
   }
   // tablet during a real case: the route cities get landmarks (the tapped one alone is usually under its card)
   const cs = await fresh({ width: 1024, height: 600 });
-  await cs.page.click("text=Take a new case"); await cs.page.waitForSelector(".rcard"); await cs.page.waitForTimeout(500);
+  await cs.page.click(".empty .btn.pink, #chiefOfferAnswer"); await cs.page.waitForSelector(".rcard"); await cs.page.waitForTimeout(500);
   await cs.page.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; document.querySelectorAll(".ring,#callVeil").forEach(e => e.remove()); });
   const rt = await cs.page.evaluate(() => { const m = __desk.map(), r = m.fx.routeIds(); m.closeCard(); if (r[0]) m.focusPlace(r[0]); return { r: r.length, w: m.view().w, lm: document.querySelectorAll(".cm-fx-city > g > .cm-lm.route").length / 3, all: document.querySelectorAll(".cm-fx-city > g > .cm-lm").length / 3 }; });
   ok(rt.r > 0, "case route is known to the map (" + rt.r + " stops)");

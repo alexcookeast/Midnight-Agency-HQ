@@ -164,6 +164,38 @@
     }
     ask(); openLayer(el("div", { class: "sheet", id: "obGate" }, box));
   }
+  // Wave 39: with no open case the Chief rings with a new file instead of an empty "No open cases" card. Answer opens the case the usual way
+  // (briefing, voice, first lead). Later files the case straight into Case and drops the Chief's note in Comms with one unread dot.
+  // It is a normal popup: it waits for any other popup, takes the single slot and pauses the clocks.
+  function scheduleChiefOffer() {
+    if (view.chiefOffered || view.chiefOfferTimer || CLASSIC) return;
+    view.chiefOfferTimer = setTimeout(function () {
+      view.chiefOfferTimer = 0;
+      if (curCase() || view.chiefOffered) return;
+      if (popupBusy() || document.querySelector("#layer .veil")) { scheduleChiefOffer(); return; }
+      view.chiefOffered = true; chiefOfferPopup();
+    }, 900);
+  }
+  function chiefOfferPopup() {
+    var line = "A new case just came in. Do you have a minute?";
+    openLayer(el("div", { class: "sheet", id: "chiefOffer", role: "alertdialog", "aria-label": "Call from the Chief" }, [
+      el("div", { class: "cc-top" }, [el("span", { class: "cc-ico", "aria-hidden": "true" }, castFace("chief", "idle") || ico("phone", 22)), el("div", null, [el("b", null, "The Chief"), el("div", { class: "mute" }, "Incoming call")])]),
+      el("div", { class: "cc-body", id: "chiefOfferBody" }, line),
+      el("div", { style: "display:flex;gap:8px;margin-top:12px" }, [
+        el("button", { class: "btn pink big", id: "chiefOfferAnswer", style: "flex:1", on: { click: function () { closeLayer(); newCase(); } } }, "Answer"),
+        el("button", { class: "btn big", id: "chiefOfferLater", style: "flex:1", on: { click: function () { closeLayer(); fileCaseForLater(); } } }, "Later")
+      ])
+    ]));
+    chiefSpeak(line);
+    var a = $("chiefOfferAnswer"); if (a) a.focus();
+  }
+  function fileCaseForLater() {
+    if (briefingPending() || CE.activeCases(state).length >= CE.RULES.maxActiveCases) { setTimeout(function () { view.chiefOffered = false; if (!curCase()) scheduleChiefOffer(); }, 45000); return; }   // first-time players still owe the briefing: the Chief calls again in a minute
+    var created = CE.createCase(state, ctx(), {});
+    view.caseId = created.id; view.tab = "board"; view.selected = null; noteRecent(created.route);
+    // createCase already files the Chief's "New case file" email in Comms, unread: that is the one dot
+    save(); render();
+  }
   function newCase() {
     if (briefingPending()) { if (obRing) { closeLayer(); obRing = null; } briefingGate(); return; }
     if (CE.activeCases(state).length >= CE.RULES.maxActiveCases) { toast("Three open cases is plenty. Solve one first!"); return; }
@@ -397,6 +429,7 @@
       A ? row("Ambience & effects volume", slider("volAmb", "ambience", "Ambience and effects volume")) : null,
       el("h2", { class: "set-h" }, "Display"),
       CV ? toggle("setMotion", "Motion effects (recon pan, scanlines)", function () { return CV.motionOn(); }, function () { CV.setMotion(!CV.motionOn()); }) : null,
+      window.MapFx && window.MapFx.setClouds ? toggle("setClouds", "Drifting clouds over the map", function () { return window.MapFx.cloudsOn(); }, function () { window.MapFx.setClouds(!window.MapFx.cloudsOn()); if (mapFx) mapFx.rebuild(); }) : null,
       el("h2", { class: "set-h" }, "Alerts"),
       toggle("setIntruder", "Full-screen warning when the HQ tripwire spots something", intruderOn, function () { writeIntruder(!intruderOn()); }),
       el("h2", { class: "set-h" }, "Story updates"),
@@ -1256,14 +1289,16 @@
     var active = CE.activeCases(state);
     if (!c || c.status === "solved") { view.caseId = active.length ? active[0].id : null; c = curCase(); }
     var dk1 = document.querySelector(".desk"); if (dk1) dk1.classList.toggle("no-case", !c);
+    if (c) view.chiefOffered = false;
     var feed = $("feed"), side = $("side"); feed.innerHTML = ""; side.innerHTML = "";
     if (!c) {
-      feed.appendChild(el("div", { class: "empty" }, [
+      if (CLASSIC) feed.appendChild(el("div", { class: "empty" }, [          // the classic layout keeps its plain card; the HQ layout gets the Chief's call instead
         el("div", { class: "big" }, ico("badge", 56, "empty-ico")), el("h2", { style: "font-size:22px" }, "No open cases"),
         el("div", { class: "mute", style: "margin-bottom:12px" }, "Something sneaky is always going on somewhere. Ready?"),
         el("button", { class: "btn pink", on: { click: newCase } }, "Take a new case")
       ]));
       side.appendChild(renderSide(null));
+      scheduleChiefOffer();
     } else {
       feed.appendChild(renderLeft(c)); side.appendChild(renderSide(c));
       // an agent who has just landed pulls the stage to their City Scene (once per arrival), where the three orders live

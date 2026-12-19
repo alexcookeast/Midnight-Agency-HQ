@@ -10,7 +10,7 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   const photoReqs = []; page.on("request", r => { if (/assets\/(treasures|cities)\/[^/]+\.(jpe?g|png|webp)$/.test(r.url())) photoReqs.push(r.url()); });
   await page.route(/open-meteo|googleapis/, r => r.abort()); await page.addInitScript(() => { try { localStorage.setItem("ma_desk_sound", "off"); } catch (e) {} });
   await page.goto("http://localhost:8139/player-dashboard.html?dev=1&layout=classic&speed=30"); await page.waitForSelector(".cm-country");
-  await page.evaluate(() => (MidnightAgencyConfig.writePlayer({ onboarded: true }), (() => { if (document.getElementById("obRing")) document.getElementById("layer").innerHTML = ""; })())); await page.click("text=Take a new case"); await page.waitForSelector("#nextBar");
+  await page.evaluate(() => (MidnightAgencyConfig.writePlayer({ onboarded: true }), (() => { if (document.getElementById("obRing")) document.getElementById("layer").innerHTML = ""; })())); await page.click(".empty .btn.pink, #chiefOfferAnswer"); await page.waitForSelector("#nextBar");
   // ---- 2. the opening brief and "What next?" give the same first step (agent and place)
   const briefTxt = await page.evaluate(() => document.querySelector(".card.brief").innerText), nextTxt = await page.locator("#nextBar .nx-s").innerText();
   const who = /Send (.+?) to (.+?)\./.exec(nextTxt); ok(who, "What next? names an agent and a city: " + nextTxt);

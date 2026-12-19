@@ -11,7 +11,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     await page.route(/open-meteo|googleapis/, r => r.abort()); await page.addInitScript(() => sessionStorage.setItem("midnight_agency_gate_v1", "dev"));
     const clear = () => page.evaluate(() => { document.getElementById("layer").innerHTML = ""; document.querySelectorAll(".ring,#callVeil").forEach(e => e.remove()); });
     await page.goto("http://localhost:8156/player-dashboard.html?speed=30&counter=0"); await page.waitForSelector(".cm-country");
-    await page.evaluate(() => MidnightAgencyConfig.writePlayer({ onboarded: true })); await clear(); await page.click("text=Take a new case"); await page.waitForTimeout(1500); await clear(); await page.mouse.move(vp.width / 2, vp.height / 2); await page.waitForTimeout(600);
+    await page.evaluate(() => MidnightAgencyConfig.writePlayer({ onboarded: true })); await clear(); await page.click(".empty .btn.pink, #chiefOfferAnswer"); await page.waitForTimeout(1500); await clear(); await page.mouse.move(vp.width / 2, vp.height / 2); await page.waitForTimeout(600);
     const lv = () => page.locator("#dock .btn").evaluateAll(a => a.map(x => Number(x.style.getPropertyValue("--lv"))));
     const op = () => page.locator("#dock .btn").evaluateAll(a => a.map(x => Number(getComputedStyle(x).opacity)));
     const map = await page.locator("#map").boundingBox(); ok(map.x <= 1 && map.y <= 1 && map.width >= vp.width - 2 && map.height >= vp.height - 2, tag + "the map fills the screen");

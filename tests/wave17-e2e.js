@@ -19,7 +19,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     await page.evaluate(() => { (MidnightAgencyConfig.writePlayer({ onboarded: true }), (() => { if (document.getElementById("obRing")) document.getElementById("layer").innerHTML = ""; })()); AgentRoster.luckyBreakChance = () => 0;
       window.__static = 0; const sb = CommsAudio.staticBurst; CommsAudio.staticBurst = function () { window.__static++; return sb.apply(this, arguments); };
       const ss = Ambience.setSpeaking; Ambience.setSpeaking = function (v) { window.__duck.push(!!v); return ss.apply(this, arguments); }; });
-    await page.click("text=Take a new case"); await page.waitForSelector(".rcard");
+    await page.click(".empty .btn.pink, #chiefOfferAnswer"); await page.waitForSelector(".rcard");
     await page.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; document.querySelectorAll(".ring,#callVeil").forEach(e => e.remove()); }); await page.waitForTimeout(1200);
     return { ctx, page };
   }

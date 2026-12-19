@@ -29,8 +29,8 @@
   function settingsFor(tier, reduced) {
     var still = !!reduced;
     if (tier === "off") return { tier: "off", crt: false, lens: false, scanlines: false, scanBar: false, clouds: 0, cloudsMove: false, boats: false, planes: false, cityArt: "none" };
-    if (tier === "desk") return { tier: "desk", crt: true, lens: true, scanlines: true, scanBar: !still, clouds: 18, cloudsMove: !still, boats: !still, planes: !still, cityArt: "zoom" };
-    return { tier: "tablet", crt: false, lens: false, scanlines: false, scanBar: false, clouds: 7, cloudsMove: false, boats: false, planes: false, cityArt: "active" };
+    if (tier === "desk") return { tier: "desk", crt: true, lens: true, scanlines: true, scanBar: !still, clouds: 8, cloudsMove: !still, boats: !still, planes: !still, cityArt: "zoom" };
+    return { tier: "tablet", crt: false, lens: false, scanlines: false, scanBar: false, clouds: 4, cloudsMove: false, boats: false, planes: false, cityArt: "active" };
   }
 
   // ---- zoom gates (pure). viewW = map units across the screen (720 = whole world, 260 = a continent, 130 = a region).
@@ -174,7 +174,11 @@
     return CLOUDS.slice(0, n).map(function (c) { return { id: c.id, lat: c.lat, lon: moving ? wrapLon(c.lon0 + windAt(c.lat) * nowMs / 1000) : c.lon0, w: c.w, h: c.h, puffs: c.puffs }; });
   }
   // Clouds thin out as you zoom in, so the city you are looking at never sits under a white blob.
-  function cloudOpacity(viewW) { var w = Number(viewW); if (w >= 420) return 0.16; if (w <= 60) return 0.05; return 0.05 + (w - 60) / 360 * 0.11; }
+  // Bubbly map: the land is light parchment now, so clouds are fewer (8 on the desk, 4 on the tablet) and fainter, and the player can switch them off (Settings, Display).
+  var CLOUDS_KEY = "ma_clouds";
+  function cloudsOn() { try { return global.localStorage.getItem(CLOUDS_KEY) !== "off"; } catch (e) { return true; } }
+  function setClouds(on) { try { global.localStorage.setItem(CLOUDS_KEY, on ? "on" : "off"); } catch (e) {} return cloudsOn(); }
+  function cloudOpacity(viewW) { var w = Number(viewW); if (w >= 420) return 0.08; if (w <= 60) return 0.03; return 0.03 + (w - 60) / 360 * 0.05; }
 
   // ---- airliners on long-haul routes (desk only, continent zoom and closer): a tiny plane and a short contrail
   var PLANE_MAX_VIEW_W = 260;
@@ -224,6 +228,7 @@
     function build() {
       var tier = tierFor(global.innerWidth, global.innerHeight, readOverride());
       var set = settingsFor(tier, reducedMotion());
+      if (!cloudsOn()) { set.clouds = 0; set.cloudsMove = false; }
       cur = set;
       host.setAttribute("data-fx-tier", set.tier);
       host.classList.toggle("cm-fx-still", !set.cloudsMove);
@@ -508,7 +513,7 @@
     badgeBuildings: badgeBuildings, sizeTier: sizeTier, BADGE_R: BADGE_R,
     tierFor: tierFor, settingsFor: settingsFor, boatsVisible: boatsVisible, cityArtVisible: cityArtVisible, cityArtIds: cityArtIds,
     lanePoint: lanePoint, isWater: isWater, boatsAt: boatsAt, attach: attach,
-    CLOUDS: CLOUDS, windAt: windAt, cloudsAt: cloudsAt, cloudOpacity: cloudOpacity, wrapLon: wrapLon,
+    cloudsOn: cloudsOn, setClouds: setClouds, CLOUDS: CLOUDS, windAt: windAt, cloudsAt: cloudsAt, cloudOpacity: cloudOpacity, wrapLon: wrapLon,
     ROUTES: ROUTES, PLANE_MAX_VIEW_W: PLANE_MAX_VIEW_W, planesVisible: planesVisible, planesAt: planesAt
   };
 })(typeof window !== "undefined" ? window : globalThis);

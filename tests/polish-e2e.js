@@ -30,7 +30,7 @@ const U = "http://localhost:8137/", KEY = "midnight_agency_config_v1";
   // ---------- 2. desk at 1024x600: the brief is not repeated
   let { ctx, page, errs } = await mk({ width: 1024, height: 600 });
   await page.goto(U + "midnight-agency-passcode.html"); await page.evaluate(k => localStorage.setItem(k, JSON.stringify({ player: { passCode: "4321", onboarded: true, stars: 3, trust: 3 } })), KEY);
-  await page.goto(U + "player-dashboard.html?dev=1&layout=classic&speed=30"); await page.waitForSelector(".seg button"); await page.click("text=Take a new case"); await page.waitForSelector(".cm-country");
+  await page.goto(U + "player-dashboard.html?dev=1&layout=classic&speed=30"); await page.waitForSelector(".seg button"); await page.click(".empty .btn.pink, #chiefOfferAnswer"); await page.waitForSelector(".cm-country");
   await page.waitForFunction(() => document.querySelectorAll(".cm-city").length >= 250, null, { timeout: 8000 }); ok(true, "map cities still load (the Factbook links table is loaded alongside them)");
   const pop = await page.evaluate(() => { const v = document.querySelector(".veil .sheet, .sheet"); return v ? v.innerText : ""; });
   const sideBrief = await page.evaluate(() => [...document.querySelectorAll(".card.brief")].map(e => e.innerText));

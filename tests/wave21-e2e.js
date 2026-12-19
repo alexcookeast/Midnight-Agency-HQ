@@ -68,7 +68,7 @@ const EMO = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{2604}\u{260E}\u{2614}\u{2615}\u{269
     ok(!gone, tag + "Corroborating Clues & Syndicate Rings notes are gone");
     await clear(page);
     // new case: ONE case-file email
-    await page.click("text=Take a new case"); await page.waitForSelector(".rcard"); await clear(page); await page.waitForTimeout(600);
+    await page.click(".empty .btn.pink, #chiefOfferAnswer"); await page.waitForSelector(".rcard"); await clear(page); await page.waitForTimeout(600);
     const cm = await page.evaluate(() => { const c = __desk.state().cases[0]; return { n: c.comms.length, subj: c.comms.map(m => m.subject), inside: c.board.filter(x => x.type === "scene").every(x => c.comms[0].body.indexOf(x.text) !== -1), unread: CaseEngine.unreadCounts(__desk.state()).all, title: c.title, num: c.number }; });
     ok(cm.n === 1 && cm.subj[0] === "New case file" && cm.inside && cm.unread === 1, tag + "one 'New case file' email carries the scene details (" + cm.n + " comm)");
     const bar = await page.evaluate(() => { const bar = document.querySelector(".bar"); return { text: bar.innerText, caseBtn: !!document.getElementById("caseBtn"), labs: !!document.getElementById("labsBtn") }; });
