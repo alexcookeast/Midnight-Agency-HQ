@@ -28,7 +28,7 @@ const URL0 = "http://localhost:8190/player-dashboard.html";
     const d = await page.evaluate(() => { const dock = document.getElementById("dock"), r = dock.getBoundingClientRect(), bs = [...dock.querySelectorAll(".btn")].map(x => x.getBoundingClientRect()), cs = getComputedStyle, gaps = bs.slice(1).map((x, i) => Math.round(x.left - bs[i].left));
       const nd = [...dock.querySelectorAll(".ndot")]; return { top: r.top, mid: r.left + r.width / 2, w: innerWidth, n: bs.length, gaps, h: r.height, wid: r.width, rimBg: cs(dock, "::before").backgroundColor, fillBg: cs(dock, "::after").backgroundColor, clip: cs(dock, "::after").clipPath, dots: nd.length, dotBg: nd[0] && cs(nd[0]).backgroundColor, tray: cs(dock).backgroundColor, btnMin: Math.min.apply(null, bs.map(x => Math.min(x.width, x.height))) }; });
     ok(d.top === 0 && Math.abs(d.mid - d.w / 2) < 1.5 && d.h <= 64 && d.wid < d.w * 0.6, tag + "the bezel is centred and flush with the top edge: " + JSON.stringify([d.top, d.h, d.wid]));
-    ok(/polygon/.test(d.clip) && d.fillBg === "rgb(15, 23, 42)" && d.rimBg === "rgb(45, 212, 191)", tag + "chamfered slate fill with a teal rim");
+    ok(/polygon/.test(d.clip) && d.fillBg === "rgba(18, 25, 42, 0.88)" && d.rimBg === "rgb(45, 212, 191)", tag + "chamfered slate fill with a teal rim");
     ok(d.n === 6 && new Set(d.gaps).size === 1 && d.btnMin >= 44, tag + "six icons, evenly spaced (" + d.gaps + "), tap targets " + d.btnMin + "px");
     ok(d.dots === 1 && d.dotBg === "rgb(239, 68, 68)", tag + "one crimson unread dot");
     // ---- Sofia's card: chamfer, status dot top right, waveform only while she speaks

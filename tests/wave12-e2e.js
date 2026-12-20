@@ -48,7 +48,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
         ok(wd.shift >= 1 && wd.shift <= 5 && wd.len >= 4 && wd.len <= 5, tag + "kid-friendly round: " + wd.len + " letters, " + wd.shift + " steps");
       }
       const st = await page.evaluate(() => { const k = __desk.state().cases[0].counter; return { kind: k.kind, status: document.querySelector('.rcard').getAttribute("data-status") }; });
-      ok(st.status === "alert" && /DECODE THIS/.test(await page.locator(".rcard").first().innerText()) || st.kind === "decoy", tag + "partner card shows the alert status");
+      ok(st.status === "alert" && /DECODE THIS/i.test(await page.getAttribute("#sofiaDock", "aria-label")) || st.kind === "decoy", tag + "partner card shows the alert status");
       // clock fairness: parked while the card is open
       await killRing(page);
       const r0 = await page.evaluate(() => __desk.state().cases[0].crime.remainingMs); await page.waitForTimeout(3000);

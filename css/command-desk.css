@@ -927,10 +927,10 @@ body.hq .bar .tabs:empty { display:none; }
 body.hq #dock { --bz-c:20px; position:fixed; top:0; left:50%; transform:translateX(-50%); z-index:32; display:flex; justify-content:center; align-items:center; gap:6px; height:60px; padding:0 calc(var(--bz-c) + 22px); isolation:isolate; }
 body.hq #dock::before, body.hq #dock::after { content:""; position:absolute; z-index:-1; pointer-events:none; clip-path:polygon(0 0, 100% 0, calc(100% - var(--bz-c)) 100%, var(--bz-c) 100%); }
 body.hq #dock::before { inset:0; background:#2DD4BF; opacity:.5; }
-body.hq #dock::after { inset:0 1.5px 1.5px; background:#0F172A; -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); box-shadow:inset 0 -14px 18px -16px rgba(45,212,191,.22); }
-/* the button keeps its full tap target; only the icon inside it swells a little */
-body.hq #dock .btn, body.hq #dock .btn:hover, body.hq #dock .btn:active { --ease:.2s cubic-bezier(.22,.8,.3,1); position:relative; width:56px; height:56px; min-width:56px; padding:0; overflow:visible; background:transparent; border:0; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; color:#F4EFE2; opacity:calc(.8 + var(--lv, 0) * .2); transition:opacity var(--ease); }
-body.hq #dock .btn > :first-child { display:inline-flex; margin:0; transform:translateY(calc(var(--lv, 0) * 2px)) scale(calc(1 + var(--lv, 0) * .22)); transition:transform var(--ease), color var(--ease), filter var(--ease); }
+body.hq #dock::after { inset:0 1.5px 1.5px; background:var(--glass, rgba(18,25,42,.88)); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); box-shadow:inset 0 -14px 18px -16px rgba(45,212,191,.22); }
+/* Wave 41: the button and its icon keep one fixed size. Hover only changes colour, glow, opacity and a 1px lift (no scaling and no ring, so nothing shifts); under reduced motion even the lift is gone. */
+body.hq #dock .btn, body.hq #dock .btn:hover, body.hq #dock .btn:active { --ease:.2s cubic-bezier(.22,.8,.3,1); box-sizing:border-box; position:relative; width:56px; height:56px; min-width:56px; padding:0; overflow:visible; background:transparent; border:0; border-radius:14px; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; color:#F4EFE2; opacity:calc(.8 + var(--lv, 0) * .2); transition:opacity var(--ease); }
+body.hq #dock .btn > :first-child { display:inline-flex; margin:0; transform:translateY(calc(var(--lv, 0) * 1px)); transition:transform var(--ease), color var(--ease), filter var(--ease); }
 body.hq #dock .btn:hover > :first-child, body.hq #dock .btn:focus-visible > :first-child { color:#2DD4BF; filter:drop-shadow(0 0 6px rgba(45,212,191,.55)); }
 body.hq #dock .btn:focus-visible { outline:2px solid #2DD4BF; outline-offset:-4px; border-radius:10px; }
 body.hq #dock.snap .btn, body.hq #dock.snap .btn > :first-child { transition:none; }
@@ -940,19 +940,19 @@ body.hq #dock .btn .ndot, body.hq #dock .btn .dot { position:absolute; top:6px; 
 /* one calm crimson dot for anything unread (the count itself lives in Comms) */
 body.hq #dock .btn .ndot { top:8px; right:8px; min-width:10px; width:10px; height:10px; padding:0; border-radius:50%; background:#EF4444; color:transparent; font-size:0; line-height:0; box-shadow:0 0 0 2px #0F172A; overflow:hidden; }
 /* Sofia window, bottom left */
-body.hq #sofiaWin { position:fixed; left:24px; bottom:24px; z-index:21; width:330px; }
+body.hq #sofiaWin { position:fixed; left:24px; bottom:24px; z-index:21; width:208px; }
 body.hq #sofiaWin[hidden] { display:none; }
 /* Sofia winks out while she travels: the panel squashes like a screen switching off, then it is gone. The comms channel (her voice) is untouched. */
 body.hq #sofiaWin.sofia-wink { transform-origin:0 100%; pointer-events:none; animation:sofiaWink .4s cubic-bezier(.5,0,.75,.4) forwards; }
 @keyframes sofiaWink { 0% { opacity:1; transform:scale(1,1); } 55% { opacity:1; transform:scale(1,.05); } 100% { opacity:0; transform:scale(0,.05); } }
 @media (prefers-reduced-motion:reduce) { body.hq #sofiaWin.sofia-wink { animation:none; } }
 body.hq #roster { display:block; padding:0; overflow:visible; border:0; background:none; box-shadow:none; }
-body.hq #roster .rcard.hqsofia { --ch:16px; position:relative; isolation:isolate; display:flex; flex-direction:row; align-items:center; gap:10px; width:100%; height:122px; min-height:122px; overflow:visible; padding:8px 26px 24px 12px; border:0; border-radius:0; background:none; box-shadow:none; color:#F4EFE2; cursor:default; transform:none; animation:none; filter:drop-shadow(0 10px 22px rgba(0,0,0,.42)); }
+body.hq #roster .rcard.hqsofia { --ch:16px; position:relative; isolation:isolate; display:flex; flex-direction:column; align-items:center; gap:7px; width:100%; height:auto; min-height:0; overflow:visible; padding:12px 12px 24px; border:0; border-radius:0; background:none; box-shadow:none; color:#F4EFE2; cursor:default; transform:none; animation:none; filter:drop-shadow(0 10px 22px rgba(0,0,0,.42)); }
 /* Wave 39.1: a chamfered, translucent card with a teal rim (two pseudo-layers: rim, then glass), a status dot top right and a waveform along the bottom edge */
 body.hq #roster .rcard.hqsofia::before, body.hq #roster .rcard.hqsofia::after { content:""; position:absolute; z-index:-1; pointer-events:none; clip-path:polygon(0 0, calc(100% - var(--ch)) 0, 100% var(--ch), 100% 100%, var(--ch) 100%, 0 calc(100% - var(--ch))); }
 body.hq #roster .rcard.hqsofia::before { inset:0; background:var(--iso-teal); }
 body.hq #roster .rcard.hqsofia::after { inset:2px; background:var(--glass); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); }
-body.hq #roster .hqsofia .sofia-live { position:absolute; top:12px; right:24px; bottom:auto; left:auto; width:9px; height:9px; z-index:1; }
+body.hq #roster .hqsofia .sofia-live { position:absolute; top:14px; right:26px; bottom:auto; left:auto; width:9px; height:9px; z-index:1; }
 body.hq #roster .hqsofia .sofia-wave { position:absolute; left:22px; right:26px; bottom:7px; height:13px; display:flex; align-items:flex-end; gap:3px; opacity:0; pointer-events:none; }
 body.hq #roster .hqsofia .sofia-wave i { flex:1; max-width:5px; min-height:2px; height:100%; border-radius:2px; background:var(--iso-teal); transform-origin:50% 100%; transform:scaleY(.25); }
 body.hq #sofiaWin.sofia-speaking .sofia-wave { opacity:.9; }
@@ -960,24 +960,21 @@ body.hq #sofiaWin.sofia-speaking .sofia-wave i { animation:sofiaWave .9s ease-in
 @keyframes sofiaWave { 0%, 100% { transform:scaleY(.2); } 50% { transform:scaleY(1); } }
 @media (prefers-reduced-motion:reduce) { body.hq #sofiaWin.sofia-speaking .sofia-wave i { animation:none; } body.hq #sofiaWin.sofia-speaking .sofia-wave i:nth-child(odd) { transform:scaleY(.7); } body.hq #sofiaWin.sofia-speaking .sofia-wave i:nth-child(even) { transform:scaleY(.4); } }
 /* Sofia's window is the left anchor; the Chief's lines (toast) are centred in the space to her right, never over her */
-body.hq { --sofia-r:370px; } @media (max-width:1100px) { body.hq { --sofia-r:326px; } }
+body.hq { --sofia-r:252px; } @media (max-width:1100px) { body.hq { --sofia-r:226px; } }
 body.hq .toast { left:calc(var(--sofia-r) + (100vw - var(--sofia-r)) / 2); max-width:calc(100vw - var(--sofia-r) - 36px); }
 body.hq #roster .rcard.r-alert { border-color:#EF4444; } body.hq #roster .rcard.hqsofia.r-alert::before { background:#EF4444; }
-body.hq #roster .hqsofia .sofia-port { position:static; flex:none; width:68px; aspect-ratio:4 / 5; height:auto; padding:0; border:2px solid #2DD4BF; border-radius:16px; background:#F4EFE2; cursor:pointer; }
+body.hq #roster .hqsofia .sofia-port { position:static; flex:none; width:86px; aspect-ratio:4 / 5; height:auto; padding:0; border:2px solid #2DD4BF; border-radius:16px; background:#F4EFE2; cursor:pointer; }
 body.hq #roster.comms-degraded .hqsofia .sofia-port { z-index:2; }
 body.hq #roster .hqsofia .sofia-port > :first-child { border-radius:13px; overflow:hidden; width:100%; height:100%; }
-body.hq #roster .hqsofia .sofia-txt { flex:1; min-width:0; min-height:85px; display:flex; flex-direction:column; justify-content:center; gap:3px; padding:0 4px; border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; }
-body.hq #roster .hqsofia .sofia-say { -webkit-line-clamp:3; white-space:normal; }
-body.hq #roster .hqsofia .r-banter { position:static; padding:3px 8px; border-radius:8px; font-size:12.5px; }
-body.hq #roster .hqsofia .r-comms { position:static; align-self:flex-start; padding:1px 7px; border-radius:6px; }
-body.hq #roster.comms-degraded .hqsofia .sofia-say { font-size:13px; line-height:1.3; }
+body.hq #roster .hqsofia .sofia-txt { flex:none; width:100%; min-width:0; min-height:44px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:2px 4px; border:0; background:none; color:inherit; font:inherit; text-align:center; cursor:pointer; }
+body.hq #roster .hqsofia .sofia-who { font-size:12.5px; font-weight:700; text-transform:none; letter-spacing:0; line-height:1.25; color:#F4EFE2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+body.hq #roster .hqsofia .sofia-loc { font-size:12px; line-height:1.25; color:#2DD4BF; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+body.hq #roster .hqsofia .r-comms { position:absolute; top:12px; left:14px; right:auto; z-index:3; display:none; padding:2px; line-height:0; text-align:left; background:none; color:#F59E0B; animation:none; }
+body.hq #roster.comms-degraded .hqsofia .r-comms { display:block; }
 body.hq #roster .hqsofia .r-badge { position:static; display:inline; padding:0; background:none; border:0; color:inherit; font:inherit; box-shadow:none; }
 /* drawn chevrons instead of arrow characters */
 .chev::after { content:""; display:inline-block; width:9px; height:9px; border:solid currentColor; border-width:0 0 3px 3px; }
 .chev.l::after { transform:rotate(45deg); margin-left:4px; } .chev.r::after { transform:rotate(-135deg); margin-right:4px; }
-.sofia-say.sofia-dots { display:flex; gap:5px; height:18px; align-items:center; }
-.sofia-dots i { width:7px; height:7px; border-radius:50%; background:#2DD4BF; animation:sofiaPulse 1s ease-in-out infinite; }
-.sofia-dots i:nth-child(2) { animation-delay:.18s; } .sofia-dots i:nth-child(3) { animation-delay:.36s; }
 @keyframes popIn { from { opacity:0; transform:translateX(-8px); } }
 /* panels that used to sit under the top bar */
 body.hq .ring { top:96px; left:24px; }
@@ -987,13 +984,14 @@ body.hq .desk.no-case { grid-template-rows:minmax(0,1fr); grid-template-areas:"m
 body.hq .desk.no-case .area-feed { position:absolute; z-index:8; left:50%; bottom:56px; transform:translateX(-50%); width:min(440px,90%); background:var(--glass); border:1px solid rgba(45,212,191,.32); border-radius:18px; }
 /* frosted glass */
 body.hq .sheet, body.hq .drawer, body.hq .card, body.hq .cm-card, body.hq .passpop, body.hq .ring, body.hq .toast, body.hq .coach { background:var(--glass); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); }
-@media (max-width:1100px) { body.hq #sofiaWin { width:290px; left:20px; bottom:20px; } body.hq #roster .hqsofia .sofia-port { width:54px; } body.hq #hqTele { font-size:10px; } }
-@media (prefers-reduced-motion:reduce) { body.hq #dock .btn, body.hq #dock .btn::before, body.hq #dock .btn > :first-child { transition:none; } .sofia-dots i { animation:none; } }
+@media (max-width:1100px) { body.hq #sofiaWin { width:184px; left:20px; bottom:20px; } body.hq #roster .hqsofia .sofia-port { width:70px; } body.hq #roster .hqsofia .sofia-who { font-size:12px; } body.hq #hqTele { font-size:10px; } }
+@media (prefers-reduced-motion:reduce) { body.hq #dock .btn, body.hq #dock .btn::before, body.hq #dock .btn > :first-child { transition:none; } body.hq #dock .btn > :first-child { transform:none; } .sofia-dots i { animation:none; } }
 .sofia-bust { display:block; width:100%; height:100%; background:#F4EFE2; } .sofia-bust svg { display:block; width:112%; height:112%; margin:-2% 0 0 -6%; }
 /* City Scene / counter-attack: the panel above stops short of Sofia's window */
 body.hq.sofia-compact #sofiaWin { z-index:33; bottom:18px; }
-body.hq .desk.on-scene .cityscene { bottom:152px; }
-body.hq .desk.on-counter .cityscene { top:calc((100% - 136px) / 2); max-height:calc(100% - 152px); }
+body.hq .desk.on-scene .cityscene { bottom:226px; }
+body.hq .desk.on-counter .cityscene { top:calc((100% - 210px) / 2); max-height:calc(100% - 226px); }
+@media (max-width:1100px) { body.hq .desk.on-scene .cityscene { bottom:206px; } body.hq .desk.on-counter .cityscene { top:calc((100% - 190px) / 2); max-height:calc(100% - 206px); } }
 /* Comms: a frosted pop-up floating over the map, clear of the dock */
 #commsScrim { display:none; }
 body.hq #commsScrim { display:block; position:fixed; inset:0; z-index:29; background:rgba(5,9,18,.45); }
@@ -1078,3 +1076,8 @@ body.pins-paused .lm-render .wn-fx * { animation-play-state:running; }
 .cm-bld-layer { transition:opacity .25s ease, visibility 0s linear 0s; }
 .cm-bld-off { opacity:0; visibility:hidden; transition:opacity .25s ease, visibility 0s linear .25s; }
 @media (prefers-reduced-motion:reduce) { .cm-bld-layer, .cm-bld-off { transition:none; } }
+
+/* Wave 41: transient subtitle while Sofia speaks. Absolutely placed above the card, so the portrait frame never grows or moves; decoration only (never takes a tap). */
+body.hq .sofia-sub { position:absolute; left:0; bottom:calc(100% + 10px); width:max-content; max-width:min(340px, calc(100vw - 48px)); padding:9px 14px; border:1px solid rgba(45,212,191,.4); border-radius:14px; background:var(--glass); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); color:#F4EFE2; font-size:14px; line-height:1.35; pointer-events:none; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; overflow:hidden; animation:popIn .2s ease-out both; }
+body.hq .sofia-sub[hidden] { display:none; }
+@media (prefers-reduced-motion:reduce) { body.hq .sofia-sub { animation:none; } }

@@ -436,6 +436,7 @@
       el("h2", { class: "set-h" }, "Display"),
       CV ? toggle("setMotion", "Motion effects (recon pan, scanlines)", function () { return CV.motionOn(); }, function () { CV.setMotion(!CV.motionOn()); }) : null,
       window.MapFx && window.MapFx.setClouds ? toggle("setClouds", "Drifting clouds over the map", function () { return window.MapFx.cloudsOn(); }, function () { window.MapFx.setClouds(!window.MapFx.cloudsOn()); if (mapFx) mapFx.rebuild(); }) : null,
+      toggle("setSubtitles", "Subtitles while Sofia speaks", subtitlesOn, function () { writeSubtitles(!subtitlesOn()); }),
       el("h2", { class: "set-h" }, "Alerts"),
       toggle("setIntruder", "Full-screen warning when the HQ tripwire spots something", intruderOn, function () { writeIntruder(!intruderOn()); }),
       el("h2", { class: "set-h" }, "Story updates"),
@@ -1451,14 +1452,6 @@
     document.body.classList.toggle("sofia-compact", !!c && (view.stage === "scene" || view.stage === "counter"));
     if (win.hidden) return;
     var st = agentStatus(c, PARTNER_ID), latest = c.board && c.board.length ? c.board[c.board.length - 1] : null, first = d.name.split(" ")[0];
-    var bn = view.banter && view.banter[PARTNER_ID] && a.status === "onScene" && view.banter[PARTNER_ID].placeId === a.stationPlaceId && Date.now() - view.banter[PARTNER_ID].at < BANTER_MS ? view.banter[PARTNER_ID] : null;
-    // a new line arrives as an animated "..." first, then the words
-    var lineKey = c.id + ":" + (c.board || []).length;
-    if (view.sofiaLine !== lineKey) { if (view.sofiaLine) { view.sofiaTypingUntil = Date.now() + 1100; setTimeout(renderRoster, 1150); } view.sofiaLine = lineKey; }
-    var typing = !reducedMotion() && Date.now() < (view.sofiaTypingUntil || 0);
-    var say = bn ? el("span", { class: "sofia-say r-banter", "data-kind": bn.kind, title: bn.text }, "“" + bn.text + "”")
-      : typing ? el("span", { class: "sofia-say sofia-dots", "aria-label": "Sofia is typing" }, [el("i"), el("i"), el("i")])
-      : el("span", { class: "sofia-say" }, latest ? sofiaText(latest) : "On open comms.");
     function talk() {
       sfx("click");
       if (st.key === "alert" || st.key === "waiting") selectAgent(PARTNER_ID);
@@ -1466,16 +1459,29 @@
       else openDrawer();
     }
     var sel = view.stage === "scene" && view.sceneAgent === PARTNER_ID;
+    // Wave 41: portrait first. No dialogue sits on the card at rest; the footer is two quiet lines (name and role, then where she is).
+    // Her words show only as a transient subtitle while she speaks, and only if Settings > Subtitles is on (see sofiaSubtitle).
+    var loc = a.stationPlaceId ? cityName(a.stationPlaceId) : "HQ";
     box.appendChild(el("div", { class: "rcard hqsofia r-" + st.key + (sel ? " on" : ""), "data-rid": PARTNER_ID, "data-status": st.key }, [
       el("button", { class: "sofia-port", type: "button", "aria-label": "Visit " + first, on: { click: function () { selectAgent(PARTNER_ID); } } }, [sofiaFace(sofiaMood(c, latest)) || d.badge]),
       el("i", { class: "sofia-live", "aria-hidden": "true" }),
+      el("span", { class: "r-comms", title: "Voice link is fuzzy: speaking over a backup channel", "aria-label": "Voice link is fuzzy" }, [ico("radio", 16)]),
       sofiaWaveNode(),
       el("button", { id: "sofiaDock", class: "sofia-txt", type: "button", "aria-label": "Talk with " + first + ", " + st.text.toLowerCase(), on: { click: talk } }, [
-        el("span", { class: "sofia-who" }, [first + " · ", el("span", { class: "r-badge" }, a.status === "traveling" ? el("span", { "data-reta": PARTNER_ID }, st.text) : st.text)]),
-        el("span", { class: "r-comms", "aria-hidden": "true", title: "Voice link is fuzzy: speaking over a backup channel" }, [ico("radio", 16), " COMMS DEGRADED"]),
-        say
+        el("span", { class: "sofia-who" }, (d.name || "Sofia Reyes") + " - Field Agent"),
+        el("span", { class: "sofia-loc", "data-loc": PARTNER_ID }, loc)
       ])
     ]));
+  }
+  // Subtitles (Settings > Display). Off by default. The bubble is a sibling of the card, positioned above it, so showing or hiding it never moves the portrait frame.
+  function subtitlesOn() { try { return localStorage.getItem("ma_subtitles") === "on"; } catch (e) { return false; } }
+  function writeSubtitles(v) { try { localStorage.setItem("ma_subtitles", v ? "on" : "off"); } catch (e) {} if (!v) sofiaSubtitle(false); }
+  function sofiaSubtitle(on) {
+    var w = $("sofiaWin"); if (!w) return;
+    var sub = $("sofiaSub");
+    if (!sub) { sub = el("div", { id: "sofiaSub", class: "sofia-sub", "aria-hidden": "true" }); sub.hidden = true; w.appendChild(sub); }
+    var cur = on && subtitlesOn() && window.VoicePlayer && window.VoicePlayer.current ? window.VoicePlayer.current() : null;
+    if (cur && cur.speaking && cur.role === "sofia" && cur.text) { sub.textContent = cur.text; sub.hidden = false; } else { sub.hidden = true; sub.textContent = ""; }
   }
   function renderLeft(c) {
     var na = nextAction(c), latest = c.board.length ? c.board[c.board.length - 1] : null;
@@ -2453,7 +2459,7 @@
     document.addEventListener("visibilitychange", function () { if (!document.hidden) runTick(false); });
     window.addEventListener("storage", function (e) { if (e.key === MA.STORAGE_KEY) renderBar(); });
     if (window.VoicePlayer) window.VoicePlayer.onDegraded(function (on) { var r = $("roster"); if (r) r.classList.toggle("comms-degraded", !!on); });
-    if (window.VoicePlayer && window.VoicePlayer.onSpeaking) window.VoicePlayer.onSpeaking(function (on) { var w = $("sofiaWin"); if (w) w.classList.toggle("sofia-speaking", !!on); });
+    if (window.VoicePlayer && window.VoicePlayer.onSpeaking) window.VoicePlayer.onSpeaking(function (on) { var w = $("sofiaWin"); if (w) w.classList.toggle("sofia-speaking", !!on); sofiaSubtitle(!!on); });
   window.__desk = { mapFx: function () { return mapFx; }, roster: function () { return (roster && roster.crimeRings) || {}; }, popupBusy: popupBusy, openSide: function (t) { view.tab = t || "board"; view.sideOpen = true; if (view.stage === "scene" || view.stage === "counter") view.stage = "map"; render(); }, closeSide: function () { view.sideOpen = false; render(); }, newCase: newCase, plotEvent: plotEvent, plotQueue: function () { return plotQueue.length; }, startOnboarding: startOnboarding, startCoach: startCoach, coachState: function () { return coach && { idx: coach.idx, snap: coachSnap() }; }, showBrief: showBrief, state: function () { return state; }, ctx: ctx, render: render, map: function () { return map; }, openFactbook: openFactbook, openDrawer: openDrawer, startPlot: startPlot, startPlotAdvanced: startPlotAdvanced, travel: function () { return travel; }, pickDest: pickDest, agentSheet: agentSheet, plotter: function () { return plotter; }, agentCheckin: agentCheckin, setStage: function (s) { setStage(s); renderStage(); renderRoster(); }, selectAgent: selectAgent, maybeCounter: maybeCounter, forceCounter: function (kind) { var c = curCase(), CA = window.CounterAttack; if (!c || !CA) return null; if (c.counter && c.counter.status === "open") { setStage("counter"); return c.counter; } var k = CA.KINDS; var save0 = c.counterLog; c.counterLog = kind ? [{ kind: k.filter(function (x) { return x !== kind; })[0], stopIdx: -9 }] : (c.counterLog || []); var cx = ctx(); cx.counterOdds = 1; var deps = quizDeps(); deps.pool = WF.PLACES; var r = CA.roll(c, cx, "orders", deps); if (kind && c.counterLog.length && c.counterLog[0].stopIdx === -9) c.counterLog.shift(); if (r) { save(); view.stage = "counter"; render(); } return r; }, view: function () { return view; } };
   }
   load().then(boot).then(function () { try { if (window.Tripwire) window.Tripwire.start(); } catch (e) {} }).then(hideSplash, hideSplash).catch(function (e) {

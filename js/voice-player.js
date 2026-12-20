@@ -61,7 +61,7 @@
     if (!opts || !opts.text) return 0;
     cancel(); var t = token, lang = opts.lang || "en", profile = global.VoiceCast ? global.VoiceCast.profileFor(opts.role || "sofia", lang, opts.suspectId) : { role: opts.role, speech: {}, native: true };
     var bakedText = profile.role === "suspect" && !profile.native && opts.altText ? opts.altText : opts.text, bakedLang = profile.role === "suspect" && !profile.native ? "en" : lang;
-    var k = clipKey(opts.role || "sofia", bakedLang, bakedText), file = INDEX && INDEX[k]; last.key = k; last.text = opts.text;
+    var k = clipKey(opts.role || "sofia", bakedLang, bakedText), file = INDEX && INDEX[k]; last.key = k; last.text = opts.text; last.role = opts.role || "sofia";
     if (!file) { speechFallback(t, opts, profile, "no-clip"); return t; }
     try {
       var a = new global.Audio(BASE + (typeof file === "string" ? file : file.file)); cur = a; last.source = "clip"; a.volume = 1;
@@ -73,7 +73,7 @@
     } catch (e) { duck(false); speechFallback(t, opts, profile, "exception"); }
     return t;
   }
-  global.VoicePlayer = { say: say, cancel: cancel, clipKey: clipKey, setIndex: setIndex, loadIndex: loadIndex, degraded: function () { return degraded; }, speaking: function () { return speaking; }, onSpeaking: function (f) { spkListeners.push(f); }, onDegraded: function (f) { listeners.push(f); }, state: function () { return { source: last.source, key: last.key, text: last.text, why: last.why, degraded: degraded, playing: !!cur, indexed: INDEX ? Object.keys(INDEX).length : 0 }; }, BASE: BASE };
+  global.VoicePlayer = { say: say, cancel: cancel, clipKey: clipKey, setIndex: setIndex, loadIndex: loadIndex, degraded: function () { return degraded; }, speaking: function () { return speaking; }, current: function () { return { speaking: speaking, role: last.role || null, text: speaking ? last.text : null }; }, onSpeaking: function (f) { spkListeners.push(f); }, onDegraded: function (f) { listeners.push(f); }, state: function () { return { source: last.source, key: last.key, text: last.text, why: last.why, degraded: degraded, playing: !!cur, indexed: INDEX ? Object.keys(INDEX).length : 0 }; }, BASE: BASE };
   if (typeof module !== "undefined" && module.exports) module.exports = global.VoicePlayer;
   if (typeof window !== "undefined" && typeof document !== "undefined") loadIndex();
 })(typeof window !== "undefined" ? window : globalThis);

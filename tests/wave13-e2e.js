@@ -43,7 +43,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
       // ================= pin: badge + radial ring on the crime-scene city
       const p0 = await pin(page); ok(p0 && p0.state === "hot" && p0.placeId === p0.route0 && p0.dur >= 180000, tag + "a new case opens a hot alert pin on the crime scene with a generous ring (" + Math.round(p0.dur / 1000) + "s)");
       const r0 = await ringOffset(page); ok(r0 && r0.frac > 0.97 && r0.off >= 0 && r0.off < 5 && r0.dash > 100, tag + "the SVG ring starts full (dasharray " + r0.dash.toFixed(0) + ", offset " + r0.off + ")");
-      const lbl = await page.locator(".rcard").first().innerText(); ok(/TAP THE ALERT PIN/i.test(lbl), tag + "Sofia's card points at the pin: " + lbl.split("\n")[0]);
+      const lbl = await page.locator(".rcard").first().innerText(), al = await page.getAttribute("#sofiaDock", "aria-label"); ok(/TAP THE ALERT PIN/i.test(al) && /^Sofia Reyes - Field Agent/.test(lbl), tag + "Sofia's card points at the pin (Wave 41: her button's label, no status text on the card): " + al);
       // ring shrinks over time
       await page.evaluate(() => { const c = __desk.state().cases[0], p = c.pins[0]; p.durationMs = 20000; p.elapsedMs = 0; p.lastAt = Date.now(); }); await page.waitForTimeout(3200);
       const r1 = await ringOffset(page); ok(r1.frac < 0.95 && r1.frac > 0.5 && r1.off > 5, tag + "the ring shrinks as time passes (frac " + r1.frac + ", offset " + r1.off.toFixed(1) + ")");
@@ -113,7 +113,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
       await setup(true, true); await page.waitForSelector("#spottedCard", { timeout: 6000 });
       ok(/Suspect spotted/i.test(await page.locator("#spottedCard").innerText()) && /warrant matches/i.test(await page.locator("#spottedCard").innerText()), tag + "Sofia alerts: suspect spotted, your warrant matches, ready to move in?");
       const sp = await page.evaluate(() => __spoken.slice()); ok(sp.some(t => /Suspect spotted/.test(t)), tag + "Sofia says it out loud: " + JSON.stringify(sp).slice(0, 200));
-      ok(/SUSPECT SPOTTED/.test(await page.locator(".rcard").first().innerText()), tag + "her roster card shows the crimson SUSPECT SPOTTED! status");
+      ok(/SUSPECT SPOTTED/i.test(await page.getAttribute("#sofiaDock", "aria-label")) && await page.evaluate(() => document.querySelector(".rcard").classList.contains("r-alert")), tag + "her card shows the crimson rim and SUSPECT SPOTTED! in her button label (Wave 41: no status text on the card)");
       const mb = await page.locator("#moveInBtn").boundingBox(); ok(mb.height >= 44 && mb.width >= 100, tag + "Move In is finger-sized");
       ok(await page.locator("#interceptBtn").count() === 0, tag + "there is no permanent INTERCEPT SUSPECT button");
       await page.click("#moveInBtn"); await page.waitForSelector("#finaleCard");

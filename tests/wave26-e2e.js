@@ -18,14 +18,14 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     ok((await page.locator("#dock .btn").evaluateAll(a => a.map(x => x.id))).join() === "caseBtn,commsBtn,factbookBtn,labsBtn,securityBtn,settingsBtn", tag + "dock order");
     ok((await op()).every(v => Math.abs(v - 0.8) < 0.01), tag + "the bezel is in view at rest, icons calm: " + await op());
     const bz = await page.evaluate(() => { const d = document.getElementById("dock"), r = d.getBoundingClientRect(), a = getComputedStyle(d, "::after"); return { top: r.top, mid: r.left + r.width / 2, w: innerWidth, clip: a.clipPath, bg: a.backgroundColor, h: r.height }; });
-    ok(bz.top === 0 && Math.abs(bz.mid - bz.w / 2) < 1.5 && /polygon/.test(bz.clip) && bz.bg === "rgb(15, 23, 42)" && bz.h <= 64, tag + "the bezel is centred, flush with the top edge, chamfered slate: " + JSON.stringify(bz));
+    ok(bz.top === 0 && Math.abs(bz.mid - bz.w / 2) < 1.5 && /polygon/.test(bz.clip) && bz.bg === "rgba(18, 25, 42, 0.88)" && bz.h <= 64, tag + "the bezel is centred, flush with the top edge, chamfered slate: " + JSON.stringify(bz));
     for (const el of await page.locator("#dock .btn").all()) { const bx = await el.boundingBox(); ok(bx.width >= 56 && bx.height >= 56, tag + "full tap target even when hidden"); }
     const centre = async i => { const bx = await page.locator("#dock .btn").nth(i).boundingBox(); await page.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2); await page.waitForTimeout(250); };
     await centre(5); ok((await lv()).join() === "0,0,0,0.25,0.5,1", tag + "falloff from the end: " + await lv());
     await centre(1); ok((await lv()).join() === "0.5,1,0.5,0.25,0,0", tag + "falloff around an inner icon: " + await lv());
     await page.waitForTimeout(700);
     const wd = await page.locator("#dock .btn").evaluateAll(a => a.map(x => Number((new DOMMatrixReadOnly(getComputedStyle(x.firstElementChild).transform).a).toFixed(3))));          // the icon's scale (glyphs differ in size, so compare scales)
-    ok(wd[1] > wd[0] && wd[0] > wd[3] && wd[3] >= wd[4], tag + "the icons swell in a wave: " + wd);
+    ok(wd.every(v => v === 1), tag + "Wave 41: the icons no longer shrink or grow on hover (scale stays 1): " + wd);
     await page.mouse.move(vp.width / 2, vp.height / 2); await page.waitForTimeout(1800); ok((await op()).every(v => Math.abs(v - 0.8) < 0.01), tag + "the icons settle again: " + await op() + ' | ' + await page.evaluate(() => document.getElementById('dock').className + ' ' + document.activeElement.id));
     await page.locator("#dock .btn").nth(1).tap(); await page.waitForSelector(".drawer.open"); ok(true, tag + "one touch presses (the bezel is always in view)"); await page.waitForTimeout(400);
     const dr = await page.locator("#drawer").boundingBox(), st = await page.locator("#settingsBtn").boundingBox(); ok(dr.y >= st.y + st.height - 4 && dr.x > 40 && dr.x + dr.width < vp.width - 40 && Math.abs(dr.x + dr.width / 2 - vp.width / 2) < 2 && dr.y + dr.height <= vp.height - 20, tag + "Comms is a centred pop-up below the dock");
