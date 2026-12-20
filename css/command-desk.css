@@ -95,7 +95,7 @@ h1, h2 { margin:0 0 6px; } h2 { font-size:17px; } h1 { font-size:22px; }
 .cm-lbl { font:700 8px "Trebuchet MS",system-ui,sans-serif; fill:#fff; paint-order:stroke; stroke:#0B1220; stroke-width:2.6px; pointer-events:none; }
 .cm-onroute .cm-dot { fill:var(--pink); } .cm-chosen .cm-dot { fill:var(--mint); } .cm-hqdot { fill:var(--mint); stroke:#0B1220; stroke-width:1.2; } .cm-hqlbl { fill:var(--mint); }
 .cm-agent-bg { fill:#0B1220; stroke:var(--mint); stroke-width:1.6; } .cm-agent.cm-traveling .cm-agent-bg { stroke:var(--gold); } .cm-agent.cm-onScene .cm-agent-bg { stroke:var(--pink); }
-.cm-agent-ico { font-size:11px; pointer-events:none; } .cm-eta { font:800 7px system-ui,sans-serif; fill:var(--gold); paint-order:stroke; stroke:#0B1220; stroke-width:2.4px; pointer-events:none; }
+.cm-agent-ico { font-size:8px; font-weight:800; fill:#F4EFE2; pointer-events:none; } .cm-eta { font:800 7px system-ui,sans-serif; fill:var(--gold); paint-order:stroke; stroke:#0B1220; stroke-width:2.4px; pointer-events:none; }
 .cm-track { fill:none; stroke:var(--iso-teal); stroke-width:1.6; stroke-dasharray:3 3; stroke-linecap:round; opacity:.6; vector-effect:non-scaling-stroke; pointer-events:none; }
 .cm-track.now { opacity:1; } .cm-track.done { opacity:.25; } .cm-track.fly { stroke-dasharray:6 4; }
 /* vehicle rigs on a travelling agent: parchment bodies with a thick ink outline, teal accents while the leg is live */
@@ -1073,3 +1073,8 @@ body.pins-paused .lm-render .wn-fx * { animation-play-state:running; }
 /* the pulse glows the icon itself: no ring or circle is ever drawn around a dock icon */
 @media (prefers-reduced-motion:no-preference) { #commsBtn.comms-pulse > :first-child { animation:commsPulse 1.2s ease-out 3; } }
 @keyframes commsPulse { 0% { filter:drop-shadow(0 0 0 rgba(45,212,191,.9)) drop-shadow(0 0 2px rgba(45,212,191,.9)); } 100% { filter:drop-shadow(0 0 7px rgba(45,212,191,0)) drop-shadow(0 0 0 rgba(45,212,191,0)); } }
+
+/* Wave 40: the building layer is shown only at max zoom; it fades with the zoom, not with every frame, and not at all under reduced motion */
+.cm-bld-layer { transition:opacity .25s ease, visibility 0s linear 0s; }
+.cm-bld-off { opacity:0; visibility:hidden; transition:opacity .25s ease, visibility 0s linear .25s; }
+@media (prefers-reduced-motion:reduce) { .cm-bld-layer, .cm-bld-off { transition:none; } }

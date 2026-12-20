@@ -14,7 +14,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; }; const shots = process.en
     page.on("request", r => { if (!/^(http:\/\/localhost:8160|data:|blob:)/.test(r.url()) && !/open-meteo|googleapis|gstatic/.test(r.url())) outside.push(r.url()); });
     await page.route(/open-meteo|googleapis/, r => r.abort());
     await page.addInitScript(() => { Object.defineProperty(window, "speechSynthesis", { configurable: true, value: { speak() {}, cancel() {}, getVoices() { return []; }, speaking: false, addEventListener() {} } }); window.SpeechSynthesisUtterance = function (t) { this.text = t; }; });
-    await page.goto("http://localhost:8160/player-dashboard.html?dev=1&speed=30&counter=0"); await page.waitForSelector(".cm-country");
+    await page.goto("http://localhost:8160/player-dashboard.html?landmarks=1&dev=1&speed=30&counter=0"); await page.waitForSelector(".cm-country");
     await page.evaluate(() => { MidnightAgencyConfig.writePlayer({ onboarded: true }); const l = document.getElementById("layer"); if (l) l.innerHTML = ""; document.querySelectorAll(".ring,#callVeil").forEach(e => e.remove()); });
     await page.evaluate(() => { __desk.setStage("map"); __desk.render(); }); await page.waitForFunction(() => window.IsoLive && IsoLive.ready(), null, { timeout: 8000 });
     ok(await page.evaluate(() => document.querySelectorAll(".cm-fx-city .cm-lm").length) === 0, tag + "no city art at world zoom");
@@ -50,7 +50,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; }; const shots = process.en
   }
   // standalone landmarks, desk only
   { const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: "block" }); const page = await ctx.newPage(); page.on("pageerror", e => errs.push("solo: " + e.message));
-    await page.route(/open-meteo|googleapis/, r => r.abort()); await page.goto("http://localhost:8160/player-dashboard.html?dev=1&speed=30&counter=0"); await page.waitForSelector(".cm-country");
+    await page.route(/open-meteo|googleapis/, r => r.abort()); await page.goto("http://localhost:8160/player-dashboard.html?landmarks=1&dev=1&speed=30&counter=0"); await page.waitForSelector(".cm-country");
     await page.evaluate(() => { MidnightAgencyConfig.writePlayer({ onboarded: true }); const l = document.getElementById("layer"); if (l) l.innerHTML = ""; document.querySelectorAll(".ring,#callVeil").forEach(e => e.remove()); __desk.setStage("map"); __desk.render(); });
     await page.waitForFunction(() => window.IsoLive && IsoLive.ready(), null, { timeout: 8000 });
     const s = await page.evaluate(async () => { const a = IsoLive.standalones(); const t = a.find(x => /stonehenge/i.test(x.id)) || a[0]; __desk.map().focusRegion(t.lat, t.lon, 20); await new Promise(r => setTimeout(r, 1200)); return { n: a.length, drawn: document.querySelectorAll('.cm-fx-city > g > g[id^="cm-iso-"]').length }; });

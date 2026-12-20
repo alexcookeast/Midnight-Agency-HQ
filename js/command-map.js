@@ -67,6 +67,11 @@
     });
     svg.addEventListener("wheel", function (e) { e.preventDefault(); var p = toSvg(e); zoomBy(e.deltaY < 0 ? 0.8 : 1.25, p[0], p[1]); }, { passive: false });
 
+    // Wave 40: the map's pixel size only changes when the window or its box is resized, never on a zoom or pan. Reading it with getBoundingClientRect() on every tick forced a full layout of
+    // the whole map each time (about 85% of a zoom tick), so the size is cached and refreshed by a ResizeObserver. Taps and screen-position lookups still read the live rect (they need it exact, the instant a panel opens or closes).
+    var boxCache = null;
+    function svgBox() { return boxCache || svg.getBoundingClientRect(); }
+    (function watchBox() { function drop() { boxCache = null; } try { if (global.ResizeObserver) new global.ResizeObserver(function () { var r = svg.getBoundingClientRect(); boxCache = r.width ? { width: r.width, height: r.height } : null; }).observe(svg); } catch (e) {} global.addEventListener("resize", drop); })();
     function toSvg(e) {
       var r = svg.getBoundingClientRect(), sc = Math.min(r.width / view.w, r.height / view.h);
       // preserveAspectRatio meet: the view is centred inside the box
@@ -100,7 +105,7 @@
       var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       if (!drag.moved && Math.hypot(dx, dy) < 8) return;
       drag.moved = true;
-      var r = svg.getBoundingClientRect(), sc = Math.min(r.width / view.w, r.height / view.h);
+      var r = svgBox(), sc = Math.min(r.width / view.w, r.height / view.h);
       setView({ x: drag.vx - dx / sc, y: drag.vy - dy / sc, w: view.w, h: view.h });
     });
     function up(e) {
@@ -251,6 +256,10 @@
       scalePins();
       markRoute();
     }
+    // Wave 40: an agent that is parked in a city (on scene, waiting, or just landed) is a small token beside that city's pin (to its right, level with the dot), so the standard pin, its ring and its label
+    // always stay visible and tappable. Only a travelling agent sits on its own spot, out on the route.
+    var AGENT_OFF = " translate(16 4)";
+    function agentTf(tf, m) { return m.parked ? tf + AGENT_OFF : tf; }
     function scalePins() {
       var kk = Math.max(0.05, k());                                   // markers keep one on-screen size as you zoom (so they stay tappable and tidy)
       var tf = "scale(" + kk.toFixed(3) + ")";
@@ -262,7 +271,7 @@
         if (c.isl) { c.halos.forEach(function (h) { h.setAttribute("r", (6 * fi).toFixed(2)); }); c.dots.forEach(function (d) { d.el.setAttribute("r", (d.r * fd).toFixed(2)); }); }
       });
       Object.keys(plotNodes).forEach(function (id) { plotNodes[id].inners.forEach(function (n) { n.setAttribute("transform", tf); }); });
-      Object.keys(markers).forEach(function (id) { markers[id].inners.forEach(function (n) { n.setAttribute("transform", tf); }); });
+      Object.keys(markers).forEach(function (id) { var m = markers[id]; m.inners.forEach(function (n) { n.setAttribute("transform", agentTf(tf, m)); }); });
       Object.keys(alertMarkers).forEach(function (id) { alertMarkers[id].inners.forEach(function (n) { n.setAttribute("transform", tf); }); });
       gPings.setAttribute("data-k", kk.toFixed(2));
     }
@@ -376,7 +385,7 @@
       placeTzLabels();
     }
     function placeTzLabels() {
-      var kk = Math.max(0.05, k()), r = svg.getBoundingClientRect(), sc = Math.min(r.width / view.w, r.height / view.h) || 1, gap = Math.max(0, (r.height - view.h * sc) / 2) / sc, y = view.y - gap + 7 * kk;   // sit on the visible top edge even when the map is letterboxed
+      var kk = Math.max(0.05, k()), r = svgBox(), sc = Math.min(r.width / view.w, r.height / view.h) || 1, gap = Math.max(0, (r.height - view.h * sc) / 2) / sc, y = view.y - gap + 7 * kk;   // sit on the visible top edge even when the map is letterboxed
       tzLabels.forEach(function (l) { l.g.setAttribute("transform", "translate(" + l.x.toFixed(1) + " " + (y + l.row * 15 * kk).toFixed(1) + ") scale(" + kk.toFixed(3) + ")"); });
     }
     function tickTz() { if (!tzOn) return; var m = Math.floor(Date.now() / 60000); if (m === tzMinute) return; tzMinute = m; tzLabels.forEach(function (l) { l.clock.textContent = tzClock(l.min); }); }
@@ -449,11 +458,11 @@
         var xy = G.project(a.lon, a.lat);
         var m = markers[a.id];
         if (!m) {
-          m = markers[a.id] = { gs: [], inners: [], icos: [], etas: [], modes: [] };
+          m = markers[a.id] = { gs: [], inners: [], icos: [], etas: [], modes: [], hits: [], parked: null };
           gAgents.copies.forEach(function (copy) {
             var g = s("g", { "class": "cm-agent", "data-agent": a.id }, copy), inner = s("g", {}, g);
-            s("circle", { r: 16, "class": "cm-hit" }, inner);
-            s("circle", { r: 9, "class": "cm-agent-bg" }, inner);
+            m.hits.push(s("circle", { r: 16, "class": "cm-hit" }, inner));
+            s("circle", { r: 6, "class": "cm-agent-bg" }, inner);
             var tx = s("text", { y: 4, "text-anchor": "middle", "class": "cm-agent-ico" }, inner);
             var md = s("g", { "class": "cm-rig", transform: "translate(0 -20) scale(1.35)" }, inner); s("g", { "class": "cm-rig-in" }, md); m.modes.push(md);
             var eta = s("text", { y: -12, "text-anchor": "middle", "class": "cm-eta" }, inner);
@@ -462,6 +471,7 @@
           });
         }
         m.icos.forEach(function (n) { n.textContent = badgeOf(a); });
+        var parked = a.status !== "traveling"; if (m.parked !== parked) { m.parked = parked; var tfNow = "scale(" + Math.max(0.05, k()).toFixed(3) + ")"; m.inners.forEach(function (n) { n.setAttribute("transform", agentTf(tfNow, m)); }); m.hits.forEach(function (h) { h.setAttribute("r", parked ? 8 : 16); }); }
         var leg = a.status === "traveling" && a.__legs ? a.__legs[a.legIndex] : null, rig = rigFor(leg), hd = leg ? legHeading(leg, xy) : null;
         m.modes.forEach(function (g) {
           var ing = g.firstChild; g.setAttribute("class", "cm-rig" + (rig ? " on cm-rig-" + rig : "")); g.setAttribute("data-rig", rig);
@@ -611,7 +621,7 @@
         zoomK: function () { return k(); },
         unitsPerPx: function () {
           // Wave 38: never 1.0 before the first layout (that drew every building about five times too big for a frame, then shrank them): fall back to the host or window size
-          var r = svg.getBoundingClientRect(), W = r.width || host.clientWidth || global.innerWidth || 1280, H = r.height || host.clientHeight || global.innerHeight || 800;
+          var r = svgBox(), W = r.width || host.clientWidth || global.innerWidth || 1280, H = r.height || host.clientHeight || global.innerHeight || 800;
           return Math.max(view.w / W, view.h / H);
         },
         selectedPlace: function () { return state.selectedPlace; },

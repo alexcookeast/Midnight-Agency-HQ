@@ -16,7 +16,7 @@ const EMO = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{2604}\u{260E}\u{2614}\u{2615}\u{269
     await page.route(/open-meteo|googleapis/, r => r.abort());
     await page.addInitScript(() => { window.SpeechSynthesisUtterance = function (t) { this.text = t; };
       Object.defineProperty(window, "speechSynthesis", { configurable: true, value: { speak() {}, cancel() {}, getVoices() { return []; }, speaking: false, addEventListener() {} } }); });
-    await page.goto("http://localhost:8153/player-dashboard.html?dev=1&speed=30&counter=0"); await page.waitForSelector(".cm-country");
+    await page.goto("http://localhost:8153/player-dashboard.html?landmarks=1&dev=1&speed=30&counter=0"); await page.waitForSelector(".cm-country");
     if (!o.keepOnboarding) await page.evaluate(() => { (MidnightAgencyConfig.writePlayer({ onboarded: true }), (() => { if (document.getElementById("obRing")) document.getElementById("layer").innerHTML = ""; })()); const l = document.getElementById("layer"); if (l) l.innerHTML = ""; document.querySelectorAll(".ring,#callVeil").forEach(e => e.remove()); });
     return { ctx, page };
   }

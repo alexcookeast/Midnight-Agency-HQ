@@ -12,7 +12,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     page.on("pageerror", e => errs.push(tag + e.message)); page.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errs.push(tag + m.text()); });
     page.on("request", r => { if (!/^(http:\/\/localhost:8173|data:|blob:)/.test(r.url()) && !/open-meteo|googleapis|gstatic/.test(r.url())) outside.push(r.url()); });
     await page.route(/open-meteo|googleapis/, r => r.abort());
-    await page.goto("http://localhost:8173/player-dashboard.html?dev=1&speed=30&counter=0"); await page.waitForSelector(".cm-country");
+    await page.goto("http://localhost:8173/player-dashboard.html?landmarks=1&dev=1&speed=30&counter=0"); await page.waitForSelector(".cm-country");
     // first render: the art scale is never the "no layout yet" fallback of 1 unit per pixel
     const upx0 = await page.evaluate(() => __desk.map().fx.unitsPerPx()); ok(upx0 > 0 && upx0 < 0.6, tag + "first-render scale is sane (" + upx0.toFixed(3) + " units/px)");
     await page.evaluate(() => { MidnightAgencyConfig.writePlayer({ onboarded: true }); const l = document.getElementById("layer"); if (l) l.innerHTML = ""; document.querySelectorAll(".ring,#callVeil").forEach(e => e.remove()); });

@@ -386,7 +386,44 @@
       return ok;
     }
     function inView(xy, v, margin) { return fx.offsets.some(function (o) { var x = xy[0] + o; return x >= v.x - margin && x <= v.x + v.w + margin; }) && xy[1] >= v.y - margin && xy[1] <= v.y + v.h + margin; }
+    // ---- Wave 40: landmarks, monuments and natural wonders are shelved (LANDMARKS_ON, or ?landmarks=1 to bring the old path back for the lab). What stays is the city's own buildings:
+    // laid out ONCE per city from fixed anchors (a pure function of the city id, at the top detail step), drawn at ONE fixed scale in map units, and shown only at max zoom.
+    // Zooming never re-lays-out, re-scales or re-draws them; it only shows or hides the layer. No monument sprite or wonder file is loaded in this mode.
+    var LANDMARKS_ON = (function () { try { return new URLSearchParams(global.location.search).get("landmarks") === "1"; } catch (e) { return false; } })();
+    var BLD_VIEW_W = 30, BLD_REF_W = 24, BLD_CAP = 16, BLD_KEEP = 48, BLD_PER_CALL = 4;     // shown at or below 30 map units across (the map stops at 22)
+    var bld = { groups: {}, proj: null, sc: 0, pxw: 0, shown: false, key: "", builds: 0 };
+    function bldRows() { if (!bld.proj) bld.proj = IL.rows().map(function (r) { return { id: r.id, xy: G.project(r.lo, r.la) }; }); return bld.proj; }
+    function bldSetShown(on) { if (bld.shown === on) return; bld.shown = on; fx.city.copies.forEach(function (c) { c.classList.add("cm-bld-layer"); c.classList.toggle("cm-bld-off", !on); }); if (!on) { bld.key = ""; if (fx.setArtBoxes) fx.setArtBoxes([]); } }
+    // the one scale: what the old per-zoom art measured at 24 units across on THIS screen (so buildings are the size they always were at max zoom); only a window resize refreshes it
+    function bldScale(v) { var pxw = v.w / fx.unitsPerPx(); if (!bld.sc || Math.abs(pxw - bld.pxw) / bld.pxw > 0.05) { bld.pxw = pxw; bld.sc = (BLD_REF_W / pxw) * IL.unitScale(cur.tier, BLD_REF_W); return true; } return false; }
+    function bldPlace(gr) { var sc = bld.sc; gr.g.setAttribute("transform", "translate(" + (gr.xy[0] + gr.nd[0]).toFixed(3) + " " + (gr.xy[1] + gr.nd[1]).toFixed(3) + ") scale(" + sc.toFixed(6) + ")"); }
+    function bldBuild(row) {
+      var xy = row.xy, sc = bld.sc, G2 = global.MapGeo, nd = landNudge(xy, 100 * sc, 110 * sc, sc), tx = xy[0] + nd[0], ty = xy[1] + nd[1], memo = {};
+      var land = G2 && G2.isLand ? function (sx, sy) { var mk = Math.round(sx / 3) + "," + Math.round(sy / 3); if (mk in memo) return memo[mk]; var u = G2.unproject(tx + sx * sc, ty + (sy - IL.LIFT) * sc); return (memo[mk] = !!G2.isLand(u.lon, u.lat)); } : null;
+      var scn = IL.buildings({ cityId: row.id, narrow: cur.tier !== "desk", land: land }); if (!scn) return null;
+      var gid = "cm-bld-" + row.id, g = s("g", { id: gid, "class": "cm-lm cm-iso" }, fx.city.copies[0]), res = IL.paint(g, scn, s, 0, 0); if (!res) { g.remove(); return null; }
+      var gr = { id: row.id, gid: gid, g: g, xy: xy, nd: nd, uses: [], box: null }; bldPlace(gr);
+      fx.city.copies.forEach(function (copy, ci) { if (ci) gr.uses.push(s("use", { href: "#" + gid, "class": "cm-lm cm-iso" }, copy)); });
+      if (res.box) gr.box = { x: res.box.x0, y: res.box.y0, w: res.box.x1 - res.box.x0, h: res.box.y1 - res.box.y0 };          // from the scene itself: asking the DOM for a box would force a layout per city
+      bld.builds += 1; return (bld.groups[row.id] = gr);
+    }
+    function bldDrop(id) { var gr = bld.groups[id]; if (!gr) return; gr.g.remove(); gr.uses.forEach(function (u) { u.remove(); }); delete bld.groups[id]; }
+    function drawBuildings() {
+      if (!cur || !IL || cur.cityArt === "none" || !IL.ready() || !G) { bldSetShown(false); return; }
+      var v = map.view(); if (v.w > BLD_VIEW_W) { bldSetShown(false); return; }
+      if (bldScale(v)) Object.keys(bld.groups).forEach(function (id) { bldPlace(bld.groups[id]); bld.key = ""; });
+      var cx = v.x + v.w / 2, cy = v.y + v.h / 2, vis = bldRows().filter(function (r) { return inView(r.xy, v, v.w * 0.12); })
+        .map(function (r) { return { r: r, d: Math.hypot(r.xy[0] - cx, r.xy[1] - cy) }; }).sort(function (a, b) { return a.d - b.d || (a.r.id < b.r.id ? -1 : 1); }).slice(0, cur.tier === "desk" ? BLD_CAP : Math.ceil(BLD_CAP / 2)).map(function (e) { return e.r; });
+      var made = 0; vis.forEach(function (r) { var gr = bld.groups[r.id]; if (gr && gr.g.parentNode !== fx.city.copies[0]) { delete bld.groups[r.id]; gr = null; } if (!gr && made < BLD_PER_CALL) { if (bldBuild(r)) made += 1; } });
+      var ids = Object.keys(bld.groups); if (ids.length > BLD_KEEP) { var inV = {}; vis.forEach(function (r) { inV[r.id] = 1; }); ids.filter(function (id) { return !inV[id]; }).sort(function (a, b) { var A = bld.groups[a].xy, B = bld.groups[b].xy; return Math.hypot(B[0] - cx, B[1] - cy) - Math.hypot(A[0] - cx, A[1] - cy); }).slice(0, ids.length - BLD_KEEP).forEach(bldDrop); }
+      bldSetShown(true);
+      var key = vis.map(function (r) { return r.id + (bld.groups[r.id] ? "+" : "-"); }).join(",") + "|" + bld.sc.toFixed(5); if (key === bld.key) return; bld.key = key;
+      var boxes = []; vis.forEach(function (r) { var gr = bld.groups[r.id]; if (gr && gr.box) { var sc = bld.sc, tx = gr.xy[0] + gr.nd[0], ty = gr.xy[1] + gr.nd[1]; boxes.push({ id: gr.gid, x0: tx + gr.box.x * sc, y0: ty + gr.box.y * sc, x1: tx + (gr.box.x + gr.box.w) * sc, y1: ty + (gr.box.y + gr.box.h) * sc }); } });
+      artBoxes = boxes; hitList = []; if (fx.setArtBoxes) fx.setArtBoxes(boxes.slice());
+    }
+    fx.bldStats = function () { return { on: LANDMARKS_ON, shown: bld.shown, groups: Object.keys(bld.groups).length, builds: bld.builds, scale: bld.sc }; };
     function drawCityArt() {
+      if (!LANDMARKS_ON) { drawBuildings(); return; }
       if (!cur || !CH || !CH.landmarkPath || !WF) return;
       var route = fx.routeIds(), sel = fx.selectedPlace(), v = map.view(), iso = !!(IL && IL.ready());
       var flagSet = iso ? IL.flagCities() : {}, flagIds = iso && v.w <= CITY_ART_FLAG_VIEW_W ? fx.pinIds().filter(function (id) { var fp = WF.findPlace(id), fc = fp && IL.cityIdFor(fp, IL.rows(), IL.data()); return fc && flagSet[fc]; }) : [];
@@ -480,11 +517,11 @@
       var p = fx.mapPoint(e), id = p ? landmarkAt(p.x, p.y) : null; fx.onHover(id, e);
     });
     if (IL) {
-      IL.onSprite(function () { spriteTick += 1; artKey = ""; drawCityArt(); });
+      if (LANDMARKS_ON) IL.onSprite(function () { spriteTick += 1; artKey = ""; drawCityArt(); });
       var loadIso = function () { IL.load(global.MapCities && global.MapCities.rows()).then(function (ok) { if (ok) { artKey = ""; drawCityArt(); } }); };
       loadIso(); if (global.MapCities && !global.MapCities.rows().length) setTimeout(loadIso, 1500);
     }
-    if (WN) WN.load().then(function (ok) { if (ok) { artKey = ""; drawCityArt(); } });
+    if (WN && LANDMARKS_ON) WN.load().then(function (ok) { if (ok) { artKey = ""; drawCityArt(); } });
 
     // Only the desk tier animates boats; ~12 fps is plenty for ships and keeps a laptop cool. Paused when the tab is hidden.
     function tick(force) {
@@ -513,7 +550,7 @@
     badgeBuildings: badgeBuildings, sizeTier: sizeTier, BADGE_R: BADGE_R,
     tierFor: tierFor, settingsFor: settingsFor, boatsVisible: boatsVisible, cityArtVisible: cityArtVisible, cityArtIds: cityArtIds,
     lanePoint: lanePoint, isWater: isWater, boatsAt: boatsAt, attach: attach,
-    cloudsOn: cloudsOn, setClouds: setClouds, CLOUDS: CLOUDS, windAt: windAt, cloudsAt: cloudsAt, cloudOpacity: cloudOpacity, wrapLon: wrapLon,
+    landmarksOn: function () { try { return new URLSearchParams(global.location.search).get("landmarks") === "1"; } catch (e) { return false; } }, cloudsOn: cloudsOn, setClouds: setClouds, CLOUDS: CLOUDS, windAt: windAt, cloudsAt: cloudsAt, cloudOpacity: cloudOpacity, wrapLon: wrapLon,
     ROUTES: ROUTES, PLANE_MAX_VIEW_W: PLANE_MAX_VIEW_W, planesVisible: planesVisible, planesAt: planesAt
   };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -88,6 +88,14 @@
     var cid = opts.cityId; if (!cid || !d.cities[cid]) return null;
     return I.scene({ data: d, city: cid, seed: hash32(cid) & 0x7fffffff, zoom: opts.zoom, narrow: !!opts.narrow, land: opts.land || null });
   }
+  // Wave 40: the landmarks are shelved for now. The city's own buildings (grid core, outskirts, skyline by population) are laid out ONCE, at the top detail step, from fixed anchors: the
+  // layout is a pure function of the city id, so it never depends on zoom. No monument sprite is ever asked for.
+  var bare = null;
+  function buildings(opts) {
+    var d = data(); if (!d) return null; var cid = opts.cityId; if (!cid || !d.cities[cid]) return null;
+    if (!bare || bare.src !== d) bare = { src: d, d: { landmarks: {}, cities: d.cities } };
+    return I.scene({ data: bare.d, city: cid, seed: hash32(cid) & 0x7fffffff, zoom: 6, narrow: !!opts.narrow, land: opts.land || null });
+  }
   // Paint a scene into an SVG group. s(tag, attrs, parent) makes nodes. Units are engine units; the caller scales the group.
   // Returns { w, h, missing } - missing counts sprites still loading, so the caller can redraw when they arrive.
   // Wave 36: the ground origin of the city (engine 0,0) is the group's origin and is lifted by one fixed amount, so what is drawn never depends on how much is showing.
@@ -103,9 +111,9 @@
       hits.push({ id: m.id, x: it.x + im.x * m.f, y: it.y + im.y * m.f - LIFT, w: im.w * m.f, h: im.h * m.f });   // where the sprite sits, so a tap can find it without any art taking a tap
       s("image", { href: url, x: (it.x + im.x * m.f).toFixed(2), y: (it.y + im.y * m.f).toFixed(2), width: (im.w * m.f).toFixed(2), height: (im.h * m.f).toFixed(2), preserveAspectRatio: "none", "class": "iso-mark" }, inner);
     });
-    return { w: 2 * Math.max(Math.abs(b.x0), Math.abs(b.x1)), h: b.y1 - b.y0, missing: missing, hits: hits, lift: LIFT };
+    return { w: 2 * Math.max(Math.abs(b.x0), Math.abs(b.x1)), h: b.y1 - b.y0, missing: missing, hits: hits, lift: LIFT, box: { x0: b.x0, y0: b.y0 - LIFT, x1: b.x1, y1: b.y1 - LIFT } };
   }
   var api = { flagCities: flagCities, LIFT: LIFT, expand: expand, build: build, zoomStep: zoomStep, cityIdFor: cityIdFor, unitScale: unitScale, zoomDamp: zoomDamp, hash32: hash32, load: load, ready: ready, data: data, rows: function () { return state.rows; }, standalones: standalones,
-    scene: scene, paint: paint, sprite: sprite, onSprite: onSprite, retheme: retheme, failed: function () { return state.failed; }, _set: function (raw, rows) { state.raw = raw; state.rows = rows; state.data = null; } };
+    scene: scene, buildings: buildings, paint: paint, sprite: sprite, onSprite: onSprite, retheme: retheme, failed: function () { return state.failed; }, _set: function (raw, rows) { state.raw = raw; state.rows = rows; state.data = null; } };
   if (node) module.exports = api; else g.IsoLive = api;
 })(typeof window !== "undefined" ? window : globalThis);
