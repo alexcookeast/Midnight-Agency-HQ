@@ -35,7 +35,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     const sw = await page.locator("#sofiaWin").boundingBox(); ok(sw.x < 40 && sw.y + sw.height <= vp.height - 10, tag + "Sofia sits bottom left");
     await clear();
     ok(await page.locator("#sofiaWin button").count() === 2 && await page.locator("#sofiaPop, .pop-opt, .r-spec").count() === 0, tag + "one Sofia window, no extra send card");
-    ok(await page.locator("#roster .sofia-bust").count() === 1, tag + "her face");
+    ok(await page.locator("#roster .sofia-comm__silhouette").count() === 1, tag + "her placeholder silhouette");
     for (const el of await page.locator("#sofiaWin button").all()) ok((await el.boundingBox()).height >= 44, tag + "tap target");
     await page.locator("#roster .sofia-port").click(); await page.waitForSelector("#scene:not([hidden])"); await page.waitForTimeout(500);
     const sc = await page.locator(".cityscene").boundingBox(), ro = await page.locator("#roster").boundingBox();

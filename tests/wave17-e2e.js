@@ -51,8 +51,8 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
       const cities = await page.evaluate(() => WorldFactbook.PLACES.map(p => p.city)), here = await page.evaluate(() => { const e = document.getElementById("sceneCity"); return e ? e.textContent : "Nowhere"; });
       ok(cities.filter(c => c !== here && !here.includes(c) && !c.includes(here)).every(c => r.t.indexOf(c) < 0), tag + "banter names only the city she is in, never another stop");
       await page.waitForFunction(() => window.__static >= 1 && document.getElementById("roster").classList.contains("comms-degraded"), null, { timeout: 4000 });
-      const cd = await page.evaluate(() => { const c = document.querySelector(".r-comms"), cs = getComputedStyle(c), rr = c.getBoundingClientRect(), rc = c.closest(".rcard").getBoundingClientRect(); return { txt: c.getAttribute("aria-label") + " " + c.textContent, vis: cs.display !== "none", fits: rr.left >= rc.left - 1 && rr.right <= rc.right + 1 && rr.height > 8, statics: window.__static, spoke: window.__spoken.length }; });
-      ok(/fuzzy/.test(cd.txt) && cd.vis && cd.fits && cd.statics >= 1 && cd.spoke >= 1, tag + "no clip: Web Audio comm static + speechSynthesis + a small radio mark (no banner over her face) on the card");
+      const cd = await page.evaluate(() => { const c = document.querySelector("#sofiaWin .r-comms"); return { gone: !c || getComputedStyle(c).display === "none", statics: window.__static, spoke: window.__spoken.length }; });
+      ok(cd.gone && cd.statics >= 1 && cd.spoke >= 1, tag + "no clip: Web Audio comm static + speechSynthesis still run, and no amber COMMS DEGRADED band sits on her card");
       // closing the arrival scene flushes the stale voice and clears the degraded flag at once; the banter stays on her card and the clocks run
       await page.evaluate(() => __desk.setStage("map")); await page.waitForTimeout(700);
       const cl = await page.evaluate(() => ({ deg: document.getElementById("roster").classList.contains("comms-degraded"), bn: !!(__desk.view().banter && __desk.view().banter.sofia), busy: __desk.popupBusy(), paused: document.body.classList.contains("pins-paused") }));

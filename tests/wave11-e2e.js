@@ -32,10 +32,10 @@ const BAR_BTNS = ["factbookBtn", "agentChip", "caseBtn", "settingsBtn"];
     await page.click("#commsBtn"); await page.waitForTimeout(150);
 
     // ---- roster strip
-    const ro = await page.evaluate(() => { const cards = [...document.querySelectorAll("#roster .rcard")], r = document.getElementById("roster").getBoundingClientRect(); return { n: cards.length, agents: Object.keys(__desk.state().agents).length, h: cards.map(c => c.getBoundingClientRect().height), bottom: r.bottom, vh: innerHeight, txt: cards.map(c => c.innerText), status: cards.map(c => c.dataset.status) }; });
+    const ro = await page.evaluate(() => { const cards = [...document.querySelectorAll("#roster .rcard")], r = document.getElementById("roster").getBoundingClientRect(); return { n: cards.length, agents: Object.keys(__desk.state().agents).length, h: cards.map(c => c.getBoundingClientRect().height), bottom: r.bottom, vh: innerHeight, txt: cards.map(c => { const d = c.querySelector("#sofiaDock"); return (d && d.getAttribute("aria-label")) || c.innerText; }), status: cards.map(c => c.dataset.status) }; });
     ok(ro.n === ro.agents && ro.n >= 1, tag + "one roster card per partner: " + ro.n);
     ok(ro.h.every(h => h >= 44) && ro.bottom <= ro.vh + 1, tag + "roster cards are finger-sized and on screen");
-    ok(ro.txt.every(t => /READY IN |TAP THE ALERT/.test(t)) && ro.status.every(s => s === "ready" || s === "go"), tag + "idle agents read READY IN <city>: " + ro.txt.join(" | ").replace(/\n/g, " "));
+    ok(ro.txt.every(t => /READY IN |TAP THE ALERT/i.test(t)) && ro.status.every(s => s === "ready" || s === "go"), tag + "idle agents read READY IN <city>: " + ro.txt.join(" | ").replace(/\n/g, " "));
 
     // ---- one tap on an agent card turns the stage to their City Scene
     ok(await page.locator("#scene").isHidden(), tag + "the stage opens on the world map");

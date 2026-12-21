@@ -31,16 +31,16 @@ const URL0 = "http://localhost:8190/player-dashboard.html";
     ok(/polygon/.test(d.clip) && d.fillBg === "rgba(18, 25, 42, 0.88)" && d.rimBg === "rgb(45, 212, 191)", tag + "chamfered slate fill with a teal rim");
     ok(d.n === 6 && new Set(d.gaps).size === 1 && d.btnMin >= 44, tag + "six icons, evenly spaced (" + d.gaps + "), tap targets " + d.btnMin + "px");
     ok(d.dots === 1 && d.dotBg === "rgb(239, 68, 68)", tag + "one crimson unread dot");
-    // ---- Sofia's card: chamfer, status dot top right, waveform only while she speaks
-    const s = await page.evaluate(() => { const win = document.getElementById("sofiaWin"), card = win.querySelector(".hqsofia"), cr = card.getBoundingClientRect(), dot = card.querySelector(".sofia-live").getBoundingClientRect(), wave = card.querySelector(".sofia-wave"), wr = wave.getBoundingClientRect(), port = card.querySelector(".sofia-port").getBoundingClientRect(), tag = card.querySelector(".r-comms").getBoundingClientRect(), cs = getComputedStyle;
-      return { dotTop: dot.top - cr.top, dotRight: cr.right - dot.right, wave: wr.bottom - cr.bottom, bars: wave.children.length, waveOp: cs(wave).opacity, ratio: port.width / port.height, tagOverPortrait: !(tag.right <= port.left || tag.left >= port.right || tag.bottom <= port.top || tag.top >= port.bottom), left: cr.left, bottom: innerHeight - cr.bottom }; });
-    ok(s.dotTop < 24 && s.dotRight < 40 && s.dotTop >= 0, tag + "the status dot sits in the top-right corner of the card: " + s.dotTop + " / " + s.dotRight);
-    ok(s.bars >= 6 && s.wave <= 0 && s.waveOp === "0", tag + "the waveform lies along the bottom edge and is quiet while she is not talking");
-    ok(!s.tagOverPortrait && Math.abs(s.ratio - 0.8) < 0.03, tag + "no tag over her face; the portrait stays 4:5");
+    // ---- Sofia's card (Wave 42): square portrait window, status dot inside it top right, waveform inside it bottom right, quiet but visible at rest
+    const s = await page.evaluate(() => { const win = document.getElementById("sofiaWin"), card = win.querySelector(".hqsofia"), cr = card.getBoundingClientRect(), vp = card.querySelector(".sofia-comm__viewport").getBoundingClientRect(), dot = card.querySelector(".sofia-live").getBoundingClientRect(), wave = card.querySelector(".sofia-wave"), wr = wave.getBoundingClientRect(), port = card.querySelector(".sofia-port").getBoundingClientRect(), cs = getComputedStyle;
+      return { dotTop: dot.top - vp.top, dotRight: vp.right - dot.right, waveIn: wr.bottom <= vp.bottom + 1 && wr.right <= vp.right + 1 && wr.left >= vp.left, bars: wave.children.length, waveOp: Number(cs(wave).opacity), ratio: port.width / port.height, tags: card.querySelectorAll(".r-comms").length, left: cr.left, bottom: innerHeight - cr.bottom }; });
+    ok(s.dotTop >= 0 && s.dotTop < 24 && s.dotRight >= 0 && s.dotRight < 24, tag + "the status dot sits in the top-right corner of her window: " + s.dotTop + " / " + s.dotRight);
+    ok(s.bars >= 6 && s.waveIn && s.waveOp < 0.7, tag + "the waveform sits inside her window, bottom right, and stays quiet while she is not talking");
+    ok(s.tags === 0 && Math.abs(s.ratio - 1) < 0.03, tag + "no amber tag on the card; the portrait window is square");
     ok(s.left < 40 && s.bottom < 40, tag + "bottom-left corner");
     await page.evaluate(() => document.getElementById("sofiaWin").classList.add("sofia-speaking")); await page.waitForTimeout(250);
     const sp = await page.evaluate(() => { const bars = [...document.querySelectorAll("#sofiaWin .sofia-wave i")], cs = getComputedStyle; return { op: cs(document.querySelector("#sofiaWin .sofia-wave")).opacity, anim: bars.map(x => cs(x).animationName), tf: bars.map(x => cs(x).transform) }; });
-    ok(Number(sp.op) > 0.5, tag + "the waveform shows while she speaks: " + JSON.stringify(sp));
+    ok(Number(sp.op) > 0.8, tag + "the waveform brightens while she speaks: " + JSON.stringify(sp));
     if (reduce) ok(sp.anim.every(a => a === "none") && new Set(sp.tf).size > 1, tag + "reduced motion: static bars, no animation (" + sp.anim[0] + ")");
     else ok(sp.anim.every(a => a === "sofiaWave"), tag + "live waveform animates");
     await page.evaluate(() => document.getElementById("sofiaWin").classList.remove("sofia-speaking"));
