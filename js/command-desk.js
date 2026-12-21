@@ -1473,20 +1473,11 @@
   }
   // Wave 42: the portrait is one chamfered window on the card. A single ring of the same thickness on every side (z-index 1) sits behind the viewport (z-index 2);
   // inside is a supplied picture if there is one, otherwise a tactical bust drawn as layered shapes that overlap, so neck, collar and shoulders stay connected. Teal marks only the headset and collar.
-  // One-piece comic bust (art from the supplied sofia-card markup): back hair, one body path that carries shoulders, collar and neck, a parchment face whose jaw overlaps the neck seam,
-  // front locks over the jaw edges, three small ink cues, and teal only for the headset and mic. #0F172A ink outlines, a thin #F4EFE2 rim light on the shoulders and hair.
-  var BUST_BODY = "M12 250C16 196 46 172 80 162L84 122H116L120 162C154 172 184 196 188 250Z", BUST_HAIR = "M62 56C62 24 138 24 138 56L146 118C146 132 134 142 122 144H78C66 142 54 132 54 118Z";
-  var BUST = '<svg class="sofia-comm__silhouette" viewBox="0 0 200 250" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">'
-    + '<path d="' + BUST_HAIR + '" fill="#0F172A" stroke="#0F172A" stroke-width="7" stroke-linejoin="round"/>'
-    + '<path d="' + BUST_BODY + '" fill="#334155" stroke="#0F172A" stroke-width="7" stroke-linejoin="round"/>'
-    + '<path d="M12 250C16 196 46 172 80 162M188 250C184 196 154 172 120 162" fill="none" stroke="#F4EFE2" stroke-opacity=".5" stroke-width="2.4" stroke-linecap="round"/>'
-    + '<path d="M64 74C64 46 136 46 136 74L133 116C131 132 117 144 100 144C83 144 69 132 67 116Z" fill="#F4EFE2" stroke="#0F172A" stroke-width="6" stroke-linejoin="round"/>'
-    + '<path d="M58 76C62 42 138 42 142 76L138 118H127L125 82C112 72 88 72 75 82L73 118H62Z" fill="#0F172A" stroke="#0F172A" stroke-width="5" stroke-linejoin="round"/>'
-    + '<path d="M62 52C70 30 130 30 138 52" fill="none" stroke="#F4EFE2" stroke-opacity=".45" stroke-width="2.4" stroke-linecap="round"/>'
-    + '<g fill="none" stroke="#0F172A" stroke-width="4.5" stroke-linecap="round"><path d="M77 92Q85 88 92 92"/><path d="M108 92Q115 88 123 92"/><path d="M90 124Q100 129 110 124"/></g>'
-    + '<g stroke="#2DD4BF"><path d="M58 92A42 42 0 0 1 142 92" fill="none" stroke-width="6" stroke-linecap="round"/>'
-    + '<rect x="48" y="84" width="16" height="32" rx="6" fill="#2DD4BF" stroke="#0F172A" stroke-width="3.5"/><rect x="136" y="84" width="16" height="32" rx="6" fill="#2DD4BF" stroke="#0F172A" stroke-width="3.5"/>'
-    + '<path d="M140 112Q126 134 106 136" fill="none" stroke-width="4.5" stroke-linecap="round"/><circle cx="104" cy="136" r="4.5" fill="#2DD4BF" stroke="#0F172A" stroke-width="2"/></g></svg>';
+  // Placeholder silhouette until the Rive character arrives: one connected outline (head, jaw, neck, shoulders), no face, hair or gear. Ink outline with a thin parchment rim light.
+  var BUST_PATH = "M6 125V108C6 95 22 88 37 85C42 83 42 79 42 72C34 68 32 58 32 46C32 32 40 20 50 20C60 20 68 32 68 46C68 58 66 68 58 72C58 79 58 83 63 85C78 88 94 95 94 108V125Z";
+  var BUST = '<svg class="sofia-comm__silhouette" viewBox="0 0 100 125" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">'
+    + '<path d="' + BUST_PATH + '" fill="#F4EFE2" fill-opacity=".3" stroke="#0F172A" stroke-width="3.5" stroke-linejoin="round"/>'
+    + '<path d="' + BUST_PATH + '" fill="none" stroke="#F4EFE2" stroke-opacity=".45" stroke-width="1.1" stroke-linejoin="round"/></svg>';
   // Two perimeter accents (top-left and bottom-right, with ticks and a faint reticle) sit at z-index 1 behind the square viewport (z-index 2). Inside the viewport: the status dot (top right),
   // the bust or a supplied picture, a "Video offline" badge (placeholder only) and the 8-bar meter (bottom right).
   var BRACKETS = '<svg viewBox="0 0 260 260" aria-hidden="true" focusable="false"><path class="bracket-arc" d="M8 106L8 26Q8 8 26 8L124 8L108 24L42 24Q26 24 26 40L26 88Z"/><line class="bracket-tick" x1="68" y1="8" x2="68" y2="1"/>'
