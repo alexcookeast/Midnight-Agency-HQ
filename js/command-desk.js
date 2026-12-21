@@ -1432,7 +1432,7 @@
   // The card is rebuilt every tick, so each bar's animation starts at a phase taken from the clock: the waveform never restarts or flickers.
   function sofiaWaveNode() {
     var ph = (Date.now() % 900) / 1000, bars = [], i;
-    for (i = 0; i < 8; i++) bars.push(el("i", { style: "animation-delay:-" + (ph + ((i * 5) % 8) * 0.11).toFixed(3) + "s" }));
+    for (i = 0; i < 6; i++) bars.push(el("i", { style: "animation-delay:-" + (ph + ((i * 5) % 8) * 0.11).toFixed(3) + "s" }));
     return el("span", { class: "sofia-wave", "aria-hidden": "true" }, bars);
   }
   function renderSofiaWindow(box, c) {
@@ -1465,22 +1465,29 @@
     box.appendChild(el("div", { class: "rcard hqsofia r-" + st.key + (sel ? " on" : ""), "data-rid": PARTNER_ID, "data-status": st.key }, [
       sofiaFrame(sofiaMood(c, latest), first),
       el("i", { class: "sofia-live", "aria-hidden": "true" }),
-      sofiaWaveNode(),
       el("button", { id: "sofiaDock", class: "sofia-txt", type: "button", "aria-label": "Talk with " + first + ", " + st.text.toLowerCase(), on: { click: talk } }, [
         el("span", { class: "sofia-who" }, (d.name || "Sofia Reyes") + " - Field Agent"),
         el("span", { class: "sofia-loc", "data-loc": PARTNER_ID }, loc)
       ])
     ]));
   }
-  // Wave 42: the portrait is a framed window. Teal corner brackets sit behind the viewport (z-index 1 under 2) at the outer edge, with 135-degree bevels;
-  // the viewport shows a GM-supplied picture if there is one, otherwise one connected bust outline (head, neck and shoulders in a single path).
-  var BRACKET = '<svg viewBox="0 0 22 22" aria-hidden="true" focusable="false"><path d="M1.5 21V9L9 1.5H21" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg>';
-  var BUST = '<svg class="sofia-comm__silhouette" viewBox="0 0 100 120" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false"><path d="M4 120V104C4 90 22 81 40 76L41 66C32 62 30 52 30 42C30 24 39 12 50 12C61 12 70 24 70 42C70 52 68 62 59 66L60 76C78 81 96 90 96 104V120Z" stroke-linejoin="round"/></svg>';
+  // Wave 42: the portrait is one chamfered window on the card. A single ring of the same thickness on every side (z-index 1) sits behind the viewport (z-index 2);
+  // inside is a supplied picture if there is one, otherwise a tactical bust drawn as layered shapes that overlap, so neck, collar and shoulders stay connected. Teal marks only the headset and collar.
+  var BUST = '<svg class="sofia-comm__silhouette" viewBox="0 0 100 125" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">'
+    + '<path d="M3 125V108C3 94 20 86 37 82H63C80 86 97 94 97 108V125Z" fill="#334155" stroke="#0F172A" stroke-width="4" stroke-linejoin="round"/>'
+    + '<path d="M41 60V84C45 91 55 91 59 84V60Z" fill="#E7DCC3" stroke="#0F172A" stroke-width="4" stroke-linejoin="round"/>'
+    + '<path d="M37 82L50 100L63 82" fill="none" stroke="#2DD4BF" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>'
+    + '<ellipse cx="50" cy="42" rx="19" ry="23" fill="#F4EFE2" stroke="#0F172A" stroke-width="4"/>'
+    + '<path d="M30 44C26 22 38 12 51 12C64 12 74 22 70 44C67 34 60 29 50 29C41 29 33 34 30 44Z" fill="#0F172A" stroke="#0F172A" stroke-width="3" stroke-linejoin="round"/><circle cx="63" cy="11" r="7" fill="#0F172A"/>'
+    + '<path d="M29 46C26 10 74 8 71 46" fill="none" stroke="#2DD4BF" stroke-width="3" stroke-linecap="round"/>'
+    + '<rect x="25" y="40" width="8" height="15" rx="3.5" fill="#2DD4BF" stroke="#0F172A" stroke-width="2.2"/><rect x="67" y="40" width="8" height="15" rx="3.5" fill="#2DD4BF" stroke="#0F172A" stroke-width="2.2"/>'
+    + '<path d="M29 54C31 66 40 70 48 67" fill="none" stroke="#2DD4BF" stroke-width="2.4" stroke-linecap="round"/><circle cx="49" cy="67" r="3" fill="#2DD4BF" stroke="#0F172A" stroke-width="1.5"/></svg>';
   function sofiaFrame(mood, first) {
-    var pic = castFace("sofia", mood), br = el("span", { class: "sofia-comm__brackets", "aria-hidden": "true" }), vp = el("span", { class: "sofia-comm__viewport", "data-mood": mood });
-    br.innerHTML = '<i class="tl">' + BRACKET + '</i><i class="tr">' + BRACKET + '</i><i class="bl">' + BRACKET + '</i><i class="br">' + BRACKET + '</i>';
-    if (pic) vp.appendChild(pic); else vp.innerHTML = BUST;
-    return el("button", { class: "sofia-port sofia-comm__frame", type: "button", "aria-label": "Visit " + first, on: { click: function () { selectAgent(PARTNER_ID); } } }, [br, vp]);
+    var pic = castFace("sofia", mood), glass = el("span", { class: "sofia-comm__glass" });
+    if (pic) glass.appendChild(pic); else glass.innerHTML = BUST;
+    glass.appendChild(sofiaWaveNode());
+    return el("button", { class: "sofia-port sofia-comm__frame", type: "button", "aria-label": "Visit " + first, on: { click: function () { selectAgent(PARTNER_ID); } } }, [
+      el("span", { class: "sofia-comm__ring", "aria-hidden": "true" }), el("span", { class: "sofia-comm__viewport", "data-mood": mood }, [glass])]);
   }
   // Subtitles (Settings > Display). Off by default. The bubble is a sibling of the card, positioned above it, so showing or hiding it never moves the portrait frame.
   function subtitlesOn() { try { return localStorage.getItem("ma_subtitles") === "on"; } catch (e) { return false; } }

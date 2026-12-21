@@ -947,14 +947,14 @@ body.hq #sofiaWin.sofia-wink { transform-origin:0 100%; pointer-events:none; ani
 @keyframes sofiaWink { 0% { opacity:1; transform:scale(1,1); } 55% { opacity:1; transform:scale(1,.05); } 100% { opacity:0; transform:scale(0,.05); } }
 @media (prefers-reduced-motion:reduce) { body.hq #sofiaWin.sofia-wink { animation:none; } }
 body.hq #roster { display:block; padding:0; overflow:visible; border:0; background:none; box-shadow:none; }
-body.hq #roster .rcard.hqsofia { --ch:16px; position:relative; isolation:isolate; display:flex; flex-direction:column; align-items:center; gap:7px; width:100%; height:auto; min-height:0; overflow:visible; padding:12px 12px 24px; border:0; border-radius:0; background:none; box-shadow:none; color:#F4EFE2; cursor:default; transform:none; animation:none; filter:drop-shadow(0 10px 22px rgba(0,0,0,.42)); }
+body.hq #roster .rcard.hqsofia { --ch:16px; position:relative; isolation:isolate; display:flex; flex-direction:column; align-items:center; gap:7px; width:100%; height:auto; min-height:0; overflow:visible; padding:14px 12px 12px; border:0; border-radius:0; background:none; box-shadow:none; color:#F4EFE2; cursor:default; transform:none; animation:none; filter:drop-shadow(0 10px 22px rgba(0,0,0,.42)); }
 /* Wave 39.1: a chamfered, translucent card with a teal rim (two pseudo-layers: rim, then glass), a status dot top right and a waveform along the bottom edge */
 body.hq #roster .rcard.hqsofia::before, body.hq #roster .rcard.hqsofia::after { content:""; position:absolute; z-index:-1; pointer-events:none; clip-path:polygon(0 0, calc(100% - var(--ch)) 0, 100% var(--ch), 100% 100%, var(--ch) 100%, 0 calc(100% - var(--ch))); }
 body.hq #roster .rcard.hqsofia::before { inset:0; background:var(--iso-teal); }
 body.hq #roster .rcard.hqsofia::after { inset:2px; background:var(--glass); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); }
-body.hq #roster .hqsofia .sofia-live { position:absolute; top:14px; right:26px; bottom:auto; left:auto; width:9px; height:9px; z-index:1; }
-body.hq #roster .hqsofia .sofia-wave { position:absolute; left:22px; right:26px; bottom:7px; height:13px; display:flex; align-items:flex-end; gap:3px; opacity:0; pointer-events:none; }
-body.hq #roster .hqsofia .sofia-wave i { flex:1; max-width:5px; min-height:2px; height:100%; border-radius:2px; background:var(--iso-teal); transform-origin:50% 100%; transform:scaleY(.25); }
+body.hq #roster .hqsofia .sofia-live { position:absolute; top:16px; right:20px; bottom:auto; left:auto; width:9px; height:9px; z-index:1; }
+body.hq #roster .hqsofia .sofia-wave { position:absolute; right:6px; bottom:6px; width:34px; height:15px; box-sizing:border-box; padding:3px 4px; border-radius:5px; background:rgba(15,23,42,.78); display:flex; align-items:flex-end; gap:2px; opacity:0; pointer-events:none; }
+body.hq #roster .hqsofia .sofia-wave i { flex:1; max-width:4px; min-height:2px; height:100%; border-radius:2px; background:var(--iso-teal); transform-origin:50% 100%; transform:scaleY(.25); }
 body.hq #sofiaWin.sofia-speaking .sofia-wave { opacity:.9; }
 body.hq #sofiaWin.sofia-speaking .sofia-wave i { animation:sofiaWave .9s ease-in-out infinite; }
 @keyframes sofiaWave { 0%, 100% { transform:scaleY(.2); } 50% { transform:scaleY(1); } }
@@ -964,15 +964,13 @@ body.hq { --sofia-r:252px; } @media (max-width:1100px) { body.hq { --sofia-r:226
 body.hq .toast { left:calc(var(--sofia-r) + (100vw - var(--sofia-r)) / 2); max-width:calc(100vw - var(--sofia-r) - 36px); }
 body.hq #roster .rcard.r-alert { border-color:#EF4444; } body.hq #roster .rcard.hqsofia.r-alert::before { background:#EF4444; }
 body.hq #roster .hqsofia .sofia-port { position:relative; isolation:isolate; flex:none; width:86px; aspect-ratio:4 / 5; height:auto; padding:0; border:0; border-radius:0; background:none; color:var(--iso-teal); cursor:pointer; overflow:visible; }
-/* Wave 42: brackets (z-index 1) at the outer edge, behind the viewport (z-index 2) so their inner ends stay tucked under it */
-body.hq #roster .hqsofia .sofia-comm__brackets { position:absolute; inset:-7px; z-index:1; pointer-events:none; }
-body.hq #roster .hqsofia .sofia-comm__brackets i { position:absolute; width:22px; height:22px; display:block; }
-body.hq #roster .hqsofia .sofia-comm__brackets svg { display:block; width:100%; height:100%; }
-body.hq #roster .hqsofia .sofia-comm__brackets .tl { top:0; left:0; } body.hq #roster .hqsofia .sofia-comm__brackets .tr { top:0; right:0; transform:scaleX(-1); }
-body.hq #roster .hqsofia .sofia-comm__brackets .bl { bottom:0; left:0; transform:scaleY(-1); } body.hq #roster .hqsofia .sofia-comm__brackets .br { bottom:0; right:0; transform:scale(-1, -1); }
-body.hq #roster .hqsofia .sofia-comm__viewport { position:relative; z-index:2; display:block; width:100%; height:100%; border-radius:14px; overflow:hidden; background:rgba(18,25,42,.92); border:2px solid #0F172A; box-shadow:inset 0 0 0 1.5px rgba(45,212,191,.65); }
-body.hq #roster .hqsofia .sofia-comm__viewport .cast-face { width:100%; height:100%; object-fit:cover; display:block; }
-body.hq #roster .hqsofia .sofia-comm__silhouette { position:absolute; inset:14% 3% 0; width:94%; height:86%; display:block; fill:rgba(244,239,226,.28); stroke:#0F172A; stroke-width:3.5; }
+/* Wave 42: one window. --c is the chamfer; the ring (z-index 1) is 4px proud of the viewport (z-index 2) on every side, so its chamfer is 0.59 x 4px larger to keep the band even. */
+body.hq #roster .hqsofia .sofia-comm__ring, body.hq #roster .hqsofia .sofia-comm__viewport, body.hq #roster .hqsofia .sofia-comm__glass { --cut:polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c)); clip-path:var(--cut); }
+body.hq #roster .hqsofia .sofia-comm__ring { --c:12px; position:absolute; inset:-4px; z-index:1; pointer-events:none; background:var(--iso-teal); opacity:.5; }
+body.hq #roster .hqsofia .sofia-comm__viewport { --c:9.7px; position:relative; z-index:2; display:block; width:100%; height:100%; background:#0F172A; }
+body.hq #roster .hqsofia .sofia-comm__glass { --c:8.5px; position:absolute; inset:2px; display:block; overflow:hidden; background:radial-gradient(circle at 50% 38%, rgba(45,212,191,.2), rgba(45,212,191,0) 62%), rgba(18,25,42,.96); }
+body.hq #roster .hqsofia .sofia-comm__glass .cast-face { width:100%; height:100%; object-fit:cover; display:block; }
+body.hq #roster .hqsofia .sofia-comm__silhouette { position:absolute; inset:0; width:100%; height:100%; display:block; }
 body.hq #roster .hqsofia .sofia-txt { flex:none; width:100%; min-width:0; min-height:44px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:2px 4px; border:0; background:none; color:inherit; font:inherit; text-align:center; cursor:pointer; }
 body.hq #roster .hqsofia .sofia-who { font-size:12.5px; font-weight:700; text-transform:none; letter-spacing:0; line-height:1.25; color:#F4EFE2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
 body.hq #roster .hqsofia .sofia-loc { font-size:12px; line-height:1.25; color:#2DD4BF; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
@@ -1084,6 +1082,6 @@ body.pins-paused .lm-render .wn-fx * { animation-play-state:running; }
 @media (prefers-reduced-motion:reduce) { .cm-bld-layer, .cm-bld-off { transition:none; } }
 
 /* Wave 41: transient subtitle while Sofia speaks. Absolutely placed above the card, so the portrait frame never grows or moves; decoration only (never takes a tap). */
-body.hq .sofia-sub { position:absolute; left:0; bottom:calc(100% + 10px); width:max-content; max-width:min(340px, calc(100vw - 48px)); padding:9px 14px; border:1px solid rgba(45,212,191,.4); border-radius:14px; background:var(--glass); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); color:#F4EFE2; font-size:14px; line-height:1.35; pointer-events:none; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; overflow:hidden; animation:popIn .2s ease-out both; }
+body.hq .sofia-sub { position:absolute; left:0; bottom:calc(100% + 22px); width:max-content; max-width:min(340px, calc(100vw - 48px)); padding:9px 14px; border:1px solid rgba(45,212,191,.4); border-radius:14px; background:var(--glass); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); color:#F4EFE2; font-size:14px; line-height:1.35; pointer-events:none; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; overflow:hidden; animation:popIn .2s ease-out both; }
 body.hq .sofia-sub[hidden] { display:none; }
 @media (prefers-reduced-motion:reduce) { body.hq .sofia-sub { animation:none; } }
