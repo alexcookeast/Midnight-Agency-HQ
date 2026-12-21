@@ -1474,8 +1474,8 @@
   // Wave 42: the portrait is one chamfered window on the card. A single ring of the same thickness on every side (z-index 1) sits behind the viewport (z-index 2);
   // inside is a supplied picture if there is one, otherwise a tactical bust drawn as layered shapes that overlap, so neck, collar and shoulders stay connected. Teal marks only the headset and collar.
   // Placeholder silhouette until the Rive character arrives: one connected outline (head, jaw, neck, shoulders), no face, hair or gear. Ink outline with a thin parchment rim light.
-  var BUST_PATH = "M6 125V108C6 95 22 88 37 85C42 83 42 79 42 72C34 68 32 58 32 46C32 32 40 20 50 20C60 20 68 32 68 46C68 58 66 68 58 72C58 79 58 83 63 85C78 88 94 95 94 108V125Z";
-  var BUST = '<svg class="sofia-comm__silhouette" viewBox="0 0 100 125" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">'
+  var BUST_PATH = "M35.4 70.8A30.1 30.1 0 1 1 64.6 70.8C76 76 87 84 92.4 97Q93.6 99.8 92 101C80 111 65 116.8 50 116.8C35 116.8 20 111 8 101Q6.4 99.8 7.6 97C13 84 24 76 35.4 70.8Z";
+  var BUST = '<svg class="sofia-comm__silhouette" viewBox="0 0 100 125" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">'
     + '<path d="' + BUST_PATH + '" fill="#F4EFE2" fill-opacity=".3" stroke="#0F172A" stroke-width="3.5" stroke-linejoin="round"/>'
     + '<path d="' + BUST_PATH + '" fill="none" stroke="#F4EFE2" stroke-opacity=".45" stroke-width="1.1" stroke-linejoin="round"/></svg>';
   // Two perimeter accents (top-left and bottom-right, with ticks and a faint reticle) sit at z-index 1 behind the square viewport (z-index 2). Inside the viewport: the status dot (top right),
