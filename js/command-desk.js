@@ -1489,22 +1489,20 @@
   window.addEventListener("resize", function () { var c = document.querySelector("#sofiaWin .hqsofia"); if (c) sofiaPanelFit(c); });
   // Wave 42: the portrait is one chamfered window on the card. A single ring of the same thickness on every side (z-index 1) sits behind the viewport (z-index 2);
   // inside is a supplied picture if there is one, otherwise a tactical bust drawn as layered shapes that overlap, so neck, collar and shoulders stay connected. Teal marks only the headset and collar.
-  // One-piece bust: a single union outline (hair, head, wide neck and shoulders) is filled first, then the face-and-neck piece, the collar and the side locks overlap it, and the ink outline
-  // with a thin parchment rim light is drawn once around the whole figure. Nothing is a separate stalk or has a gap. Teal is only the headset and mic.
-  var BUST_OUT = "M2 125V111C2 97 18 89 33 85L30 76C27 68 25 58 26 46C25 24 36 11 50 11C64 11 75 24 74 46C75 58 73 68 70 76L67 85C82 89 98 97 98 111V125Z";
-  var BUST = '<svg class="sofia-comm__silhouette" viewBox="0 0 100 125" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">'
-    + '<path d="' + BUST_OUT + '" fill="#0F172A"/>'
-    + '<path d="M2 125V111C2 97 18 89 33 85H67C82 89 98 97 98 111V125Z" fill="#334155"/>'
-    + '<path d="M32 46C32 30 40 22 50 22C60 22 68 30 68 46C68 55 65 62 61 66C60 71 62 76 62 84C58 90 42 90 38 84C38 76 40 71 39 66C35 62 32 55 32 46Z" fill="#F4EFE2" stroke="#0F172A" stroke-width="3" stroke-linejoin="round"/>'
-    + '<path d="M39 66C45 74 55 74 61 66C60 71 62 76 62 84C58 90 42 90 38 84C38 76 40 71 39 66Z" fill="#0F172A" fill-opacity=".16"/>'
-    + '<path d="M31 90C32 82 38 79 50 80C62 79 68 82 69 90C60 95 40 95 31 90Z" fill="#3F516D" stroke="#0F172A" stroke-width="2.6" stroke-linejoin="round"/>'
-    + '<path d="M30 48C28 26 39 15 51 15C64 15 72 26 70 48C67 36 60 30 50 30C41 30 34 36 30 48Z" fill="#0F172A"/>'
-    + '<path d="M30 48C28 60 29 70 33 78L38 70C35 64 34 56 34 48Z" fill="#0F172A"/><path d="M70 48C72 60 71 70 67 78L62 70C65 64 66 56 66 48Z" fill="#0F172A"/>'
-    + '<circle cx="63" cy="10" r="6.5" fill="#0F172A" stroke="#F4EFE2" stroke-opacity=".5" stroke-width="1.1"/>'
-    + '<path d="' + BUST_OUT + '" fill="none" stroke="#0F172A" stroke-width="4" stroke-linejoin="round"/><path d="' + BUST_OUT + '" fill="none" stroke="#F4EFE2" stroke-opacity=".5" stroke-width="1.1" stroke-linejoin="round"/>'
-    + '<path d="M29 50C25 10 75 8 71 50" fill="none" stroke="#2DD4BF" stroke-width="3" stroke-linecap="round"/>'
-    + '<rect x="24.5" y="44" width="8" height="15" rx="3.5" fill="#2DD4BF" stroke="#0F172A" stroke-width="2"/><rect x="67.5" y="44" width="8" height="15" rx="3.5" fill="#2DD4BF" stroke="#0F172A" stroke-width="2"/>'
-    + '<path d="M29 58C30 69 40 74 49 72" fill="none" stroke="#2DD4BF" stroke-width="2.4" stroke-linecap="round"/><circle cx="50" cy="72" r="3" fill="#2DD4BF" stroke="#0F172A" stroke-width="1.4"/></svg>';
+  // One-piece comic bust (art from the supplied sofia-card markup): back hair, one body path that carries shoulders, collar and neck, a parchment face whose jaw overlaps the neck seam,
+  // front locks over the jaw edges, three small ink cues, and teal only for the headset and mic. #0F172A ink outlines, a thin #F4EFE2 rim light on the shoulders and hair.
+  var BUST_BODY = "M12 250C16 196 46 172 80 162L84 122H116L120 162C154 172 184 196 188 250Z", BUST_HAIR = "M62 56C62 24 138 24 138 56L146 118C146 132 134 142 122 144H78C66 142 54 132 54 118Z";
+  var BUST = '<svg class="sofia-comm__silhouette" viewBox="0 0 200 250" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">'
+    + '<path d="' + BUST_HAIR + '" fill="#0F172A" stroke="#0F172A" stroke-width="7" stroke-linejoin="round"/>'
+    + '<path d="' + BUST_BODY + '" fill="#334155" stroke="#0F172A" stroke-width="7" stroke-linejoin="round"/>'
+    + '<path d="M12 250C16 196 46 172 80 162M188 250C184 196 154 172 120 162" fill="none" stroke="#F4EFE2" stroke-opacity=".5" stroke-width="2.4" stroke-linecap="round"/>'
+    + '<path d="M64 74C64 46 136 46 136 74L133 116C131 132 117 144 100 144C83 144 69 132 67 116Z" fill="#F4EFE2" stroke="#0F172A" stroke-width="6" stroke-linejoin="round"/>'
+    + '<path d="M58 76C62 42 138 42 142 76L138 118H127L125 82C112 72 88 72 75 82L73 118H62Z" fill="#0F172A" stroke="#0F172A" stroke-width="5" stroke-linejoin="round"/>'
+    + '<path d="M62 52C70 30 130 30 138 52" fill="none" stroke="#F4EFE2" stroke-opacity=".45" stroke-width="2.4" stroke-linecap="round"/>'
+    + '<g fill="none" stroke="#0F172A" stroke-width="4.5" stroke-linecap="round"><path d="M77 92Q85 88 92 92"/><path d="M108 92Q115 88 123 92"/><path d="M90 124Q100 129 110 124"/></g>'
+    + '<g stroke="#2DD4BF"><path d="M58 92A42 42 0 0 1 142 92" fill="none" stroke-width="6" stroke-linecap="round"/>'
+    + '<rect x="48" y="84" width="16" height="32" rx="6" fill="#2DD4BF" stroke="#0F172A" stroke-width="3.5"/><rect x="136" y="84" width="16" height="32" rx="6" fill="#2DD4BF" stroke="#0F172A" stroke-width="3.5"/>'
+    + '<path d="M140 112Q126 134 106 136" fill="none" stroke-width="4.5" stroke-linecap="round"/><circle cx="104" cy="136" r="4.5" fill="#2DD4BF" stroke="#0F172A" stroke-width="2"/></g></svg>';
   function sofiaFrame(mood, first) {
     var pic = castFace("sofia", mood), glass = el("span", { class: "sofia-comm__glass" });
     if (pic) glass.appendChild(pic); else glass.innerHTML = BUST;
