@@ -1463,15 +1463,24 @@
     // Her words show only as a transient subtitle while she speaks, and only if Settings > Subtitles is on (see sofiaSubtitle).
     var loc = a.stationPlaceId ? cityName(a.stationPlaceId) : "HQ";
     box.appendChild(el("div", { class: "rcard hqsofia r-" + st.key + (sel ? " on" : ""), "data-rid": PARTNER_ID, "data-status": st.key }, [
-      el("button", { class: "sofia-port", type: "button", "aria-label": "Visit " + first, on: { click: function () { selectAgent(PARTNER_ID); } } }, [sofiaFace(sofiaMood(c, latest)) || d.badge]),
+      sofiaFrame(sofiaMood(c, latest), first),
       el("i", { class: "sofia-live", "aria-hidden": "true" }),
-      el("span", { class: "r-comms", title: "Voice link is fuzzy: speaking over a backup channel", "aria-label": "Voice link is fuzzy" }, [ico("radio", 16)]),
       sofiaWaveNode(),
       el("button", { id: "sofiaDock", class: "sofia-txt", type: "button", "aria-label": "Talk with " + first + ", " + st.text.toLowerCase(), on: { click: talk } }, [
         el("span", { class: "sofia-who" }, (d.name || "Sofia Reyes") + " - Field Agent"),
         el("span", { class: "sofia-loc", "data-loc": PARTNER_ID }, loc)
       ])
     ]));
+  }
+  // Wave 42: the portrait is a framed window. Teal corner brackets sit behind the viewport (z-index 1 under 2) at the outer edge, with 135-degree bevels;
+  // the viewport shows a GM-supplied picture if there is one, otherwise one connected bust outline (head, neck and shoulders in a single path).
+  var BRACKET = '<svg viewBox="0 0 22 22" aria-hidden="true" focusable="false"><path d="M1.5 21V9L9 1.5H21" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+  var BUST = '<svg class="sofia-comm__silhouette" viewBox="0 0 100 120" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false"><path d="M4 120V104C4 90 22 81 40 76L41 66C32 62 30 52 30 42C30 24 39 12 50 12C61 12 70 24 70 42C70 52 68 62 59 66L60 76C78 81 96 90 96 104V120Z" stroke-linejoin="round"/></svg>';
+  function sofiaFrame(mood, first) {
+    var pic = castFace("sofia", mood), br = el("span", { class: "sofia-comm__brackets", "aria-hidden": "true" }), vp = el("span", { class: "sofia-comm__viewport", "data-mood": mood });
+    br.innerHTML = '<i class="tl">' + BRACKET + '</i><i class="tr">' + BRACKET + '</i><i class="bl">' + BRACKET + '</i><i class="br">' + BRACKET + '</i>';
+    if (pic) vp.appendChild(pic); else vp.innerHTML = BUST;
+    return el("button", { class: "sofia-port sofia-comm__frame", type: "button", "aria-label": "Visit " + first, on: { click: function () { selectAgent(PARTNER_ID); } } }, [br, vp]);
   }
   // Subtitles (Settings > Display). Off by default. The bubble is a sibling of the card, positioned above it, so showing or hiding it never moves the portrait frame.
   function subtitlesOn() { try { return localStorage.getItem("ma_subtitles") === "on"; } catch (e) { return false; } }
