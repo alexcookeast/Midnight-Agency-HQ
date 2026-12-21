@@ -949,9 +949,12 @@ body.hq #sofiaWin.sofia-wink { transform-origin:0 100%; pointer-events:none; ani
 body.hq #roster { display:block; padding:0; overflow:visible; border:0; background:none; box-shadow:none; }
 body.hq #roster .rcard.hqsofia { --ch:16px; position:relative; isolation:isolate; display:flex; flex-direction:column; align-items:center; gap:7px; width:100%; height:auto; min-height:0; overflow:visible; padding:14px 12px 12px; border:0; border-radius:0; background:none; box-shadow:none; color:#F4EFE2; cursor:default; transform:none; animation:none; filter:drop-shadow(0 10px 22px rgba(0,0,0,.42)); }
 /* Wave 39.1: a chamfered, translucent card with a teal rim (two pseudo-layers: rim, then glass), a status dot top right and a waveform along the bottom edge */
-body.hq #roster .rcard.hqsofia::before, body.hq #roster .rcard.hqsofia::after { content:""; position:absolute; z-index:-1; pointer-events:none; clip-path:polygon(0 0, calc(100% - var(--ch)) 0, 100% var(--ch), 100% 100%, var(--ch) 100%, 0 calc(100% - var(--ch))); }
-body.hq #roster .rcard.hqsofia::before { inset:0; background:var(--iso-teal); }
-body.hq #roster .rcard.hqsofia::after { inset:2px; background:var(--glass); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); }
+/* Wave 42: one panel shape. The SVG path (fill + 2px stroke) and the blur clip share the same points, set from the card's measured size in sofiaPanelFit. */
+body.hq #roster .hqsofia .sofia-frame, body.hq #roster .hqsofia .sofia-frame__blur { position:absolute; inset:0; pointer-events:none; }
+body.hq #roster .hqsofia .sofia-frame-wrap { position:absolute; inset:0; z-index:-1; pointer-events:none; display:block; }
+body.hq #roster .hqsofia .sofia-frame__blur { z-index:0; -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); }
+body.hq #roster .hqsofia .sofia-frame { z-index:1; } body.hq #roster .hqsofia .sofia-frame svg { display:block; overflow:visible; }
+body.hq #roster .hqsofia .sofia-frame__shape { fill:var(--glass); stroke:var(--iso-teal); stroke-width:2; stroke-linejoin:miter; }
 body.hq #roster .hqsofia .sofia-live { position:absolute; top:16px; right:20px; bottom:auto; left:auto; width:9px; height:9px; z-index:1; }
 body.hq #roster .hqsofia .sofia-wave { position:absolute; right:6px; bottom:6px; width:34px; height:15px; box-sizing:border-box; padding:3px 4px; border-radius:5px; background:rgba(15,23,42,.78); display:flex; align-items:flex-end; gap:2px; opacity:0; pointer-events:none; }
 body.hq #roster .hqsofia .sofia-wave i { flex:1; max-width:4px; min-height:2px; height:100%; border-radius:2px; background:var(--iso-teal); transform-origin:50% 100%; transform:scaleY(.25); }
@@ -962,7 +965,7 @@ body.hq #sofiaWin.sofia-speaking .sofia-wave i { animation:sofiaWave .9s ease-in
 /* Sofia's window is the left anchor; the Chief's lines (toast) are centred in the space to her right, never over her */
 body.hq { --sofia-r:252px; } @media (max-width:1100px) { body.hq { --sofia-r:226px; } }
 body.hq .toast { left:calc(var(--sofia-r) + (100vw - var(--sofia-r)) / 2); max-width:calc(100vw - var(--sofia-r) - 36px); }
-body.hq #roster .rcard.r-alert { border-color:#EF4444; } body.hq #roster .rcard.hqsofia.r-alert::before { background:#EF4444; }
+body.hq #roster .rcard.r-alert { border-color:#EF4444; } body.hq #roster .rcard.hqsofia.r-alert .sofia-frame__shape { stroke:#EF4444; }
 body.hq #roster .hqsofia .sofia-port { position:relative; isolation:isolate; flex:none; width:86px; aspect-ratio:4 / 5; height:auto; padding:0; border:0; border-radius:0; background:none; color:var(--iso-teal); cursor:pointer; overflow:visible; }
 /* Wave 42: one window. --c is the chamfer; the ring (z-index 1) is 4px proud of the viewport (z-index 2) on every side, so its chamfer is 0.59 x 4px larger to keep the band even. */
 body.hq #roster .hqsofia .sofia-comm__ring, body.hq #roster .hqsofia .sofia-comm__viewport, body.hq #roster .hqsofia .sofia-comm__glass { --cut:polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c)); clip-path:var(--cut); }

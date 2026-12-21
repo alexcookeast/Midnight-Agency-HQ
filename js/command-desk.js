@@ -1462,26 +1462,49 @@
     // Wave 41: portrait first. No dialogue sits on the card at rest; the footer is two quiet lines (name and role, then where she is).
     // Her words show only as a transient subtitle while she speaks, and only if Settings > Subtitles is on (see sofiaSubtitle).
     var loc = a.stationPlaceId ? cityName(a.stationPlaceId) : "HQ";
-    box.appendChild(el("div", { class: "rcard hqsofia r-" + st.key + (sel ? " on" : ""), "data-rid": PARTNER_ID, "data-status": st.key }, [
+    var card = el("div", { class: "rcard hqsofia r-" + st.key + (sel ? " on" : ""), "data-rid": PARTNER_ID, "data-status": st.key }, [
+      sofiaPanelShape(),
       sofiaFrame(sofiaMood(c, latest), first),
       el("i", { class: "sofia-live", "aria-hidden": "true" }),
       el("button", { id: "sofiaDock", class: "sofia-txt", type: "button", "aria-label": "Talk with " + first + ", " + st.text.toLowerCase(), on: { click: talk } }, [
         el("span", { class: "sofia-who" }, (d.name || "Sofia Reyes") + " - Field Agent"),
         el("span", { class: "sofia-loc", "data-loc": PARTNER_ID }, loc)
       ])
-    ]));
+    ]);
+    box.appendChild(card); sofiaPanelFit(card);
   }
+  // Wave 42: the panel is ONE shape. A single path is the frosted fill and the teal border (stroke), and the same points clip the backdrop blur, so no corner can step or mismatch.
+  function sofiaPanelShape() {
+    var w = el("span", { class: "sofia-frame", "aria-hidden": "true" }); w.innerHTML = '<svg width="100%" height="100%" focusable="false"><path class="sofia-frame__shape"/></svg>';
+    return el("span", { class: "sofia-frame-wrap", "aria-hidden": "true" }, [el("span", { class: "sofia-frame__blur" }), w]);
+  }
+  function sofiaPanelFit(card) {
+    var w = card.offsetWidth, h = card.offsetHeight, path = card.querySelector(".sofia-frame__shape"), blur = card.querySelector(".sofia-frame__blur"); if (!w || !h || !path) return;
+    var ch = parseFloat(getComputedStyle(card).getPropertyValue("--ch")) || 16, k = Math.SQRT2, f = function (n) { return Math.round(n * 100) / 100; };
+    // top-right and bottom-left corners are cut at 45 degrees; the stroke is 2px wide and drawn 1px inside the box so its outer edge is exactly the clip below
+    var pts = [[1, 1], [w - ch - k + 1, 1], [w - 1, ch + k - 1], [w - 1, h - 1], [ch + k - 1, h - 1], [1, h - ch - k + 1]];
+    path.setAttribute("d", "M" + pts.map(function (q) { return f(q[0]) + " " + f(q[1]); }).join("L") + "Z");
+    blur.style.clipPath = "polygon(0 0," + (w - ch) + "px 0," + w + "px " + ch + "px," + w + "px " + h + "px," + ch + "px " + h + "px,0 " + (h - ch) + "px)";
+  }
+  window.addEventListener("resize", function () { var c = document.querySelector("#sofiaWin .hqsofia"); if (c) sofiaPanelFit(c); });
   // Wave 42: the portrait is one chamfered window on the card. A single ring of the same thickness on every side (z-index 1) sits behind the viewport (z-index 2);
   // inside is a supplied picture if there is one, otherwise a tactical bust drawn as layered shapes that overlap, so neck, collar and shoulders stay connected. Teal marks only the headset and collar.
+  // One-piece bust: a single union outline (hair, head, wide neck and shoulders) is filled first, then the face-and-neck piece, the collar and the side locks overlap it, and the ink outline
+  // with a thin parchment rim light is drawn once around the whole figure. Nothing is a separate stalk or has a gap. Teal is only the headset and mic.
+  var BUST_OUT = "M2 125V111C2 97 18 89 33 85L30 76C27 68 25 58 26 46C25 24 36 11 50 11C64 11 75 24 74 46C75 58 73 68 70 76L67 85C82 89 98 97 98 111V125Z";
   var BUST = '<svg class="sofia-comm__silhouette" viewBox="0 0 100 125" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">'
-    + '<path d="M3 125V108C3 94 20 86 37 82H63C80 86 97 94 97 108V125Z" fill="#334155" stroke="#0F172A" stroke-width="4" stroke-linejoin="round"/>'
-    + '<path d="M41 60V84C45 91 55 91 59 84V60Z" fill="#E7DCC3" stroke="#0F172A" stroke-width="4" stroke-linejoin="round"/>'
-    + '<path d="M37 82L50 100L63 82" fill="none" stroke="#2DD4BF" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>'
-    + '<ellipse cx="50" cy="42" rx="19" ry="23" fill="#F4EFE2" stroke="#0F172A" stroke-width="4"/>'
-    + '<path d="M30 44C26 22 38 12 51 12C64 12 74 22 70 44C67 34 60 29 50 29C41 29 33 34 30 44Z" fill="#0F172A" stroke="#0F172A" stroke-width="3" stroke-linejoin="round"/><circle cx="63" cy="11" r="7" fill="#0F172A"/>'
-    + '<path d="M29 46C26 10 74 8 71 46" fill="none" stroke="#2DD4BF" stroke-width="3" stroke-linecap="round"/>'
-    + '<rect x="25" y="40" width="8" height="15" rx="3.5" fill="#2DD4BF" stroke="#0F172A" stroke-width="2.2"/><rect x="67" y="40" width="8" height="15" rx="3.5" fill="#2DD4BF" stroke="#0F172A" stroke-width="2.2"/>'
-    + '<path d="M29 54C31 66 40 70 48 67" fill="none" stroke="#2DD4BF" stroke-width="2.4" stroke-linecap="round"/><circle cx="49" cy="67" r="3" fill="#2DD4BF" stroke="#0F172A" stroke-width="1.5"/></svg>';
+    + '<path d="' + BUST_OUT + '" fill="#0F172A"/>'
+    + '<path d="M2 125V111C2 97 18 89 33 85H67C82 89 98 97 98 111V125Z" fill="#334155"/>'
+    + '<path d="M32 46C32 30 40 22 50 22C60 22 68 30 68 46C68 55 65 62 61 66C60 71 62 76 62 84C58 90 42 90 38 84C38 76 40 71 39 66C35 62 32 55 32 46Z" fill="#F4EFE2" stroke="#0F172A" stroke-width="3" stroke-linejoin="round"/>'
+    + '<path d="M39 66C45 74 55 74 61 66C60 71 62 76 62 84C58 90 42 90 38 84C38 76 40 71 39 66Z" fill="#0F172A" fill-opacity=".16"/>'
+    + '<path d="M31 90C32 82 38 79 50 80C62 79 68 82 69 90C60 95 40 95 31 90Z" fill="#3F516D" stroke="#0F172A" stroke-width="2.6" stroke-linejoin="round"/>'
+    + '<path d="M30 48C28 26 39 15 51 15C64 15 72 26 70 48C67 36 60 30 50 30C41 30 34 36 30 48Z" fill="#0F172A"/>'
+    + '<path d="M30 48C28 60 29 70 33 78L38 70C35 64 34 56 34 48Z" fill="#0F172A"/><path d="M70 48C72 60 71 70 67 78L62 70C65 64 66 56 66 48Z" fill="#0F172A"/>'
+    + '<circle cx="63" cy="10" r="6.5" fill="#0F172A" stroke="#F4EFE2" stroke-opacity=".5" stroke-width="1.1"/>'
+    + '<path d="' + BUST_OUT + '" fill="none" stroke="#0F172A" stroke-width="4" stroke-linejoin="round"/><path d="' + BUST_OUT + '" fill="none" stroke="#F4EFE2" stroke-opacity=".5" stroke-width="1.1" stroke-linejoin="round"/>'
+    + '<path d="M29 50C25 10 75 8 71 50" fill="none" stroke="#2DD4BF" stroke-width="3" stroke-linecap="round"/>'
+    + '<rect x="24.5" y="44" width="8" height="15" rx="3.5" fill="#2DD4BF" stroke="#0F172A" stroke-width="2"/><rect x="67.5" y="44" width="8" height="15" rx="3.5" fill="#2DD4BF" stroke="#0F172A" stroke-width="2"/>'
+    + '<path d="M29 58C30 69 40 74 49 72" fill="none" stroke="#2DD4BF" stroke-width="2.4" stroke-linecap="round"/><circle cx="50" cy="72" r="3" fill="#2DD4BF" stroke="#0F172A" stroke-width="1.4"/></svg>';
   function sofiaFrame(mood, first) {
     var pic = castFace("sofia", mood), glass = el("span", { class: "sofia-comm__glass" });
     if (pic) glass.appendChild(pic); else glass.innerHTML = BUST;
