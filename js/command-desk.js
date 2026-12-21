@@ -1432,7 +1432,7 @@
   // The card is rebuilt every tick, so each bar's animation starts at a phase taken from the clock: the waveform never restarts or flickers.
   function sofiaWaveNode() {
     var ph = (Date.now() % 900) / 1000, bars = [], i;
-    for (i = 0; i < 6; i++) bars.push(el("i", { style: "animation-delay:-" + (ph + ((i * 5) % 8) * 0.11).toFixed(3) + "s" }));
+    for (i = 0; i < 8; i++) bars.push(el("i", { style: "animation-delay:-" + (ph + ((i * 5) % 8) * 0.11).toFixed(3) + "s" }));
     return el("span", { class: "sofia-wave", "aria-hidden": "true" }, bars);
   }
   function renderSofiaWindow(box, c) {
@@ -1463,30 +1463,14 @@
     // Her words show only as a transient subtitle while she speaks, and only if Settings > Subtitles is on (see sofiaSubtitle).
     var loc = a.stationPlaceId ? cityName(a.stationPlaceId) : "HQ";
     var card = el("div", { class: "rcard hqsofia r-" + st.key + (sel ? " on" : ""), "data-rid": PARTNER_ID, "data-status": st.key }, [
-      sofiaPanelShape(),
       sofiaFrame(sofiaMood(c, latest), first),
-      el("i", { class: "sofia-live", "aria-hidden": "true" }),
       el("button", { id: "sofiaDock", class: "sofia-txt", type: "button", "aria-label": "Talk with " + first + ", " + st.text.toLowerCase(), on: { click: talk } }, [
         el("span", { class: "sofia-who" }, (d.name || "Sofia Reyes") + " - Field Agent"),
         el("span", { class: "sofia-loc", "data-loc": PARTNER_ID }, loc)
       ])
     ]);
-    box.appendChild(card); sofiaPanelFit(card);
+    box.appendChild(card);
   }
-  // Wave 42: the panel is ONE shape. A single path is the frosted fill and the teal border (stroke), and the same points clip the backdrop blur, so no corner can step or mismatch.
-  function sofiaPanelShape() {
-    var w = el("span", { class: "sofia-frame", "aria-hidden": "true" }); w.innerHTML = '<svg width="100%" height="100%" focusable="false"><path class="sofia-frame__shape"/></svg>';
-    return el("span", { class: "sofia-frame-wrap", "aria-hidden": "true" }, [el("span", { class: "sofia-frame__blur" }), w]);
-  }
-  function sofiaPanelFit(card) {
-    var w = card.offsetWidth, h = card.offsetHeight, path = card.querySelector(".sofia-frame__shape"), blur = card.querySelector(".sofia-frame__blur"); if (!w || !h || !path) return;
-    var ch = parseFloat(getComputedStyle(card).getPropertyValue("--ch")) || 16, k = Math.SQRT2, f = function (n) { return Math.round(n * 100) / 100; };
-    // top-right and bottom-left corners are cut at 45 degrees; the stroke is 2px wide and drawn 1px inside the box so its outer edge is exactly the clip below
-    var pts = [[1, 1], [w - ch - k + 1, 1], [w - 1, ch + k - 1], [w - 1, h - 1], [ch + k - 1, h - 1], [1, h - ch - k + 1]];
-    path.setAttribute("d", "M" + pts.map(function (q) { return f(q[0]) + " " + f(q[1]); }).join("L") + "Z");
-    blur.style.clipPath = "polygon(0 0," + (w - ch) + "px 0," + w + "px " + ch + "px," + w + "px " + h + "px," + ch + "px " + h + "px,0 " + (h - ch) + "px)";
-  }
-  window.addEventListener("resize", function () { var c = document.querySelector("#sofiaWin .hqsofia"); if (c) sofiaPanelFit(c); });
   // Wave 42: the portrait is one chamfered window on the card. A single ring of the same thickness on every side (z-index 1) sits behind the viewport (z-index 2);
   // inside is a supplied picture if there is one, otherwise a tactical bust drawn as layered shapes that overlap, so neck, collar and shoulders stay connected. Teal marks only the headset and collar.
   // One-piece comic bust (art from the supplied sofia-card markup): back hair, one body path that carries shoulders, collar and neck, a parchment face whose jaw overlaps the neck seam,
@@ -1503,12 +1487,17 @@
     + '<g stroke="#2DD4BF"><path d="M58 92A42 42 0 0 1 142 92" fill="none" stroke-width="6" stroke-linecap="round"/>'
     + '<rect x="48" y="84" width="16" height="32" rx="6" fill="#2DD4BF" stroke="#0F172A" stroke-width="3.5"/><rect x="136" y="84" width="16" height="32" rx="6" fill="#2DD4BF" stroke="#0F172A" stroke-width="3.5"/>'
     + '<path d="M140 112Q126 134 106 136" fill="none" stroke-width="4.5" stroke-linecap="round"/><circle cx="104" cy="136" r="4.5" fill="#2DD4BF" stroke="#0F172A" stroke-width="2"/></g></svg>';
+  // Two perimeter accents (top-left and bottom-right, with ticks and a faint reticle) sit at z-index 1 behind the square viewport (z-index 2). Inside the viewport: the status dot (top right),
+  // the bust or a supplied picture, a "Video offline" badge (placeholder only) and the 8-bar meter (bottom right).
+  var BRACKETS = '<svg viewBox="0 0 260 260" aria-hidden="true" focusable="false"><path class="bracket-arc" d="M8 106L8 26Q8 8 26 8L124 8L108 24L42 24Q26 24 26 40L26 88Z"/><line class="bracket-tick" x1="68" y1="8" x2="68" y2="1"/>'
+    + '<path class="bracket-arc" d="M252 154L252 234Q252 252 234 252L136 252L152 236L218 236Q234 236 234 220L234 172Z"/><line class="bracket-tick" x1="192" y1="252" x2="192" y2="259"/>'
+    + '<g class="reticle"><line x1="0" y1="130" x2="260" y2="130"/><line x1="130" y1="0" x2="130" y2="260"/></g></svg>';
   function sofiaFrame(mood, first) {
-    var pic = castFace("sofia", mood), glass = el("span", { class: "sofia-comm__glass" });
-    if (pic) glass.appendChild(pic); else glass.innerHTML = BUST;
-    glass.appendChild(sofiaWaveNode());
-    return el("button", { class: "sofia-port sofia-comm__frame", type: "button", "aria-label": "Visit " + first, on: { click: function () { selectAgent(PARTNER_ID); } } }, [
-      el("span", { class: "sofia-comm__ring", "aria-hidden": "true" }), el("span", { class: "sofia-comm__viewport", "data-mood": mood }, [glass])]);
+    var pic = castFace("sofia", mood), br = el("span", { class: "sofia-comm__brackets", "aria-hidden": "true" }), vp = el("span", { class: "sofia-comm__viewport", "data-mood": mood }, [el("i", { class: "sofia-live", "aria-hidden": "true" })]);
+    br.innerHTML = BRACKETS;
+    if (pic) vp.appendChild(pic); else { var bust = el("span", { class: "sofia-comm__bust" }); bust.innerHTML = BUST; vp.appendChild(bust); vp.appendChild(el("span", { class: "sofia-comm__badge" }, "Video offline")); }
+    vp.appendChild(sofiaWaveNode());
+    return el("button", { class: "sofia-port sofia-comm__frame", type: "button", "aria-label": "Visit " + first + (pic ? "" : ". Video feed offline, audio relay only"), on: { click: function () { selectAgent(PARTNER_ID); } } }, [br, vp]);
   }
   // Subtitles (Settings > Display). Off by default. The bubble is a sibling of the card, positioned above it, so showing or hiding it never moves the portrait frame.
   function subtitlesOn() { try { return localStorage.getItem("ma_subtitles") === "on"; } catch (e) { return false; } }
