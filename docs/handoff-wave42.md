@@ -1,4 +1,6 @@
-# Wave 42 handoff: Sofia comm panel (branch `claude/wave42-comm`, not merged)
+# Wave 42 handoff: Sofia comm panel (merged into `main`, 2026-12-22)
+
+Where "Follow-ups from the playthrough" at the end differs from "What changed", the follow-ups are current.
 
 ## What changed
 - Sofia's HQ comm panel is now a card-less layout: one square portrait window (z 2) with two bevelled teal brackets tucked behind it (top-left and bottom-right, z 1), a status dot and an 8-bar waveform inside the window, a "Video offline" badge, and the two footer lines on the map (`Sofia Reyes - Field Agent` / location).
