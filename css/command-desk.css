@@ -1108,3 +1108,5 @@ body.pins-paused .lm-render .wn-fx * { animation-play-state:running; }
 body.hq .sofia-sub { position:absolute; left:0; bottom:calc(100% + 22px); width:max-content; max-width:min(340px, calc(100vw - 48px)); padding:9px 14px; border:1px solid rgba(45,212,191,.4); border-radius:14px; background:var(--glass); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); color:#F4EFE2; font-size:14px; line-height:1.35; pointer-events:none; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; overflow:hidden; animation:popIn .2s ease-out both; }
 body.hq .sofia-sub[hidden] { display:none; }
 @media (prefers-reduced-motion:reduce) { body.hq .sofia-sub { animation:none; } }
+/* Wave 44: the quiet Credits link at the foot of Settings (a full-height tap target) */
+.set-credits { display:block; margin:6px auto 0; min-height:44px; padding:0 18px; border:0; background:none; color:inherit; font:inherit; font-size:14px; text-decoration:underline; text-underline-offset:3px; opacity:.8; cursor:pointer; }

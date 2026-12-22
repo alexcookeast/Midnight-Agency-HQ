@@ -433,7 +433,6 @@
       A ? toggle("setMusic", "Background music", function () { return A.musicOn(); }, function () { A.setMusic(!A.musicOn()); }) : null,
       A ? row("Music volume", slider("volMusic", "music", "Music volume")) : null,
       A ? row("Ambience & effects volume", slider("volAmb", "ambience", "Ambience and effects volume")) : null,
-      el("div", { class: "mute", id: "musicCredit" }, "Music by Eric Matyas · www.soundimage.org"),
       el("h2", { class: "set-h" }, "Display"),
       CV ? toggle("setMotion", "Motion effects (recon pan, scanlines)", function () { return CV.motionOn(); }, function () { CV.setMotion(!CV.motionOn()); }) : null,
       window.MapFx && window.MapFx.setClouds ? toggle("setClouds", "Drifting clouds over the map", function () { return window.MapFx.cloudsOn(); }, function () { window.MapFx.setClouds(!window.MapFx.cloudsOn()); if (mapFx) mapFx.rebuild(); }) : null,
@@ -444,7 +443,19 @@
       window.PlotSync ? storyRow() : null,
       el("h2", { class: "set-h" }, "Game"),
       row("Start over", el("button", { class: "btn pink", id: "setReset", on: { click: resetSheet } }, "Reset Progress / New Game")),
-      el("div", { style: "margin-top:14px" }, el("button", { class: "btn", id: "setClose", style: "width:100%", on: { click: closeLayer } }, "Done"))
+      el("div", { style: "margin-top:14px" }, el("button", { class: "btn", id: "setClose", style: "width:100%", on: { click: closeLayer } }, "Done")),
+      el("button", { class: "set-credits", id: "setCredits", type: "button", on: { click: creditsSheet } }, "Credits")
+    ]));
+  }
+  // Credits pop-up, reached from the foot of Settings. The music licence asks for this credit inside the game.
+  function creditsSheet() {
+    sfx("click");
+    openLayer(el("div", { class: "sheet", id: "creditsSheet", role: "dialog", "aria-label": "Credits" }, [
+      el("h1", null, "Credits"),
+      el("h2", { class: "set-h" }, "Music"),
+      el("div", { id: "musicCredit" }, "Music by Eric Matyas"),
+      el("div", { class: "mute" }, "www.soundimage.org"),
+      el("div", { style: "margin-top:14px" }, el("button", { class: "btn", id: "creditsBack", style: "width:100%", on: { click: settingsSheet } }, "Back to Settings"))
     ]));
   }
   // Story updates: a story file from the GM (pasted) or a pull from the companion server. Both are optional; the game never waits on them.
