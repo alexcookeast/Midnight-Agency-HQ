@@ -1480,9 +1480,11 @@
     + '<path d="' + BUST_PATH + '" fill="none" stroke="#F4EFE2" stroke-opacity=".45" stroke-width="1.1" stroke-linejoin="round"/></svg>';
   // Two perimeter accents (top-left and bottom-right, with ticks and a faint reticle) sit at z-index 1 behind the square viewport (z-index 2). Inside the viewport: the status dot (top right),
   // the bust or a supplied picture, a "Video offline" badge (placeholder only) and the 8-bar meter (bottom right).
-  var BRACKETS = '<svg viewBox="0 0 260 260" aria-hidden="true" focusable="false"><path class="bracket-arc" d="M8 98L8 30Q8 8 30 8L90 8L106 24L40 24Q24 24 24 40L24 114Z"/><line class="bracket-tick" x1="52" y1="8" x2="52" y2="1"/>'
-    + '<path class="bracket-arc" d="M252 162L252 230Q252 252 230 252L170 252L154 236L220 236Q236 236 236 220L236 146Z"/>'
-    + '<g class="reticle"><line x1="0" y1="130" x2="260" y2="130"/><line x1="130" y1="0" x2="130" y2="260"/></g></svg>';
+  // The two bracket pieces are drawn in real pixels and pinned to the corners, so their width and curve match the window at every size. The second is the first turned half round.
+  var BRACKET = "M0 82V34A34 34 0 0 1 34 0H78L92 8H34A26 26 0 0 0 8 34V96Z";
+  var BRACKETS = '<svg class="reticle-box" viewBox="0 0 260 260" aria-hidden="true" focusable="false"><g class="reticle"><line x1="0" y1="130" x2="260" y2="130"/><line x1="130" y1="0" x2="130" y2="260"/></g></svg>'
+    + '<svg class="brk tl" width="96" height="96" viewBox="0 0 96 96" aria-hidden="true" focusable="false"><path class="bracket-arc" d="' + BRACKET + '"/><line class="bracket-tick" x1="40" y1="0" x2="40" y2="-5"/></svg>'
+    + '<svg class="brk br" width="96" height="96" viewBox="0 0 96 96" aria-hidden="true" focusable="false"><path class="bracket-arc" d="' + BRACKET + '"/></svg>';
   function sofiaFrame(mood, first) {
     var pic = castFace("sofia", mood), br = el("span", { class: "sofia-comm__brackets", "aria-hidden": "true" }), vp = el("span", { class: "sofia-comm__viewport", "data-mood": mood }, [el("i", { class: "sofia-live", "aria-hidden": "true" })]);
     br.innerHTML = BRACKETS;

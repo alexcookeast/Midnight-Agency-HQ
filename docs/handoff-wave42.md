@@ -15,3 +15,7 @@
 
 ## Not done
 - The waveform is CSS-animated only. A real Web Audio level tap (clips only; `speechSynthesis` has no audio tap) was parked.
+
+## Follow-ups from the playthrough
+- Panel restyled to the owner's reference on `claude/wave42-panel` (lighter, slightly see-through window, inward edge glow, slim pixel-sized brackets, silhouette kept).
+- To do: style Sofia's name and location, probably left-aligned in a small container joined to the panel.
