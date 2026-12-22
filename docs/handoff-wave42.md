@@ -18,4 +18,5 @@
 
 ## Follow-ups from the playthrough
 - Panel restyled to the owner's reference on `claude/wave42-panel` (lighter, slightly see-through window, inward edge glow, slim pixel-sized brackets, silhouette kept).
-- To do: style Sofia's name and location, probably left-aligned in a small container joined to the panel.
+- Sofia's name and location are now a left-aligned tab joined under the window; the lower bracket wraps both.
+- Later: a Rive character replaces the silhouette. It goes in `.sofia-comm__viewport` (see `sofiaFrame` in `js/command-desk.js`); the rim and edge glow are drawn over it.

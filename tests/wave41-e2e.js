@@ -36,11 +36,11 @@ const URL0 = "http://localhost:8195/player-dashboard.html";
 
     // ---- Sofia's card: portrait first, no dialogue at rest, two-line footer
     const c = await page.evaluate(() => { const card = document.querySelector("#sofiaWin .hqsofia"), cr = card.getBoundingClientRect(), p = card.querySelector(".sofia-port").getBoundingClientRect(), t = card.querySelector(".sofia-txt"), who = card.querySelector(".sofia-who"), loc = card.querySelector(".sofia-loc");
-      return { who: who.textContent, loc: loc.textContent, lines: [...t.children].length, say: card.querySelectorAll(".sofia-say, .r-banter, .sofia-dots").length, upper: getComputedStyle(who).textTransform, portAbove: p.bottom <= t.getBoundingClientRect().top + 1, inCard: p.left >= cr.left && p.right <= cr.right && t.getBoundingClientRect().right <= cr.right + 1, cw: cr.width, ch: cr.height, pw: p.width, ph: p.height, ar: p.width / p.height, h: loc.getBoundingClientRect().height, wh: who.scrollWidth <= who.clientWidth + 1, text: card.innerText.replace(/\s+/g, " ").trim() }; });
+      return { who: who.textContent, loc: loc.textContent, lines: [...t.children].length, say: card.querySelectorAll(".sofia-say, .r-banter, .sofia-dots").length, upper: getComputedStyle(who).textTransform, portAbove: Math.abs(card.querySelector(".sofia-comm__viewport").getBoundingClientRect().bottom - t.getBoundingClientRect().top) <= 1, inCard: p.left >= cr.left && p.right <= cr.right && t.getBoundingClientRect().right <= cr.right + 1, cw: cr.width, ch: cr.height, pw: p.width, ph: p.height, ar: p.width / p.height, h: loc.getBoundingClientRect().height, wh: who.scrollWidth <= who.clientWidth + 1, text: card.innerText.replace(/\s+/g, " ").trim() }; });
     ok(c.who === "Sofia Reyes - Field Agent" && c.upper === "none", tag + "footer line 1 reads exactly: " + c.who);
     ok(c.loc.length > 1 && c.loc !== "undefined" && c.lines === 2, tag + "footer line 2 is her location: " + c.loc);
     ok(c.say === 0 && c.text.replace(/^Video offline\s*/i, "") === "Sofia Reyes - Field Agent " + c.loc, tag + "no dialogue on the card at rest: \"" + c.text + "\"");
-    ok(c.portAbove && c.inCard && c.wh && Math.abs(c.ar - 1) < 0.02, tag + "portrait frame sits above the footer, square, inside the card, name not clipped");
+    ok(c.portAbove && c.inCard && c.wh && Math.abs(c.ar - 1) < 0.02, tag + "the footer is joined under the square portrait window, inside the card, name not clipped");
 
     // ---- Subtitles: Settings toggle, off by default, transient, never moves the portrait frame
     ok(await page.evaluate(() => localStorage.getItem("ma_subtitles") !== "on"), tag + "subtitles are off by default");
