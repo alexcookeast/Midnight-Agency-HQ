@@ -925,20 +925,25 @@ body.hq .bar .tabs:empty { display:none; }
 /* top-centre dock: a chamfered slate bezel flush with the top edge, always in view. The shape is drawn by two pseudo-elements (rim, then fill) so the hover labels are never clipped.
    --lv (0..1) per icon from hq-shell.js makes a gentle wave as the pointer passes; at rest every icon sits evenly spaced and calm. */
 body.hq #dock { --bz-c:20px; position:fixed; top:0; left:50%; transform:translateX(-50%); z-index:32; display:flex; justify-content:center; align-items:center; gap:6px; height:60px; padding:0 calc(var(--bz-c) + 22px); isolation:isolate; }
-body.hq #dock::before, body.hq #dock::after { content:""; position:absolute; z-index:-1; pointer-events:none; clip-path:polygon(0 0, 100% 0, calc(100% - var(--bz-c)) 100%, var(--bz-c) 100%); }
+body.hq #dock::before, body.hq #dock::after { content:""; position:absolute; z-index:-1; pointer-events:none; clip-path:polygon(0 0, 100% 0, calc(100% - 15.9px) calc(100% - 12.3px), calc(100% - 18.5px) calc(100% - 6.9px), calc(100% - 22.2px) calc(100% - 3.1px), calc(100% - 27.1px) calc(100% - .8px), calc(100% - 33px) 100%, 33px 100%, 27.1px calc(100% - .8px), 22.2px calc(100% - 3.1px), 18.5px calc(100% - 6.9px), 15.9px calc(100% - 12.3px)); }   /* Wave 43: rounded bottom corners */
 body.hq #dock::before { inset:0; background:#2DD4BF; opacity:.5; }
 body.hq #dock::after { inset:0 1.5px 1.5px; background:var(--glass, rgba(18,25,42,.88)); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); box-shadow:inset 0 -14px 18px -16px rgba(45,212,191,.22); }
-/* Wave 41: the button and its icon keep one fixed size. Hover only changes colour, glow, opacity and a 1px lift (no scaling and no ring, so nothing shifts); under reduced motion even the lift is gone. */
-body.hq #dock .btn, body.hq #dock .btn:hover, body.hq #dock .btn:active { --ease:.2s cubic-bezier(.22,.8,.3,1); box-sizing:border-box; position:relative; width:56px; height:56px; min-width:56px; padding:0; overflow:visible; background:transparent; border:0; border-radius:14px; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; color:#F4EFE2; opacity:calc(.8 + var(--lv, 0) * .2); transition:opacity var(--ease); }
-body.hq #dock .btn > :first-child { display:inline-flex; margin:0; transform:translateY(calc(var(--lv, 0) * 1px)); transition:transform var(--ease), color var(--ease), filter var(--ease); }
-body.hq #dock .btn:hover > :first-child, body.hq #dock .btn:focus-visible > :first-child { color:#2DD4BF; filter:drop-shadow(0 0 6px rgba(45,212,191,.55)); }
-body.hq #dock .btn:focus-visible { outline:2px solid #2DD4BF; outline-offset:-4px; border-radius:10px; }
+/* Wave 43: each button shows a rounded square tile (::before) inside its larger 56px tap target. Hover lifts and lights it, a press squashes it. The size never changes on hover. */
+body.hq #dock .btn, body.hq #dock .btn:hover, body.hq #dock .btn:active { --ease:.18s cubic-bezier(.22,.8,.3,1); --cut:#2B3A51; box-sizing:border-box; position:relative; isolation:isolate; width:56px; height:56px; min-width:56px; padding:0; overflow:visible; background:transparent; border:0; border-radius:14px; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; color:#CBD8E8; opacity:1; }
+body.hq #dock .btn::before { content:""; position:absolute; z-index:-1; inset:5px; box-sizing:border-box; border-radius:11px; background:var(--cut); border:1.5px solid rgba(148,163,184,.42); box-shadow:inset 0 1px 0 rgba(255,255,255,.07); transition:transform var(--ease), background-color var(--ease), border-color var(--ease), box-shadow var(--ease); }
+body.hq #dock .btn > :first-child { display:inline-flex; margin:0; transition:transform var(--ease), color var(--ease), filter var(--ease); }
+body.hq #dock .btn:hover, body.hq #dock .btn:focus-visible { --cut:#35485F; }
+body.hq #dock .btn:hover::before, body.hq #dock .btn:focus-visible::before { border-color:#2DD4BF; box-shadow:0 0 10px rgba(45,212,191,.35); transform:translateY(-2px); }
+body.hq #dock .btn:hover > :first-child, body.hq #dock .btn:focus-visible > :first-child { color:#5EEAD4; filter:drop-shadow(0 0 5px rgba(45,212,191,.55)); transform:translateY(-2px); }
+body.hq #dock .btn.press::before, body.hq #dock .btn.press > :first-child { animation:dockPress .26s ease-out var(--press-delay, 0ms) both; }
+@keyframes dockPress { 0% { transform:scale(1); } 35% { transform:scale(.86); } 70% { transform:scale(1.04); } 100% { transform:scale(1); } }
+body.hq #dock .btn:focus-visible { outline:2px solid #2DD4BF; outline-offset:-4px; border-radius:11px; }
 body.hq #dock.snap .btn, body.hq #dock.snap .btn > :first-child { transition:none; }
 body.hq #dock .btn .lbl { display:block; position:absolute; top:calc(100% + 8px); left:50%; transform:translateX(-50%); font-size:11px; opacity:0; pointer-events:none; text-shadow:0 0 4px #0B1120, 0 0 8px #0B1120; }
 body.hq #dock.open .btn .lbl { opacity:calc((var(--lv) - .75) * 4); }
 body.hq #dock .btn .ndot, body.hq #dock .btn .dot { position:absolute; top:6px; right:6px; }
 /* one calm crimson dot for anything unread (the count itself lives in Comms) */
-body.hq #dock .btn .ndot { top:8px; right:8px; min-width:10px; width:10px; height:10px; padding:0; border-radius:50%; background:#EF4444; color:transparent; font-size:0; line-height:0; box-shadow:0 0 0 2px #0F172A; overflow:hidden; }
+body.hq #dock .btn .ndot { top:6px; right:6px; min-width:10px; width:10px; height:10px; padding:0; border-radius:50%; background:#EF4444; color:transparent; font-size:0; line-height:0; box-shadow:0 0 0 2px #0F172A; overflow:hidden; }
 /* Sofia window, bottom left */
 body.hq { --sw:228px; }   /* Wave 42: the comm card is a fixed square (228px; 184px on narrower screens, 176px on short ones) */
 body.hq #sofiaWin { position:fixed; left:24px; bottom:24px; z-index:21; width:var(--sw); }
@@ -1005,7 +1010,7 @@ body.hq .desk.no-case .area-feed { position:absolute; z-index:8; left:50%; botto
 body.hq .sheet, body.hq .drawer, body.hq .card, body.hq .cm-card, body.hq .passpop, body.hq .ring, body.hq .toast, body.hq .coach { background:var(--glass); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); }
 @media (max-width:1100px) { body.hq #roster .hqsofia .sofia-txt { padding:0 4px 2px 12px; } body.hq #roster .hqsofia .sofia-who { font-size:11px; letter-spacing:-.02em; } body.hq #roster .hqsofia .sofia-loc { font-size:11px; } }
 @media (max-width:1100px) { body.hq { --sw:184px; } body.hq #sofiaWin { left:20px; bottom:20px; } body.hq #hqTele { font-size:10px; } }
-@media (prefers-reduced-motion:reduce) { body.hq #dock .btn, body.hq #dock .btn::before, body.hq #dock .btn > :first-child { transition:none; } body.hq #dock .btn > :first-child { transform:none; } .sofia-dots i { animation:none; } }
+@media (prefers-reduced-motion:reduce) { body.hq #dock .btn, body.hq #dock .btn::before, body.hq #dock .btn > :first-child { transition:none; } body.hq #dock .btn::before, body.hq #dock .btn > :first-child, body.hq #dock .btn:hover::before, body.hq #dock .btn:hover > :first-child { transform:none; animation:none; } .sofia-dots i { animation:none; } }
 .sofia-bust { display:block; width:100%; height:100%; background:#F4EFE2; } .sofia-bust svg { display:block; width:112%; height:112%; margin:-2% 0 0 -6%; }
 /* City Scene / counter-attack: the panel above stops short of Sofia's window */
 body.hq.sofia-compact #sofiaWin { z-index:33; bottom:18px; }

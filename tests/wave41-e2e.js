@@ -30,9 +30,18 @@ const URL0 = "http://localhost:8195/player-dashboard.html";
     const after = await rects();
     ok(JSON.stringify(before) === JSON.stringify(after), tag + "buttons keep fixed positions and sizes while the pointer sweeps the dock");
     ok(seen.every(row => row.every(i => i.sx === 1 && i.sy === 1)) && seen[0].every((_, k) => new Set(seen.map(row => row[k].w + "x" + row[k].h)).size === 1), tag + "no icon shrinks or grows on hover (scale 1, each icon keeps one rendered size)");
-    ok(seen.flat().every(i => i.border === "0px" && i.lift <= 1.01 && (!reduce || i.lift === 0)), tag + "no ring, at most a 1px lift" + (reduce ? " (none under reduced motion)" : ""));
+    ok(seen.flat().every(i => i.border === "0px" && i.lift <= 2.01 && (!reduce || i.lift === 0)), tag + "no ring, at most a 2px lift" + (reduce ? " (none under reduced motion)" : ""));
     ok(before.every(r => r[2] >= 44 && r[3] >= 44), tag + "tap targets stay 44px or larger");
     await page.mouse.move(vp.width / 2, vp.height - 40); await page.waitForTimeout(600);
+    // Wave 43: a tick on hover, a click on press, and a squash that survives the menu being redrawn
+    await page.evaluate(() => { window.__snd = []; const real = CommsAudio.sfx; CommsAudio.sfx = k => { window.__snd.push(k); real(k); }; });
+    await page.hover("#dock #settingsBtn"); await page.mouse.down(); await page.waitForTimeout(40);
+    const anim = await page.evaluate(() => getComputedStyle(document.querySelector("#settingsBtn"), "::before").animationName);
+    await page.mouse.up(); await page.waitForSelector("#setSubtitles");
+    const snd = await page.evaluate(() => window.__snd);
+    ok(snd.filter(k => k === "tick").length === 1 && snd.filter(k => k === "click").length === 1, tag + "one tick on hover and one click on press: " + snd);
+    ok(reduce ? anim === "none" : anim === "dockPress", tag + "press animation (none under reduced motion): " + anim);
+    await page.click("#setClose"); await page.mouse.move(vp.width / 2, vp.height - 40); await page.waitForTimeout(400);
 
     // ---- Sofia's card: portrait first, no dialogue at rest, two-line footer
     const c = await page.evaluate(() => { const card = document.querySelector("#sofiaWin .hqsofia"), cr = card.getBoundingClientRect(), p = card.querySelector(".sofia-port").getBoundingClientRect(), t = card.querySelector(".sofia-txt"), who = card.querySelector(".sofia-who"), loc = card.querySelector(".sofia-loc");

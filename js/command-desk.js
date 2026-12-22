@@ -879,8 +879,25 @@
     mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5L12 13l8.5-6.5"/>'
   };
   function ico(name, size, cls) { return svgIcon(ICONS[name] || "", size, cls); }
-  function inboxIcon() { return ico("inbox", 24); }
-  function gearIcon() { return ico("gear", 24); }
+  // Wave 43: solid menu icons. --cut is the tile colour showing through the details.
+  var DOCK_ICONS = {
+    badge: '<path d="M12 2.2l2.9 5h5.8l-2.9 4.8 2.9 4.8h-5.8l-2.9 5-2.9-5H3.3L6.2 12 3.3 7.2h5.8z"/><circle cx="12" cy="12" r="4.3" fill="var(--cut)"/><path d="M12 9.2l2.4 1v1.9c0 1.4-1 2.3-2.4 2.9-1.4-.6-2.4-1.5-2.4-2.9v-1.9z"/>',
+    dish: '<path d="M3.6 8.4c-1.3 6.9 4.9 13 11.8 11.8z"/><path d="M7.2 18.2L4.6 22h7.6l-1.6-2.6z"/><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M9.5 14.5l3.6-3.6M14.2 6.2a4 4 0 0 1 3.6 3.6M14.6 2.6a8 8 0 0 1 6.8 6.8"/></g><circle cx="13.4" cy="10.6" r="1.8"/>',
+    passport: '<rect x="4.5" y="2" width="15" height="20" rx="2.4"/><g fill="none" stroke="var(--cut)" stroke-width="1.3" stroke-linecap="round"><circle cx="12" cy="10" r="4.6"/><ellipse cx="12" cy="10" rx="2" ry="4.6"/><path d="M7.4 10h9.2M8.5 18h7"/></g>',
+    lens: '<g fill="none" stroke="currentColor" stroke-linecap="round"><circle cx="10.3" cy="10.3" r="6.4" stroke-width="2.8"/><path d="M15.2 15.2l5 5" stroke-width="3.8"/></g>',
+    shield: '<path d="M12 2l8.5 3.2v5.3c0 5.4-3.6 9.3-8.5 11.5-4.9-2.2-8.5-6.1-8.5-11.5V5.2z"/><path d="M8 11.8l2.8 2.8 5.2-5.4" fill="none" stroke="var(--cut)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+    gear: '<path fill-rule="evenodd" d="M19.3 10.0L21.9 10.3L21.9 13.7L19.3 14.0L18.6 15.7L20.2 17.8L17.8 20.2L15.7 18.6L14.0 19.3L13.7 21.9L10.3 21.9L10.0 19.3L8.3 18.6L6.2 20.2L3.8 17.8L5.4 15.7L4.7 14.0L2.1 13.7L2.1 10.3L4.7 10.0L5.4 8.3L3.8 6.2L6.2 3.8L8.3 5.4L10.0 4.7L10.3 2.1L13.7 2.1L14.0 4.7L15.7 5.4L17.8 3.8L20.2 6.2L18.6 8.3ZM15.4 12a3.4 3.4 0 1 0-6.8 0 3.4 3.4 0 1 0 6.8 0Z"/>'
+  };
+  function dockIco(name) { var d = document.createElement("span"); d.className = "ui-ico dk-ico"; d.setAttribute("aria-hidden", "true"); d.innerHTML = '<svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">' + DOCK_ICONS[name] + "</svg>"; return d; }
+  // Menu sounds: a tick as the mouse reaches a button, a click when it is pressed. Both follow the Sound setting.
+  (function () {
+    var nav = $("dock"); if (!nav) return;
+    var over = null;
+    function btn(e) { return e.target.closest ? e.target.closest("button") : null; }
+    nav.addEventListener("pointerover", function (e) { var b = btn(e), id = b && b.id; if (e.pointerType !== "touch" && id && id !== over) sfx("tick"); over = id || over; });
+    nav.addEventListener("pointerleave", function () { over = null; });
+    nav.addEventListener("click", function (e) { if (btn(e)) sfx("click"); }, true);
+  })();
   // ---- Passport popover: stats live right under the agent name/rank
   function closePassportPop() { view.passportPop = false; var n = document.getElementById("passportPop"); if (n) n.remove(); var b = $("agentChip"); if (b) b.setAttribute("aria-expanded", "false"); }
   function openPassportPop() {
@@ -1343,12 +1360,12 @@
     var bar = $("bar"); bar.innerHTML = "";
     var dock = CLASSIC ? bar : $("dock"); if (!CLASSIC) dock.innerHTML = "";
     var tools = {
-      comms: el("button", { class: "btn iconbtn" + (unread ? " gold has-new" : ""), id: "commsBtn", title: "Comms", "aria-label": "Comms" + (unread ? ", " + unread + " unread" : ""), on: { click: function () { view.drawer ? closeDrawer() : openDrawer(); } } }, [inboxIcon(), lbl(" Comms"), unread ? el("i", { class: "ndot" }, String(unread)) : null]),
-      factbook: el("button", { class: "btn iconbtn", id: "factbookBtn", title: "World Factbook", "aria-label": "World Factbook", on: { click: function () { openFactbook(null); } } }, [fbIcon(26), lbl(" Factbook")]),
-      labs: el("button", { class: "btn", id: "labsBtn", "aria-label": "Labs", on: { click: openLabs } }, [ico("flask", 22), lbl(" Labs")]),
-      file: cur ? el("button", { class: "btn", id: "caseBtn", "aria-label": "Open the suspect dossier: notebook, clues, labs and history" + (pendingQuiz(cur) ? ". A clue question is waiting" : ""), on: { click: function () { if (!view.dossier) { closeSide(); openDossier(); } } } }, [ico("folder", 22), lbl(" Case file"), pendingQuiz(cur) ? el("i", { class: "dot", "aria-hidden": "true" }) : null]) : null,
-      security: CLASSIC ? null : el("button", { class: "btn", id: "securityBtn", "aria-label": "Security", on: { click: securitySheet } }, [ico("shield", 24), lbl(" Security")]),
-      settings: el("button", { class: "btn", id: "settingsBtn", "aria-label": "Settings", on: { click: settingsSheet } }, [gearIcon(), lbl(" Settings")])
+      comms: el("button", { class: "btn iconbtn" + (unread ? " gold has-new" : ""), id: "commsBtn", title: "Comms", "aria-label": "Comms" + (unread ? ", " + unread + " unread" : ""), on: { click: function () { view.drawer ? closeDrawer() : openDrawer(); } } }, [dockIco("dish"), lbl(" Comms"), unread ? el("i", { class: "ndot" }, String(unread)) : null]),
+      factbook: el("button", { class: "btn iconbtn", id: "factbookBtn", title: "World Factbook", "aria-label": "World Factbook", on: { click: function () { openFactbook(null); } } }, [dockIco("passport"), lbl(" Factbook")]),
+      labs: el("button", { class: "btn", id: "labsBtn", "aria-label": "Labs", on: { click: openLabs } }, [dockIco("lens"), lbl(" Labs")]),
+      file: cur ? el("button", { class: "btn", id: "caseBtn", "aria-label": "Open the suspect dossier: notebook, clues, labs and history" + (pendingQuiz(cur) ? ". A clue question is waiting" : ""), on: { click: function () { if (!view.dossier) { closeSide(); openDossier(); } } } }, [dockIco("badge"), lbl(" Case file"), pendingQuiz(cur) ? el("i", { class: "dot", "aria-hidden": "true" }) : null]) : null,
+      security: CLASSIC ? null : el("button", { class: "btn", id: "securityBtn", "aria-label": "Security", on: { click: securitySheet } }, [dockIco("shield"), lbl(" Security")]),
+      settings: el("button", { class: "btn", id: "settingsBtn", "aria-label": "Settings", on: { click: settingsSheet } }, [dockIco("gear"), lbl(" Settings")])
     };
     [
       el("button", { class: "brandcluster", id: "agentChip", "aria-haspopup": "true", "aria-expanded": view.passportPop ? "true" : "false", title: next ? "Next: " + next.name + (next.starsRemaining ? " (" + next.starsRemaining + " more stars)" : "") : "Top rank", on: { click: function () { view.passportPop ? closePassportPop() : openPassportPop(); } } }, [

@@ -20,7 +20,18 @@
   if (typeof document === "undefined") return;
 
   function initDock(dock) {
-    var x = null, hideT = 0, touched = false, byTouch = false;
+    var x = null, hideT = 0, touched = false, byTouch = false, pressed = null;
+    // Wave 43: a short squash on press. The desk redraws the buttons on a press, so the new one picks the animation up where the old one was.
+    function playPress() {
+      if (!pressed) return;
+      var gone = Date.now() - pressed.at, b = pressed.id && dock.querySelector("#" + pressed.id);
+      if (!b || gone > 260) return;
+      b.style.setProperty("--press-delay", -gone + "ms"); b.classList.add("press");
+      setTimeout(function () { b.classList.remove("press"); }, 260 - gone);
+    }
+    function press(e) { var b = e.target.closest ? e.target.closest("button") : null; if (!b) return; b.classList.remove("press"); void b.offsetWidth; pressed = { id: b.id, at: Date.now() }; playPress(); }
+    dock.addEventListener("pointerdown", press);
+    dock.addEventListener("keydown", function (e) { if ((e.key === "Enter" || e.key === " ") && !e.repeat) press(e); });
     function buttons() { return Array.prototype.slice.call(dock.querySelectorAll("button")); }
     function paint() {
       var list = buttons(); if (!list.length) return;
@@ -39,7 +50,7 @@
     // Touch: a tap presses at once and lets the icons swell briefly.
     dock.addEventListener("pointerdown", function (e) { if (e.pointerType === "touch") { byTouch = true; show(); hide(2500); } });          // the bezel is always in view, so a tap presses at once
     // the desk rebuilds these buttons on every redraw: size the new ones at once instead of replaying the swell from small
-    new MutationObserver(function () { dock.classList.add("snap"); paint(); void dock.offsetWidth; dock.classList.remove("snap"); }).observe(dock, { childList: true });
+    new MutationObserver(function () { dock.classList.add("snap"); paint(); playPress(); void dock.offsetWidth; dock.classList.remove("snap"); }).observe(dock, { childList: true });
   }
 
   function initFrame() {
