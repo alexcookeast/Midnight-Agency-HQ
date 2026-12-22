@@ -65,7 +65,7 @@ const URL0 = "http://localhost:8183/player-dashboard.html";
       const fr = await page.evaluate(() => { const w = document.getElementById("sofiaWin"), p = w.querySelector(".sofia-port"), card = w.querySelector(".hqsofia"), z = document.querySelector(".cm-zoom"), cs = getComputedStyle, r = e => e.getBoundingClientRect();
         return { hidden: w.hidden, ratio: r(p).width / r(p).height, rim: cs(w.querySelector(".sofia-comm__viewport")).boxShadow, rimW: "2px", ring: cs(w.querySelector(".sofia-comm__viewport")).borderTopColor, chamfer: !!w.querySelector(".sofia-comm__brackets"), wr: r(w), zr: r(z), vw: innerWidth }; });
       ok(!fr.hidden && Math.abs(fr.ratio - 1) < 0.03, tag + "Sofia's portrait window is square (" + fr.ratio.toFixed(2) + ")");
-      ok(/45, 212, 191/.test(fr.rim) && fr.chamfer && fr.ring === "rgb(15, 23, 42)", tag + "Sofia's window has a teal rim, an ink outline and bevelled brackets behind it (Wave 42)");
+      ok(/167, 232, 222/.test(fr.rim) && fr.chamfer && fr.ring === "rgb(15, 23, 42)", tag + "Sofia's window has a pale teal rim, an ink outline and bevelled brackets behind it (Wave 42)");
       ok(fr.wr.right < fr.zr.left - 8 && fr.wr.left >= 0, tag + "Sofia's window is clear of the right-hand controls (window right " + Math.round(fr.wr.right) + ", controls left " + Math.round(fr.zr.left) + ")");
       // no amber degraded band on her card (Wave 42)
       const dg = await page.evaluate(() => { document.getElementById("roster").classList.add("comms-degraded"); const t = document.querySelector("#sofiaWin .r-comms"), gone = !t || getComputedStyle(t).display === "none"; document.getElementById("roster").classList.remove("comms-degraded"); return { gone }; });

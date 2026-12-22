@@ -1480,8 +1480,8 @@
     + '<path d="' + BUST_PATH + '" fill="none" stroke="#F4EFE2" stroke-opacity=".45" stroke-width="1.1" stroke-linejoin="round"/></svg>';
   // Two perimeter accents (top-left and bottom-right, with ticks and a faint reticle) sit at z-index 1 behind the square viewport (z-index 2). Inside the viewport: the status dot (top right),
   // the bust or a supplied picture, a "Video offline" badge (placeholder only) and the 8-bar meter (bottom right).
-  var BRACKETS = '<svg viewBox="0 0 260 260" aria-hidden="true" focusable="false"><path class="bracket-arc" d="M8 106L8 26Q8 8 26 8L124 8L108 24L42 24Q26 24 26 40L26 88Z"/><line class="bracket-tick" x1="68" y1="8" x2="68" y2="1"/>'
-    + '<path class="bracket-arc" d="M252 154L252 234Q252 252 234 252L136 252L152 236L218 236Q234 236 234 220L234 172Z"/><line class="bracket-tick" x1="192" y1="252" x2="192" y2="259"/>'
+  var BRACKETS = '<svg viewBox="0 0 260 260" aria-hidden="true" focusable="false"><path class="bracket-arc" d="M8 98L8 30Q8 8 30 8L90 8L106 24L40 24Q24 24 24 40L24 114Z"/><line class="bracket-tick" x1="52" y1="8" x2="52" y2="1"/>'
+    + '<path class="bracket-arc" d="M252 162L252 230Q252 252 230 252L170 252L154 236L220 236Q236 236 236 220L236 146Z"/>'
     + '<g class="reticle"><line x1="0" y1="130" x2="260" y2="130"/><line x1="130" y1="0" x2="130" y2="260"/></g></svg>';
   function sofiaFrame(mood, first) {
     var pic = castFace("sofia", mood), br = el("span", { class: "sofia-comm__brackets", "aria-hidden": "true" }), vp = el("span", { class: "sofia-comm__viewport", "data-mood": mood }, [el("i", { class: "sofia-live", "aria-hidden": "true" })]);

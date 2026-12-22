@@ -952,8 +952,10 @@ body.hq #roster .rcard.hqsofia { position:relative; display:flex; flex-direction
 /* Wave 42: no card behind her. The portrait window, its accents and two footer lines sit straight on the map. */
 body.hq #roster .hqsofia .sofia-live { position:absolute; top:12px; right:12px; bottom:auto; left:auto; width:11px; height:11px; border:0; z-index:3; box-shadow:0 0 0 3px rgba(45,212,191,.24), 0 0 10px rgba(45,212,191,.7); }
 body.hq #roster .rcard.hqsofia.r-alert .sofia-live { background:#EF4444; box-shadow:0 0 0 3px rgba(239,68,68,.28), 0 0 10px rgba(239,68,68,.75); }
-body.hq #roster .hqsofia .sofia-wave { position:absolute; right:12px; bottom:11px; height:24px; display:flex; align-items:center; gap:3px; opacity:.55; pointer-events:none; z-index:3; }
-body.hq #roster .hqsofia .sofia-wave i { flex:none; display:block; width:3px; height:100%; border-radius:999px; background:var(--iso-teal); transform-origin:50% 50%; transform:scaleY(.22); }
+body.hq #roster .hqsofia .sofia-wave { position:absolute; right:12px; bottom:11px; height:24px; display:flex; align-items:center; gap:3px; opacity:.68; pointer-events:none; z-index:3; }
+body.hq #roster .hqsofia .sofia-wave i { flex:none; display:block; width:3px; height:100%; border-radius:999px; background:#5EEAD4; transform-origin:50% 50%; }
+body.hq #roster .hqsofia .sofia-wave i:nth-child(1), body.hq #roster .hqsofia .sofia-wave i:nth-child(8) { height:12%; } body.hq #roster .hqsofia .sofia-wave i:nth-child(2), body.hq #roster .hqsofia .sofia-wave i:nth-child(7) { height:38%; }
+body.hq #roster .hqsofia .sofia-wave i:nth-child(3), body.hq #roster .hqsofia .sofia-wave i:nth-child(5) { height:68%; }
 body.hq #roster .rcard.hqsofia.r-alert .sofia-wave i { background:#EF4444; }
 body.hq #sofiaWin.sofia-speaking .sofia-wave { opacity:.95; }
 body.hq #sofiaWin.sofia-speaking .sofia-wave i { animation:sofiaWave .9s ease-in-out infinite; }
@@ -967,11 +969,11 @@ body.hq #roster .hqsofia .sofia-port { position:relative; flex:none; width:var(-
 /* two perimeter accents (top-left, bottom-right) at z-index 1, behind the viewport at z-index 2, which clips their inner edge */
 body.hq #roster .hqsofia .sofia-comm__brackets { position:absolute; inset:-8px; z-index:1; display:block; pointer-events:none; }
 body.hq #roster .hqsofia .sofia-comm__brackets svg { display:block; width:100%; height:100%; overflow:visible; }
-body.hq #roster .hqsofia .bracket-arc { fill:rgba(45,212,191,.22); stroke:var(--iso-teal); stroke-width:1.6; stroke-linejoin:miter; }
+body.hq #roster .hqsofia .bracket-arc { fill:rgba(45,212,191,.46); stroke:var(--iso-teal); stroke-width:1.6; stroke-linejoin:miter; }
 body.hq #roster .hqsofia .bracket-tick { stroke:var(--iso-teal); stroke-width:2.5; stroke-linecap:round; }
 body.hq #roster .hqsofia .reticle { stroke:rgba(45,212,191,.18); stroke-width:1; stroke-dasharray:4 6; }
 body.hq #roster .rcard.hqsofia.r-alert .bracket-arc { fill:rgba(239,68,68,.22); stroke:#EF4444; } body.hq #roster .rcard.hqsofia.r-alert .bracket-tick { stroke:#EF4444; }
-body.hq #roster .hqsofia .sofia-comm__viewport { position:relative; z-index:2; display:block; width:100%; height:100%; border-radius:16px; overflow:hidden; background:var(--glass); border:2px solid #0F172A; box-shadow:inset 0 0 0 1.5px rgba(45,212,191,.68); }
+body.hq #roster .hqsofia .sofia-comm__viewport { position:relative; z-index:2; display:block; width:100%; height:100%; border-radius:16px; overflow:hidden; background:linear-gradient(165deg, #556A77, #48575F); border:2px solid #0F172A; box-shadow:inset 0 0 0 2px rgba(167,232,222,.78); }
 body.hq #roster .rcard.hqsofia.r-alert .sofia-comm__viewport { box-shadow:inset 0 0 0 2px #EF4444; }
 body.hq #roster .hqsofia .sofia-comm__viewport .cast-face { width:100%; height:100%; object-fit:cover; display:block; }
 body.hq #roster .hqsofia .sofia-comm__bust { position:absolute; inset:0; display:block; background:radial-gradient(circle at 50% 38%, rgba(45,212,191,.18), rgba(45,212,191,0) 62%); }

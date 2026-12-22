@@ -37,9 +37,9 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
       ok(!lay.nextbar && !lay.title && !lay.latest && !lay.feed && !lay.side && !lay.tabs, tag + "no title strip, What-next banner, clue ticker, side column or Clues/Agents tabs");
       ok(await page.locator("#caseBtn").count() === 1 && await noOverflow(page), tag + "a single Case button in the header opens the dossier; no overflow");
       // palette tokens + frosted glass
-      const pal = await page.evaluate(() => { const cs = getComputedStyle(document.documentElement), bar = getComputedStyle(document.querySelector("#roster .sofia-comm__viewport")); return { pink: cs.getPropertyValue("--pink").trim().toLowerCase(), red: cs.getPropertyValue("--red").trim().toLowerCase(), cream: cs.getPropertyValue("--cream").trim().toLowerCase(), barBg: bar.backgroundColor, blur: bar.backdropFilter || bar.webkitBackdropFilter }; });
+      const pal = await page.evaluate(() => { const cs = getComputedStyle(document.documentElement), bar = getComputedStyle(document.querySelector("#roster .sofia-comm__viewport")); return { pink: cs.getPropertyValue("--pink").trim().toLowerCase(), red: cs.getPropertyValue("--red").trim().toLowerCase(), cream: cs.getPropertyValue("--cream").trim().toLowerCase(), barBg: bar.backgroundImage, blur: bar.backdropFilter || bar.webkitBackdropFilter }; });
       ok(pal.pink === "#2dd4bf" && pal.red === "#ef4444" && pal.cream === "#f4efe2", tag + "palette: teal accent, crimson alerts, parchment (" + pal.pink + " " + pal.red + " " + pal.cream + ")");
-      ok(/rgba\(18, 25, 42, 0\.88\)/.test(pal.barBg), tag + "her portrait window is frosted slate (" + pal.barBg + ")");
+      ok(/linear-gradient.*rgb\(85, 106, 119\)/.test(pal.barBg), tag + "her portrait window is the lighter slate (" + pal.barBg + ")");
       // ================= pin: badge + radial ring on the crime-scene city
       const p0 = await pin(page); ok(p0 && p0.state === "hot" && p0.placeId === p0.route0 && p0.dur >= 180000, tag + "a new case opens a hot alert pin on the crime scene with a generous ring (" + Math.round(p0.dur / 1000) + "s)");
       const r0 = await ringOffset(page); ok(r0 && r0.frac > 0.97 && r0.off >= 0 && r0.off < 5 && r0.dash > 100, tag + "the SVG ring starts full (dasharray " + r0.dash.toFixed(0) + ", offset " + r0.off + ")");
