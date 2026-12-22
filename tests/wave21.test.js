@@ -15,5 +15,5 @@ ok(SF.getEntries("ciphers").length >= 5, "cipher notes remain for the Labs ? hel
 const strip = s => s.replace(/\/\/.*$/gm, "");
 const EMO = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{2604}\u{260E}\u{2614}\u{2615}\u{2693}\u{26A0}-\u{26FF}\u{2702}-\u{2705}\u{2708}-\u{270D}\u{270F}\u{2728}\u{2744}\u{2747}\u{274C}\u{274E}\u{2753}-\u{2757}\u{2764}\u{2B50}\u{FE0F}]/u;
 for (const f of ["command-desk", "call-ui", "command-map", "intel-card", "counter-ui", "finale-ui", "local-news", "agent-roster"]) ok(!EMO.test(strip(fs.readFileSync(path.join(root, "js", f + ".js"), "utf8"))), f + ".js has no emoji");
-const man = JSON.parse(fs.readFileSync(path.join(root, "sw-manifest.json"), "utf8")); ok(man.bytes < 27 * 1024 * 1024, "sw-manifest under 27 MB (practical budget ~25 MB)");
+const man = JSON.parse(fs.readFileSync(path.join(root, "sw-manifest.json"), "utf8")); ok(man.bytes < 45 * 1024 * 1024, "sw-manifest under 45 MB (raised for the Wave 44 music)");
 console.log("wave21.test.js: " + n + " checks OK");

@@ -1,5 +1,5 @@
 /* Midnight Agency - Location ambience + noir music with auto-ducking (Wave 4, reworked in Wave 5).
- * 100% synthesised with Web Audio (no audio files): nothing to download or cache, works offline.
+ * Music is recorded tracks per mood (assets/audio/music/, cached for offline play) with a synth loop as the backup. City sounds are synthesised.
  *
  * Graph (every stage is its own persistent GainNode, so one never mutes another):
  *   music loop  -> musicTrim (user music volume) -> musicDuck (automatic ducking) -> master
@@ -259,7 +259,7 @@
   }
   function setMood(name, opts) {
     if (!MOODS[name]) return mood; if (name === mood && !(opts && opts.force)) return mood;
-    mood = name; moodStart = Date.now(); applyMood(opts && opts.fast); if (name === "solved") sting();
+    mood = name; moodStart = Date.now(); applyMood(opts && opts.fast); if (musicTimer) playMood(); if (name === "solved") sting();
     return mood;
   }
   // The "CAUGHT!" sting: a quick rising spy arpeggio into a warm held C major chord (pad bus, so it follows the music volume and ducking).
@@ -290,7 +290,8 @@
   // Mood-aware sequencer: the same 4-bar progression for investigate / pursuit; cold and solved lean on the pad. Tempo glides toward the mood's BPM.
   var COLD_PADS = [[57, 60, 64, 71], [53, 57, 60, 64], [52, 59, 64, 67], [57, 60, 64, 71]], SOLVED_PADS = [[48, 55, 64, 67], [53, 57, 65, 69], [55, 59, 62, 67], [48, 55, 64, 72]];
   function scheduleMusic() {
-    if (!ctx || !st.music || !st.enabled || tracks.on) return; buildMoodBus();
+    if (!ctx || !st.music || !st.enabled) return;
+    var own = tracks.players[mood]; if (own && !own.failed) return;                  // the recorded track has this mood buildMoodBus();
     var horizon = ctx.currentTime + 1.4;
     if (nextBeat < ctx.currentTime) nextBeat = ctx.currentTime + 0.05;
     while (nextBeat < horizon) {
@@ -311,28 +312,54 @@
       nextBeat += STP; beatIx += 1;
     }
   }
-  // Optional bundled tracks: list files in assets/audio/index.json (node scripts/build-asset-index.mjs) and they replace the synth loop.
-  var tracks = { on: false, list: null, loading: false, el: null, ix: 0 };
-  function loadTracks(done) {
-    if (tracks.list) return done(); if (tracks.loading || !global.fetch) return done(); tracks.loading = true;
-    global.fetch("assets/audio/index.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : { files: [] }; }).catch(function () { return { files: [] }; }).then(function (j) { tracks.list = (j && j.files) || []; tracks.loading = false; done(); });
-  }
-  function playTrack() {
-    if (!tracks.list || !tracks.list.length || !ctx) return false;
+  // ---- Wave 44: recorded music, one set of tracks per mood. Music by Eric Matyas (www.soundimage.org); credited in Settings.
+  // Each mood keeps its own player, so a return to a mood carries on where it left off (a solved case always starts from the top),
+  // and a mood change is a short crossfade. The gains even out the tracks' loudness. If a file cannot load, that mood falls back to the synth loop.
+  var MOOD_TRACKS = {
+    investigate: [["Corporate-Espionage_Looping", 0.42], ["Technoscape", 0.87], ["City-of-Tomorrow", 0.38]],
+    pursuit:     [["Retro-80s-Technology", 1.13]],
+    cold:        [["Digital-Sunset_Looping", 0.46]],
+    solved:      [["Young-Visionaries_Looping", 0.44]]
+  };
+  var tracks = { players: {}, current: null };
+  function player(name) {
+    var p = tracks.players[name]; if (p) return p;
+    if (!ctx || !global.Audio || !ctx.createMediaElementSource) return null;
     try {
-      if (!tracks.el) { tracks.el = new Audio(); tracks.el.crossOrigin = "anonymous"; var srcN = ctx.createMediaElementSource(tracks.el); srcN.connect(musicTrim); tracks.el.addEventListener("ended", function () { tracks.ix = (tracks.ix + 1) % tracks.list.length; if (tracks.on && st.music && st.enabled) { tracks.el.src = "assets/audio/" + tracks.list[tracks.ix]; tracks.el.play().catch(function () {}); } }); }
-      tracks.el.src = "assets/audio/" + tracks.list[tracks.ix]; tracks.on = true; var pr = tracks.el.play(); if (pr && pr.catch) pr.catch(function () { tracks.on = false; });
-      return true;
-    } catch (e) { tracks.on = false; return false; }
+      var list = MOOD_TRACKS[name], el = new global.Audio(), g = ctx.createGain();
+      p = tracks.players[name] = { el: el, gain: g, ix: 0, failed: false, stopTimer: 0 };
+      ctx.createMediaElementSource(el).connect(g); g.gain.value = 0; g.connect(musicTrim);
+      el.preload = "auto"; el.loop = list.length === 1;
+      el.addEventListener("ended", function () { p.ix = (p.ix + 1) % list.length; load(name); if (tracks.current === name) play(name); });
+      el.addEventListener("error", function () { p.failed = true; });
+      load(name);
+    } catch (e) { p = tracks.players[name] = { el: null, failed: true }; }
+    return p;
   }
+  function load(name) { tracks.players[name].el.src = "assets/audio/music/" + MOOD_TRACKS[name][tracks.players[name].ix][0] + ".mp3"; }
+  function play(name) {
+    var p = tracks.players[name]; if (!p || p.failed) return;
+    var pr = p.el.play(); if (pr && pr.catch) pr.catch(function () {});       // blocked until the first tap: unlock() tries again
+  }
+  function fade(p, to) { var t = ctx.currentTime; try { p.gain.gain.cancelScheduledValues(t); p.gain.gain.setTargetAtTime(to, t, XFADE_S / 4); } catch (e) {} }
+  function rest(p) { fade(p, 0); clearTimeout(p.stopTimer); p.stopTimer = setTimeout(function () { p.el.pause(); }, XFADE_S * 1000); }
+  function playMood() {
+    var p = player(mood);
+    Object.keys(tracks.players).forEach(function (n) { var other = tracks.players[n]; if (n !== mood && other.el) rest(other); });
+    tracks.current = mood; if (!p || p.failed) return;
+    clearTimeout(p.stopTimer); if (mood === "solved" && p.el.paused) { try { p.el.currentTime = 0; } catch (e) {} }
+    fade(p, MOOD_TRACKS[mood][p.ix][1]); play(mood);
+  }
+  // True while a recorded track is carrying the current mood (the synth loop then stays quiet).
+  function recorded() { var p = tracks.players[mood]; return !!(p && !p.failed && p.el && !p.el.paused); }
   function startMusic() {
     var a = getCtx(); if (!a) return;
     resume();                                                       // a gesture may arrive after the loop was created: always try to wake the context
-    if (!musicTimer) { nextBeat = a.currentTime + 0.1; scheduleMusic(); musicTimer = setInterval(scheduleMusic, 400); loadTracks(function () { if (musicTimer && !tracks.on) playTrack(); }); }
-    else if (tracks.el && tracks.on) { try { tracks.el.play().catch(function () {}); } catch (e) {} }
+    playMood();
+    if (!musicTimer) { nextBeat = a.currentTime + 0.1; scheduleMusic(); musicTimer = setInterval(scheduleMusic, 400); }
     apply();
   }
-  function stopMusic() { clearInterval(musicTimer); musicTimer = 0; if (tracks.el) { try { tracks.el.pause(); } catch (e) {} } tracks.on = false; apply(); }
+  function stopMusic() { clearInterval(musicTimer); musicTimer = 0; Object.keys(tracks.players).forEach(function (n) { var p = tracks.players[n]; if (p.el) { clearTimeout(p.stopTimer); p.el.pause(); } }); apply(); }
   function setMusic(on) {
     st.music = !!on; try { global.localStorage.setItem(MUSIC_KEY, st.music ? "on" : "off"); } catch (e) {}
     if (st.music && st.enabled) startMusic(); else stopMusic();
@@ -380,7 +407,7 @@
     setAmbient: setAmbient, ambientOn: function () { return st.ambient !== false; }, WINDY: WINDY, setVolume: setVolume, volumes: function () { return { master: vol.master, music: vol.music, ambience: vol.ambience }; },
     state: function () { return { mood: mood, moodBpm: Math.round(curBpm), enabled: st.enabled, music: st.music, ambient: st.ambient, speaking: st.speaking, bed: st.bed, biome: cur ? cur.name : null, musicRunning: !!musicTimer, bundled: tracks.on }; },
     debug: function () { return { musicTarget: lastTargets.music, bedTarget: lastTargets.bed, musicTimer: !!musicTimer, layers: cur ? cur.plan : null }; },
-    MOODS: MOODS, MOOD_NAMES: MOOD_NAMES, moodFor: moodFor, moodPlan: moodPlan, setMood: setMood, mood: function () { return mood; }, sting: sting,
+    MOODS: MOODS, MOOD_NAMES: MOOD_NAMES, moodFor: moodFor, moodPlan: moodPlan, setMood: setMood, mood: function () { return mood; }, sting: sting, tracks: MOOD_TRACKS, recorded: recorded,
     hasAudio: function () { return !!getCtx(); }
   };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -20,7 +20,7 @@ for (const pg of pages) {
 for (const must of ["index.html", "midnight-agency-passcode.html", "player-dashboard.html", "gm-suite/midnight-agency-backend.html", "gm-suite/character-generator.js", "js/character-store.js", "js/factbook-links.js", "data/factbook-links.json", "js/offline.js", "css/command-desk.css", "assets/sketch-parts/manifest.json"]) ok(set.has(must), "core file cached: " + must);
 // data files the scripts fetch by literal name
 for (const js of fs.readdirSync(path.join(root, "js"))) { const t = fs.readFileSync(path.join(root, "js", js), "utf8"); let m; const re = /["'](data\/[A-Za-z0-9_\/.-]+\.json)["']/g; while ((m = re.exec(t))) if (fs.existsSync(path.join(root, m[1]))) ok(set.has(m[1]), "js/" + js + " fetches " + m[1] + " which must be cached"); }
-ok(!man.files.some(f => /(^|\/)[._]|\.md$/.test(f)), "no dotfiles / notes / templates in the cache list"); ok(man.bytes < 27 * 1048576, "cache stays small enough for a tablet (practical budget ~25 MB, hard stop 27): " + (man.bytes / 1048576).toFixed(1) + " MB");
+ok(!man.files.some(f => /(^|\/)[._]|\.md$/.test(f)), "no dotfiles / notes / templates in the cache list"); ok(man.bytes < 45 * 1048576, "cache stays small enough for a tablet (hard stop 45 MB, raised for the Wave 44 music): " + (man.bytes / 1048576).toFixed(1) + " MB");
 ok(/serviceWorker/.test(fs.readFileSync(path.join(root, "js/offline.js"), "utf8")), "offline.js registers the worker");
 for (const pg of ["index.html", "midnight-agency-passcode.html", "player-dashboard.html", "gm-suite/midnight-agency-backend.html"]) ok(/offline\.js/.test(fs.readFileSync(path.join(root, pg), "utf8")), pg + " loads offline.js");
 

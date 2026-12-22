@@ -433,6 +433,7 @@
       A ? toggle("setMusic", "Background music", function () { return A.musicOn(); }, function () { A.setMusic(!A.musicOn()); }) : null,
       A ? row("Music volume", slider("volMusic", "music", "Music volume")) : null,
       A ? row("Ambience & effects volume", slider("volAmb", "ambience", "Ambience and effects volume")) : null,
+      el("div", { class: "mute", id: "musicCredit" }, "Music by Eric Matyas · www.soundimage.org"),
       el("h2", { class: "set-h" }, "Display"),
       CV ? toggle("setMotion", "Motion effects (recon pan, scanlines)", function () { return CV.motionOn(); }, function () { CV.setMotion(!CV.motionOn()); }) : null,
       window.MapFx && window.MapFx.setClouds ? toggle("setClouds", "Drifting clouds over the map", function () { return window.MapFx.cloudsOn(); }, function () { window.MapFx.setClouds(!window.MapFx.cloudsOn()); if (mapFx) mapFx.rebuild(); }) : null,

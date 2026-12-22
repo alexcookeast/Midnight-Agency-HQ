@@ -74,7 +74,7 @@ ok(TN.raceTime(0, "mission", 1) === "instant", "same-city is instant");
 {
   const amb = fs.readFileSync("js/ambience.js", "utf8"); const m = amb.match(/var BPM = (\d+)/); ok(m && Number(m[1]) >= 120, "music tempo is upbeat: " + (m && m[1]));
   ok(/function kick/.test(amb) && /function clap/.test(amb) && /LEAD/.test(amb), "drums and a lead melody");
-  ok(/assets\/audio\/index\.json/.test(amb), "bundled tracks supported");
+  ok(/assets\/audio\/music\//.test(amb), "bundled tracks supported");
 }
 
 // ---- 8. coastline: no spike up the Potomac near Washington D.C.
