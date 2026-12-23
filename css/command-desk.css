@@ -1015,10 +1015,9 @@ body.hq .sheet, body.hq .drawer, body.hq .card, body.hq .cm-card, body.hq .passp
 /* City Scene / counter-attack: the panel above stops short of Sofia's window */
 body.hq.sofia-compact #sofiaWin { z-index:33; bottom:18px; }
 @media (max-width:1100px), (max-height:700px) { body.hq #roster .hqsofia .sofia-comm__badge { top:10px; bottom:auto; } }   /* narrower window: the badge moves up so it never meets the meter */
-body.hq .desk.on-scene .cityscene { bottom:310px; }
-body.hq .desk.on-counter .cityscene { top:calc((100% - 294px) / 2); max-height:calc(100% - 310px); }
+body.hq:has(#sofiaWin:not([hidden])) .desk.on-scene .cityscene { left:calc(var(--sw) + 36px); right:12px; }   /* beside her window, not above it, so nothing is cut off */
+body.hq:has(#sofiaWin:not([hidden])) .desk.on-counter .cityscene { left:calc(50% + var(--sw) / 2 + 12px); width:min(800px, calc(100% - var(--sw) - 48px)); }
 @media (max-height:700px) { body.hq { --sw:176px; } }
-@media (max-width:1100px) { body.hq .desk.on-scene .cityscene { bottom:262px; } body.hq .desk.on-counter .cityscene { top:calc((100% - 246px) / 2); max-height:calc(100% - 262px); } }
 /* Comms: a frosted pop-up floating over the map, clear of the dock */
 #commsScrim { display:none; }
 body.hq #commsScrim { display:block; position:fixed; inset:0; z-index:29; background:rgba(5,9,18,.45); }
@@ -1110,3 +1109,7 @@ body.hq .sofia-sub[hidden] { display:none; }
 @media (prefers-reduced-motion:reduce) { body.hq .sofia-sub { animation:none; } }
 /* Wave 44: the quiet Credits link at the foot of Settings (a full-height tap target) */
 .set-credits { display:block; margin:6px auto 0; min-height:44px; padding:0 18px; border:0; background:none; color:inherit; font:inherit; font-size:14px; text-decoration:underline; text-underline-offset:3px; opacity:.8; cursor:pointer; }
+/* Wave 45: the travel bar starts beside Sofia's window, and one "what next" line sits at the top of the map */
+body.hq:has(#sofiaWin:not([hidden])) .travel-dock { margin-left:calc(var(--sw) + 36px); }
+body.hq .nexthint { position:fixed; left:50%; top:100px; transform:translateX(-50%); z-index:20; display:flex; align-items:center; gap:12px; width:max-content; max-width:calc(100vw - 32px); padding:8px 10px 8px 16px; border-radius:14px; border:1px solid var(--line); background:var(--glass); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); font-weight:800; }
+body.hq .nexthint .btn { flex:none; min-height:44px; }

@@ -1068,6 +1068,7 @@
     var went = AP.tick(c, Date.now(), pinsPaused()); syncPaused(); syncMood();
     if (went) { save(); toast("The trail in " + cityName(went.placeId) + " has gone cold. Sofia can still go and look."); plotEvent("coldTrail", { placeId: went.placeId }); }
     plotScan();
+    renderNextHint();
   }
   function arrivalFor(placeId) { var c = state && curCase(); if (!c || !AP) return; AP.arrive(c, placeId, Date.now()); save(); }
   // Cold at the final stop: the suspect has moved. HQ points the final stop at a fresh sighting (a new hot pin), so there is never a dead end.
@@ -1319,11 +1320,11 @@
   function render() {
     syncCast(); syncPaused(); syncMood();
     if (travel && (!curCase() || !state.agents[travel.agentId] || state.agents[travel.agentId].status === "traveling")) travel = null;
-    renderBar();
-    syncPins();
     var c = curCase();
     var active = CE.activeCases(state);
-    if (!c || c.status === "solved") { view.caseId = active.length ? active[0].id : null; c = curCase(); }
+    if (!c || c.status === "solved") { view.caseId = active.length ? active[0].id : null; c = curCase(); }   // pick the case before the bar, so it gets its Case file button
+    renderBar();
+    syncPins();
     var dk1 = document.querySelector(".desk"); if (dk1) dk1.classList.toggle("no-case", !c);
     if (c) view.chiefOffered = false;
     var feed = $("feed"), side = $("side"); feed.innerHTML = ""; side.innerHTML = "";
@@ -1350,6 +1351,37 @@
     else if (view.dossier) { if ($("layer").querySelector("#dossierSheet")) drawDossier(); else view.dossier = false; }
     if (state) checkIncoming(false);
     if (view.drawer && !view.openMsg) renderDrawer();
+    renderNextHint();
+  }
+  // One plain line at the top of the map saying what to do next, with a button to get there. It never names a place the player has not worked out.
+  var hintHooked = false;
+  function nextHint() {
+    var c = state && curCase();
+    if (CLASSIC || !c || !map || coach || travel || plotter || view.stage !== "map" || $("layer").firstChild || view.drawer || counterOpen(c)) return null;
+    var na = nextAction(c);
+    if (na.kind === "orders") {
+      var w = crew().filter(function (a) { return a.status === "onScene" && a.assignment && a.assignment.caseId === c.id; })[0];
+      return { text: AR.byId(w.id).name.split(" ")[0] + " is waiting in " + cityName(w.stationPlaceId) + ".", btn: "Look around", run: function () { view.sceneAgent = w.id; view.stage = "scene"; render(); } };
+    }
+    if (na.kind === "clue" || na.kind === "narrow") return { text: na.text, btn: "Open Case file", run: function () { openDossier("clues"); renderNextHint(); } };
+    if (na.kind !== "plot") return null;
+    var idle = idleAgents()[0], alerts = alertList(c), al = alerts.filter(function (a) { return a.state === "hot"; })[0] || alerts[0];
+    if (!idle) return null;
+    if (!al) return { text: na.text, btn: "Choose a city", run: function () { startPlot(idle.id, null); } };
+    var xy = map.screenPos(al.placeId), host = map.host, inView = !!xy && xy.x > 30 && xy.y > 90 && xy.x < host.clientWidth - 30 && xy.y < host.clientHeight - 30;
+    var who = AR.byId(idle.id).name.split(" ")[0];
+    return inView ? { text: "Next: tap the alert on the map to send " + who + "." } : { text: "Next: there is an alert somewhere else on the map.", btn: "Show me", run: function () { map.fitPlaces([idle.stationPlaceId, al.placeId], 120); } };
+  }
+  function renderNextHint() {
+    if (map && !hintHooked && map.onView) { hintHooked = true; map.onView(renderNextHint); }
+    var box = $("nextHint"), h = nextHint(), sig = h ? h.text + "|" + (h.btn || "") : "";
+    if (!h) { if (box) box.remove(); return; }
+    if (box && box.getAttribute("data-sig") === sig) return;
+    if (box) box.remove();
+    document.body.appendChild(el("div", { id: "nextHint", class: "nexthint", role: "status", "data-sig": sig }, [
+      el("span", null, h.text),
+      h.btn ? el("button", { class: "btn pink", id: "nextHintBtn", on: { click: function () { sfx("click"); var now = nextHint(); if (now && now.run) now.run(); } } }, h.btn) : null
+    ]));
   }
   // One-tap music toggle in the top bar. The tap itself is the user gesture that unlocks audio (works offline: the music is synthesised or bundled).
   // Dev tools live behind ?dev=1: the old "+ Case" shortcut sits here instead of in the player's header.
@@ -1375,7 +1407,7 @@
       comms: el("button", { class: "btn iconbtn" + (unread ? " gold has-new" : ""), id: "commsBtn", title: "Comms", "aria-label": "Comms" + (unread ? ", " + unread + " unread" : ""), on: { click: function () { view.drawer ? closeDrawer() : openDrawer(); } } }, [dockIco("dish"), lbl(" Comms"), unread ? el("i", { class: "ndot" }, String(unread)) : null]),
       factbook: el("button", { class: "btn iconbtn", id: "factbookBtn", title: "World Factbook", "aria-label": "World Factbook", on: { click: function () { openFactbook(null); } } }, [dockIco("passport"), lbl(" Factbook")]),
       labs: el("button", { class: "btn", id: "labsBtn", "aria-label": "Labs", on: { click: openLabs } }, [dockIco("lens"), lbl(" Labs")]),
-      file: cur ? el("button", { class: "btn", id: "caseBtn", "aria-label": "Open the suspect dossier: notebook, clues, labs and history" + (pendingQuiz(cur) ? ". A clue question is waiting" : ""), on: { click: function () { if (!view.dossier) { closeSide(); openDossier(); } } } }, [dockIco("badge"), lbl(" Case file"), pendingQuiz(cur) ? el("i", { class: "dot", "aria-hidden": "true" }) : null]) : null,
+      file: cur ? el("button", { class: "btn", id: "caseBtn", "aria-label": "Open the suspect dossier: notebook, clues, labs and history" + (pendingQuiz(cur) ? ". A clue question is waiting" : ""), on: { click: function () { if (!$("layer").querySelector("#dossierSheet")) view.dossier = false; if (!view.dossier) { closeSide(); openDossier(); } } } }, [dockIco("badge"), lbl(" Case file"), pendingQuiz(cur) ? el("i", { class: "dot", "aria-hidden": "true" }) : null]) : null,
       security: CLASSIC ? null : el("button", { class: "btn", id: "securityBtn", "aria-label": "Security", on: { click: securitySheet } }, [dockIco("shield"), lbl(" Security")]),
       settings: el("button", { class: "btn", id: "settingsBtn", "aria-label": "Settings", on: { click: settingsSheet } }, [dockIco("gear"), lbl(" Settings")])
     };
@@ -2097,24 +2129,25 @@
         window.SketchOverlay ? suspectNode(m, { size: 56, breathe: false }) : mugshot(m, 56), el("div", null, [el("div", { style: "font-weight:800" }, m.displayName), el("div", { class: "tiny" }, extra.length ? "Also: " + extra.join(", ") : "")])
       ]));
     });
+    var top = [];   // the warrant actions sit above the notebook, so they are seen without scrolling
     var chosen = sel ? matches.filter(function (m) { return m.id === sel; })[0] : null;
-    if (chosen) out.push(el("div", { class: "card mute", id: "selectedNote" }, "Selected for the warrant: " + chosen.displayName + ". Tap a name to open the full file."));
+    if (chosen) top.push(el("div", { class: "card mute", id: "selectedNote" }, "Selected for the warrant: " + chosen.displayName + ". Tap a name to open the full file."));
     if (matches.length) {
-      out.push(el("button", { class: "btn gold", style: "width:100%;margin-bottom:10px", disabled: !sel, on: { click: function () { var r = WE.printWarrant(state, ctx(), c.id, sel); save(); toast(r.ok ? (r.gamble ? "Warrant printed. A gamble!" : "Warrant printed.") : "Pick a suspect first."); if (r.ok) chiefBeat("warrant", c.id); render(); } } }, sel ? "Print warrant" : "Pick a suspect"));
+      top.push(el("button", { class: "btn gold", style: "width:100%;margin-bottom:10px", disabled: !sel, on: { click: function () { var r = WE.printWarrant(state, ctx(), c.id, sel); save(); toast(r.ok ? (r.gamble ? "Warrant printed. A gamble!" : "Warrant printed.") : "Pick a suspect first."); if (r.ok) chiefBeat("warrant", c.id); render(); } } }, sel ? "Print warrant" : "Pick a suspect below"));
     }
     if (c.warrant) {
-      out.push(el("div", { class: "card" }, [
+      top.push(el("div", { class: "card" }, [
         el("h2", null, "Warrant ready: " + c.warrant.name),
         el("div", { class: "mute" }, "Pick an agent. They must be in the right city to make the arrest."),
         idleAgents().map(function (a) {
           var d = AR.byId(a.id);
-          return el("button", { class: "focusbtn", on: { click: function () { arrest(c.id, a.id); } } }, [el("b", null, d.badge + " " + d.name + " arrests in " + cityName(a.stationPlaceId)), el("div", { class: "mute" }, "Wrong city or wrong person costs trust.")]);
+    return el("button", { class: "focusbtn", on: { click: function () { arrest(c.id, a.id); } } }, [el("b", null, d.badge + " " + d.name + " arrests in " + cityName(a.stationPlaceId)), el("div", { class: "mute" }, "Wrong city or wrong person costs trust.")]);
         })
       ]));
     } else if (matches.length) {
       out.push(el("div", { class: "mute" }, "No warrant yet. An arrest without a warrant spooks the suspect and costs trust."));
     }
-    return out;
+    return top.concat(out);
   }
 
   // ------------------------------------------------------------------ first-time flow, mission brief, codename
