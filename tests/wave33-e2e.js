@@ -14,7 +14,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; }; const shots = process.en
     await page.addInitScript(() => { Object.defineProperty(window, "speechSynthesis", { configurable: true, value: { speak() {}, cancel() {}, getVoices() { return []; }, speaking: false, addEventListener() {} } }); window.SpeechSynthesisUtterance = function (t) { this.text = t; }; });
     const ev = (id, ms, event) => ({ key: id + "@" + new Date(ms).toISOString(), id, device: "D", event: event || "INTRUDER_ALERT", detail: "", armed: true, timestamp: new Date(ms).toISOString(), seenAt: ms });
     await page.addInitScript(([e1, e2]) => { if (!localStorage.getItem("seeded")) { localStorage.setItem("seeded", "1"); localStorage.setItem("ma_tripwire_events", JSON.stringify([e1, e2])); } }, [ev(1, Date.now() - 4000), ev(2, Date.now() - 3000)]);
-    await page.goto("http://localhost:8161/player-dashboard.html?dev=1&speed=30&counter=0"); await page.waitForSelector(".cm-country");
+    await page.goto("http://localhost:8161/player-dashboard.html?wip=all&dev=1&speed=30&counter=0"); await page.waitForSelector(".cm-country");
     await page.evaluate(() => { MidnightAgencyConfig.writePlayer({ onboarded: true }); const l = document.getElementById("layer"); if (l) l.innerHTML = ""; document.querySelectorAll(".ring,#callVeil").forEach(e => e.remove()); });
     await page.waitForSelector("#intruderSheet", { timeout: 6000 });
     const o = await page.evaluate(() => { const v = document.querySelector(".veil.intruder-veil"), vr = v.getBoundingClientRect(), s = document.getElementById("intruderSheet"), sr = s.getBoundingClientRect(), p = v.querySelector(".intr-pulse"), btns = [...s.querySelectorAll("button")].map(x => x.getBoundingClientRect().height);

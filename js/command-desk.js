@@ -437,10 +437,10 @@
       CV ? toggle("setMotion", "Motion effects (recon pan, scanlines)", function () { return CV.motionOn(); }, function () { CV.setMotion(!CV.motionOn()); }) : null,
       window.MapFx && window.MapFx.setClouds ? toggle("setClouds", "Drifting clouds over the map", function () { return window.MapFx.cloudsOn(); }, function () { window.MapFx.setClouds(!window.MapFx.cloudsOn()); if (mapFx) mapFx.rebuild(); }) : null,
       toggle("setSubtitles", "Subtitles while Sofia speaks", subtitlesOn, function () { writeSubtitles(!subtitlesOn()); }),
-      el("h2", { class: "set-h" }, "Alerts"),
-      toggle("setIntruder", "Full-screen warning when the HQ tripwire spots something", intruderOn, function () { writeIntruder(!intruderOn()); }),
-      el("h2", { class: "set-h" }, "Story updates"),
-      window.PlotSync ? storyRow() : null,
+      Features.on("security") ? el("h2", { class: "set-h" }, "Alerts") : null,
+      !Features.on("security") ? null : toggle("setIntruder", "Full-screen warning when the HQ tripwire spots something", intruderOn, function () { writeIntruder(!intruderOn()); }),
+      Features.on("story") ? el("h2", { class: "set-h" }, "Story updates") : null,
+      Features.on("story") && window.PlotSync ? storyRow() : null,
       el("h2", { class: "set-h" }, "Game"),
       row("Start over", el("button", { class: "btn pink", id: "setReset", on: { click: resetSheet } }, "Reset Progress / New Game")),
       el("div", { style: "margin-top:14px" }, el("button", { class: "btn", id: "setClose", style: "width:100%", on: { click: closeLayer } }, "Done")),
@@ -712,7 +712,7 @@
     if (n.steps) box.appendChild(el("ol", null, n.steps.map(function (s) { return el("li", null, s); })));
     if (n.example) box.appendChild(el("div", { class: "fb-fun" }, "Example: " + n.example.plain + " becomes " + n.example.cipher + " (" + n.example.key + ")"));
     if (n.tip) box.appendChild(el("p", { class: "mute" }, "Tip: " + n.tip));
-    if (n.labHook && SLOTS.has(n.labHook)) box.appendChild(el("button", { class: "btn pink", on: { click: function () { closeLayer(); SLOTS.open(n.labHook, {}); } } }, "Try it in the lab"));
+    if (n.labHook && Features.on("labs") && SLOTS.has(n.labHook)) box.appendChild(el("button", { class: "btn pink", on: { click: function () { closeLayer(); SLOTS.open(n.labHook, {}); } } }, "Try it in the lab"));
   }
   function renderFactbook() {
     var regions = ["All"]; SF.getCountries().forEach(function (c) { if (c.region && regions.indexOf(c.region) === -1) regions.push(c.region); });
@@ -1002,7 +1002,7 @@
     if (q === "0" || q === "off") return 0;
     if (q === "1" || q === "always") return 1;
     if (q != null && isFinite(Number(q))) return Math.max(0, Math.min(1, Number(q)));
-    return navigator.webdriver ? 0 : null;           // null = CounterAttack.ODDS; automated tests stay deterministic unless they ask
+    return navigator.webdriver || !Features.on("counter") ? 0 : null;           // null = CounterAttack.ODDS; automated tests stay deterministic unless they ask
   }
   // ---- Wave 13: city alert pins (radial countdown ring). Logic in alert-pins.js; the map draws them.
   var AP = window.AlertPins;
@@ -1406,9 +1406,9 @@
     var tools = {
       comms: el("button", { class: "btn iconbtn" + (unread ? " gold has-new" : ""), id: "commsBtn", title: "Comms", "aria-label": "Comms" + (unread ? ", " + unread + " unread" : ""), on: { click: function () { view.drawer ? closeDrawer() : openDrawer(); } } }, [dockIco("dish"), lbl(" Comms"), unread ? el("i", { class: "ndot" }, String(unread)) : null]),
       factbook: el("button", { class: "btn iconbtn", id: "factbookBtn", title: "World Factbook", "aria-label": "World Factbook", on: { click: function () { openFactbook(null); } } }, [dockIco("passport"), lbl(" Factbook")]),
-      labs: el("button", { class: "btn", id: "labsBtn", "aria-label": "Labs", on: { click: openLabs } }, [dockIco("lens"), lbl(" Labs")]),
+      labs: !Features.on("labs") ? null : el("button", { class: "btn", id: "labsBtn", "aria-label": "Labs", on: { click: openLabs } }, [dockIco("lens"), lbl(" Labs")]),
       file: cur ? el("button", { class: "btn", id: "caseBtn", "aria-label": "Open the suspect dossier: notebook, clues, labs and history" + (pendingQuiz(cur) ? ". A clue question is waiting" : ""), on: { click: function () { if (!$("layer").querySelector("#dossierSheet")) view.dossier = false; if (!view.dossier) { closeSide(); openDossier(); } } } }, [dockIco("badge"), lbl(" Case file"), pendingQuiz(cur) ? el("i", { class: "dot", "aria-hidden": "true" }) : null]) : null,
-      security: CLASSIC ? null : el("button", { class: "btn", id: "securityBtn", "aria-label": "Security", on: { click: securitySheet } }, [dockIco("shield"), lbl(" Security")]),
+      security: CLASSIC || !Features.on("security") ? null : el("button", { class: "btn", id: "securityBtn", "aria-label": "Security", on: { click: securitySheet } }, [dockIco("shield"), lbl(" Security")]),
       settings: el("button", { class: "btn", id: "settingsBtn", "aria-label": "Settings", on: { click: settingsSheet } }, [dockIco("gear"), lbl(" Settings")])
     };
     [
@@ -1816,8 +1816,6 @@
         el("div", { class: "acts" }, [el("button", { class: "btn pink", disabled: !s.ready, on: { click: function () { SLOTS.open(s.kind, { state: state, caseId: view.caseId, onScore: function (pts) { CE.noteLab(state, pts); save(); if (s.kind === "cipher") plotEvent("cipher", {}); }, onFinish: s.kind === "unblur" ? labReward : null, leads: s.kind === "cipher" && curCase() ? CE.cipherLeads(curCase(), ctx()).slice(0, 2) : null, onLead: s.kind === "cipher" ? function (lead) { var cc = curCase(); if (cc && CE.deliverCipherLead(cc, ctx(), lead)) { save(); render(); } } : null }); } } }, s.ready ? "Open" : "Soon")])
       ]);
     }));
-    var qs = query.get("dev") ? "?dev=1" : "";
-    out.push(el("div", { class: "cand" }, [el("div", null, [el("div", { class: "nm" }, "Phrasebook & news"), el("div", { class: "mute" }, "Language finder and the world ticker.")]), el("div", { class: "acts" }, [el("a", { class: "btn", href: "./hq-classic.html" + qs }, "Open")])]));
     // back-end entry points only exist behind ?dev=1
     if (query.get("dev")) out.push(el("div", { class: "cand" }, [el("div", null, [el("div", { class: "nm" }, "GM Suite"), el("div", { class: "mute" }, "Grown-ups only.")]), el("div", { class: "acts" }, [el("a", { class: "btn", href: "./gm-suite/midnight-agency-backend.html" }, "Open")])]));
     return out;
@@ -2543,7 +2541,7 @@
     if (window.VoicePlayer && window.VoicePlayer.onSpeaking) window.VoicePlayer.onSpeaking(function (on) { var w = $("sofiaWin"); if (w) w.classList.toggle("sofia-speaking", !!on); sofiaSubtitle(!!on); });
   window.__desk = { mapFx: function () { return mapFx; }, roster: function () { return (roster && roster.crimeRings) || {}; }, popupBusy: popupBusy, openSide: function (t) { view.tab = t || "board"; view.sideOpen = true; if (view.stage === "scene" || view.stage === "counter") view.stage = "map"; render(); }, closeSide: function () { view.sideOpen = false; render(); }, newCase: newCase, plotEvent: plotEvent, plotQueue: function () { return plotQueue.length; }, startOnboarding: startOnboarding, startCoach: startCoach, coachState: function () { return coach && { idx: coach.idx, snap: coachSnap() }; }, showBrief: showBrief, state: function () { return state; }, ctx: ctx, render: render, map: function () { return map; }, openFactbook: openFactbook, openDrawer: openDrawer, startPlot: startPlot, startPlotAdvanced: startPlotAdvanced, travel: function () { return travel; }, pickDest: pickDest, agentSheet: agentSheet, plotter: function () { return plotter; }, agentCheckin: agentCheckin, setStage: function (s) { setStage(s); renderStage(); renderRoster(); }, selectAgent: selectAgent, maybeCounter: maybeCounter, forceCounter: function (kind) { var c = curCase(), CA = window.CounterAttack; if (!c || !CA) return null; if (c.counter && c.counter.status === "open") { setStage("counter"); return c.counter; } var k = CA.KINDS; var save0 = c.counterLog; c.counterLog = kind ? [{ kind: k.filter(function (x) { return x !== kind; })[0], stopIdx: -9 }] : (c.counterLog || []); var cx = ctx(); cx.counterOdds = 1; var deps = quizDeps(); deps.pool = WF.PLACES; var r = CA.roll(c, cx, "orders", deps); if (kind && c.counterLog.length && c.counterLog[0].stopIdx === -9) c.counterLog.shift(); if (r) { save(); view.stage = "counter"; render(); } return r; }, view: function () { return view; } };
   }
-  load().then(boot).then(function () { try { if (window.Tripwire) window.Tripwire.start(); } catch (e) {} }).then(hideSplash, hideSplash).catch(function (e) {
+  load().then(boot).then(function () { try { if (window.Tripwire && Features.on("security")) window.Tripwire.start(); } catch (e) {} }).then(hideSplash, hideSplash).catch(function (e) {
     hideSplash();
     $("feed").innerHTML = "";
     $("feed").appendChild(el("div", { class: "empty" }, [

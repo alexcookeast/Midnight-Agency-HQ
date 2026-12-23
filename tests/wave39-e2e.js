@@ -4,7 +4,7 @@ const { chromium } = require("playwright"); const http = require("http"), fs = r
 const root = path.resolve(__dirname, ".."); const types = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".css": "text/css", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".webmanifest": "application/manifest+json" };
 const srv = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split("?")[0])); fs.readFile(f, (e, d) => { if (e) { r.statusCode = 404; r.end(); } else { r.setHeader("content-type", types[path.extname(f)] || "application/octet-stream"); r.end(d); } }); }).listen(8183);
 let n = 0; const ok = (c, m) => { assert(c, m); n++; };
-const URL0 = "http://localhost:8183/player-dashboard.html";
+const URL0 = "http://localhost:8183/player-dashboard.html?wip=all";
 (async () => {
   const b = await chromium.launch(); const errs = [], outside = [];
   for (const [vp, reduce] of [[{ width: 1280, height: 800 }, false], [{ width: 1024, height: 600 }, false], [{ width: 1280, height: 800 }, true]]) {
@@ -15,7 +15,7 @@ const URL0 = "http://localhost:8183/player-dashboard.html";
       page.on("request", r => { if (!/^(http:\/\/localhost:8183|data:|blob:)/.test(r.url()) && !/open-meteo|googleapis|gstatic/.test(r.url())) outside.push(r.url()); });
       await page.route(/open-meteo|googleapis/, r => r.abort());
       await page.addInitScript(() => { try { sessionStorage.setItem("midnight_agency_gate_v1", "dev"); } catch (e) {} });   // pass the passcode gate without ?dev=1
-      await page.goto(URL0 + query); await page.waitForSelector(".cm-country");
+      await page.goto(URL0 + query.replace("?", "&")); await page.waitForSelector(".cm-country");
       await page.evaluate(p => { MidnightAgencyConfig.writePlayer(p); const l = document.getElementById("layer"); if (l) l.innerHTML = ""; document.querySelectorAll(".ring,#callVeil").forEach(n => n.remove()); }, player || { onboarded: true, stars: 1, solved: 1 });
       await page.waitForFunction(() => window.IsoLive && IsoLive.ready() && MapGeo.getLand && MapGeo.getLand(), null, { timeout: 15000 });
       return { ctx, page };

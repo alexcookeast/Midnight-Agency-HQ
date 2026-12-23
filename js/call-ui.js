@@ -58,11 +58,11 @@
     function showReplies() {
       var box = veil.querySelector("#callReplies"); if (!box || closed) return;
       if (s.ended) { box.innerHTML = ""; box.appendChild(h("button", { class: "btn pink", id: "callEnd", on: { click: function () { finish(); } } }, "Hang up")); return; }
-      var status = h("div", { class: "mute", id: "callVoiceMsg", "aria-live": "polite" }, "Tap an answer" + (VI && VI.supported() ? " or press Speak." : "."));
+      var status = h("div", { class: "mute", id: "callVoiceMsg", "aria-live": "polite" }, "Tap an answer" + (Features.on("mic") && VI && VI.supported() ? " or press Speak." : "."));
       var btns = CS.replies(s).map(function (r) { return h("button", { class: "btn callreply", "data-reply": r.id, id: (o.idPrefix || "call") + r.id.charAt(0).toUpperCase() + r.id.slice(1), on: { click: function () { pick(r.id, "tap"); } } }, r.label); });
       var mic = h("button", { class: "btn gold", id: "callMic", "aria-label": "Answer by voice", on: { click: function () { listen(status, mic); } } }, "Speak");
       if (!VI || !VI.supported()) { mic.setAttribute("disabled", ""); mic.title = VI ? VI.reasonText("unsupported") : ""; }
-      box.innerHTML = ""; [].concat(btns, [mic, status]).forEach(function (b) { box.appendChild(b); });
+      box.innerHTML = ""; [].concat(btns, Features.on("mic") ? [mic, status] : [status]).forEach(function (b) { box.appendChild(b); });
     }
     function listen(status, mic) {
       if (listening || closed) return; listening = true; mic.textContent = "Listening…"; mic.classList.add("on");

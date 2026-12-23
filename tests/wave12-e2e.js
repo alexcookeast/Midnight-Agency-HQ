@@ -10,7 +10,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     const ctx = await b.newContext({ viewport: vp, hasTouch: true, serviceWorkers: "block" }); const page = await ctx.newPage();
     page.on("pageerror", e => errs.push(e.message)); page.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
     await page.route(/open-meteo|googleapis/, r => r.abort()); await page.addInitScript(() => { try { localStorage.setItem("ma_desk_sound", "off"); } catch (e) {} });
-    await page.goto("http://localhost:8143/player-dashboard.html?dev=1&speed=30" + (qs || "")); await page.waitForSelector(".cm-country");
+    await page.goto("http://localhost:8143/player-dashboard.html?wip=all&dev=1&speed=30" + (qs || "")); await page.waitForSelector(".cm-country");
     await page.evaluate(() => (MidnightAgencyConfig.writePlayer({ onboarded: true }), (() => { if (document.getElementById("obRing")) document.getElementById("layer").innerHTML = ""; })())); await page.click(".empty .btn.pink, #chiefOfferAnswer"); await page.waitForSelector(".rcard");
     await page.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; const r = document.querySelector(".ring"); if (r) r.remove(); }); await page.waitForTimeout(800);
     return { ctx, page };
@@ -34,9 +34,9 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
       ok(await page.locator("#choices .choice").count() === 0 && await page.locator(".area-side").isHidden(), tag + "no duplicate prompts on screen (side panel collapsed)");
       // ---- map-first layout: the World Map stays the full-width canvas under a centered, dimmed modal
       const lay = await page.evaluate(() => { const m = document.getElementById("map").getBoundingClientRect(), cc = document.getElementById("counterCard").getBoundingClientRect(), dk = document.querySelector(".desk"), bd = getComputedStyle(dk, "::before"), w = window.innerWidth;
-        return { mapW: m.width, mapCx: (m.left + m.right) / 2, mapH: m.height, w: w, cardCx: (cc.left + cc.right) / 2, cardTop: cc.top, cardBottom: cc.bottom, h: window.innerHeight, bg: bd.backgroundColor, content: bd.content, vis: getComputedStyle(document.getElementById("map")).visibility, disp: getComputedStyle(document.getElementById("map")).display }; });
+        const sw = document.getElementById("sofiaWin"); return { side: sw && !sw.hidden ? parseFloat(getComputedStyle(document.body).getPropertyValue("--sw")) : -24, mapW: m.width, mapCx: (m.left + m.right) / 2, mapH: m.height, w: w, cardCx: (cc.left + cc.right) / 2, cardTop: cc.top, cardBottom: cc.bottom, h: window.innerHeight, bg: bd.backgroundColor, content: bd.content, vis: getComputedStyle(document.getElementById("map")).visibility, disp: getComputedStyle(document.getElementById("map")).display }; });
       ok(lay.mapW >= lay.w * 0.9 && Math.abs(lay.mapCx - lay.w / 2) < lay.w * 0.06 && lay.disp !== "none" && lay.vis !== "hidden" && lay.mapH > 200, tag + "the World Map is full-width and centered behind the popup (" + Math.round(lay.mapW) + "x" + Math.round(lay.mapH) + ")");
-      ok(Math.abs(lay.cardCx - lay.w / 2) < lay.w * 0.04 && lay.cardTop >= 0 && lay.cardBottom <= lay.h, tag + "the counter-attack is a centered popup");
+      ok(Math.abs(lay.cardCx - (lay.w / 2 + lay.side / 2 + 12)) < lay.w * 0.04 && lay.cardTop >= 0 && lay.cardBottom <= lay.h, tag + "the counter-attack is a centered popup");
       ok(/rgba\(8, 12, 22, 0\.55\)/.test(lay.bg) && lay.content !== "none", tag + "the map behind is softly dimmed (" + lay.bg + ")");
       // ---- contrast of the scrambled message pill (scramble) : WCAG ratio >= 7
       if (await page.evaluate(() => __desk.state().cases[0].counter.kind) === "scramble") {
@@ -57,8 +57,8 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
       ok(await page.locator("#trailGauge").count() === 0, tag + "no Trail Warm/Quiet meter in the header (Wave 22)");
       // layout
       ok(await noOverflow(page), tag + "no horizontal overflow");
-      const geo = await page.evaluate(() => { const r = document.getElementById("counterCard").getBoundingClientRect(), ro = document.getElementById("roster").getBoundingClientRect(); return { top: r.top, bottom: r.bottom, rosterTop: ro.top, right: r.right, w: window.innerWidth }; });
-      ok(geo.bottom <= geo.rosterTop + 1 && geo.right <= geo.w, tag + "the card sits above the roster and inside the screen");
+      const geo = await page.evaluate(() => { const r = document.getElementById("counterCard").getBoundingClientRect(), ro = document.getElementById("roster").getBoundingClientRect(); return { top: r.top, bottom: r.bottom, rosterTop: ro.top, rosterRight: ro.right, left: r.left, right: r.right, w: window.innerWidth }; });
+      ok((geo.left >= geo.rosterRight || geo.bottom <= geo.rosterTop + 1) && geo.right <= geo.w, tag + "the card clears her window and stays inside the screen");
       const small = await page.evaluate(() => [...document.querySelectorAll("#counterCard button")].filter(b => { const r = b.getBoundingClientRect(); return r.height > 0 && (r.height < 44 || r.width < 44); }).map(b => b.id || b.textContent));
       ok(small.length === 0, tag + "every button is at least 44px: " + small.join(","));
       // the game: take the real answer from state
@@ -120,8 +120,8 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   for (const vp of [{ width: 1280, height: 800 }, { width: 1024, height: 600 }]) {
     const tag = vp.width + "px: ", { ctx, page } = await fresh(vp); await onScene(page); await page.waitForSelector("#sceneActions .sc-act");
     // City Scene = centered popup over the dimmed map
-    const g = await page.evaluate(() => { const sc = document.getElementById("scene").getBoundingClientRect(), m = document.getElementById("map").getBoundingClientRect(), bd = getComputedStyle(document.querySelector(".desk"), "::before"); return { cx: (sc.left + sc.right) / 2, w: window.innerWidth, top: sc.top, bottom: sc.bottom, h: window.innerHeight, mapW: m.width, mapH: m.height, bg: bd.backgroundColor }; });
-    ok(Math.abs(g.cx - g.w / 2) < g.w * 0.04 && g.bottom <= g.h && g.mapW >= g.w * 0.9 && g.mapH > 150 && /0\.55/.test(g.bg), tag + "City Scene is a centered popup over the full-width, dimmed map");
+    const g = await page.evaluate(() => { const sc = document.getElementById("scene").getBoundingClientRect(), m = document.getElementById("map").getBoundingClientRect(), bd = getComputedStyle(document.querySelector(".desk"), "::before"); const sw = document.getElementById("sofiaWin"); return { left: sc.left, side: sw && !sw.hidden ? sw.getBoundingClientRect().right : -24, cx: (sc.left + sc.right) / 2, w: window.innerWidth, top: sc.top, bottom: sc.bottom, h: window.innerHeight, mapW: m.width, mapH: m.height, bg: bd.backgroundColor }; });
+    ok(g.left >= g.side && Math.abs(g.cx - (g.w / 2 + g.side / 2 + 12)) < g.w * 0.04 && g.bottom <= g.h && g.mapW >= g.w * 0.9 && g.mapH > 150 && /0\.55/.test(g.bg), tag + "City Scene is a centered popup over the full-width, dimmed map");
     const cb = await page.locator("#sceneClose").boundingBox(); ok(cb.width >= 44 && cb.height >= 44, tag + "the popup has a finger-sized close button");
     await page.click("#sceneClose"); await page.waitForTimeout(200); ok(await page.evaluate(() => __desk.view().stage === "map") && await page.locator("#scene").isHidden(), tag + "closing it leaves the map alone on screen");
     await ctx.close();

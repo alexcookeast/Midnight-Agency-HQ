@@ -7,7 +7,7 @@
  *
  * Storage keys
  *   midnight_agency_config_v1    -> game/GM config (this module owns read/write)
- *   midnight_agency_settings_v1  -> device settings (performanceMode), owned by factbook-loader.js
+ *   midnight_agency_settings_v1  -> device settings (performanceMode), left over from the archived factbook-loader.js
  *   midnight_agency_gate_v1      -> sessionStorage only: "passcode gate passed" marker
  *
  * Rank contract (7-tier progression paced across multi-case syndicate arcs)

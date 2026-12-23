@@ -4,7 +4,7 @@ const { chromium } = require("playwright"); const http = require("http"), fs = r
 const root = path.resolve(__dirname, ".."); const types = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".css": "text/css", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".webmanifest": "application/manifest+json" };
 const srv = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split("?")[0])); fs.readFile(f, (e, d) => { if (e) { r.statusCode = 404; r.end(); } else { r.setHeader("content-type", types[path.extname(f)] || "application/octet-stream"); r.end(d); } }); }).listen(8190);
 let n = 0; const ok = (c, m) => { assert(c, m); n++; };
-const URL0 = "http://localhost:8190/player-dashboard.html";
+const URL0 = "http://localhost:8190/player-dashboard.html?wip=all";
 (async () => {
   const b = await chromium.launch(); const errs = [], outside = [];
   for (const [vp, reduce] of [[{ width: 1280, height: 800 }, false], [{ width: 1024, height: 600 }, false], [{ width: 1280, height: 800 }, true]]) {
@@ -14,7 +14,7 @@ const URL0 = "http://localhost:8190/player-dashboard.html";
     // the optional weather tick and fonts are the known online extras; they fail silently offline
     page.on("request", r => { if (!/^(http:\/\/localhost|data:|blob:)/.test(r.url()) && !/open-meteo|googleapis|gstatic/.test(r.url())) outside.push(r.url()); });
     await page.addInitScript(() => { sessionStorage.setItem("midnight_agency_gate_v1", "dev"); });
-    await page.goto(URL0 + "?speed=30&counter=0"); await page.waitForSelector(".cm-country");
+    await page.goto(URL0 + "&speed=30&counter=0"); await page.waitForSelector(".cm-country");
     await page.evaluate(() => { MidnightAgencyConfig.writePlayer({ onboarded: true, stars: 1, solved: 1 }); document.getElementById("layer").innerHTML = ""; });
     await page.waitForSelector("#chiefOffer", { timeout: 9000 }); await page.click("#chiefOfferAnswer"); await page.waitForSelector(".rcard", { timeout: 9000 });
     await page.waitForTimeout(300);                                       // the Chief's line arrives as a toast now: that is the overlap check below

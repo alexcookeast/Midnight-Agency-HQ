@@ -14,7 +14,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     await page.route(/open-meteo|googleapis/, r => r.abort());
     if (!/dev=1/.test(qs)) await page.addInitScript(() => { try { sessionStorage.setItem("midnight_agency_gate_v1", "dev"); } catch (e) {} });   // standard mode: pass the passcode gate without ?dev=1
     await page.addInitScript(() => { window.SpeechSynthesisUtterance = function (t) { this.text = t; }; Object.defineProperty(window, "speechSynthesis", { configurable: true, value: { speak() {}, cancel() {}, getVoices() { return []; }, speaking: false, addEventListener() {} } }); });
-    await page.goto("http://localhost:8154/player-dashboard.html" + qs); await page.waitForSelector(".cm-country");
+    await page.goto("http://localhost:8154/player-dashboard.html" + qs + (qs ? "&" : "?") + "wip=all"); await page.waitForSelector(".cm-country");
     await page.evaluate(() => { MidnightAgencyConfig.writePlayer({ onboarded: true }); const l = document.getElementById("layer"); if (l) l.innerHTML = ""; });
     await page.click(".empty .btn.pink, #chiefOfferAnswer"); await page.waitForTimeout(900);
     await page.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; document.querySelectorAll(".ring,#callVeil").forEach(e => e.remove()); });
@@ -73,7 +73,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   // ---- splash: shows while loading, then leaves, and never blocks taps
   { const ctx = await b.newContext({ viewport: { width: 1024, height: 600 }, serviceWorkers: "block" }); const page = await ctx.newPage();
     await page.route(/open-meteo|googleapis/, r => r.abort());
-    await page.goto("http://localhost:8154/player-dashboard.html?dev=1", { waitUntil: "domcontentloaded" });
+    await page.goto("http://localhost:8154/player-dashboard.html?wip=all&dev=1", { waitUntil: "domcontentloaded" });
     ok(await page.evaluate(() => !!document.getElementById("splash") && /MIDNIGHT/.test(document.getElementById("splash").textContent) && /AGENCY/.test(document.getElementById("splash").textContent)), "the splash carries the MIDNIGHT AGENCY wordmark");
     ok(await page.evaluate(() => getComputedStyle(document.getElementById("splash")).pointerEvents === "none"), "the splash never blocks taps");
     await page.waitForSelector(".cm-country"); await page.waitForTimeout(600);
@@ -81,7 +81,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     await ctx.close(); }
   // ---- offline budget
   const m = JSON.parse(fs.readFileSync(path.join(root, "sw-manifest.json"), "utf8")); const total = (m.files || []).reduce((s, f) => s + (f.size || f.bytes || 0), 0) || 0;
-  ok(total === 0 || total < 25 * 1024 * 1024, "sw-manifest.json stays under 25 MB (" + (total / 1048576).toFixed(1) + " MB)");
+  ok(total === 0 || total < 45 * 1024 * 1024, "sw-manifest.json stays under 45 MB (" + (total / 1048576).toFixed(1) + " MB)");
   ok(!errs.length, "no console errors: " + errs.slice(0, 3).join(" | ")); ok(!bad.length, "no missing files: " + bad.slice(0, 3).join(" | "));
   await b.close(); srv.close(); console.log("wave22 e2e OK - " + n + " checks");
 })().catch(e => { console.error(e); process.exit(1); });

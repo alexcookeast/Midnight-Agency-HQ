@@ -13,9 +13,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   // gate: without ?dev the desk sends visitors to the passcode screen
   await page.goto(U + "player-dashboard.html"); await page.waitForTimeout(600);
   ok(/passcode/i.test(page.url()), "gate redirects without dev flag");
-  // redirect stub keeps the query
-  await page.goto(U + "case-desk.html?dev=1&layout=classic&speed=30"); await page.waitForTimeout(900);
-  ok(page.url().includes("player-dashboard.html") && page.url().includes("speed=30") && page.url().includes("dev=1"), "case-desk redirects and keeps ?dev/?speed");
+  await page.goto(U + "player-dashboard.html?dev=1&layout=classic&speed=30"); await page.waitForTimeout(900);
   await page.waitForSelector(".cm-country"); await page.waitForTimeout(700); await page.evaluate(() => { const l = document.getElementById("obLater"); if (l) l.click(); (MidnightAgencyConfig.writePlayer({ onboarded: true }), (() => { if (document.getElementById("obRing")) document.getElementById("layer").innerHTML = ""; })()); }); await page.click(".empty .btn.pink, #chiefOfferAnswer"); await page.waitForTimeout(150); await page.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; });
   ok(await page.locator(".cm-country").count() > 150 * 3 - 10 && await page.locator(".cm-pin").count() >= 21, "map has countries and pins");
   await page.click('.cm-zoom button[data-z="home"]');
@@ -95,8 +93,6 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   ok(px > 200, "waveform is drawn: " + px + " px");
   await page.evaluate(() => { CommsAudio.stop(); });
   await page.evaluate(() => { MidnightAgencyConfig.write({ timeMode: "mission" }); });
-  // classic phrasebook page loads and has no free-star taps
-  await page.goto(U + "hq-classic.html?dev=1"); await page.waitForTimeout(500); ok(await page.locator("#phraseIn").count() === 1, "phrasebook page still works");
   // GM suite
   await page.goto(U + "gm-suite/midnight-agency-backend.html"); await page.waitForTimeout(500);
   ok(await page.locator("#playerRank option").count() === 7 && await page.locator("#timeMode").count() === 1, "GM Suite lists 7 ranks and the time-mode toggle");

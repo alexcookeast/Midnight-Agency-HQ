@@ -22,7 +22,7 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
     await page.emulateMedia({ reducedMotion: "no-preference" });
     // Security tab
     await page.addInitScript(() => sessionStorage.setItem("midnight_agency_gate_v1", "dev"));
-    await page.goto(base + "/player-dashboard.html"); await page.waitForSelector("#securityBtn", { state: "attached", timeout: 20000 });
+    await page.goto(base + "/player-dashboard.html?wip=all"); await page.waitForSelector("#securityBtn", { state: "attached", timeout: 20000 });
     await page.waitForTimeout(3500);
     for (let i = 0; i < 4 && await page.locator("#layer button[aria-label=Close], #layer .btn.primary").count(); i++) { await page.locator("#layer button[aria-label=Close], #layer .btn.primary").first().click(); await page.waitForTimeout(300); }
     ok((await page.locator("#dock .btn").evaluateAll(l => l.map(x => x.id))).indexOf("securityBtn") >= 0, tag + "Security is in the dock");

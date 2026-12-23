@@ -11,7 +11,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     { const ctx = await b.newContext({ viewport: vp, serviceWorkers: "block" }); const page = await ctx.newPage();
       await page.route(/open-meteo|googleapis/, r => r.abort());
       await page.route("**/data/crime-rings.json", async r => { await new Promise(x => setTimeout(x, 1200)); r.continue(); });
-      await page.goto("http://localhost:8155/player-dashboard.html?dev=1", { waitUntil: "domcontentloaded" });
+      await page.goto("http://localhost:8155/player-dashboard.html?wip=all&dev=1", { waitUntil: "domcontentloaded" });
       await page.waitForFunction(() => { const i = document.getElementById("splashImg"); return !i || i.complete; }, null, { timeout: 5000 });
       const sp = await page.evaluate(() => { const i = document.getElementById("splashImg"), s = document.getElementById("splash"); if (!i || !s) return null; const r = i.getBoundingClientRect(); return { loaded: i.naturalWidth === 1920, fit: getComputedStyle(i).objectFit, w: r.width, h: r.height, pe: getComputedStyle(s).pointerEvents }; });
       ok(sp && sp.loaded && sp.fit === "cover" && Math.abs(sp.w - vp.width) < 2 && Math.abs(sp.h - vp.height) < 2 && sp.pe === "none", tag + "the splash artwork fills the screen and never blocks taps " + JSON.stringify(sp));
@@ -21,7 +21,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     { const ctx = await b.newContext({ viewport: vp, serviceWorkers: "block" }); const page = await ctx.newPage();
       await page.route(/open-meteo|googleapis/, r => r.abort()); await page.route("**/assets/splash/splash.jpg", r => r.fulfill({ status: 404, body: "" }));
       await page.route("**/data/crime-rings.json", async r => { await new Promise(x => setTimeout(x, 1500)); r.continue(); });
-      await page.goto("http://localhost:8155/player-dashboard.html?dev=1", { waitUntil: "domcontentloaded" }); await page.waitForTimeout(300);
+      await page.goto("http://localhost:8155/player-dashboard.html?wip=all&dev=1", { waitUntil: "domcontentloaded" }); await page.waitForTimeout(300);
       ok(await page.evaluate(() => !document.getElementById("splashImg") && !!document.querySelector("#splash .splash-fallback")), tag + "no artwork file: the wordmark fallback shows");
       await ctx.close(); }
     // ---- tripwire relay: saved, acked, rolled into one HQ email, link scrubbed from the address bar
@@ -31,7 +31,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
       await page.route("https://relay.example/**", r => { const q = r.request(), h = { "Access-Control-Allow-Origin": "*" };
         if (q.method() === "POST") { acks.push(JSON.parse(q.postData())); queue = []; return r.fulfill({ headers: h, contentType: "application/json", body: '{"ok":true}' }); }
         return r.fulfill({ headers: h, contentType: "application/json", body: JSON.stringify({ events: queue }) }); });
-      await page.goto("http://localhost:8155/player-dashboard.html?dev=1&tripwire=" + encodeURIComponent("https://relay.example/exec?key=test")); await page.waitForSelector(".cm-country");
+      await page.goto("http://localhost:8155/player-dashboard.html?wip=all&dev=1&tripwire=" + encodeURIComponent("https://relay.example/exec?key=test")); await page.waitForSelector(".cm-country");
       await page.waitForFunction(() => (__desk.state().hqMail || []).length === 1, null, { timeout: 8000 });
       await page.waitForTimeout(400); ok(acks.length === 1 && acks[0].ackIds.join() === "5,6", tag + "saved, then acked by id");
       ok(await page.evaluate(() => __desk.state().hqMail[0].incident.hitCount) === 2, tag + "two hits, one rolled-up email");
@@ -50,7 +50,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     { const ctx = await b.newContext({ viewport: vp, serviceWorkers: "block" }); const page = await ctx.newPage();
       page.on("pageerror", e => errs.push(e.message));
       await page.route(/open-meteo|googleapis/, r => r.abort()); await page.route("https://relay-off.example/**", r => r.abort());
-      await page.goto("http://localhost:8155/player-dashboard.html?dev=1&tripwire=https://relay-off.example/exec"); await page.waitForSelector(".cm-country"); await page.waitForTimeout(3600);
+      await page.goto("http://localhost:8155/player-dashboard.html?wip=all&dev=1&tripwire=https://relay-off.example/exec"); await page.waitForSelector(".cm-country"); await page.waitForTimeout(3600);
       ok(await page.evaluate(() => Tripwire.status().ok === false && Tripwire.events().length === 0 && !!document.querySelector(".cm-country")), tag + "device offline: the game is unaffected");
       await ctx.close(); }
   }

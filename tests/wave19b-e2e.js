@@ -75,7 +75,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   }
   // the game never needs the server: no /api calls, no login wall
   { const ctx = await b.newContext({ viewport: { width: 1024, height: 600 }, serviceWorkers: "block" }), page = await ctx.newPage(), api = []; page.on("request", r => { if (/\/api\//.test(r.url())) api.push(r.url()); }); page.on("pageerror", e => errs.push(e.message));
-    await page.goto("http://localhost:8148/player-dashboard.html?dev=1"); await page.waitForSelector(".cm-country");
+    await page.goto("http://localhost:8148/player-dashboard.html?wip=all&dev=1"); await page.waitForSelector(".cm-country");
     ok(api.length === 0 && await page.locator("input[type=password]").count() === 0, "the player desk makes no server calls and shows no login");
     await page.evaluate(() => (MidnightAgencyConfig.writePlayer({ onboarded: true }), (() => { if (document.getElementById("obRing")) document.getElementById("layer").innerHTML = ""; })())); await page.click("#settingsBtn"); await page.waitForSelector("#storyText");
     const bundle = { version: 1, plots: [{ id: "tablet-plot", targetAccountId: null, when: { event: "caseStart" }, payload: { speaker: "chief", text: "A story for the tablet." } }], syndicates: [], account: { id: "niece-mia", class: "tailored", name: "Niece Mia" } };
