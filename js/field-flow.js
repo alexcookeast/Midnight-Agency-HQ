@@ -28,16 +28,17 @@
   }
   // The thing itself, on its own card: a flag, a banknote, a phrasebook... The sentence about it is spoken, not printed here.
   function evidence(parts) {
-    var tiles = (parts || []).map(function (p) {
+    // only things you could hold up and look at; anything merely overheard, Sofia just tells us
+    var tiles = (parts || []).filter(function (p) { return p.flagSrc || /^(currency|language|geography)$/.test(p.key); }).map(function (p) {
       var f = api.countries(), x = null;
       if (p.flagSrc) x = { kind: "Ticket stub", img: p.flagSrc };
       else if (p.key === "currency") { var hit = Object.keys(f).map(function (k) { return f[k]; }).filter(function (c) { return c.currencyCode === p.value; })[0]; x = money(p.value, hit && hit.currency); }
       else if (p.key === "language") x = { kind: "Phrasebook", big: "Aa", name: p.value };
-      else if (p.key === "landmark") x = { kind: "Overheard", big: "\u201c\u2026\u201d", name: p.say || "A famous sight" };
       else if (p.key === "geography") x = { kind: "In their bag", big: "\u2708", name: p.value === "island" ? "Island ferry pass" : p.value === "landlocked" ? "No beach gear" : "Coast ferry pass" };
       else x = { kind: "Clue", big: "?", name: "" };
       return el("div", { class: "sf-item" }, [el("small", null, x.kind), x.img ? el("img", { class: "sf-flag", src: x.img, alt: "Flag on the ticket stub" }) : el("b", null, x.big), x.name ? el("span", null, x.name) : null]);
     });
+    if (!tiles.length) return null;
     return el("div", { class: "sf-evidence", id: "evidencePanel" }, [el("div", { class: "sf-evhead" }, "Evidence"), el("div", { class: "sf-items" }, tiles)]);
   }
 
@@ -101,8 +102,8 @@
     ]));
     var said = ok ? (m.last || helloLine(c, a)) : trav ? "I'm on my way to " + api.cityName(a.assignment.toPlaceId) + ". Hang tight!" : a.status === "idle" && c.route.indexOf(here) < 0 ? "Nobody here has seen anyone like that. Let's think about the clue again." : "Send me somewhere and I'll ask around.";
     var spotted = api.apprehendReady(c), idx = ok ? c.route.indexOf(pl.id) : -1, lead = ok && m.asked.transit && c.stops[idx + 1] && c.stops[idx + 1].delivered ? c.stops[idx + 1] : null;
+    var proof = lead ? evidence(lead.parts) : null; if (proof) sc.appendChild(proof);
     sc.appendChild(el("div", { class: "sofia-fly", id: "sceneActions" }, [
-      lead ? evidence(lead.parts) : null,
       spotted ? api.spottedCard(c, a, first()) : null,
       el("div", { class: "sf-menu" }, ok ? ASK.map(function (q) {
         return choice(null, q.icon, q.label, function () { ask(q); }, { cls: " sc-act" + (m.asked[q.focus] ? " asked" : ""), focus: q.focus });
