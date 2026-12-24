@@ -10,15 +10,10 @@
     [].concat(kids == null ? [] : kids).forEach(function (c) { if (c != null) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
     return n;
   }
-  // The Chief and Sofia are drawn in the same style as the suspects (Open Peeps), not the old flat sketch.
-  var STAFF = {
-    chief: { seed: "chief", appearance: { hairStyle: "short-cropped", hairColor: "silver-gray", complexion: "tan", eyeColor: "gray", facialHair: "walrus-mustache" }, wardrobe: { outfit: "tailored-suit" }, expression: "Serious" },
-    sofia: { seed: "sofia", appearance: { hairStyle: "ponytail-bun", hairColor: "dark-brown", complexion: "olive", eyeColor: "brown" }, wardrobe: { outfit: "field-vest" }, expression: "Driven" }
-  };
+  // The Chief and Sofia show the "video offline" silhouette until their Rive characters are ready.
   function staffFace(who, size) {
-    var look = STAFF[String(who || "").toLowerCase()], OP = global.OpenPeeps; if (!look || !OP || !OP.available()) return null;
-    var r = OP.recipeFor({ id: look.seed, appearance: look.appearance, wardrobe: look.wardrobe }); r.expression = look.expression; r.facing = 1; r.tilt = 0;
-    var box = h("span", { class: "staff-face", "data-who": look.seed }); box.innerHTML = OP.compose(r);
+    var id = String(who || "").toLowerCase(); if ((id !== "chief" && id !== "sofia") || !global.SilhouetteSvg) return null;
+    var box = h("span", { class: "staff-face", "data-who": id }); box.innerHTML = global.SilhouetteSvg;
     if (size) { box.style.width = box.style.height = size + "px"; }
     return box;
   }

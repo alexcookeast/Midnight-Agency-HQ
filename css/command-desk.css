@@ -1175,7 +1175,7 @@ body.hq .toast { bottom:auto; top:72px; left:50%; }
 .sf-sub.sc-say { font-family:inherit; color:#fff; }
 
 /* Wave 47: the Chief and Sofia in the suspects' drawing style */
-.staff-face { display:inline-block; width:96px; height:96px; border-radius:50%; overflow:hidden; background:#dfe8f2; border:3px solid #5EEAD4; flex:none; }
+.staff-face { display:inline-block; box-sizing:border-box; width:96px; height:96px; padding:8px 6px 0; border-radius:18px; overflow:hidden; background:linear-gradient(165deg, #556a77, #48575f); border:2px solid #5EEAD4; flex:none; }
 .staff-face svg { width:100%; height:100%; display:block; }
 .coach-badge .staff-face { width:100%; height:100%; border:0; }
 
@@ -1204,3 +1204,7 @@ body.hq #dossierSheet { width:100% !important; max-width:760px; height:min(640px
 #dossierSheet .dtabs button.on { border-color:#2DD4BF; color:#5EEAD4; background:#35485F; }
 #dossierSheet .dtabs button .dot { position:absolute; top:4px; right:4px; margin:0; }
 #dossierSheet .dtabrow .briefbtn { height:44px; border-radius:11px; margin-bottom:8px; }
+/* Wave 47: the mission briefing's step buttons */
+.ds-dots { display:flex; gap:8px; margin:6px 0; }
+button.ds-dot { width:44px; height:44px; padding:0; border-radius:11px; border:1.5px solid rgba(148,163,184,.42); background:#2B3A51; color:#EAF2FF; font:inherit; font-weight:800; cursor:pointer; }
+button.ds-dot.on { border-color:#2DD4BF; color:#5EEAD4; background:#35485F; }

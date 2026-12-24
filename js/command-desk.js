@@ -1537,6 +1537,7 @@
   var BUST = '<svg class="sofia-comm__silhouette" viewBox="0 0 100 125" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">'
     + '<path d="' + BUST_PATH + '" fill="#F4EFE2" fill-opacity=".3" stroke="#0F172A" stroke-width="3.5" stroke-linejoin="round"/>'
     + '<path d="' + BUST_PATH + '" fill="none" stroke="#F4EFE2" stroke-opacity=".45" stroke-width="1.1" stroke-linejoin="round"/></svg>';
+  window.SilhouetteSvg = BUST;   // also used for the Chief's and Sofia's call screens
   // Two perimeter accents (top-left and bottom-right, with ticks and a faint reticle) sit at z-index 1 behind the square viewport (z-index 2). Inside the viewport: the status dot (top right),
   // the bust or a supplied picture, a "Video offline" badge (placeholder only) and the 8-bar meter (bottom right).
   // The two bracket pieces are drawn in real pixels and pinned to the corners, so their width and curve match the window at every size. The second is the first turned half round.
@@ -2234,7 +2235,7 @@
       beats.forEach(function (b, i) { dots.appendChild(el("button", { class: "ds-dot" + (i === ix ? " on" : ""), "aria-label": "Step " + (i + 1) + ": " + b.title, "aria-selected": i === ix ? "true" : "false", on: { click: function () { ix = i; draw(true); } } }, String(i + 1))); });
       body.appendChild(el("div", { class: "ds-step mute" }, "Step " + (ix + 1) + " of " + beats.length + " · " + beat.title));
       body.appendChild(dossierCard(beat, c));
-      body.appendChild(el("div", { class: "ds-primer" }, beat.primer));
+      if (beat.id !== "scene") body.appendChild(el("div", { class: "ds-primer" }, beat.primer));
       body.appendChild(el("div", { class: "ds-ctl" }, [
         el("button", { class: "btn", id: "dsBack", disabled: ix === 0, on: { click: function () { ix = Math.max(0, ix - 1); draw(true); } } }, "Back"),
         el("button", { class: "btn", id: "dsReplay", on: { click: function () { primerMuted ? (primerMuted = false, savePrimerMute(), draw(false), speakBeat()) : speakBeat(); } } }, "Replay"),
