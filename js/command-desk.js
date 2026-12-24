@@ -146,7 +146,7 @@
       });
       var here = !CLASSIC && evs.filter(function (e) { return (e.type === "arrived" || (e.type === "deadend" && view.wrongCity)) && e.caseId === view.caseId; })[0];
       view.wrongCity = null;
-      if (here && view.stage === "map" && !$("layer").firstChild && !coach && !travel && !plotter && !view.drawer) { view.sceneAgent = here.agentId; view.stage = "scene"; }
+      if (here && view.stage === "map" && !$("layer").firstChild && !travel && !plotter && !view.drawer) { view.sceneAgent = here.agentId; view.stage = "scene"; }
       render();
     }
   }
@@ -1375,7 +1375,7 @@
         firstPerson: function (t, id) { try { return CE.firstPerson(t, AR.byId(id)); } catch (e) { return t; } },
         giveOrders: function (caseId, agentId, focus, only) { var r = CE.giveOrders(state, ctx(), { caseId: caseId, agentId: agentId, focus: focus, only: only }); if (r.ok) save(); return r; },
         openScene: function () { selectAgent(CE.partnerIds(state)[0]); }, closeScene: function () { setStage("map"); render(); },
-        idleOnMap: function () { var c = curCase(); return !coach && !travel && !plotter && view.stage === "map" && !$("layer").firstChild && !view.drawer && !view.sideOpen && !!c && !counterOpen(c); } });
+        idleOnMap: function () { var c = curCase(); return !travel && !plotter && view.stage === "map" && !$("layer").firstChild && !view.drawer && !view.sideOpen && !!c && !counterOpen(c); } });
     }
     return F;
   }
@@ -2413,7 +2413,7 @@
   }
   function coachSay() { speak(PARTNER_ID, window.SofiaCoach.text(coach.idx)); }
   function coachGlow() {
-    var st = window.SofiaCoach.STEPS[coach.idx], want = st && st.glow === "roster" ? ".rcard[data-rid=\"" + PARTNER_ID + "\"]" : st && st.glow === "dossier" ? "#caseBtn" : null;
+    var st = window.SofiaCoach.STEPS[coach.idx], want = st && st.glow === "roster" ? ($("nextTravel") ? "#nextTravel" : ".rcard[data-rid=\"" + PARTNER_ID + "\"]") : st && st.glow === "dossier" ? "#caseBtn" : null;
     document.querySelectorAll(".coach-glow").forEach(function (e) { if (!want || !e.matches(want)) e.classList.remove("coach-glow"); });
     if (want && !popupBusy()) { var t = document.querySelector(want); if (t) t.classList.add("coach-glow"); }
   }

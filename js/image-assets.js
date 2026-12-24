@@ -53,6 +53,7 @@
   function cityFile(p) {
     if (!p || !p.id) return null;
     if (/^c-/.test(p.id) || !p.iso2) return p.id;
+    if (p.id === "new-york") return "c-us-new-york-city";
     return "c-" + String(p.iso2).toLowerCase() + "-" + String(p.city || p.id).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   }
   global.ImageAssets = {

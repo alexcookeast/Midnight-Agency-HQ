@@ -47,12 +47,12 @@
     sofiaHandoff: "Hi! I'm Sofia Reyes, your partner. The Chief asked me to train you on a real case. I'll guide you step by step, and nothing you try can go wrong. Ready?",
     sofiaTutorial1: "Hi, I'm Sofia Reyes, your partner in the field. Let's do this together. First, read your mission briefing. Tap Next until it is done.",
     sofiaTutorial2: "Nice. Now tap any city on the map to see what is there.",
-    sofiaTutorial3: "Good! Now tap my card, pick a city, and press Send. Start with the city where the trail begins.",
+    sofiaTutorial3: "Good! Now tap the crime scene button beside my picture, and press Send.",
     sofiaTutorial4: "I'm on my way! Trips take time, so watch the clock on my card. I'll tell you when I arrive.",
-    sofiaTutorial5: "I'm here! Read the clue I found, then close the scene. It tells us about the suspect or the next stop.",
-    sofiaTutorial6: "Open the Dossier, tap Suspect, and tap a trait to note it down. Every clue you trust shrinks the list.",
+    sofiaTutorial5: "I'm here! Ask me a question, then close the picture when you're done.",
+    sofiaTutorial6: "Open the Case file, the star button at the top. Tap Suspect, then tap what we heard about them.",
     sofiaTutorial7: "When the list is short, pick a suspect and print the warrant first. Warrant first, then the arrest.",
-    sofiaTutorial8: "Warrant printed! Now send me to the right city to make the arrest. You've got this, partner. I'll chat along the way.",
+    sofiaTutorial8: "Warrant printed! Now tap Let's travel and work out where they went. You've got this, partner.",
     sofiaTutorialSkip: "No problem. I'll be right here whenever you want a refresher."
   };
   var SCRIPT_LABELS = {
