@@ -6,9 +6,9 @@
   var api = null, picking = null;
 
   var ASK = [
-    { focus: "locals", only: "suspect", icon: "talk", label: "Have you seen anyone suspicious?" },
-    { focus: "transit", only: "trail", icon: "train", label: "Do you know where they were heading?" },
-    { focus: "records", only: null, icon: "search", label: "Tell me about this place!" }
+    { focus: "locals", only: "suspect", icon: "talk", label: "Ask who saw the suspect" },
+    { focus: "transit", only: "trail", icon: "train", label: "Find out where they went" },
+    { focus: "records", only: null, icon: "search", label: "Tell me about this place" }
   ];
 
   function init(a) { api = a; }
@@ -114,7 +114,7 @@
         return choice(null, q.icon, q.label, function () { ask(q); }, { cls: " sc-act" + (m.asked[q.focus] ? " asked" : ""), focus: q.focus });
       }) : [choice("scenePlot", "train", trav ? "On the way\u2026" : "Let's travel somewhere new", function () { choose(); }, { off: !!trav })])
     ]));
-    sc.appendChild(el("div", { id: "sceneDialog" }, subtitle("sofiaSaid", said)));
+    sc.querySelector("#sceneActions").appendChild(el("div", { id: "sceneDialog" }, subtitle("sofiaSaid", said)));
     if (ok && !m.said) { m.said = true; api.save(); api.speak(a.id, said); }
   }
 
@@ -140,8 +140,7 @@
         btn("nextTravel", "train", n.start ? "Go to the crime scene" : "Let's travel somewhere new", choose),
         n.start ? null : btn("nextWarrant", "folder", "Call HQ for a warrant", warrant),
         n.start ? null : btn("nextTip", "radio", "Call the tip line", tip)
-      ])),
-      subtitle("sofiaNextSay", n.say)
+      ]), subtitle("sofiaNextSay", n.say))
     ]));
   }
   function note(text) { var s = sofia(), c = s.c, m = memo(c, s.a.stationPlaceId); m.note = text; api.save(); api.speak(s.id, text); next(); }

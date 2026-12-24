@@ -2063,7 +2063,7 @@
   function closeDossier() { view.dossier = false; closeLayer(); render(); }
   // Case debrief: the first thing in the Case file. What happened, what we know, warrant status and the next step, in plain words.
   function debriefCard(c) {
-    var beats = dossierBeats(c), hook = (beats[0] && beats[0].hook) || "", obj = beats[1] && beats[1].object, w = warrantSteps(c);
+    var w = warrantSteps(c);
     var known = Object.keys(c.uncovered || {}).map(function (k) { return CE.TRAIT_LABELS[k]; }).filter(Boolean);
     var warrantLine = w.warrant ? "Warrant ready for " + w.name : !w.pinned ? "No warrant yet. Pin clues in the notebook." : w.matches === 1 ? "One suspect matches! Print the warrant." : w.matches + " suspects still match your notes.";
     var next = c.status === "solved" ? "Case solved. Well done, Agent!"
@@ -2072,10 +2072,8 @@
       : w.pinned ? "Keep finding clues to rule out more suspects."
       : "Send Sofia to a city, then pin what she finds in the notebook.";
     function row(label, node) { return el("div", { class: "db-row" }, [el("b", { class: "db-k" }, label), el("div", { class: "db-v" }, node)]); }
-    return el("section", { class: "debrief", id: "caseDebrief", "aria-label": "Case debrief" }, [
-      el("div", { class: "db-h" }, [ico("badge", 20), el("b", null, " Case debrief"), c.status === "solved" ? el("span", { class: "db-tag ok" }, "SOLVED") : el("span", { class: "db-tag" }, "OPEN")]),
-      row("What happened", hook + (obj && obj.name ? " The missing item: " + obj.name + "." : "")),
-      row("Clues so far", known.length ? el("span", { class: "db-chips" }, known.map(function (k) { return el("span", { class: "db-chip" }, k); })) : "None yet. Your agents will find some."),
+    return el("section", { class: "debrief", id: "caseDebrief", "aria-label": "Case summary" }, [
+      row("Clues so far", known.length ? el("span", { class: "db-chips" }, known.map(function (k) { return el("span", { class: "db-chip" }, k); })) : "None yet."),
       row("Warrant", el("span", { class: "db-warrant" + (w.warrant ? " ready" : "") }, warrantLine)),
       row("Next step", el("b", { class: "db-next" }, next))
     ]);
@@ -2084,7 +2082,7 @@
     var c = curCase(); if (!c) { view.dossier = false; closeLayer(); return; }
     var old = document.querySelector("#dossierSheet .dossier-body"), keep = old ? old.scrollTop : 0;
     openLayer(el("div", { class: "sheet", id: "dossierSheet", style: "width:min(760px,100%)" }, [
-      el("div", { class: "row", style: "justify-content:space-between;align-items:flex-start;flex-wrap:nowrap;margin-bottom:6px;gap:10px" }, [el("div", { style: "min-width:0;flex:1 1 auto" }, [el("div", { class: "mute", id: "dossierKicker" }, "Case #" + c.number + " · Case file"), el("h1", { style: "margin:0", id: "dossierTitle" }, c.title)]), el("button", { class: "btn", id: "dossierClose", style: "flex:none", on: { click: closeDossier } }, "Close")]),
+      el("div", { class: "dz-head" }, [el("div", null, [el("div", { class: "mute", id: "dossierKicker" }, "Case #" + c.number + " · Case file"), el("h1", { id: "dossierTitle" }, c.title)]), el("span", { class: "db-tag" + (c.status === "solved" ? " ok" : "") }, c.status === "solved" ? "SOLVED" : "OPEN"), el("button", { class: "btn", id: "dossierClose", on: { click: closeDossier } }, "Close")]),
       debriefCard(c),
       el("div", { class: "dtabrow" }, [el("div", { class: "seg dtabs", id: "dossierTabs", role: "tablist" }, [["suspect", "Suspect"], ["clues", "Clues"], ["history", "History"]].map(function (t) {
         return el("button", { class: view.dtab === t[0] ? "on" : "", role: "tab", "aria-selected": view.dtab === t[0] ? "true" : "false", "data-dtab": t[0], on: { click: function () { view.dtab = t[0]; drawDossier(); } } }, [t[1], t[0] === "clues" && pendingQuiz(c) ? el("i", { class: "dot", "aria-hidden": "true" }) : null]);

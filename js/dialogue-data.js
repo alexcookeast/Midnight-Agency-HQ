@@ -49,7 +49,7 @@
     sofiaTutorial2: "Nice. Now tap any city on the map to see what is there.",
     sofiaTutorial3: "Good! Now tap the crime scene button beside my picture, and press Send.",
     sofiaTutorial4: "I'm on my way! Trips take time, so watch the clock on my card. I'll tell you when I arrive.",
-    sofiaTutorial5: "I'm here! Ask me a question, then close the picture when you're done.",
+    sofiaTutorial5: "I'm here! Tell me what to find out, then close the picture when you're done.",
     sofiaTutorial6: "Open the Case file, the star button at the top. Tap Suspect, then tap what we heard about them.",
     sofiaTutorial7: "When the list is short, pick a suspect and print the warrant first. Warrant first, then the arrest.",
     sofiaTutorial8: "Warrant printed! Now tap Let's travel and work out where they went, so we can make the arrest. You've got this, partner.",

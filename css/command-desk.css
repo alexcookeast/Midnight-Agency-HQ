@@ -1178,3 +1178,29 @@ body.hq .toast { bottom:auto; top:72px; left:50%; }
 .staff-face { display:inline-block; width:96px; height:96px; border-radius:50%; overflow:hidden; background:#dfe8f2; border:3px solid #5EEAD4; flex:none; }
 .staff-face svg { width:100%; height:100%; display:block; }
 .coach-badge .staff-face { width:100%; height:100%; border:0; }
+
+/* Wave 47: Sofia's rail. Choices and caption stacked in one column, flush with the side and foot of her portrait. */
+.sofia-fly { left:calc(var(--sw, 228px) + 38px); bottom:24px; }
+.sofia-fly .sf-sub { position:static; width:100%; max-width:none; margin:0; max-height:112px; box-sizing:border-box; text-align:left; font-size:15px; }
+@media (max-width:1100px) { .sofia-fly { bottom:20px; width:min(300px, calc(100vw - var(--sw, 228px) - 52px)); } .sofia-fly button.sf-choice { min-height:46px; } }
+body:has(#dossierSheet) .sofia-fly, body:has(#briefSheet) .sofia-fly { display:none; }
+/* evidence has its own column on the left, well away from the time and weather box */
+.sf-evidence { left:18px; right:auto; top:88px; }
+/* Wave 47: the Case file keeps clear of her portrait and the screen edges, and wears the menu bar's style */
+body.hq .veil:has(#dossierSheet) { padding:72px 84px 20px calc(var(--sw, 228px) + 40px); }
+body.hq #dossierSheet { width:100% !important; max-width:760px; height:min(640px, calc(100vh - 92px)); border-radius:14px 14px 24px 24px; padding:14px 18px 16px; }
+#dossierSheet .dz-head { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+#dossierSheet .dz-head h1 { margin:0; font-size:20px; line-height:1.2; }
+#dossierSheet .dz-head > div { flex:1; min-width:0; }
+#dossierSheet .dz-head .btn { flex:none; min-height:44px; }
+#dossierSheet .debrief { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1.6fr); gap:8px; margin:0 0 8px; padding:0; border:0; background:none; flex:none; }
+#dossierSheet .debrief .db-row { display:block; padding:6px 10px; border:1.5px solid rgba(148,163,184,.42); border-radius:11px; background:#2B3A51; font-size:13px; }
+#dossierSheet .debrief .db-k { display:block; font-size:10px; padding:0 0 2px; }
+#dossierSheet .debrief .db-chip { padding:0 8px; font-size:12px; }
+.db-tag { padding:2px 10px; border-radius:999px; border:1px solid #F59E0B; color:#F59E0B; font-size:12px; font-weight:800; flex:none; } .db-tag.ok { border-color:#2DD4BF; color:#2DD4BF; }
+#dossierSheet .dtabrow { flex:none; }
+#dossierSheet .dtabs { margin:0 0 8px; align-items:stretch; gap:6px; background:none; border:0; padding:0; }
+#dossierSheet .dtabs button { position:relative; height:44px; min-height:44px; padding:0 18px; border-radius:11px; border:1.5px solid rgba(148,163,184,.42); background:#2B3A51; color:#EAF2FF; }
+#dossierSheet .dtabs button.on { border-color:#2DD4BF; color:#5EEAD4; background:#35485F; }
+#dossierSheet .dtabs button .dot { position:absolute; top:4px; right:4px; margin:0; }
+#dossierSheet .dtabrow .briefbtn { height:44px; border-radius:11px; margin-bottom:8px; }

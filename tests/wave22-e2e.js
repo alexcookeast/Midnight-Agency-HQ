@@ -50,7 +50,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
       await page.click("#caseBtn"); await page.waitForSelector("#dossierSheet");
       const order = await page.evaluate(() => { const d = document.getElementById("caseDebrief"), t = document.querySelector("#dossierSheet .dtabrow"), e = document.getElementById("evidenceHead"); return { has: !!d, above: !!(d && t && (d.compareDocumentPosition(t) & 4)), evid: !!e }; });
       ok(order.has && order.above, tag + "Case Debrief sits above the tabs");
-      ok(/What happened/i.test(await page.locator("#caseDebrief").innerText()) && /Next step/i.test(await page.locator("#caseDebrief").innerText()), tag + "debrief says what happened and the next step");
+      ok(/Warrant/i.test(await page.locator("#caseDebrief").innerText()) && /Next step/i.test(await page.locator("#caseDebrief").innerText()), tag + "the summary strip shows the warrant and the next step");
       await page.evaluate(() => { document.getElementById("layer").innerHTML = ""; });
       // Sofia open comms: portrait beside the latest line, tap opens Comms
       await page.evaluate(() => { const c = __desk.state().cases[0]; CaseEngine.addBoard(c, { now: Date.now() }, { type: "hq", text: "Sofia here: the trail is warm." }); __desk.render(); });
