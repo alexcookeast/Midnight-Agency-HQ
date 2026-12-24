@@ -1,6 +1,6 @@
 # Archive and switched-off systems
 
-Updated 23 December 2026 (Wave 45). Purpose: find anything set aside without hunting.
+Updated 24 December 2026 (Wave 46). Purpose: find anything set aside without hunting.
 
 **Full snapshot:** branch `archive/full-build-2026-12-22` (commit `4360a47`) holds the whole game as it was before this trim.
 
@@ -33,6 +33,15 @@ Switch one on by adding `?wip=NAME` to the game's address. Several: `?wip=labs,s
 | Landmarks and wonders | Off unless `?landmarks=1`. Still downloaded for offline use (about 4.5 MB) | `js/landmarks.js`, `js/wonders.js`, `js/landmark-hints.js`, `js/iso-*.js`, `assets/landmarks/`, `assets/wonders/` |
 | Lab experiments | Never part of the game, not downloaded | `lab/` |
 | Old two-panel layout | Only with `?layout=classic`. Many tests still use it, so it stays for now | inside `js/command-desk.js` |
+
+## No longer used by the main layout (Wave 46, code stays)
+
+She now works out the next city from the clue, so these only run with `?layout=classic`:
+
+- Flashing markers on possible cities, decoy markers, and their radar chime (`js/alert-pins.js`).
+- The countdown after the crime scene, and with it the "suspect moved on" new sighting at the last city.
+- The warrant pill on the location card (the Case file has the warrant).
+- Chase music during a hot trail. It now plays only in the arrest finale (and in surprise interruptions if switched on).
 
 ## Removed (restore from the archive branch)
 
