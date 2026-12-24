@@ -10,11 +10,11 @@
   function mulberry(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
   function chunk(text) {
-    var parts = String(text || "").replace(/\s+/g, " ").match(/[^.!?;:,—]+[.!?;:,—]*/g) || [];
+    var parts = String(text || "").replace(/\s+/g, " ").match(/[^.!?]+[.!?]*["”']?/g) || [];
     var out = [];
     parts.forEach(function (p) {
       p = p.trim(); if (!p) return;
-      while (p.length > 90) { var cut = p.lastIndexOf(" ", 80); if (cut < 20) cut = 80; out.push(p.slice(0, cut).trim()); p = p.slice(cut).trim(); }
+      while (p.length > 180) { var cut = p.lastIndexOf(", ", 170) + 1; if (cut < 40) cut = p.lastIndexOf(" ", 170); if (cut < 40) cut = 170; out.push(p.slice(0, cut).trim()); p = p.slice(cut).trim(); }
       if (p) out.push(p);
     });
     return out;

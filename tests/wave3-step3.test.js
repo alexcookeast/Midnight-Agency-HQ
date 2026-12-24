@@ -109,7 +109,7 @@ function playOrders(seed, level, mode, speed, focus) {
 // ---- call audio: chunking, envelope, voice pick
 {
   const t = "Case closed. No wrong turns, that is how it is done! Promotion approved: you are now Junior Analyst and this is a very long clause that keeps going and going without any punctuation at all until it must be cut";
-  const ch = CA.chunk(t); ok(ch.length >= 4 && ch.every(x => x.length <= 90), "chunks stay short");
+  const ch = CA.chunk(t); ok(ch.length >= 2 && ch.every(x => x.length <= 180), "chunks are whole sentences, never very long");
   const e1 = CA.envelope(t, 5, 1), e2 = CA.envelope(t, 5, 1), fast = CA.envelope(t, 5, 1.4);
   ok(JSON.stringify(e1) === JSON.stringify(e2), "envelope is deterministic"); ok(e1.chunks.every(c => c.amps.every(a => a >= 0 && a <= 1) && c.amps.length === Math.ceil(c.durMs / CA.SLOT_MS)), "amplitudes 0..1, one per slot");
   ok(e1.chunks.every((c, i) => i === 0 || c.startMs >= e1.chunks[i - 1].startMs + e1.chunks[i - 1].durMs + CA.PAUSE_MS), "pauses between chunks"); ok(fast.totalMs < e1.totalMs, "faster rate, shorter call");

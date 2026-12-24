@@ -10,6 +10,19 @@
     [].concat(kids == null ? [] : kids).forEach(function (c) { if (c != null) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
     return n;
   }
+  // The Chief and Sofia are drawn in the same style as the suspects (Open Peeps), not the old flat sketch.
+  var STAFF = {
+    chief: { seed: "chief", appearance: { hairStyle: "short-cropped", hairColor: "silver-gray", complexion: "tan", eyeColor: "gray", facialHair: "walrus-mustache" }, wardrobe: { outfit: "tailored-suit" }, expression: "Serious" },
+    sofia: { seed: "sofia", appearance: { hairStyle: "ponytail-bun", hairColor: "dark-brown", complexion: "olive", eyeColor: "brown" }, wardrobe: { outfit: "field-vest" }, expression: "Driven" }
+  };
+  function staffFace(who, size) {
+    var look = STAFF[String(who || "").toLowerCase()], OP = global.OpenPeeps; if (!look || !OP || !OP.available()) return null;
+    var r = OP.recipeFor({ id: look.seed, appearance: look.appearance, wardrobe: look.wardrobe }); r.expression = look.expression; r.facing = 1; r.tilt = 0;
+    var box = h("span", { class: "staff-face", "data-who": look.seed }); box.innerHTML = OP.compose(r);
+    if (size) { box.style.width = box.style.height = size + "px"; }
+    return box;
+  }
+  global.StaffFace = staffFace;
   function open(o) {
     var CS = global.CallScript, CA = global.CommsAudio, VI = global.VoiceInput, SO = global.SketchOverlay;
     var s = CS.start(o.script), caller = o.script.caller, sound = o.sound !== false, closed = false, listening = false, ringTimer = null;
@@ -26,6 +39,8 @@
     function avatar(speaking) {
       var CS0 = window.CastStore, pic = CS0 && CS0.portrait(String(caller.portrait || "").toLowerCase(), caller.mood || "briefing");
       if (pic) { var im = h("img", { class: "cast-face call", src: pic, alt: caller.name || "" }); im.addEventListener("error", function () { im.replaceWith(h("span", { class: "mug" }, caller.badge || "HQ")); }); return im; }
+      var drawn = staffFace(caller.portrait);
+      if (drawn) return drawn;
       var node = SO && SO.node ? SO.node(caller.profile || { portrait: caller.portrait || caller.name, displayName: caller.name }, { size: 96, frame: caller.frame || "call", label: caller.name, layers: caller.layers || [], breathe: true }) : h("span", { class: "mug" }, caller.badge || "HQ");
       if (speaking && node.setSpeaking) node.setSpeaking(true);
       return node;

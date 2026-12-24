@@ -608,7 +608,7 @@
     markRead(m);
     function done() { stopVoice(); closeLayer(); if (then) then(); }
     openLayer(el("div", { class: "sheet", id: "chiefCall", role: "dialog", "aria-label": "Call from the Chief" }, [
-      el("div", { class: "cc-top" }, [el("span", { class: "cc-ico", "aria-hidden": "true" }, castFace("chief", "caught") || ico("phone", 22)), el("div", null, [el("b", null, "The Chief"), el("div", { class: "mute" }, "Midnight Agency HQ · case #" + c.number + " debrief")]), el("button", { class: "btn", id: "chiefCallClose", "aria-label": "Close", on: { click: done } }, "Close")]),
+      el("div", { class: "cc-top" }, [el("span", { class: "cc-ico", "aria-hidden": "true" }, castFace("chief", "caught") || (window.StaffFace && window.StaffFace("chief", 48)) || ico("phone", 22)), el("div", null, [el("b", null, "The Chief"), el("div", { class: "mute" }, "Midnight Agency HQ · case #" + c.number + " debrief")]), el("button", { class: "btn", id: "chiefCallClose", "aria-label": "Close", on: { click: done } }, "Close")]),
       el("div", { class: "cc-body", id: "chiefCallBody" }, m.body),
       el("button", { class: "btn pink big", id: "chiefCallOk", style: "width:100%;margin-top:12px", on: { click: done } }, "Thanks, Chief")
     ]));
@@ -617,7 +617,7 @@
   function showSummary(c) {
     var s = c.summary; if (!s) return;
     openLayer(el("div", { class: "sheet" }, [
-      el("div", { class: "big" }, s.totalStars + " stars"),
+      el("div", { class: "big" }, s.totalStars + (s.totalStars === 1 ? " star" : " stars")),
       el("h1", null, s.headline),
       (window.OpenPeeps || window.SketchOverlay) && c.suspect ? suspectNode(c.suspect, { size: 96, layers: ["stamp:CAUGHT"] }) : null,
       el("div", { class: "mute" }, s.suspect.name + (s.suspect.rankTitle ? " (" + s.suspect.rankTitle + ")" : "") + " is caught! Stolen: " + s.stolenGood + "."),
@@ -2370,7 +2370,7 @@
     var D = window.Dialogue;
     openLayer(el("div", { class: "sheet", id: "obTutorial" }, [
       el("div", { class: "mute" }, "Field training"),
-      el("div", { style: "display:flex;gap:12px;align-items:center" }, [el("span", { class: "coach-badge", "aria-hidden": "true" }, castFace("sofia", "briefing") || (AR.byId(PARTNER_ID) || {}).badge || "S"), el("h1", { style: "margin:0" }, "Meet Sofia Reyes")]),
+      el("div", { style: "display:flex;gap:12px;align-items:center" }, [el("span", { class: "coach-badge", "aria-hidden": "true" }, castFace("sofia", "briefing") || (window.StaffFace && window.StaffFace("sofia")) || (AR.byId(PARTNER_ID) || {}).badge || "S"), el("h1", { style: "margin:0" }, "Meet Sofia Reyes")]),
       el("div", { id: "obHandoff", style: "font-size:17px;line-height:1.5;margin-top:10px" }, D ? D.line("sofiaHandoff") : "Hi! I'm Sofia Reyes, your partner. Ready?"),
       el("div", { style: "display:flex;gap:8px;margin-top:14px" }, [
         el("button", { class: "btn", id: "obSkip", on: { click: function () { finishOnboarding(false); } } }, "Skip training"),

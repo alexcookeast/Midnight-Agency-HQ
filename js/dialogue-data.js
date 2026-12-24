@@ -45,7 +45,7 @@
     chiefJoined: "{first} is joining your crew. Show them the ropes.",
     chiefLeveled: "{first} stepped up a level. Your orders did that.",
     sofiaHandoff: "Hi! I'm Sofia Reyes, your partner. The Chief asked me to train you on a real case. I'll guide you step by step, and nothing you try can go wrong. Ready?",
-    sofiaTutorial1: "Hi, I'm Sofia Reyes, your partner in the field. Let's do this together. First, read your mission briefing. Tap Next until it is done.",
+    sofiaTutorial1: "Let's do this together. First, read your mission briefing. Tap Next until it is done.",
     sofiaTutorial2: "Nice. Now tap any city on the map to see what is there.",
     sofiaTutorial3: "Good! Now tap the crime scene button beside my picture, and press Send.",
     sofiaTutorial4: "I'm on my way! Trips take time, so watch the clock on my card. I'll tell you when I arrive.",

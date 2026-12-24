@@ -144,10 +144,21 @@
   var TERRAIN_TEXT = { mountain: "packed hiking boots and mountain gear", volcanic: "had volcanic ash on their boots" };
   function climateBucket(t) { t = String(t || ""); if (!t) return null; return /desert|arid|very little rain/i.test(t) ? "desert" : /subarctic|arctic|polar|snowy|cold/i.test(t) && !/warm|tropical/i.test(t.split(",")[0]) ? "cold" : /tropical/i.test(t) ? "tropical" : /mediterranean|subtropical|sunny|warm/i.test(t) && !/four-season|temperate/i.test(t) ? "warm" : "temperate"; }
   function terrainBucket(t) { t = String(t || ""); return /volcan/i.test(t) ? "volcanic" : /mountain|alps|andes|himalaya|highland|peaks/i.test(t) ? "mountain" : null; }
+  // "Canadian dollar" -> "Canadian dollars", for sentences about handling money.
+  var MONEY_SAME = /^(yen|yuan|won|rand|baht|ringgit|rupiah|dong|đồng|vatu|kip|birr|kina|tenge|manat|lari|som|soʻm|somoni|dalasi|ouguiya|rufiyaa|ariary|kwacha|paʻanga|tālā|tögrög|gold)$/i;
+  var MONEY_ODD = { leu: "lei", lev: "leva", krona: "kronor", "króna": "krónur", krone: "kroner", sol: "soles", quetzal: "quetzales", "colón": "colones", "guaraní": "guaraníes", "złoty": "złotys", loti: "maloti", lilangeni: "emalangeni", soberano: "soberanos" };
+  function moneyPlural(name) {
+    var n = String(name || "").replace(/ \(.*\)$/, "").trim(); if (!n) return "";
+    if (/^local currency$/i.test(n)) return "the local money";
+    if (n === "Euro") return "euros";
+    var i = n.lastIndexOf(" ") + 1, head = n.slice(0, i), last = n.slice(i);
+    if (MONEY_SAME.test(last)) return n;
+    return head + (MONEY_ODD[last.toLowerCase()] || last + "s");
+  }
   var CLUE_KINDS = {
     currency: {
       value: function (f) { return f.currencyCode; },
-      text: function (f, rng) { return rng && rng() < 0.5 ? "exchanged cash for " + f.currency : "paid for a snack with " + f.currency; }
+      text: function (f, rng) { return rng && rng() < 0.5 ? "exchanged cash for " + moneyPlural(f.currency) : "paid for a snack with " + moneyPlural(f.currency); }
     },
     // Wave 14 layered clues: what a traveller would pack or ask about. Each is a coarse bucket from the country facts, so two clues together narrow the list.
     climate: {
@@ -235,7 +246,7 @@
       if (k === "landmark") { var ent = CLUE_KINDS.landmark.entry(truthFacts, rng, truth); if (ent) { part.text = (ctx.phrasebook ? "" : "were overheard saying they ") + ent.pred; part.say = ent.name; part.ask = ent.ask; } }
       if (k === "flag") part.flagSrc = truthFacts.flagSrc;
       if (ctx.phrasebook && k === "language") part.text = "left behind a phrasebook for learning " + truthFacts.language;
-      if (ctx.phrasebook && k === "currency") part.text = "swapped their cash for " + truthFacts.currency.replace(/ \(.*\)$/, "");
+      if (ctx.phrasebook && k === "currency") part.text = "swapped their cash for " + moneyPlural(truthFacts.currency);
       return part;
     });
 
@@ -1224,7 +1235,7 @@
     TRAIT_KEYS: TRAIT_KEYS,
     TRAIT_LABELS: TRAIT_LABELS,
     HOUR_MS: HOUR_MS,
-    factsFromCountry: factsFromCountry,
+    moneyPlural: moneyPlural, factsFromCountry: factsFromCountry,
     factSummary: factSummary,
     newState: newState,
     load: load,

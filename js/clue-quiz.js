@@ -14,7 +14,7 @@
   function isQuiz(c, stopIdx, part) { return hash(c.id + ":" + stopIdx + ":" + part.key) % 4 !== 0; }
   function question(part) {
     var v = part.value;
-    if (part.key === "currency") return "Which country uses the " + (part.text || "").replace(/^.* (?:with|for) /, "") + "?";
+    if (part.key === "currency") return "Which country uses " + (part.text || "").replace(/^.* (?:with|for) /, "") + "?";
     if (part.key === "language") return "Which country speaks " + (part.text || "").replace(/^.* in /, "") + "?";
     if (part.key === "geography") return v === "island" ? "Which country is made of islands?" : v === "landlocked" ? "Which country has no sea coast at all?" : "Which country has a long ocean coastline?";
     if (part.key === "region") return "Which of these is somewhere in " + (global.CaseEngine && global.CaseEngine.regionName ? global.CaseEngine.regionName(v) : v) + "?";
