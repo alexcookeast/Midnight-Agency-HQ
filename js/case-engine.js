@@ -202,7 +202,7 @@
     var rank = rankKey(ctx);
     var truth = placeById(c.route[idx]);
     var truthFacts = factsOf(ctx, truth);
-    var keys = Object.keys(CLUE_KINDS).filter(function (k) { return k !== "region" && (ctx.noClueKinds || []).indexOf(k) === -1 && clueValue(k, truthFacts); });   // "region" (a continent giveaway) is legacy: old saves still read it, new cases never use it
+    var keys = Object.keys(CLUE_KINDS).filter(function (k) { return k !== "region" && (ctx.noClueKinds || []).indexOf(k) === -1 && clueValue(k, truthFacts) && !(ctx.phrasebook && k === "language" && truthFacts.language === "English"); });   // an English phrasebook would tell her nothing   // "region" (a continent giveaway) is legacy: old saves still read it, new cases never use it
     var wantParts = Math.min(keys.length, extraPartCount || RULES.cluePartsByRank[rank]);
 
     var pool = global.WorldFactbook.PLACES.filter(function (p) {
@@ -232,8 +232,10 @@
 
     var parts = chosenKeys.map(function (k) {
       var part = { key: k, value: clueValue(k, truthFacts), text: CLUE_KINDS[k].text(truthFacts, rng, truth) };
-      if (k === "landmark") { var ent = CLUE_KINDS.landmark.entry(truthFacts, rng, truth); if (ent) { part.text = "were overheard saying they " + ent.pred; part.say = ent.name; part.ask = ent.ask; } }
+      if (k === "landmark") { var ent = CLUE_KINDS.landmark.entry(truthFacts, rng, truth); if (ent) { part.text = (ctx.phrasebook ? "" : "were overheard saying they ") + ent.pred; part.say = ent.name; part.ask = ent.ask; } }
       if (k === "flag") part.flagSrc = truthFacts.flagSrc;
+      if (ctx.phrasebook && k === "language") part.text = "left behind a phrasebook for learning " + truthFacts.language;
+      if (ctx.phrasebook && k === "currency") part.text = "swapped their cash for " + truthFacts.currency.replace(/ \(.*\)$/, "");
       return part;
     });
 

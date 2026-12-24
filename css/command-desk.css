@@ -1116,28 +1116,42 @@ body.hq .nexthint .btn { flex:none; min-height:44px; }
 
 /* Wave 46: the field flow. A small location card, and Sofia's choices sliding out from the side of her panel. */
 body.hq .desk.on-scene:not(.on-counter) .cityscene, body.hq:has(#sofiaWin:not([hidden])) .desk.on-scene:not(.on-counter) .cityscene { inset:0; display:block; padding:0; overflow:visible; background:none; border:0; box-shadow:none; transform:none; -webkit-backdrop-filter:none; backdrop-filter:none; pointer-events:none; }
-.sf-card { pointer-events:auto; position:fixed; right:20px; top:50%; transform:translateY(-50%); width:min(560px, calc(100vw - var(--sw, 228px) - 400px)); min-width:340px; border-radius:18px; overflow:hidden; background:#12192A; border:1px solid var(--line); box-shadow:0 14px 40px rgba(0,0,0,.55); animation:sfIn .25s ease-out; }
+.sf-card { pointer-events:auto; position:fixed; right:20px; top:72px; width:min(560px, calc(100vw - var(--sw, 228px) - 400px)); min-width:340px; border-radius:18px; overflow:hidden; background:#12192A; border:1px solid var(--line); box-shadow:0 14px 40px rgba(0,0,0,.55); animation:sfIn .25s ease-out; }
 .sf-card .sf-photo.sc-hero { position:relative; height:clamp(170px, 42vh, 320px); border:0; border-radius:0; }
 .sf-info { position:absolute; top:10px; right:10px; display:flex; flex-direction:column; align-items:flex-end; padding:8px 12px; border-radius:12px; background:rgba(10,15,28,.82); font-size:13px; }
 .sf-info b { font-size:18px; }
 .sf-title { display:flex; align-items:center; gap:8px; padding:10px 12px; flex-wrap:wrap; }
 .sf-title > div { flex:1; min-width:120px; }
 .sf-title .btn { min-height:44px; }
-.sofia-fly { pointer-events:auto; position:fixed; left:calc(var(--sw, 228px) + 34px); bottom:24px; width:min(330px, calc(100vw - var(--sw, 228px) - 50px)); max-height:calc(100vh - 120px); overflow-y:auto; z-index:31; display:flex; flex-direction:column; gap:8px; animation:sfSlide .25s ease-out; }
-.sf-bubble { padding:10px 14px; border-radius:16px 16px 16px 4px; background:rgba(244,239,226,.97); color:#1C2434; font-weight:700; font-size:15px; line-height:1.35; box-shadow:0 8px 24px rgba(0,0,0,.4); max-height:34vh; overflow-y:auto; }
-button.sf-choice { display:flex; align-items:center; gap:10px; min-height:48px; width:100%; padding:8px 14px; text-align:left; border-radius:14px; border:1px solid rgba(45,212,191,.55); background:rgba(14,23,40,.95); color:#EAF2FF; font:inherit; font-weight:800; cursor:pointer; }
-button.sf-choice:hover { border-color:#2DD4BF; transform:translateX(3px); }
-button.sf-choice.btn.pink { justify-content:center; }
-button.sf-choice.asked::after { content:"\2713"; margin-left:auto; color:#2DD4BF; }
-@keyframes sfSlide { from { opacity:0; transform:translateX(-24px); } to { opacity:1; transform:none; } }
-@keyframes sfIn { from { opacity:0; } to { opacity:1; } }
-@media (prefers-reduced-motion: reduce) { .sofia-fly, .sf-card { animation:none; } }
-.sheet.sf-pick { width:min(880px, calc(100vw - 32px)); max-width:none; max-height:calc(100vh - 32px); overflow-y:auto; }
+.sofia-fly { pointer-events:auto; position:fixed; left:calc(var(--sw, 228px) + 36px); bottom:118px; width:min(320px, calc(100vw - var(--sw, 228px) - 52px)); z-index:31; display:flex; flex-direction:column; gap:8px; animation:sfSlide .25s ease-out; }
+.sf-menu { border-radius:14px; overflow:hidden; background:rgba(12,20,36,.96); border:1px solid rgba(45,212,191,.45); box-shadow:0 14px 34px rgba(0,0,0,.5); }
+button.sf-choice { display:flex; align-items:center; gap:10px; width:100%; min-height:50px; padding:6px 14px 6px 11px; text-align:left; border:0; border-left:3px solid transparent; border-radius:0; background:transparent; color:#EAF2FF; font:inherit; font-weight:700; line-height:1.25; cursor:pointer; transition:background .12s, border-color .12s; }
+button.sf-choice + button.sf-choice { border-top:1px solid rgba(148,163,184,.2); }
+button.sf-choice .sf-label { flex:1; }
+button.sf-choice .sc-ico { flex:none; display:flex; width:22px; color:#5EEAD4; }
+button.sf-choice .sf-arrow { flex:none; font-size:22px; color:#5EEAD4; opacity:.45; transition:transform .12s, opacity .12s; }
+button.sf-choice:hover:not(:disabled), button.sf-choice:focus-visible { background:rgba(45,212,191,.18); border-left-color:#2DD4BF; outline:0; }
+button.sf-choice:hover:not(:disabled) .sf-arrow, button.sf-choice:focus-visible .sf-arrow { opacity:1; transform:translateX(4px); }
+button.sf-choice:active:not(:disabled) { background:rgba(45,212,191,.3); }
+button.sf-choice:disabled { opacity:.55; cursor:default; }
+button.sf-choice.asked .sf-arrow { font-size:0; transform:none; }
+button.sf-choice.asked .sf-arrow::after { content:"\2713"; font-size:16px; }
+.sf-sub { position:fixed; left:calc(var(--sw, 228px) + 36px); right:96px; bottom:24px; z-index:61; max-width:820px; max-height:84px; overflow-y:auto; margin:0 auto; padding:10px 16px; border-radius:12px; background:rgba(5,9,18,.9); color:#fff; font-weight:700; font-size:16px; line-height:1.35; text-align:center; pointer-events:auto; }
+.sf-evidence { border-radius:14px; background:#F4EFE2; color:#1C2434; border:1px solid #C9BFA5; box-shadow:0 14px 34px rgba(0,0,0,.5); padding:8px 12px 12px; animation:sfIn .25s ease-out; }
+.sf-evhead { font-size:11px; font-weight:900; letter-spacing:.14em; text-transform:uppercase; color:#8A5A12; margin-bottom:6px; }
+.sf-items { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; }
+.sf-item { display:flex; flex-direction:column; align-items:center; gap:4px; min-width:96px; text-align:center; }
+.sf-item small { font-weight:800; }
+.sf-item b { font-size:34px; line-height:1.1; }
+.sf-item span { font-weight:800; font-size:13px; max-width:150px; }
+.sf-flag { height:62px; max-width:130px; border-radius:4px; box-shadow:0 2px 8px rgba(0,0,0,.35); }
+body.hq .veil:has(#destPanel) { padding:70px 16px 116px calc(var(--sw, 228px) + 36px); }
+.sf-picker { display:flex; gap:10px; align-items:stretch; width:100%; max-width:1000px; max-height:100%; }
+.sf-picker > .sf-evidence { flex:none; width:150px; align-self:flex-start; }
+.sf-picker > .sheet.sf-pick { flex:1; width:auto; min-width:0; max-width:none; max-height:100%; overflow-y:auto; margin:0; }
 .sf-pickhead { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; }
 .sf-pickhead h1 { margin:0 0 4px; }
-.sf-clue { font-weight:700; line-height:1.4; }
-.sf-flag { height:44px; margin-top:6px; border-radius:4px; }
-.sf-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:10px; margin-top:12px; }
+.sf-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-top:12px; }
 .sf-dest { border-radius:14px; overflow:hidden; border:1px solid var(--line); background:#0E1728; display:flex; flex-direction:column; }
 .sf-pic { height:clamp(90px, 18vh, 140px); }
 .sf-pic .img-slot, .sf-pic .cv-hero { width:100%; height:100%; margin:0; border-radius:0; }
@@ -1146,3 +1160,8 @@ button.sf-choice.asked::after { content:"\2713"; margin-left:auto; color:#2DD4BF
 .sf-dname b, .sf-dname small { display:block; }
 .sf-i { flex:none; width:44px; height:44px; border-radius:50%; border:2px solid #2DD4BF; background:transparent; color:#2DD4BF; font:900 20px Georgia, serif; cursor:pointer; }
 .sf-go { margin:0 10px 10px; min-height:44px; }
+/* no square frame around her panel when a city is open or the training points at her */
+body.hq #sofiaWin, body.hq #sofiaWin #roster, body.hq #sofiaWin #roster .rcard, body.hq #sofiaWin #roster .rcard.on, body.hq #sofiaWin .sofia-port { outline:0; }
+body.hq #sofiaWin #roster .coach-glow { outline:0; border-radius:22px; box-shadow:0 0 0 3px #2DD4BF; }
+body.hq .toast { bottom:auto; top:72px; left:50%; }
+.sf-sub.sc-say { font-family:inherit; color:#fff; }

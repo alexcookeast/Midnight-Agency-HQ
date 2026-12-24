@@ -15,11 +15,35 @@
   function el() { return api.el.apply(null, arguments); }
   function first() { return api.partnerFirst(); }
   function sofia() { var c = api.curCase(), s = api.state(), id = api.CE.partnerIds(s)[0]; return id ? { id: id, a: s.agents[id], c: c } : null; }
-  function bubble(id, text) { return el("div", { class: "sf-bubble sc-say", id: id }, text); }
+  // What she says appears as a subtitle along the bottom; panels hold only things to look at and choices to make.
+  function subtitle(id, text) { return el("div", { class: "sf-sub sc-say", id: id, role: "status", "aria-live": "polite" }, text); }
+  function choice(id, icon, label, fn, more) {
+    var attrs = { class: "sf-choice" + (more && more.cls || ""), on: { click: fn } };
+    if (id) attrs.id = id; if (more && more.focus) attrs["data-focus"] = more.focus; if (more && more.off) attrs.disabled = true;
+    return el("button", attrs, [el("span", { class: "sc-ico", "aria-hidden": "true" }, icon ? api.ico(icon, 20) : null), el("span", { class: "sf-label" }, label), el("span", { class: "sf-arrow", "aria-hidden": "true" }, "\u203a")]);
+  }
+  function money(code, name) {
+    var sym = ""; try { sym = new Intl.NumberFormat("en", { style: "currency", currency: code, currencyDisplay: "narrowSymbol" }).formatToParts(1).filter(function (x) { return x.type === "currency"; })[0].value; } catch (e) {}
+    return { kind: "Money they swapped", big: sym || code, name: String(name || "").replace(/ \(.*\)$/, "") };
+  }
+  // The thing itself, on its own card: a flag, a banknote, a phrasebook... The sentence about it is spoken, not printed here.
+  function evidence(parts) {
+    var tiles = (parts || []).map(function (p) {
+      var f = api.countries(), x = null;
+      if (p.flagSrc) x = { kind: "Ticket stub", img: p.flagSrc };
+      else if (p.key === "currency") { var hit = Object.keys(f).map(function (k) { return f[k]; }).filter(function (c) { return c.currencyCode === p.value; })[0]; x = money(p.value, hit && hit.currency); }
+      else if (p.key === "language") x = { kind: "Phrasebook", big: "Aa", name: p.value };
+      else if (p.key === "landmark") x = { kind: "Overheard", big: "\u201c\u2026\u201d", name: p.say || "A famous sight" };
+      else if (p.key === "geography") x = { kind: "In their bag", big: "\u2708", name: p.value === "island" ? "Island ferry pass" : p.value === "landlocked" ? "No beach gear" : "Coast ferry pass" };
+      else x = { kind: "Clue", big: "?", name: "" };
+      return el("div", { class: "sf-item" }, [el("small", null, x.kind), x.img ? el("img", { class: "sf-flag", src: x.img, alt: "Flag on the ticket stub" }) : el("b", null, x.big), x.name ? el("span", null, x.name) : null]);
+    });
+    return el("div", { class: "sf-evidence", id: "evidencePanel" }, [el("div", { class: "sf-evhead" }, "Evidence"), el("div", { class: "sf-items" }, tiles)]);
+  }
 
   // What has been said in one city of one case is kept, so closing and reopening never rolls new answers.
   function memo(c, placeId) { c.talk = c.talk || {}; return c.talk[placeId] || (c.talk[placeId] = { asked: {}, hello: null, said: false, last: null }); }
-  function canAsk(c, a) { return !!(c && a && a.status !== "traveling" && c.visited && c.visited[a.stationPlaceId] && c.route.indexOf(a.stationPlaceId) >= 0); }
+  function canAsk(c, a) { var here = a && a.status === "onScene" && a.assignment && c && a.assignment.caseId === c.id; return !!(c && a && a.status !== "traveling" && c.route.indexOf(a.stationPlaceId) >= 0 && (here || (c.visited && c.visited[a.stationPlaceId]))); }
 
   function factLine(pl) {
     var f = api.countries()[pl.iso2] || {}, bits = [];
@@ -76,14 +100,15 @@
       ])
     ]));
     var said = ok ? (m.last || helloLine(c, a)) : trav ? "I'm on my way to " + api.cityName(a.assignment.toPlaceId) + ". Hang tight!" : a.status === "idle" && c.route.indexOf(here) < 0 ? "Nobody here has seen anyone like that. Let's think about the clue again." : "Send me somewhere and I'll ask around.";
-    var spotted = api.apprehendReady(c);
+    var spotted = api.apprehendReady(c), idx = ok ? c.route.indexOf(pl.id) : -1, lead = ok && m.asked.transit && c.stops[idx + 1] && c.stops[idx + 1].delivered ? c.stops[idx + 1] : null;
     sc.appendChild(el("div", { class: "sofia-fly", id: "sceneActions" }, [
+      lead ? evidence(lead.parts) : null,
       spotted ? api.spottedCard(c, a, first()) : null,
-      el("div", { id: "sceneDialog" }, bubble("sofiaSaid", said)),
-      ok ? ASK.map(function (q) {
-        return el("button", { class: "sc-act sf-choice" + (m.asked[q.focus] ? " asked" : ""), "data-focus": q.focus, on: { click: function () { ask(q); } } }, [el("span", { class: "sc-ico", "aria-hidden": "true" }, api.ico(q.icon, 20)), el("span", null, q.label)]);
-      }) : el("button", { class: "btn pink sf-choice", id: "scenePlot", disabled: !!trav, on: { click: function () { choose(); } } }, trav ? "On the way…" : "Let's travel somewhere new")
+      el("div", { class: "sf-menu" }, ok ? ASK.map(function (q) {
+        return choice(null, q.icon, q.label, function () { ask(q); }, { cls: " sc-act" + (m.asked[q.focus] ? " asked" : ""), focus: q.focus });
+      }) : [choice("scenePlot", "train", trav ? "On the way\u2026" : "Let's travel somewhere new", function () { choose(); }, { off: !!trav })])
     ]));
+    sc.appendChild(el("div", { id: "sceneDialog" }, subtitle("sofiaSaid", said)));
     if (ok && !m.said) { m.said = true; api.save(); api.speak(a.id, said); }
   }
 
@@ -102,13 +127,15 @@
     var sig = n.say + "|" + (n.here ? n.here.id : "") + "|" + !!n.start;
     if (box && box.getAttribute("data-sig") === sig) return;
     if (box) box.remove();
-    var btn = function (id, label, fn, cls) { return el("button", { class: "sf-choice" + (cls || ""), id: id, on: { click: function () { api.sfx("click"); fn(); } } }, label); };
-    document.body.appendChild(el("div", { class: "sofia-fly", id: "sofiaNext", "data-sig": sig }, [
-      bubble("sofiaNextSay", n.say),
-      n.here ? btn("nextLook", "Ask around in " + n.here.city, api.openScene) : null,
-      btn("nextTravel", n.start ? "Go to the crime scene" : "Let's travel somewhere new", choose),
-      n.start ? null : btn("nextWarrant", "Call HQ for a warrant", warrant),
-      n.start ? null : btn("nextTip", "Call the tip line", tip)
+    var btn = function (id, icon, label, fn) { return choice(id, icon, label, function () { api.sfx("click"); fn(); }); };
+    document.body.appendChild(el("div", { id: "sofiaNext", "data-sig": sig }, [
+      el("div", { class: "sofia-fly" }, el("div", { class: "sf-menu" }, [
+        n.here ? btn("nextLook", "talk", "Ask around in " + n.here.city, api.openScene) : null,
+        btn("nextTravel", "train", n.start ? "Go to the crime scene" : "Let's travel somewhere new", choose),
+        n.start ? null : btn("nextWarrant", "folder", "Call HQ for a warrant", warrant),
+        n.start ? null : btn("nextTip", "radio", "Call the tip line", tip)
+      ])),
+      subtitle("sofiaNextSay", n.say)
     ]));
   }
   function note(text) { var s = sofia(), c = s.c, m = memo(c, s.a.stationPlaceId); m.note = text; api.save(); api.speak(s.id, text); next(); }
@@ -143,7 +170,6 @@
     var ids = cand.candidateIds.filter(function (id) { return !c.ruledOut[id] && id !== a.stationPlaceId; });
     var clue = "Someone who met the suspect says they " + stop.parts.map(function (p) { return p.text; }).join(" and ") + ".";
     var say = "Here is what we know. " + clue + " Where do you think they went? Tap the i button to check the Factbook.";
-    var flag = stop.parts.filter(function (p) { return p.flagSrc; })[0];
     var cards = ids.map(function (id) {
       var pl = api.place(id), pic = el("div", { class: "sf-pic" });
       if (global.ImageAssets) global.ImageAssets.mountCity(pic, pl, { isDay: true });
@@ -154,10 +180,13 @@
         el("button", { class: "btn pink sf-go", on: { click: function () { api.closeLayer(); api.startPlot(a.id, id); } } }, "Go here")
       ]);
     });
-    api.openLayer(el("div", { class: "sheet sf-pick", id: "destPanel", role: "dialog", "aria-label": "Where did they go?" }, [
-      el("div", { class: "sf-pickhead" }, [el("div", null, [el("h1", null, "Where did they go?"), el("div", { class: "sf-clue", id: "destClue" }, clue), flag ? el("img", { class: "sf-flag", src: flag.flagSrc, alt: "Flag on the ticket" }) : null]),
-        el("button", { class: "btn", id: "destBack", on: { click: api.closeLayer } }, "Not yet")]),
-      el("div", { class: "sf-grid" }, cards)
+    api.openLayer(el("div", { class: "sf-picker", id: "destPanel", role: "dialog", "aria-label": "Where did they go?" }, [
+      evidence(stop.parts),
+      el("div", { class: "sheet sf-pick" }, [
+        el("div", { class: "sf-pickhead" }, [el("h1", null, "Where did they go?"), el("button", { class: "btn", id: "destBack", on: { click: api.closeLayer } }, "Not yet")]),
+        el("div", { class: "sf-grid" }, cards)
+      ]),
+      subtitle("destClue", say)
     ]));
     if (picking !== c.id + c.lead) { picking = c.id + c.lead; api.speak(a.id, say); }
   }

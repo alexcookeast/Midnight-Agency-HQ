@@ -52,7 +52,8 @@
       facts: function (p) { return countries[p.iso2] || null; },
       // the field flow: clues that can be checked in the Factbook, familiar countries first, and a short list to choose from at low rank
       noClueKinds: CLASSIC ? null : ["climate", "terrain"],
-      noEscalate: !CLASSIC,   // no race against the clock: the suspect does not slip away while she reads
+      noEscalate: !CLASSIC,
+      phrasebook: !CLASSIC,   // no race against the clock: the suspect does not slip away while she reads
       placeOk: CLASSIC || !window.Familiarity ? null : function (p) { var l = MA.rankLevel(MA.read()); return window.Familiarity.level(p.iso2) <= (l >= 5 ? 3 : l >= 3 ? 2 : 1); },
       decoys: CLASSIC ? null : { 1: 2, 2: 3, 3: 4 }
     };
