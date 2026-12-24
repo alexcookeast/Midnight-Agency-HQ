@@ -26,6 +26,11 @@
     var sym = ""; try { sym = new Intl.NumberFormat("en", { style: "currency", currency: code, currencyDisplay: "narrowSymbol" }).formatToParts(1).filter(function (x) { return x.type === "currency"; })[0].value; } catch (e) {}
     return { kind: "Money they swapped", big: sym || code, name: String(name || "").replace(/ \(.*\)$/, "") };
   }
+  function globe() {
+    var box = el("span", { class: "sf-badge", "aria-hidden": "true" });
+    box.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><ellipse cx="12" cy="12" rx="3.6" ry="8.5"/><path d="M3.5 12h17M5 7.6h14M5 16.4h14"/></svg>';
+    return box;
+  }
   // The thing itself, on its own card: a flag, a banknote, a phrasebook... The sentence about it is spoken, not printed here.
   function evidence(parts) {
     // only things you could hold up and look at; anything merely overheard, Sofia just tells us
@@ -170,15 +175,16 @@
     if (!cand || !stop || !stop.delivered) { note("I don't know where they went yet. Let's ask around first."); return; }
     var ids = cand.candidateIds.filter(function (id) { return !c.ruledOut[id] && id !== a.stationPlaceId; });
     var clue = "Someone who met the suspect says they " + stop.parts.map(function (p) { return p.text; }).join(" and ") + ".";
-    var say = "Here is what we know. " + clue + " Where do you think they went? Tap the i button to check the Factbook.";
+    var say = "Here is what we know. " + clue + " Where do you think they went? Tap a little globe to check the Factbook.";
     var cards = ids.map(function (id) {
       var pl = api.place(id), pic = el("div", { class: "sf-pic" });
       if (global.ImageAssets) global.ImageAssets.mountCity(pic, pl, { isDay: true });
+      // the whole picture is the "go here" button; the round Factbook badge sits on top of it as its own button
       return el("div", { class: "sf-dest", "data-dest": id }, [
-        pic,
-        el("div", { class: "sf-dname" }, [el("span", null, [el("b", null, pl.city), el("small", null, pl.country)]),
-          el("button", { class: "sf-i", "aria-label": "About " + pl.country, on: { click: function () { api.openFactbook(pl.iso2, choose); } } }, "i")]),
-        el("button", { class: "btn pink sf-go", on: { click: function () { api.closeLayer(); api.startPlot(a.id, id); } } }, "Go here")
+        el("button", { class: "sf-go", "aria-label": "Go to " + pl.city + ", " + pl.country, on: { click: function () { api.sfx("click"); api.closeLayer(); api.startPlot(a.id, id); } } }, [
+          pic, el("span", { class: "sf-dname" }, [el("b", null, pl.city), el("small", null, pl.country)])
+        ]),
+        el("button", { class: "sf-i", title: "World Factbook", "aria-label": "World Factbook: " + pl.country, on: { click: function () { api.sfx("click"); api.openFactbook(pl.iso2, choose); } } }, globe())
       ]);
     });
     api.openLayer(el("div", { class: "sf-picker", id: "destPanel", role: "dialog", "aria-label": "Where did they go?" }, [
