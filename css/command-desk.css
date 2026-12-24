@@ -1113,3 +1113,36 @@ body.hq .sofia-sub[hidden] { display:none; }
 body.hq:has(#sofiaWin:not([hidden])) .travel-dock { margin-left:calc(var(--sw) + 36px); }
 body.hq .nexthint { position:fixed; left:50%; top:100px; transform:translateX(-50%); z-index:20; display:flex; align-items:center; gap:12px; width:max-content; max-width:calc(100vw - 32px); padding:8px 10px 8px 16px; border-radius:14px; border:1px solid var(--line); background:var(--glass); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); font-weight:800; }
 body.hq .nexthint .btn { flex:none; min-height:44px; }
+
+/* Wave 46: the field flow. A small location card, and Sofia's choices sliding out from the side of her panel. */
+body.hq .desk.on-scene:not(.on-counter) .cityscene, body.hq:has(#sofiaWin:not([hidden])) .desk.on-scene:not(.on-counter) .cityscene { inset:0; display:block; padding:0; overflow:visible; background:none; border:0; box-shadow:none; transform:none; -webkit-backdrop-filter:none; backdrop-filter:none; pointer-events:none; }
+.sf-card { pointer-events:auto; position:fixed; right:20px; top:50%; transform:translateY(-50%); width:min(560px, calc(100vw - var(--sw, 228px) - 400px)); min-width:340px; border-radius:18px; overflow:hidden; background:#12192A; border:1px solid var(--line); box-shadow:0 14px 40px rgba(0,0,0,.55); animation:sfIn .25s ease-out; }
+.sf-card .sf-photo.sc-hero { position:relative; height:clamp(170px, 42vh, 320px); border:0; border-radius:0; }
+.sf-info { position:absolute; top:10px; right:10px; display:flex; flex-direction:column; align-items:flex-end; padding:8px 12px; border-radius:12px; background:rgba(10,15,28,.82); font-size:13px; }
+.sf-info b { font-size:18px; }
+.sf-title { display:flex; align-items:center; gap:8px; padding:10px 12px; flex-wrap:wrap; }
+.sf-title > div { flex:1; min-width:120px; }
+.sf-title .btn { min-height:44px; }
+.sofia-fly { pointer-events:auto; position:fixed; left:calc(var(--sw, 228px) + 34px); bottom:24px; width:min(330px, calc(100vw - var(--sw, 228px) - 50px)); max-height:calc(100vh - 120px); overflow-y:auto; z-index:31; display:flex; flex-direction:column; gap:8px; animation:sfSlide .25s ease-out; }
+.sf-bubble { padding:10px 14px; border-radius:16px 16px 16px 4px; background:rgba(244,239,226,.97); color:#1C2434; font-weight:700; font-size:15px; line-height:1.35; box-shadow:0 8px 24px rgba(0,0,0,.4); max-height:34vh; overflow-y:auto; }
+button.sf-choice { display:flex; align-items:center; gap:10px; min-height:48px; width:100%; padding:8px 14px; text-align:left; border-radius:14px; border:1px solid rgba(45,212,191,.55); background:rgba(14,23,40,.95); color:#EAF2FF; font:inherit; font-weight:800; cursor:pointer; }
+button.sf-choice:hover { border-color:#2DD4BF; transform:translateX(3px); }
+button.sf-choice.btn.pink { justify-content:center; }
+button.sf-choice.asked::after { content:"\2713"; margin-left:auto; color:#2DD4BF; }
+@keyframes sfSlide { from { opacity:0; transform:translateX(-24px); } to { opacity:1; transform:none; } }
+@keyframes sfIn { from { opacity:0; } to { opacity:1; } }
+@media (prefers-reduced-motion: reduce) { .sofia-fly, .sf-card { animation:none; } }
+.sheet.sf-pick { width:min(880px, calc(100vw - 32px)); max-width:none; max-height:calc(100vh - 32px); overflow-y:auto; }
+.sf-pickhead { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; }
+.sf-pickhead h1 { margin:0 0 4px; }
+.sf-clue { font-weight:700; line-height:1.4; }
+.sf-flag { height:44px; margin-top:6px; border-radius:4px; }
+.sf-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:10px; margin-top:12px; }
+.sf-dest { border-radius:14px; overflow:hidden; border:1px solid var(--line); background:#0E1728; display:flex; flex-direction:column; }
+.sf-pic { height:clamp(90px, 18vh, 140px); }
+.sf-pic .img-slot, .sf-pic .cv-hero { width:100%; height:100%; margin:0; border-radius:0; }
+.sf-pic img { width:100%; height:100%; object-fit:cover; }
+.sf-dname { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; }
+.sf-dname b, .sf-dname small { display:block; }
+.sf-i { flex:none; width:44px; height:44px; border-radius:50%; border:2px solid #2DD4BF; background:transparent; color:#2DD4BF; font:900 20px Georgia, serif; cursor:pointer; }
+.sf-go { margin:0 10px 10px; min-height:44px; }

@@ -49,9 +49,15 @@
     return '<div class="ph ph-city ' + (day ? "day" : "night") + '" role="img" aria-label="' + esc(place.city || "City") + '"><span class="ph-mono" aria-hidden="true">' + esc(mono(place.city || "Somewhere")) + '</span><span class="ph-name">' + esc(place.city || "Somewhere") + '</span><span class="ph-note">' + esc(place.country || "") + '</span></div>';
   }
   function treasurePlaceholder(t) { return placeholder(t && t.name || "Mystery treasure", null, t && t.venue ? "From " + t.venue : "Photo coming soon"); }
+  // The first cities were given short ids ("tokyo"); their pictures are filed under the longer form (c-jp-tokyo).
+  function cityFile(p) {
+    if (!p || !p.id) return null;
+    if (/^c-/.test(p.id) || !p.iso2) return p.id;
+    return "c-" + String(p.iso2).toLowerCase() + "-" + String(p.city || p.id).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  }
   global.ImageAssets = {
     mount: mount, placeholder: placeholder, cityPlaceholder: cityPlaceholder, treasurePlaceholder: treasurePlaceholder, candidates: candidates, esc: esc,
-    mountCity: function (box, place, opts) { return mount(box, { dir: "assets/cities", id: place && place.id, alt: (place && place.city) || "", fallback: function () { return cityPlaceholder(place, opts); } }); },
+    mountCity: function (box, place, opts) { return mount(box, { dir: "assets/cities", id: cityFile(place), alt: (place && place.city) || "", fallback: function () { return cityPlaceholder(place, opts); } }); },
     mountTreasure: function (box, t) { return mount(box, { dir: "assets/treasures", id: t && t.id, alt: (t && t.name) || "", fallback: function () { return treasurePlaceholder(t); } }); }
   };
 })(typeof window !== "undefined" ? window : globalThis);

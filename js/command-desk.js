@@ -49,7 +49,12 @@
       // Race pacing: in mission mode the suspect's clock runs as fast as the world-clock travel is compressed, so a route
       // choice really costs clock. (?speed=N dev mode and real-time mode keep the old 1:1 clock.)
       timeScale: SPEED * (SPEED === 1 && MA.timeMode() !== "real" && window.TransitNetwork ? window.TransitNetwork.CRIME_COMPRESS : 1), travelScale: SPEED, timeMode: MA.timeMode(),
-      facts: function (p) { return countries[p.iso2] || null; }
+      facts: function (p) { return countries[p.iso2] || null; },
+      // the field flow: clues that can be checked in the Factbook, familiar countries first, and a short list to choose from at low rank
+      noClueKinds: CLASSIC ? null : ["climate", "terrain"],
+      noEscalate: !CLASSIC,   // no race against the clock: the suspect does not slip away while she reads
+      placeOk: CLASSIC || !window.Familiarity ? null : function (p) { var l = MA.rankLevel(MA.read()); return window.Familiarity.level(p.iso2) <= (l >= 5 ? 3 : l >= 3 ? 2 : 1); },
+      decoys: CLASSIC ? null : { 1: 2, 2: 3, 3: 4 }
     };
   }
   function readSound() { try { return localStorage.getItem("ma_desk_sound") !== "off"; } catch (e) { return true; } }
@@ -135,9 +140,13 @@
       save();
       evs.forEach(function (e) {
         if (e.type === "deadend" && AP && e.placeId) { var cc = CE.getCase(state, e.caseId); if (cc && AP.checkDecoy(cc, e.placeId)) { var df = AR.byId(e.agentId); speak(e.agentId, "I checked " + cityName(e.placeId) + ". Nothing there, that one was a false lead. Let's look at the others."); e.text = (df ? df.name.split(" ")[0] : "Sofia") + " checked " + cityName(e.placeId) + ": a false lead."; } }
+        if (e.type === "deadend" && !CLASSIC && e.placeId) { var wc = CE.getCase(state, e.caseId); if (wc && wc.progress >= 0) { wc.ruledOut[e.placeId] = true; save(); speak(e.agentId, "Nobody in " + cityName(e.placeId) + " has seen anyone like that. Let's think about the clue again."); view.wrongCity = e.placeId; } }
         if (e.type === "arrived") { var priorVisits = CE.visitCount ? CE.visitCount(state, e.placeId) : null; CE.noteVisit(state, e.placeId); arrivalFor(e.placeId); stopBanter(e.agentId, e.placeId, priorVisits); plotEvent("arrive", { placeId: e.placeId }); }
-        if (!quiet) toast(e.text);
+        if (!quiet && !(!CLASSIC && (e.type === "arrived" || e.type === "deadend"))) toast(e.text);   // Sofia tells us herself
       });
+      var here = !CLASSIC && evs.filter(function (e) { return (e.type === "arrived" || (e.type === "deadend" && view.wrongCity)) && e.caseId === view.caseId; })[0];
+      view.wrongCity = null;
+      if (here && view.stage === "map" && !$("layer").firstChild && !coach && !travel && !plotter && !view.drawer) { view.sceneAgent = here.agentId; view.stage = "scene"; }
       render();
     }
   }
@@ -393,7 +402,7 @@
 
   // ------------------------------------------------------------------ sheets
   function stopVoice() { if (window.VoicePlayer) window.VoicePlayer.cancel(); }
-  function closeLayer() { stopVoice(); parkClock(); $("layer").innerHTML = ""; setTimeout(syncPaused, 0); var sc0 = $("scene"); if (sc0) sc0.style.visibility = ""; updateGauge(); }
+  function closeLayer() { var back = view.fbBack; view.fbBack = null; if (back) setTimeout(back, 0); stopVoice(); parkClock(); $("layer").innerHTML = ""; setTimeout(syncPaused, 0); var sc0 = $("scene"); if (sc0) sc0.style.visibility = ""; updateGauge(); }
   // Settings: every audio / display control and Reset Progress live here, not in the header.
   function applyAudioPrefs() {
     if (!window.Ambience) return;
@@ -1041,6 +1050,7 @@
   }
   function syncPins() {
     var c = state && curCase(); if (!c || !AP || c.status === "solved") return;
+    if (!CLASSIC && c.progress >= 0) return;
     var a = crew()[0], lead = AP.leadPlace(c, CE), cand = c.progress < 0 ? null : CE.currentCandidates(c);
     if (cand && !cand.revealed && cand.candidateIds.length > 1) {
       var truth = c.route[c.lead], left = cand.candidateIds.filter(function (id) { return !c.ruledOut[id]; });
@@ -1313,7 +1323,7 @@
     var am = document.querySelector(".area-map"); if (am) am.classList.toggle("stage-scene", on);
     var dk = document.querySelector(".desk"); if (dk) { dk.classList.toggle("on-scene", on); dk.classList.toggle("on-counter", cnt); }
     [["stageScene", view.stage === "scene"], ["stageMap", !on]].forEach(function (x) { var b = $(x[0]); if (b) { b.classList.toggle("on", x[1]); b.setAttribute("aria-pressed", x[1] ? "true" : "false"); } });
-    if (view.stage === "finale") renderFinale(c); else if (cnt) renderCounter(c); else if (on) renderScene(c);
+    if (view.stage === "finale") renderFinale(c); else if (cnt) renderCounter(c); else if (on) { var F = fieldFlow(); if (F) F.scene(sc); else renderScene(c); }
   }
 
   // ------------------------------------------------------------------ render
@@ -1353,36 +1363,23 @@
     if (view.drawer && !view.openMsg) renderDrawer();
     renderNextHint();
   }
-  // One plain line at the top of the map saying what to do next, with a button to get there. It never names a place the player has not worked out.
-  var hintHooked = false;
-  function nextHint() {
-    var c = state && curCase();
-    if (CLASSIC || !c || !map || coach || travel || plotter || view.stage !== "map" || $("layer").firstChild || view.drawer || counterOpen(c)) return null;
-    var na = nextAction(c);
-    if (na.kind === "orders") {
-      var w = crew().filter(function (a) { return a.status === "onScene" && a.assignment && a.assignment.caseId === c.id; })[0];
-      return { text: AR.byId(w.id).name.split(" ")[0] + " is waiting in " + cityName(w.stationPlaceId) + ".", btn: "Look around", run: function () { view.sceneAgent = w.id; view.stage = "scene"; render(); } };
+  var fieldReady = false;
+  function fieldFlow() {
+    var F = window.FieldFlow; if (CLASSIC || !F) return null;
+    if (!fieldReady) {
+      fieldReady = true;
+      F.init({ el: el, ico: ico, view: view, CE: CE, state: function () { return state; }, curCase: curCase, partnerFirst: partnerFirst, place: place, cityName: cityName, countries: function () { return countries; },
+        speak: speak, toast: toast, sfx: sfx, save: save, render: render, openLayer: openLayer, closeLayer: closeLayer, openDossier: openDossier, startPlot: startPlot,
+        openFactbook: function (iso2, back) { openFactbook(iso2); view.fbBack = back || null; },
+        localTime: function (tz) { return IC.localTime(tz); }, wxFor: wxFor, sceneHero: sceneHero, apprehendReady: apprehendReady, spottedCard: spottedCard, warrantSteps: warrantSteps,
+        firstPerson: function (t, id) { try { return CE.firstPerson(t, AR.byId(id)); } catch (e) { return t; } },
+        giveOrders: function (caseId, agentId, focus, only) { var r = CE.giveOrders(state, ctx(), { caseId: caseId, agentId: agentId, focus: focus, only: only }); if (r.ok) save(); return r; },
+        openScene: function () { selectAgent(CE.partnerIds(state)[0]); }, closeScene: function () { setStage("map"); render(); },
+        idleOnMap: function () { var c = curCase(); return !coach && !travel && !plotter && view.stage === "map" && !$("layer").firstChild && !view.drawer && !view.sideOpen && !!c && !counterOpen(c); } });
     }
-    if (na.kind === "clue" || na.kind === "narrow") return { text: na.text, btn: "Open Case file", run: function () { openDossier("clues"); renderNextHint(); } };
-    if (na.kind !== "plot") return null;
-    var idle = idleAgents()[0], alerts = alertList(c), al = alerts.filter(function (a) { return a.state === "hot"; })[0] || alerts[0];
-    if (!idle) return null;
-    if (!al) return { text: na.text, btn: "Choose a city", run: function () { startPlot(idle.id, null); } };
-    var xy = map.screenPos(al.placeId), host = map.host, inView = !!xy && xy.x > 30 && xy.y > 90 && xy.x < host.clientWidth - 30 && xy.y < host.clientHeight - 30;
-    var who = AR.byId(idle.id).name.split(" ")[0];
-    return inView ? { text: "Next: tap the alert on the map to send " + who + "." } : { text: "Next: there is an alert somewhere else on the map.", btn: "Show me", run: function () { map.fitPlaces([idle.stationPlaceId, al.placeId], 120); } };
+    return F;
   }
-  function renderNextHint() {
-    if (map && !hintHooked && map.onView) { hintHooked = true; map.onView(renderNextHint); }
-    var box = $("nextHint"), h = nextHint(), sig = h ? h.text + "|" + (h.btn || "") : "";
-    if (!h) { if (box) box.remove(); return; }
-    if (box && box.getAttribute("data-sig") === sig) return;
-    if (box) box.remove();
-    document.body.appendChild(el("div", { id: "nextHint", class: "nexthint", role: "status", "data-sig": sig }, [
-      el("span", null, h.text),
-      h.btn ? el("button", { class: "btn pink", id: "nextHintBtn", on: { click: function () { sfx("click"); var now = nextHint(); if (now && now.run) now.run(); } } }, h.btn) : null
-    ]));
-  }
+  function renderNextHint() { var F = fieldFlow(); if (F) F.next(); }
   // One-tap music toggle in the top bar. The tap itself is the user gesture that unlocks audio (works offline: the music is synthesised or bundled).
   // Dev tools live behind ?dev=1: the old "+ Case" shortcut sits here instead of in the player's header.
   function devPanel() {

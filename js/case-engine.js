@@ -202,15 +202,17 @@
     var rank = rankKey(ctx);
     var truth = placeById(c.route[idx]);
     var truthFacts = factsOf(ctx, truth);
-    var keys = Object.keys(CLUE_KINDS).filter(function (k) { return k !== "region" && clueValue(k, truthFacts); });   // "region" (a continent giveaway) is legacy: old saves still read it, new cases never use it
+    var keys = Object.keys(CLUE_KINDS).filter(function (k) { return k !== "region" && (ctx.noClueKinds || []).indexOf(k) === -1 && clueValue(k, truthFacts); });   // "region" (a continent giveaway) is legacy: old saves still read it, new cases never use it
     var wantParts = Math.min(keys.length, extraPartCount || RULES.cluePartsByRank[rank]);
 
     var pool = global.WorldFactbook.PLACES.filter(function (p) {
       return p.iso2 !== truth.iso2 && c.route.indexOf(p.id) === -1;
     });
+    if (ctx.placeOk) { var known = pool.filter(ctx.placeOk); if (known.length >= 8) pool = known; }
+    var nDecoys = (ctx.decoys && ctx.decoys[rank]) || RULES.decoysByRank[rank];
     if (rank >= 2) {
       var near = pool.filter(function (p) { return p.region === truth.region; });
-      if (near.length >= RULES.decoysByRank[rank]) pool = near;
+      if (near.length >= nDecoys) pool = near;
     }
 
     var best = null;
@@ -222,11 +224,11 @@
         return chosen.some(function (k) { return clueValue(k, pf) !== clueValue(k, truthFacts); });
       });
       if (!best || eligible.length > best.eligible.length) best = { chosen: chosen, eligible: eligible };
-      if (eligible.length >= RULES.decoysByRank[rank] + 2) break;
+      if (eligible.length >= nDecoys + 2) break;
     }
     var chosenKeys = best ? best.chosen : [];
     var eligibleDecoys = best ? best.eligible : pool;
-    var decoys = shuffle(eligibleDecoys, rng).slice(0, RULES.decoysByRank[rank]);
+    var decoys = shuffle(eligibleDecoys, rng).slice(0, nDecoys);
 
     var parts = chosenKeys.map(function (k) {
       var part = { key: k, value: clueValue(k, truthFacts), text: CLUE_KINDS[k].text(truthFacts, rng, truth) };
@@ -493,16 +495,17 @@
 
   // ------------------------------------------------------------------ case creation
 
-  function buildRoute(first, length, rng, lands, recent) {
+  function buildRoute(first, length, rng, lands, recent, placeOk) {
+    var unknown = placeOk ? global.WorldFactbook.PLACES.filter(function (p) { return !placeOk(p); }).map(function (p) { return p.id; }) : [];
     var route = [first.id];
     var prev = first;
     while (route.length < length) {
       var wantNewRegion = rng() < 0.6;
-      var next = global.WorldFactbook.pickPlace({ excludeIds: route, landmasses: lands }, rng);
+      var next = global.WorldFactbook.pickPlace({ excludeIds: route.concat(unknown), landmasses: lands }, rng);
       var tries = 0;
       // anti-repetition: cities played recently are usually passed over (weighted, not banned, so a small region never runs dry)
       while (tries < 40 && (route.indexOf(next.id) !== -1 || (tries < 20 && (wantNewRegion ? next.region === prev.region : next.region !== prev.region)) || (recent && recent.indexOf(next.id) !== -1 && rng() < 0.85))) {
-        next = global.WorldFactbook.pickPlace({ excludeIds: route, landmasses: lands }, rng);
+        next = global.WorldFactbook.pickPlace({ excludeIds: route.concat(unknown), landmasses: lands }, rng);
         tries += 1;
       }
       route.push(next.id);
@@ -698,7 +701,7 @@
         isHub: !!scene.isHub, modes: (scene.modes || []).slice(), map: scene.map ? { x: scene.map.x, y: scene.map.y } : crime.target.map, placeNote: scene.note || "" });
     }
     var rank = rankKey(ctx);
-    var route = buildRoute(scene, RULES.routeLengthByRank[rank] + (o.isLeaderCase ? 1 : 0), rng, scopeLands(state), ctx && ctx.recentPlaceIds);
+    var route = buildRoute(scene, RULES.routeLengthByRank[rank] + (o.isLeaderCase ? 1 : 0), rng, scopeLands(state), ctx && ctx.recentPlaceIds, ctx && ctx.placeOk);
 
     state.caseCounter += 1;
     var suspect = lightSuspect(fullSuspect);
@@ -965,7 +968,7 @@
     if (crime.status !== "open" && crime.status !== "escalated") return;
     var before = crime.status;
     global.CrimeEngine.advanceCrime(crime, dt, rngOf(ctx));
-    if (before === "open" && (crime.status === "escalated" || crime.status === "cold")) softEscalate(c, ctx, events);
+    if (before === "open" && (crime.status === "escalated" || crime.status === "cold") && !ctx.noEscalate) softEscalate(c, ctx, events);
     if (crime.status === "cold" && c.status === "active") {
       c.status = "cold";
       addBoard(c, ctx, { type: "hq", text: "The trail has gone quiet, but the suspect is still out there. Keep going, no rush!" });
@@ -1093,7 +1096,9 @@
     var a = state.agents[req.agentId];
     var focus = global.AgentRoster.FOCUS[req.focus];
     if (!c || !a || !focus) return { ok: false, reason: "bad-request" };
-    if (a.status !== "onScene" || !a.assignment || a.assignment.caseId !== c.id) return { ok: false, reason: "not-on-scene" };
+    var only = req.only || null;
+    var inTown = only && a.status === "idle" && c.route.indexOf(a.stationPlaceId) !== -1 && c.visited[a.stationPlaceId];
+    if (!inTown && (a.status !== "onScene" || !a.assignment || a.assignment.caseId !== c.id)) return { ok: false, reason: "not-on-scene" };
 
     var rng = rngOf(ctx);
     var def = global.AgentRoster.byId(a.id);
@@ -1115,10 +1120,11 @@
     // Wave 13 alert pins: ctx.trail "hot" (arrived with the ring still running) = fresh clues and a direct next-city lead; "cold" = vaguer clues, an extra step, and no suspect to catch here.
     var trailQ = ctx && ctx.trail, coldVague = false;
     if (trailQ === "hot" && !isFinal) { wantTrail = true; wantSuspect = true; }
-    if (trailQ === "cold") { c.coldPaid = c.coldPaid || {}; if (!c.coldPaid[idx]) { c.coldPaid[idx] = true; coldVague = true; wantTrail = false; wantSuspect = !isFinal; } else if (!isFinal) wantTrail = true; }   // Wave 38: the second Ask Around after a cold first one always finds the next lead, so a cold trail is never a dead end
+    if (only) { wantTrail = only === "trail" && !isFinal; wantSuspect = only === "suspect"; }
+    if (trailQ === "cold" && !only) { c.coldPaid = c.coldPaid || {}; if (!c.coldPaid[idx]) { c.coldPaid[idx] = true; coldVague = true; wantTrail = false; wantSuspect = !isFinal; } else if (!isFinal) wantTrail = true; }   // Wave 38: the second Ask Around after a cold first one always finds the next lead, so a cold trail is never a dead end
 
     var luckyChance = global.AgentRoster.luckyBreakChance(a, def, focus.id);
-    if (rng() < luckyChance) {
+    if (!only && rng() < luckyChance) {
       lucky = true;
       if (!isFinal && rng() < 0.5) {
         var nextStop = c.stops[idx + 1];
@@ -1151,7 +1157,7 @@
       stop.delivered = true;
       c.lead = idx + 1;
       c.stuck[idx] = false;
-      if (trailQ === "hot") { stop.revealed = true; stop.candidateIds = [stop.placeId]; }
+      if (trailQ === "hot" && !only) { stop.revealed = true; stop.candidateIds = [stop.placeId]; }
       entries.push(addBoard(c, ctx, { type: "trail", agentId: a.id, stopIdx: idx + 1, focus: focus.id, long: longTrip, say: { city: place.city, clue: clueSentence(stop) }, text: def.name + " reports from " + place.city + ": " + clueSentence(stop) }));
     } else if (!isFinal && !c.stuck[idx] && !(c.lead != null && c.lead > idx)) {
       c.stuck[idx] = true; // no trail clue yet: the next orders here are guaranteed to get one
@@ -1183,7 +1189,7 @@
       if (entries.some(function (e) { return e.type === "lucky"; })) CC.award(state, c, ctx, "lucky");
       if (isFinal && !c.coldFinal) CC.award(state, c, ctx, "located");
     }
-    a.assignment.arrived = true;
+    if (a.assignment) a.assignment.arrived = true;
     a.status = "idle";       // free to move; still stationed at this city
     a.assignment = null;
     releasePing(c, a.id, ctx);
