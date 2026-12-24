@@ -43,16 +43,13 @@ const U = "http://localhost:8134/", KEY = "midnight_agency_config_v1";
   // ---- portraits in the real game
   { const { c, p, errs } = await mk({ width: 1280, height: 800 }, { passCode: "4321", realName: "Maya Chen" });
     await p.goto(U + "player-dashboard.html?dev=1&portraits=sketch&layout=classic&speed=30"); await p.waitForSelector("#obRing"); await p.locator("#obAnswer").tap(); await p.waitForSelector("#obWelcome");
-    const ch = await p.evaluate(() => { const sk = document.querySelector("#obWelcome .sk"); return { base: sk.getAttribute("data-base"), layers: [...sk.querySelectorAll("[data-layer]")].map(x => x.getAttribute("data-layer")), oval: !!sk.querySelector("ellipse[rx='19']"), frame: !!sk.querySelector(".sk-frame") }; });
-    ok(ch.base === "sketch" && ch.layers.includes("head-square") && ch.layers.includes("glasses-round") && ch.layers.includes("hair-short") && ch.layers.includes("tie"), "the Chief is the designed portrait: " + ch.layers.join(","));
-    ok(!ch.oval && ch.frame, "no basic oval, call frame on");
+    ok(await p.locator('#obWelcome .staff-face[data-who="chief"] svg').count() === 1 && await p.locator("#obWelcome .sk").count() === 0, "Wave 47: the Chief has the same drawing style as the suspects, not the old sketch");
     await p.locator("#obWelcome [data-reply=yes]").tap(); await p.waitForSelector("#obTutorial", { timeout: 30000 }); ok(errs.length === 0, "no errors in the welcome call: " + errs.join("|")); await c.close(); }
   { const { c, p, errs } = await mk({ width: 1280, height: 800 }, { passCode: "4321", onboarded: true, stars: 3 });
     await p.goto(U + "player-dashboard.html?dev=1&portraits=sketch&layout=classic&speed=30"); await p.waitForSelector(".cm-country"); await p.evaluate(() => (MidnightAgencyConfig.writePlayer({ onboarded: true }), (() => { if (document.getElementById("obRing")) document.getElementById("layer").innerHTML = ""; })())); await p.click(".empty .btn.pink, #chiefOfferAnswer"); await p.waitForTimeout(150); await p.evaluate(() => { const l = document.getElementById("layer"); if (l) l.innerHTML = ""; }); await p.waitForSelector(".cm-country");
     await p.locator('.seg button:has-text("Agents")').tap(); await p.waitForSelector("[data-call]"); const name = await p.locator("[data-call]").first().getAttribute("aria-label");
     await p.locator("[data-call]").first().tap(); await p.waitForSelector("#callReplies .callreply");
-    const ag = await p.evaluate(() => { const sk = document.querySelector(".callveil .sk"); return [...sk.querySelectorAll("[data-layer]")].map(x => x.getAttribute("data-layer")); });
-    ok(ag.some(x => x.startsWith("head-")) && ag.some(x => x.startsWith("hair-")), "agent has a stable composite face: " + ag.join(","));
+    ok(await p.locator('.callveil .staff-face[data-who="sofia"] svg').count() === 1, "Wave 47: Sofia rings with her drawn portrait");
     // dossier lineup + selected suspect still use the sketch system (recipe from traits)
     await p.keyboard.press("Escape"); await p.evaluate(() => document.querySelector("#callVeil")?.remove());
     await p.locator('.seg button:has-text("Dossier")').tap(); await p.waitForSelector("#dossierSheet"); ok(await p.locator("#dossierSheet .sus .sk[data-base='sketch']").count() >= 3, "lineup faces are composite sketches");

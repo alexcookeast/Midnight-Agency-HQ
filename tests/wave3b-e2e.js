@@ -28,7 +28,7 @@ const FAKE = `window.SpeechRecognition = function () { var me = this; this.start
   ok(await page.locator("#obWelcome .callreply").count() === 3, "three tap replies are shown straight away");
   await big(page, "#obWelcome .callreply"); await big(page, "#callMic");
   ok(!(await page.locator("#callMic").isDisabled()), "mic button enabled when SpeechRecognition exists");
-  ok(await page.locator("#obWelcome .sk svg").count() >= 1, "caller has a sketch avatar");
+  ok(await page.locator("#obWelcome .staff-face svg").count() >= 1, "caller has a drawn portrait");
   await page.evaluate(() => { window.__says = "yeah okay"; }); await page.locator("#callMic").tap();
   await page.waitForSelector("#obTutorial", { timeout: 30000 }); ok((await page.evaluate(() => window.__listens)) === 1, "voice 'yeah okay' accepted the call and opened the tutorial");
   await ctx.close();
