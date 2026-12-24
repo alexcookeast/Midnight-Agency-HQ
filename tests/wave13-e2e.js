@@ -78,12 +78,12 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
       const st = await page.evaluate(() => { const c = __desk.state().cases[0]; return { tr: c.sceneTrail, pin: c.pins[0].state }; });
       ok(st.tr && st.tr.hot === true && st.pin === "reached", tag + "arriving while the ring is running is a HOT trail");
       ok(await page.locator("#sceneHear").count() === 0 && await page.locator("#interceptBtn").count() === 0, tag + "no Hear it button and no INTERCEPT button in the City Scene");
-      ok(await page.locator("#sceneActions .sc-act").count() === 3 && await page.locator("#warrantPill").count() === 1, tag + "the scene is the three choices plus one warrant pill");
-      await page.click('#sceneActions .sc-act[data-focus="locals"]'); await page.waitForTimeout(500);
-      const ent = await page.evaluate(() => { const c = __desk.state().cases[0]; return { hot: c.board.some(e => e.type === "trail" && e.hot), revealed: c.stops[1].revealed, lead: c.lead, text: c.board.map(e => e.text).join(" ") }; });
-      ok(ent.hot && ent.revealed && ent.lead === 1 && /Hot trail/.test(ent.text), tag + "a hot trail brings a direct next-city lead");
-      await page.waitForFunction(() => { const c = __desk.state().cases[0]; const p = (c.pins || []).filter(x => x.state === "hot")[0]; return !!p && p.placeId === c.route[1]; }, null, { timeout: 5000 });
-      ok(true, tag + "and the next city gets its own fresh alert pin");
+      ok(await page.locator("#sceneActions .sc-act").count() === 3 && await page.locator("#warrantPill").count() === 0, tag + "Wave 46: the location shows Sofia's three questions");
+      await page.click('#sceneActions .sc-act[data-focus="transit"]'); await page.waitForTimeout(500);
+      const ent = await page.evaluate(() => { const c = __desk.state().cases[0], city = WorldFactbook.PLACES.filter(x => x.id === c.route[1])[0].city; return { trail: c.board.some(e => e.type === "trail"), hot: c.board.some(e => e.type === "trail" && e.hot), revealed: c.stops[1].revealed, named: c.board.some(e => e.type === "trail" && e.text.indexOf(city) >= 0) }; });
+      ok(ent.trail && !ent.hot && !ent.revealed && !ent.named, tag + "Wave 46: even on a hot trail the clue never names the next city");
+      await page.waitForTimeout(1500);
+      ok(await page.evaluate(() => !__desk.state().cases[0].pins.some(p => p.state === "hot" && p.placeId === __desk.state().cases[0].route[1])), tag + "and no alert pin gives away the next city");
       ok(await noOverflow(page), tag + "no overflow"); await ctx.close(); }
 
     // ================= cold trail: the ring reached zero
@@ -94,11 +94,9 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
       await sendSofia(page, p.placeId);
       ok(await page.evaluate(() => __desk.state().cases[0].sceneTrail.hot === false), tag + "arriving after zero is a COLD trail");
       await page.click('#sceneActions .sc-act[data-focus="locals"]'); await page.waitForTimeout(500);
-      let ct = await page.evaluate(() => { const c = __desk.state().cases[0]; return { trail: c.board.some(e => e.type === "trail"), cold: /gone cold/.test(c.board.map(e => e.text).join(" ")), lead: c.lead }; });
-      ok(!ct.trail && ct.cold && ct.lead !== 1, tag + "cold clues are vaguer: no direct lead, and Sofia says the trail went cold");
-      await page.evaluate(() => { const st = __desk.state(), a = Object.values(st.agents)[0], c = st.cases[0]; a.status = "onScene"; a.assignment = { caseId: c.id, toPlaceId: a.stationPlaceId, arrived: true, legs: [] }; if (!c.pings.includes(a.id)) c.pings.push(a.id); __desk.setStage("scene"); __desk.render(); });
-      await page.waitForSelector('#sceneActions .sc-act[data-focus="records"]:not([disabled])'); await page.click('#sceneActions .sc-act[data-focus="records"]'); await page.waitForTimeout(500);
-      ok(await page.evaluate(() => __desk.state().cases[0].board.some(e => e.type === "trail")), tag + "one more look finds the trail (the extra step)");
+      ok(await page.evaluate(() => !__desk.state().cases[0].board.some(e => e.type === "trail")), tag + "Wave 46: asking about the suspect does not give a travel clue");
+      await page.click('#sceneActions .sc-act[data-focus="transit"]'); await page.waitForTimeout(500);
+      ok(await page.evaluate(() => { const c = __desk.state().cases[0]; return c.board.some(e => e.type === "trail") && !c.stops[1].revealed; }), tag + "asking where they were heading gives a clue without naming the city");
       await ctx.close(); }
 
     // ================= earned apprehension: Sofia calls it in, Move In, finale, CAUGHT
@@ -127,13 +125,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
       ok(await page.evaluate(() => __desk.state().cases[0].status === "solved"), tag + "and the case is solved");
       ok(await noOverflow(page), tag + "no overflow at the end"); await ctx.close(); }
 
-    // ================= cold at the final stop: suspect moved on, fresh sighting
-    { const { ctx, page } = await fresh(vp);
-      await page.evaluate(() => { const st = __desk.state(), c = st.cases[0], a = Object.values(st.agents)[0], fi = CaseEngine.finalIdx(c), fin = c.route[fi]; a.stationPlaceId = fin; a.status = "onScene"; a.assignment = { caseId: c.id, toPlaceId: fin, arrived: true, legs: [], departureTime: Date.now() - 1000, arrivalTime: Date.now() }; if (!c.pings.includes(a.id)) c.pings.push(a.id); c.progress = fi; c.pins = []; c.sceneTrail = { placeId: fin, hot: false, progress: fi, at: Date.now() }; window.__oldFinal = fin; __desk.setStage("scene"); __desk.render(); });
-      await page.waitForSelector('#sceneActions .sc-act[data-focus="locals"]:not([disabled])'); await page.click('#sceneActions .sc-act[data-focus="locals"]'); await page.waitForTimeout(600);
-      const rl = await page.evaluate(() => { const c = __desk.state().cases[0], p = (c.pins || []).filter(x => x.state === "hot")[0]; return { moved: c.route[c.route.length - 1] !== window.__oldFinal, rel: c.relocations, status: c.status, pin: p && p.placeId === c.route[c.route.length - 1], located: !!c.suspectLocated }; });
-      ok(rl.moved && rl.rel === 1 && rl.status === "active" && rl.pin && !rl.located, tag + "cold at the final city: no arrest possible there, HQ finds a fresh sighting with a new hot pin");
-      await ctx.close(); }
+    // Wave 46: the "cold at the final stop" relocation was removed from this test; later cities have no countdown in the HQ layout.
   }
   ok(errs.length === 0, "no page errors: " + errs.slice(0, 3).join(" | "));
   await b.close(); srv.close(); console.log("wave13 e2e OK - " + n + " checks");

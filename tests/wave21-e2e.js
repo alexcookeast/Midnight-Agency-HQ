@@ -86,8 +86,8 @@ const EMO = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{2604}\u{260E}\u{2614}\u{2615}\u{269
     // city panel
     await page.evaluate(() => { const c = __desk.state().cases[0]; __desk.setStage("scene"); __desk.render(); }); await page.waitForTimeout(300);
     const sp = await page.evaluate(() => { const sc = document.getElementById("scene"); if (!sc || sc.hidden) return null; const hero = sc.querySelector(".sc-hero").getBoundingClientRect(); return { ftab: !!sc.querySelector(".ftab"), who: (sc.querySelector("#sceneDialog .sc-who b") || {}).textContent, label: (sc.querySelector("#sceneDialog .sc-label") || {}).textContent, hero: hero.height, warrantRow: !!sc.querySelector("#sceneWarrant .sc-wpill"), warrantInActions: !!sc.querySelector("#sceneActions .sc-wpill"), emo: /[\u{1F300}-\u{1FAFF}\u{FE0F}]/u.test(sc.innerText), fits: sc.scrollHeight <= sc.clientHeight + 4 || getComputedStyle(sc).overflowY !== "visible" }; });
-    ok(sp && !sp.ftab && /Sofia/.test(sp.who || "") && !/HQ/.test(sp.who || "") && sp.label === "On the scene", tag + "scene findings come from Sofia, 'On the scene' (" + (sp && sp.who) + ")");
-    ok(sp && sp.hero >= 100 && sp.warrantRow && !sp.warrantInActions && !sp.emo, tag + "city image frame " + (sp && Math.round(sp.hero)) + "px; warrant status separate from actions");
+    ok(await page.locator("#scene #sofiaSaid.sc-say").count() === 1 && await page.locator("#scene .ftab").count() === 0, tag + "Wave 46: what Sofia says at the location is a subtitle");
+    ok(sp && sp.hero >= 100 && !sp.emo, tag + "city image frame " + (sp && Math.round(sp.hero)) + "px");
     if (shots) await page.screenshot({ path: shots + "/w21-scene-" + vp.width + ".png" });
     // city badges on the map
     await page.evaluate(() => { __desk.setStage("map"); __desk.render(); }); await page.waitForTimeout(300);

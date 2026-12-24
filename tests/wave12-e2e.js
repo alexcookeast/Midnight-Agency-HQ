@@ -119,9 +119,9 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   }
   for (const vp of [{ width: 1280, height: 800 }, { width: 1024, height: 600 }]) {
     const tag = vp.width + "px: ", { ctx, page } = await fresh(vp); await onScene(page); await page.waitForSelector("#sceneActions .sc-act");
-    // City Scene = centered popup over the dimmed map
-    const g = await page.evaluate(() => { const sc = document.getElementById("scene").getBoundingClientRect(), m = document.getElementById("map").getBoundingClientRect(), bd = getComputedStyle(document.querySelector(".desk"), "::before"); const sw = document.getElementById("sofiaWin"); return { left: sc.left, side: sw && !sw.hidden ? sw.getBoundingClientRect().right : -24, cx: (sc.left + sc.right) / 2, w: window.innerWidth, top: sc.top, bottom: sc.bottom, h: window.innerHeight, mapW: m.width, mapH: m.height, bg: bd.backgroundColor }; });
-    ok(g.left >= g.side && Math.abs(g.cx - (g.w / 2 + g.side / 2 + 12)) < g.w * 0.04 && g.bottom <= g.h && g.mapW >= g.w * 0.9 && g.mapH > 150 && /0\.55/.test(g.bg), tag + "City Scene is a centered popup over the full-width, dimmed map");
+    // Wave 46: the location card sits front and centre, clear of Sofia's window
+    const g = await page.evaluate(() => { const c = document.querySelector(".sf-card").getBoundingClientRect(), m = document.getElementById("map").getBoundingClientRect(), sw = document.getElementById("sofiaWin").getBoundingClientRect(); return { off: Math.abs((c.left + c.right) / 2 - innerWidth / 2), clear: c.left >= sw.right || c.bottom <= sw.top, fits: c.top >= 0 && c.bottom <= innerHeight, mapW: m.width, w: innerWidth }; });
+    ok(g.off < 4 && g.clear && g.fits && g.mapW >= g.w * 0.9, tag + "the location card is centred and clear of Sofia: " + JSON.stringify(g));
     const cb = await page.locator("#sceneClose").boundingBox(); ok(cb.width >= 44 && cb.height >= 44, tag + "the popup has a finger-sized close button");
     await page.click("#sceneClose"); await page.waitForTimeout(200); ok(await page.evaluate(() => __desk.view().stage === "map") && await page.locator("#scene").isHidden(), tag + "closing it leaves the map alone on screen");
     await ctx.close();

@@ -1374,7 +1374,7 @@
         openFactbook: function (iso2, back) { openFactbook(iso2); view.fbBack = back || null; },
         localTime: function (tz) { return IC.localTime(tz); }, wxFor: wxFor, sceneHero: sceneHero, apprehendReady: apprehendReady, spottedCard: spottedCard, warrantSteps: warrantSteps,
         firstPerson: function (t, id) { try { return CE.firstPerson(t, AR.byId(id)); } catch (e) { return t; } },
-        giveOrders: function (caseId, agentId, focus, only) { var r = CE.giveOrders(state, ctx(), { caseId: caseId, agentId: agentId, focus: focus, only: only }); if (r.ok) save(); return r; },
+        giveOrders: function (caseId, agentId, focus, only) { var r = CE.giveOrders(state, ctx(), { caseId: caseId, agentId: agentId, focus: focus, only: only }); if (r.ok) { save(); setTimeout(function () { maybeCounter("orders"); }, 0); } return r; },
         openScene: function () { selectAgent(CE.partnerIds(state)[0]); }, closeScene: function () { setStage("map"); render(); },
         idleOnMap: function () { var c = curCase(); return !travel && !plotter && view.stage === "map" && !$("layer").firstChild && !view.drawer && !view.sideOpen && !!c && !counterOpen(c); } });
     }

@@ -42,34 +42,9 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
       ok(lg && lg.nat > 0 && lg.w >= 28 && lg.h >= 28 && lg.l < 220 && lg.inBar && lg.vis, tag + "the Midnight Agency logo sits in the top-left of the header: " + JSON.stringify(lg));
       ok(await page.locator("#sceneCall").count() === 0 && !(await page.evaluate(() => /Call Sofia/i.test(document.body.innerText))), tag + "no Call Sofia button anywhere");
       ok(await noOverflow(page), tag + "no overflow with the logo"); await ctx.close(); }
-    // ================= rookie: 3-4 candidate pins as soon as the clues are in
-    { const { ctx, page } = await fresh(vp, "&pins=rookie&counter=0", true); await toLead(page);
-      await page.waitForFunction(() => new Set([...document.querySelectorAll(".cm-alert")].map(a => a.getAttribute("data-alert"))).size >= 3, null, { timeout: 6000 });
-      await page.waitForFunction(() => __spoken.some(x => /figure this out|flagged/.test(x)), null, { timeout: 15000 }).catch(() => {});
-      const r = await page.evaluate(() => { const c = __desk.state().cases[0], act = c.pins.filter(p => p.state === "hot"); return { n: new Set([...document.querySelectorAll(".cm-alert")].map(a => a.getAttribute("data-alert"))).size, truth: act.filter(p => p.isTrue).length, ids: new Set(act.map(p => p.placeId)).size, tot: act.length, hasTrue: act.some(p => p.placeId === c.route[1]), spoke: (window.__spoken || []).join(" | ") }; });
-      ok(r.n >= 3 && r.n <= 4 && r.truth === 1 && r.ids === r.tot && r.hasTrue, tag + "rookie: " + r.n + " distinct flagged leads, exactly one is the real destination");
-      ok(/figure this out|Factbook|flagged/.test(r.spoke) && !/ping|drop zone|tap the pin/i.test(r.spoke), tag + "Sofia reasons the clues out loud, in-world: " + r.spoke.slice(0, 90));
-      ok(await noOverflow(page), tag + "no overflow"); await ctx.close(); }
-    // ================= standard: pins are held back, then lock on partway through the ring once the clues connect
-    { const { ctx, page } = await fresh(vp, "&pins=standard&counter=0", true); await toLead(page); await page.waitForTimeout(1500);
-      const h = await page.evaluate(() => { const c = __desk.state().cases[0], act = c.pins.filter(p => p.state === "hot"); return { shown: document.querySelectorAll(".cm-alert").length, n: act.length, hidden: act.filter(p => p.hidden).length }; });
-      ok(h.shown === 0 && h.n >= 3 && h.hidden === h.n, tag + "standard: " + h.n + " leads are held back (0 on the map) while the ring runs");
-      await page.evaluate(() => { const c = __desk.state().cases[0]; c.pins.forEach(p => { if (p.state === "hot") p.elapsedMs = 0.4 * p.durationMs; }); const st = c.stops[1]; st.candidateIds.forEach(id => { if (id !== c.route[1]) c.ruledOut[id] = true; }); __desk.render(); });
-      await page.waitForFunction(() => document.querySelectorAll(".cm-alert").length >= 3, null, { timeout: 6000 });
-      const rv = await page.evaluate(() => { const rs = [...document.querySelectorAll(".cm-alert")].map(a => Number(a.getAttribute("data-frac"))); return { n: new Set([...document.querySelectorAll(".cm-alert")].map(a => a.getAttribute("data-alert"))).size, max: Math.max.apply(null, rs.length ? rs : [1]), spoke: (window.__spoken || []).join(" | ") }; });
-      ok(rv.n >= 2 && rv.max < 0.7, tag + "once the clues connect the pins lock on already partway through their ring (" + rv.n + " pins, " + rv.max.toFixed(2) + " left)");
-      await page.waitForFunction(() => __spoken.some(x => /Factbook|figure this out|flagged/.test(x)), null, { timeout: 15000 }).catch(() => {}); rv.spoke = await page.evaluate(() => __spoken.join(" | "));
-      ok(/Factbook|figure this out|flagged/.test(rv.spoke), tag + "and Sofia talks it through");
-      await ctx.close(); }
-    // ================= decoy: Sofia checks it, reports a false lead, small time cost, case carries on
-    { const { ctx, page } = await fresh(vp, "&pins=rookie&counter=0", true); await toLead(page);
-      await page.waitForFunction(() => new Set([...document.querySelectorAll(".cm-alert")].map(a => a.getAttribute("data-alert"))).size >= 3, null, { timeout: 6000 });
-      const d = await page.evaluate(() => { const c = __desk.state().cases[0], dp = c.pins.filter(p => p.state === "hot" && !p.isTrue)[0], tp = c.pins.filter(p => p.isTrue)[0]; window.__before = tp.elapsedMs; return { id: dp.placeId }; });
-      await sendSofia(page, d.id).catch(() => {});
-      await page.waitForFunction(() => { const a = Object.values(__desk.state().agents)[0]; return a.status === "idle"; }, null, { timeout: 60000 });
-      const f = await page.evaluate(id => { const c = __desk.state().cases[0], dp = c.pins.filter(p => p.placeId === id)[0], tp = c.pins.filter(p => p.isTrue)[0]; return { status: c.status, decoy: dp.state, truthAlive: tp.state === "hot", cost: tp.elapsedMs - window.__before, dead: c.board.some(e => e.type === "deadend"), onMap: !!document.querySelector('.cm-alert[data-alert="' + id + '"]'), spoke: (window.__spoken || []).join(" | ") }; }, d.id);
-      ok(f.status === "active" && f.decoy === "false" && f.truthAlive && f.cost > 0 && f.dead, tag + "a decoy is a false lead: pin spent, a little ring lost, case still open");
-      ok(/false lead/i.test(f.spoke), tag + "Sofia reports it: " + f.spoke.slice(-80));
+    // ================= Wave 46: no markers point at the possible cities; the player picks from the clue
+    { const { ctx, page } = await fresh(vp, "&pins=rookie&counter=0", true); await toLead(page); await page.waitForTimeout(2500);
+      ok(await page.evaluate(() => document.querySelectorAll(".cm-alert").length === 0 && !__desk.state().cases[0].pins.some(p => p.state === "hot")), tag + "no flagged leads on the map");
       ok(await noOverflow(page), tag + "no overflow"); await ctx.close(); }
     // ================= travel wording and the animated arc
     { const { ctx, page } = await fresh(vp, "&counter=0"); const p = await pin(page);

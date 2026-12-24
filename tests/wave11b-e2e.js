@@ -73,9 +73,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     ok(await page.locator("#sceneActions .sc-act").count() === 3 && await page.locator(".nextbar").count() === 0 || await page.locator(".nextbar").isHidden(), tag + "the three orders show once, in the City Scene (no What-next banner)");
 
     // ---- Wave 13: no permanent INTERCEPT button; a compact warrant pill instead (the earned Move In flow is covered in wave13-e2e)
-    ok(await page.locator("#interceptBtn").count() === 0 && await page.locator("#warrantPill").count() === 1, tag + "the City Scene has a compact warrant pill and no INTERCEPT SUSPECT button");
-    ok(/Warrant/.test(await page.locator("#warrantPill").innerText()) && (await page.locator("#warrantPill").boundingBox()).height >= 44, tag + "the pill states the warrant status and is finger-sized");
-    await page.click("#warrantPill"); await page.waitForSelector("#dossierSheet"); ok(await page.locator("#dossierTabs").count() === 1, tag + "tapping the pill opens the Dossier");
+    ok(await page.locator("#interceptBtn").count() === 0 && await page.locator("#warrantPill").count() === 0, tag + "Wave 46: the location card has no warrant pill and no INTERCEPT SUSPECT button");
     ok(await noOverflow(page), tag + "no horizontal overflow at the end");
     await ctx.close();
   }
