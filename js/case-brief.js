@@ -21,7 +21,7 @@
     var where = (scene.city || "?") + ", " + (scene.country || "") + ".";
     var contact = best ? {
       agentId: best.agentId, name: best.name, city: best.city, minutes: best.minutes,
-      text: "Send " + best.name + " to " + scene.city.replace(/\.$/, "") + ". " + best.name + " is your closest agent, based in " + best.city + ", about " + dur(best.minutes) + " away."
+      text: "Send " + best.name + " to " + scene.city.replace(/\.$/, "") + ". " + best.name + " is your closest agent, based in " + best.city + "."
     } : { text: "All your agents are busy travelling. Wait for one to land, then send them." };
     var steps = [
       "Start with " + (best ? best.name : "an agent") + ": press the pink Plot route button under What next? and send them to " + scene.city + ".",

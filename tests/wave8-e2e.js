@@ -62,7 +62,7 @@ const hit = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + 
     if (ring) ok(!hit(ring, comms), tag + "the incoming call does not cover Comms");
     // ---- all agents travelling: What next? says so, offers no dead-end button, and a practice question keeps the desk busy
     await page.evaluate(() => { const s = __desk.state(), c = s.cases[0]; for (const a of Object.values(s.agents)) { a.status = "traveling"; a.assignment = { caseId: c.id, toPlaceId: a.stationPlaceId, arrivalTime: Date.now() + 8000, departTime: Date.now() }; } Object.keys(c.stops).forEach(k => { const st = c.stops[k]; }); c.lead = null; __desk.render(); });
-    ok(await page.evaluate(() => document.getElementById("nextBar").dataset.next) === "wait" && /arrives in \d+ s/.test(await page.locator("#nextBar").innerText()), tag + "waiting state shows a seconds countdown");
+    ok(await page.evaluate(() => document.getElementById("nextBar").dataset.next) === "wait" && /is on the way/.test(await page.locator("#nextBar").innerText()), tag + "waiting state says she is on the way, with no countdown");
     ok(await page.locator("#nextBar .btn").count() === 0, tag + "no button while waiting");
     ok(errs.length === 0, tag + "no page errors: " + errs.join(" | "));
     await ctx.close();

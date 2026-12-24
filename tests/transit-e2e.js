@@ -66,7 +66,7 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}✈⛴\u{1F680}-\u{1F6FF}️]/u;
   await page.locator("#nhList .nh-row").first().click(); await page.waitForTimeout(100);
   const p2 = await page.evaluate(() => { const p = __desk.plotter().plan(); return { legs: p.legs.length, at: p.atId, sum: document.getElementById("rbSum").textContent, chain: document.querySelector(".rb-chain").innerText }; });
   ok(p2.legs === 2 && p2.at === nextTo, "clicking a branching connection locks both legs and moves the cursor on");
-  ok(/Trip .* Wait .* Total .* Arrive \d{1,2}:\d{2} (AM|PM)/.test(p2.sum), "route bar shows cumulative travel + layover: " + p2.sum);
+  ok(/Arrives \d/.test(p2.sum) && !/Trip |Wait |Total |\bsec\b|\bmin\b/.test(p2.sum), "Wave 48: the route bar gives the arrival time and no durations: " + p2.sum);
   ok(p2.chain.includes(toName) && await page.locator(".rb-leg svg.tx-ico").count() === 2, "route bar chains the stops with SVG leg icons");
   ok(await page.locator(".cm-plot-lock").count() >= 2 && await page.locator("#nodeHud").count() === 0, "path drawn on the map and the HUD closed");
   // a third hop, then commit up to the node with End Route Here

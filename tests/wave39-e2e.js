@@ -84,23 +84,17 @@ const URL0 = "http://localhost:8183/player-dashboard.html?wip=all";
       ok(await page.evaluate(() => !document.getElementById("sofiaWin").hidden), tag + "she is back when she lands");
       await ctx.close(); }
 
-    // vehicle rigs: five of them, oriented along the arc, mirrored heading west, ink outlines and teal accents
+    // Wave 48: one glowing dot for every way of travelling (the vehicle rigs are gone)
     { const { ctx, page } = await boot("?speed=30&counter=0&layout=hq");
       await page.evaluate(() => { document.getElementById("layer").innerHTML = ""; });
-      const rigs = [["bus", "bus"], ["ferry", "boat"], ["rail", "train"], ["flight", "plane"], ["charter", "jet"]];
-      for (const [mode, name] of rigs) for (const dir of ["west", "east"]) {
-        const r = await page.evaluate(([mode, name, dir]) => { const WF = WorldFactbook, AR = AgentRoster, from = dir === "west" ? "london" : "new-york", to = dir === "west" ? "new-york" : "london", fp = WF.findPlace(from), tp = WF.findPlace(to), q = AR.interpolate(fp, tp, 0.4);
-          const kind = mode === "flight" || mode === "charter" ? "flight" : mode === "rail" ? "rail" : "ground";
-          __desk.map().update({ agents: [{ id: "rigtest", lon: q.lon, lat: q.lat, status: "traveling", badge: "R", legIndex: 0, __legs: [{ fromPlaceId: from, toPlaceId: to, kind, modeId: mode }] }] });
-          const g = document.querySelector('.cm-agent[data-agent="rigtest"] .cm-rig'), inn = g.firstChild, cs = getComputedStyle, body = inn.querySelector(".rig-body"), acc = inn.querySelector(".rig-accent, .rig-wave");
-          return { on: g.getAttribute("class"), shapes: inn.children.length, tr: inn.getAttribute("transform") || "", bodyStroke: cs(body).stroke, bodyFill: cs(body).fill, acc: acc ? (cs(acc).fill !== "none" ? cs(acc).fill : cs(acc).stroke) : "", pe: cs(g).pointerEvents, shown: cs(g).display }; }, [mode, name, dir]);
-        ok(/ on /.test(r.on) && r.on.includes("cm-rig-" + name) && r.shapes >= 3 && r.shown === "block", tag + name + " rig is drawn for a " + mode + " leg (" + dir + ")");
-        ok(/^rotate\(-?[\d.]+\)/.test(r.tr) && (dir === "west") === /scale\(-1 1\)/.test(r.tr), tag + name + " heads " + dir + ": " + r.tr + (dir === "west" ? " is mirrored" : " is not mirrored"));
-        ok(r.bodyStroke === "rgb(15, 23, 42)" && r.bodyFill === "rgb(244, 239, 226)" && r.acc === "rgb(45, 212, 191)" && r.pe === "none", tag + name + " has the #0F172A ink outline, parchment body, #2DD4BF accent and ignores taps");
+      for (const mode of ["bus", "ferry", "rail", "flight", "charter"]) {
+        const r = await page.evaluate(mode => { __desk.map().update({ agents: [{ id: "rigtest", lon: -40, lat: 45, status: "traveling", badge: "R", legIndex: 0, __legs: [{ fromPlaceId: "new-york", toPlaceId: "london", kind: "ground", modeId: mode }] }] });
+          const a = document.querySelector('.cm-agent[data-agent="rigtest"]'), g = a.querySelector(".cm-glow"), cs = getComputedStyle;
+          return { shown: cs(g).display, core: cs(g.querySelector(".cm-glow-core")).filter, badge: cs(a.querySelector(".cm-agent-ico")).visibility, rigs: document.querySelectorAll(".cm-rig").length }; }, mode);
+        ok(r.shown === "block" && /drop-shadow/.test(r.core) && r.badge === "hidden" && r.rigs === 0, tag + "a glowing dot, and no vehicle, for a " + mode + " leg");
       }
-      // no leg, no rig
-      const gone = await page.evaluate(() => { __desk.map().update({ agents: [{ id: "rigtest", lon: 0, lat: 51, status: "idle", badge: "R" }] }); return getComputedStyle(document.querySelector('.cm-agent[data-agent="rigtest"] .cm-rig')).display; });
-      ok(gone === "none", tag + "an agent who is not travelling shows no rig");
+      const gone = await page.evaluate(() => { __desk.map().update({ agents: [{ id: "rigtest", lon: 0, lat: 51, status: "idle", badge: "R" }] }); return getComputedStyle(document.querySelector('.cm-agent[data-agent="rigtest"] .cm-glow')).display; });
+      ok(gone === "none", tag + "an agent who is not travelling shows no glow");
       await ctx.close(); }
 
     // dock: five-plus-Security icons, no tray, no rings, one unread dot, static under reduced motion

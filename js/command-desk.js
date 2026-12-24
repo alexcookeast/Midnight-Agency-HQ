@@ -69,6 +69,8 @@
   // Wave 14: distance is told, not timed. Never a raw seconds or minutes count in a prompt; the animated arc on the map and Sofia's words carry it.
   function kmBetween(a, b) { var R = 6371, rad = Math.PI / 180, dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad, h = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) * Math.sin(dLon / 2); return 2 * R * Math.asin(Math.sqrt(h)); }
   function tripKm(fromId, plan) { var km = 0, prev = place(fromId); (plan && plan.legs || []).forEach(function (l) { var t = place(l.toId); if (prev && t) km += kmBetween(prev, t); prev = t; }); return km; }
+  // no doubled full stops after "Washington D.C." or after a line that already ends in "!"
+  function headingLine(who, city, word) { return who + " is heading to " + city.replace(/\.$/, "") + ". " + word + (/[.!?]$/.test(word) ? "" : "."); }
   function flightWord(km, short) {
     if (km <= 0) return short ? "Right here" : "Sofia is already here";
     if (km < 1800) return short ? "Short hop" : "Short hop from here";
@@ -282,7 +284,7 @@
         var r = CE.dispatchAgent(state, ctx(), { caseId: c.id, agentId: agentId, toPlaceId: plan.atId, itinerary: plan });
         if (!r.ok) { toast(r.reason === "no-tokens" ? "Not enough Charter tokens for that route." : "Could not send " + d.name + "."); render(); return; }
         save();
-        toast(d.name.split(" ")[0] + " is heading to " + cityName(plan.atId) + ". " + flightWord(tripKm(a.stationPlaceId, plan)) + (r.chartersSpent ? " (charter used)" : "") + ".");
+        toast(headingLine(d.name.split(" ")[0], cityName(plan.atId), flightWord(tripKm(a.stationPlaceId, plan)) + (r.chartersSpent ? " (charter used)" : "")));
         render(); maybeCounter("transit");
       }
     });
@@ -331,7 +333,7 @@
     var r = CE.dispatchAgent(state, ctx(), { caseId: c.id, agentId: a.id, toPlaceId: plan.atId, itinerary: plan });
     if (!r.ok) { toast("Could not send " + d.name + "."); return; }
     travel = null; save(); sfx("click");
-    toast(first + " is heading to " + cityName(plan.atId) + ". " + flightWord(tripKm(a.stationPlaceId, plan)) + ".");
+    toast(headingLine(first, cityName(plan.atId), flightWord(tripKm(a.stationPlaceId, plan))));
     view.stage = "map"; render();
     maybeCounter("transit");
   }
@@ -836,7 +838,7 @@
         var row = el("div", { class: "db-row", "data-mode": r.mode, title: RP.label(r.mode) + " to " + cityName(r.toId) });
         var ic = el("span", { class: "db-i", "aria-label": RP.label(r.mode) }); ic.innerHTML = RP.icon(r.mode); row.appendChild(ic);
         row.appendChild(el("span", { class: "db-t" }, cityName(r.toId)));
-        row.appendChild(el("span", { class: "db-time" }, TN.clock12(r.departMin) + " · " + TN.raceTime(r.durMin, MA.timeMode(), SPEED)));
+        row.appendChild(el("span", { class: "db-time" }, TN.clock12(r.departMin)));
         return row;
       }),
       rows.length > shown.length ? el("div", { class: "db-more mute" }, "+" + (rows.length - shown.length) + " more in Route Plotting") : null
@@ -1466,7 +1468,7 @@
       var tgt = c.progress < 0 ? place(c.route[0]) : left.length === 1 ? place(left[0]) : null, who = tgt ? fastest(tgt)[0] : idle[0], wn = who ? AR.byId(who.id).name : "";
       if (who) return { kind: "plot", tone: "go", text: tgt ? "Send " + wn + " to " + tgt.city.replace(/\.$/, "") + "." : "Pick an agent and plot a route.", btn: "Plot route", choices: (tgt ? fastest(tgt).slice(0, 3) : idle.slice(0, 3)).length < 2 ? [] : (tgt ? fastest(tgt).slice(0, 3) : idle.slice(0, 3)).map(function (ag) { return { id: "send-" + ag.id, label: "Send " + AR.byId(ag.id).name.split(" ")[0], run: function () { startPlot(ag.id, tgt ? tgt.id : null); } }; }), run: function () { startPlot(who.id, tgt ? tgt.id : null); } };
     }
-    if (trav.length && !idle.length) { var t0 = trav.slice().sort(function (x, y) { return (x.assignment.arrivalTime || 0) - (y.assignment.arrivalTime || 0); })[0], eta = Math.max(0, (t0.assignment.arrivalTime || 0) - Date.now()); return { kind: "wait", tone: "wait", text: AR.byId(t0.id).name + " arrives in " + Math.max(1, Math.ceil(eta / 1000)) + " s. Try a quick practice question!", btn: null }; }
+    if (trav.length && !idle.length) { var t0 = trav.slice().sort(function (x, y) { return (x.assignment.arrivalTime || 0) - (y.assignment.arrivalTime || 0); })[0]; return { kind: "wait", tone: "wait", text: AR.byId(t0.id).name + " is on the way. Try a quick practice question!", btn: null }; }
     if (cand && left.length > 1) return { kind: "narrow", tone: "think", text: left.length + " countries left. Use a Fact card, then Rule Out the ones that do not fit.", btn: null };
     if (idle.length) return { kind: "plot", tone: "go", text: "Ask an agent to look around again.", btn: "Plot route", run: function () { startPlot(idle[0].id, null); } };
     return { kind: "wait", tone: "wait", text: "Hang tight. Your agents are on it.", btn: null };
@@ -2218,7 +2220,7 @@
       var ag = beat.agent, d = ag && AR.byId(ag.id);
       card.appendChild(ag ? el("div", { class: "ds-agent" }, [
         el("div", { class: "ds-avatar", "aria-hidden": "true" }, ag.name.charAt(0)),
-        el("div", null, [el("h2", { class: "ds-h" }, ag.name), el("div", null, "Based in " + ag.city), el("div", { class: "mute" }, "About " + window.CaseBrief.dur(ag.minutes) + " from " + beat.target.city)])
+        el("div", null, [el("h2", { class: "ds-h" }, ag.name), el("div", null, "Based in " + ag.city), el("div", { class: "mute" }, "Closest to " + beat.target.city)])
       ]) : el("div", { class: "ds-agent" }, "All your agents are travelling. Wait for one to land."));
       card.appendChild(el("div", { class: "card", style: "margin-top:10px" }, [el("b", null, "Contact first"), el("div", null, ag ? "Start with " + ag.name + ", your closest agent. Press Plot route to send them to " + beat.target.city + "." : "Wait for an agent to land, then send them.")]));
     }

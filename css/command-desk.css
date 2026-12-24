@@ -99,7 +99,12 @@ h1, h2 { margin:0 0 6px; } h2 { font-size:17px; } h1 { font-size:22px; }
 .cm-track { fill:none; stroke:var(--iso-teal); stroke-width:1.6; stroke-dasharray:3 3; stroke-linecap:round; opacity:.6; vector-effect:non-scaling-stroke; pointer-events:none; }
 .cm-track.now { opacity:1; } .cm-track.done { opacity:.25; } .cm-track.fly { stroke-dasharray:6 4; }
 /* vehicle rigs on a travelling agent: parchment bodies with a thick ink outline, teal accents while the leg is live */
-.cm-rig { display:none; pointer-events:none; } .cm-rig.on { display:block; } .cm-rig *, .cm-rig-in * { pointer-events:none; }
+.cm-glow { display:none; pointer-events:none; } .cm-glow.on { display:block; } .cm-glow * { pointer-events:none; }
+.cm-glow-core { fill:#CFFFF6; stroke:#2DD4BF; stroke-width:2; filter:drop-shadow(0 0 4px #2DD4BF) drop-shadow(0 0 9px #2DD4BF); }
+.cm-glow-halo { fill:#2DD4BF; opacity:.35; transform-box:fill-box; transform-origin:center; animation:cmGlow 1.2s ease-in-out infinite; }
+@keyframes cmGlow { 0%,100% { transform:scale(.8); opacity:.45; } 50% { transform:scale(1.45); opacity:.1; } }
+@media (prefers-reduced-motion:reduce) { .cm-glow-halo { animation:none; } }
+.cm-agent.cm-traveling .cm-agent-bg, .cm-agent.cm-traveling .cm-agent-ico { visibility:hidden; }
 .rig-body { fill:var(--iso-top); stroke:var(--iso-ink); stroke-width:1.7; stroke-linejoin:round; paint-order:stroke; vector-effect:non-scaling-stroke; }
 .rig-glass { fill:var(--iso-side); stroke:none; } .rig-accent { fill:var(--iso-teal); stroke:var(--iso-ink); stroke-width:.5; stroke-linejoin:round; } .rig-wheel { fill:var(--iso-ink); stroke:none; }
 .rig-wave { fill:none; stroke:var(--iso-teal); stroke-width:1.4; stroke-linecap:round; vector-effect:non-scaling-stroke; }
