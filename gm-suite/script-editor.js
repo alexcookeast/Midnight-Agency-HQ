@@ -12,7 +12,8 @@
     ["Chief: wrap-up debrief (read in this order: result, recap, milestone, ring, promotion, crew)", /^chief(Recap|Closed|Milestone|Ring|Promotion|Joined|Leveled)/],
     ["Sofia: hands-on training", /^sofiaTutorial/],
     ["Sofia: during a case", /^sofia(?!Tutorial)/],
-    ["Buttons she taps", /^btn/]
+    ["Buttons she taps", /^btn/],
+    ["Witness clues (used by cases started after the change)", /^clue/]
   ];
   var msg;
   function h(tag, attrs, kids) {
@@ -22,7 +23,7 @@
     return e;
   }
   function lines(v) { return String(v).split("\n").map(function (x) { return x.trim(); }).filter(Boolean); }
-  function builtIn(part, key) { if (part === "scripts") return D.DEFAULT_SCRIPTS[key]; if (part === "pools") return D.DEFAULT_POOLS[key]; return window.CityTrivia.FACTS[key]; }
+  function builtIn(part, key) { if (part === "words") return D.DEFAULT_WORDS[key]; if (part === "scripts") return D.DEFAULT_SCRIPTS[key]; if (part === "pools") return D.DEFAULT_POOLS[key]; return window.CityTrivia.FACTS[key]; }
   // what the site shows now (published wording, else built-in)
   function live(part, key) { var v = D.readPublished()[part][key]; return v != null ? v : builtIn(part, key); }
   function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
@@ -34,30 +35,44 @@
     if (same(value, live(part, key))) delete o[part][key]; else o[part][key] = value;
     var ok = D.saveOverrides(o); msg.textContent = ok ? "Draft saved in this browser. Publish to put it on the site." : "Could not save in this browser."; return ok;
   }
-  function unknown(key, value) { var ok = D.varsFor(key); return D.varsIn(value).filter(function (v, i, all) { return ok.indexOf(v) < 0 && all.indexOf(v) === i; }); }
-  function example(t) { var v = {}; Object.keys(D.GLOSSARY).forEach(function (k) { v[k] = D.GLOSSARY[k][1]; }); return D.fill(t, v); }
+  function problemsIn(part, key, value) {
+    if (part === "facts") return /[{}\[\]]/.test(value) ? ["facts are plain sentences: no brackets"] : [];
+    if (part === "words") return lines(value).length === 3 && !/[{}\[\]]/.test(value) ? [] : ["needs exactly three plain lines: food, sight, memory"];
+    if (part === "pools") { var all = []; lines(value).forEach(function (l, i) { D.check(key, l).forEach(function (e) { all.push("line " + (i + 1) + ": " + e); }); }); return all; }
+    return D.check(key, value);
+  }
+  function examples(key, t) {
+    var T = window.DialogueTemplate, v = {}; Object.keys(D.GLOSSARY).forEach(function (k) { v[k] = D.GLOSSARY[k][1]; });
+    var say = function (truth) { var s = T.render(t, truth, function () { return 0; }); return s == null ? "" : s.replace(/\{(\w+)\}/g, function (m, k) { var x = v[k]; if (x != null) return x; x = String(v[k.charAt(0).toLowerCase() + k.slice(1)] || ""); return x.charAt(0).toUpperCase() + x.slice(1); }); };
+    var yes = {}; T.conditionsIn(t).forEach(function (c) { yes[c] = true; }); yes.returnVisit = false;
+    var a = say(yes); if (!T.conditionsIn(t).length) return "Looks like: " + a;
+    return "When yes: " + a + "   |   When no: " + (say({}) || "(says nothing)");
+  }
   function row(part, key, label, hint) {
-    var varKey = part === "facts" ? "FACTS." + key : key, box = h("textarea", { rows: part === "scripts" ? "3" : "6", "data-key": key, "aria-label": label, style: "width:100%;box-sizing:border-box;font:inherit" });
+    var varKey = part === "facts" ? "FACTS." + key : key, box = h("textarea", { rows: part === "scripts" ? "3" : part === "words" ? "3" : "6", "data-key": part === "words" ? "words." + key : key, "aria-label": label, style: "width:100%;box-sizing:border-box;font:inherit" });
     box.value = text(shown(part, key));
     var warn = h("small", { class: "se-warn", role: "status" }), see = h("small", { class: "se-preview", style: "display:block;opacity:.75" });
     function check() {
-      var bad = [], extra = unknown(varKey, box.value), own = part === "scripts" ? D.varsIn(D.DEFAULT_SCRIPTS[key]) : [];
-      var lost = own.filter(function (v) { return D.varsIn(box.value).indexOf(v) < 0; });
-      if (extra.length) bad.push("this line cannot use " + extra.map(function (v) { return "{" + v + "}"; }).join(", "));
-      if ((box.value.match(/[{}]/g) || []).length !== 2 * D.varsIn(box.value).length) bad.push("check the curly brackets");
-      if (lost.length) bad.push("it usually includes the placeholder " + lost.map(function (v) { return "{" + v + "}"; }).join(", "));
-      if (part === "scripts" && box.value.trim().split(/\s+/).length > 70) bad.push("long for a spoken line");
-      warn.textContent = bad.join("; "); warn.style.color = bad.length ? "#EF4444" : "";
-      see.textContent = D.varsIn(box.value).length ? "Looks like: " + example(box.value) : "";
+      var bad = problemsIn(part, key, box.value), note = [];
+      if (!bad.length && part === "scripts") {
+        var lost = D.varsIn(D.DEFAULT_SCRIPTS[key]).filter(function (v) { return D.varsIn(box.value).indexOf(v) < 0; });
+        if (lost.length) note.push("it usually includes the placeholder " + lost.map(function (v) { return "{" + v + "}"; }).join(", "));
+        if (box.value.trim().split(/\s+/).length > 70) note.push("long for a spoken line");
+      }
+      warn.textContent = bad.concat(note).join("; "); warn.style.color = bad.length ? "#EF4444" : note.length ? "#F59E0B" : "";
+      see.textContent = !bad.length && (part === "scripts" ? /[{\[]/.test(box.value) : false) ? examples(key, box.value) : "";
     }
     box.addEventListener("input", function () { check(); save(part, key, box.value); });
-    var chips = D.varsFor(varKey).filter(function () { return part !== "facts"; }).map(function (v) {
-      return h("button", { type: "button", class: "btn se-var", "data-var": v, title: D.GLOSSARY[v][0], text: "{" + v + "}", on: { click: function () { box.setRangeText("{" + v + "}", box.selectionStart, box.selectionEnd, "end"); box.focus(); box.dispatchEvent(new Event("input")); } } });
-    });
+    function insert(t) { box.setRangeText(t, box.selectionStart, box.selectionEnd, "end"); box.focus(); box.dispatchEvent(new Event("input")); }
+    var chips = part === "scripts" || part === "pools" ? D.varsFor(varKey).map(function (v) {
+      return h("button", { type: "button", class: "btn se-var", "data-var": v, title: D.GLOSSARY[v][0], text: "{" + v + "}", on: { click: function () { insert("{" + v + "}"); } } });
+    }) : [];
+    if (D.conditionsFor(varKey).length && (part === "scripts" || part === "pools")) chips.push(h("button", { type: "button", class: "btn se-if", title: "Say different things depending on a condition", text: "[if \u2026]", on: { click: function () { insert("[if firstVisit] " + box.value.slice(box.selectionStart, box.selectionEnd) + " [else] [end]"); } } }));
     var reset = h("button", { type: "button", class: "btn", text: "Restore original", on: { click: function () { box.value = text(builtIn(part, key)); check(); save(part, key, box.value); } } });
     check();
-    return h("div", { class: "se-row", "data-row": key, style: "margin:10px 0" }, [h("label", null, [h("b", { text: label }), hint ? h("span", { text: "  " + hint, style: "opacity:.7" }) : null, box]), h("div", { class: "se-vars", style: "display:flex;gap:4px;flex-wrap:wrap" }, chips), see, warn, reset]);
+    return h("div", { class: "se-row", "data-row": part === "words" ? "words." + key : key, style: "margin:10px 0" }, [h("label", null, [h("b", { text: label }), hint ? h("span", { text: "  " + hint, style: "opacity:.7" }) : null, box]), h("div", { class: "se-vars", style: "display:flex;gap:4px;flex-wrap:wrap" }, chips), see, warn, reset]);
   }
+  function title(k) { return k.replace(/^c-[a-z]{2}-/, "").split("-").map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1); }).join(" "); }
   function group(title, rows, open) { return h("details", { open: open ? "" : null }, [h("summary", { text: title + " (" + rows.length + ")" })].concat(rows)); }
   function glossary() {
     var rows = Object.keys(D.GLOSSARY).map(function (v) {
@@ -66,20 +81,22 @@
       return h("tr", { "data-var": v }, [h("td", null, h("code", { text: "{" + v + "}" })), h("td", { text: D.GLOSSARY[v][0] }), h("td", { text: D.GLOSSARY[v][1] }), h("td", { text: where, style: "font-size:.85em;opacity:.75" })]);
     });
     return h("details", { id: "scriptGlossary" }, [h("summary", { text: "Glossary of variables" }),
-      h("p", { text: "A word in curly brackets is swapped for the real thing while the game runs. Use only the ones shown under a line; tap one to insert it. Spelling and lower case matter." }),
+      h("p", { text: "A word in curly brackets is swapped for the real thing while the game runs. Use only the ones shown under a line; tap one to insert it. A capital first letter, like {City}, capitalises the word." }),
+      h("h4", { text: "Saying different things" }),
+      h("pre", { style: "white-space:pre-wrap", text: "[if firstVisit] Wow! {city}! I've never been here before! [else] Back in {city}! [end]\n\n[if hasLandmark] {City}! I've always wanted to see {landmark}. [end]\n\nHello, {city}! [or] Here we are in {city}!        (the game picks one)\n\nAlso: [if not firstVisit], [if daytime = no], [else if hasFood]. Every [if] needs an [end]. These work on lines that are about a city." }),
+      h("table", { id: "scriptConditions", style: "width:100%;text-align:left" }, Object.keys(D.CONDITIONS).map(function (c) { return h("tr", { "data-cond": c }, [h("td", null, h("code", { text: "[if " + c + "]" })), h("td", { text: D.CONDITIONS[c] })]); })),
       h("table", { style: "width:100%;border-collapse:collapse;text-align:left;vertical-align:top" }, [h("tr", null, ["Variable", "Becomes", "Example", "Used in"].map(function (t) { return h("th", { text: t }); }))].concat(rows))]);
   }
 
   // ---- publishing
   function problems() {
-    var o = D.readOverrides(), out = [];
-    Object.keys(o.scripts).forEach(function (k) { if (unknown(k, o.scripts[k]).length) out.push((D.SCRIPT_LABELS[k] || [k])[0]); });
-    Object.keys(o.pools).forEach(function (k) { if (unknown(k, o.pools[k].join(" ")).length) out.push(D.POOL_LABELS[k] || k); });
+    var o = D.readOverrides(), out = [], names = { scripts: function (k) { return (D.SCRIPT_LABELS[k] || [k])[0]; }, pools: function (k) { return D.POOL_LABELS[k] || k; }, facts: function (k) { return "facts: " + k; }, words: function (k) { return "city words: " + k; } };
+    Object.keys(names).forEach(function (part) { Object.keys(o[part]).forEach(function (k) { if (problemsIn(part, k, text(o[part][k])).length) out.push(names[part](k)); }); });
     return out;
   }
   // published wording plus this browser's draft, without anything that matches the built-in wording
   function merged(base) {
-    var o = D.readOverrides(), out = { scripts: {}, pools: {}, facts: {} };
+    var o = D.readOverrides(), out = { scripts: {}, pools: {}, facts: {}, words: {} };
     Object.keys(out).forEach(function (part) {
       var all = {}; [base[part] || {}, o[part]].forEach(function (src) { Object.keys(src).forEach(function (k) { all[k] = src[k]; }); });
       Object.keys(all).forEach(function (k) { if (builtIn(part, k) !== undefined && !same(all[k], builtIn(part, k))) out[part][k] = all[k]; });
@@ -90,7 +107,7 @@
   function toB64(s) { var b = new TextEncoder().encode(s), out = ""; b.forEach(function (x) { out += String.fromCharCode(x); }); return btoa(out); }
   function fromB64(s) { return new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, "")), function (c) { return c.charCodeAt(0); })); }
   function publish(key, say) {
-    var bad = problems(); if (bad.length) { say("Not published. Fix the variables in: " + bad.join("; "), true); return; }
+    var bad = problems(); if (bad.length) { say("Not published. Fix the red notes in: " + bad.join("; "), true); return; }
     if (!key) { say("Paste your GitHub access key first.", true); return; }
     var head = { Authorization: "Bearer " + key, Accept: "application/vnd.github+json" }, data;
     say("Publishing\u2026");
@@ -103,7 +120,7 @@
       return fetch(API, { method: "PUT", headers: head, body: JSON.stringify({ message: "Update dialogue from the Script Editor", content: toB64(fileText(data)), sha: file.sha, branch: BRANCH }) });
     }).then(function (r) {
       if (!r.ok) throw new Error("GitHub said " + r.status + (r.status === 403 || r.status === 404 ? ": the key needs Contents read and write access." : "."));
-      window.MA_PUBLISHED = data; D.saveOverrides({ scripts: {}, pools: {}, facts: {} }); build();
+      window.MA_PUBLISHED = data; D.saveOverrides({ scripts: {}, pools: {}, facts: {}, words: {} }); build();
       say("Published. The site usually updates within a few minutes; players see it the next time they open the game online.");
     }).catch(function (e) { say(String(e && e.message || e) + " Your draft is still saved here.", true); });
   }
@@ -133,10 +150,11 @@
       mount.appendChild(group(g[0], keys.map(function (k) { return row("scripts", k, D.SCRIPT_LABELS[k][0], D.SCRIPT_LABELS[k][1]); }), i === 0));
     });
     mount.appendChild(group("Quick lines and banter (one per line; the game picks one)", Object.keys(D.POOL_LABELS).map(function (k) { return row("pools", k, D.POOL_LABELS[k], ""); })));
-    if (window.CityTrivia) mount.appendChild(group("City facts (one per line; told in order)", Object.keys(window.CityTrivia.FACTS).map(function (k) { return row("facts", k, k.replace(/^c-[a-z]{2}-/, "").split("-").map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1); }).join(" "), ""); })));
+    mount.appendChild(group("City words: food, sight and memory", Object.keys(D.DEFAULT_WORDS).map(function (k) { return row("words", k, title(k), "three lines"); })));
+    if (window.CityTrivia) mount.appendChild(group("City facts (one per line; told in order)", Object.keys(window.CityTrivia.FACTS).map(function (k) { return row("facts", k, title(k), ""); })));
     mount.appendChild(h("div", { style: "margin-top:12px" }, [h("button", { type: "button", class: "btn", id: "scriptResetAll", text: "Restore every line", on: { click: function () {
       if (!confirm("Put every line back to the built-in wording? Publish afterwards to change the site.")) return;
-      var o = { scripts: {}, pools: {}, facts: {} }, p = D.readPublished();
+      var o = { scripts: {}, pools: {}, facts: {}, words: {} }, p = D.readPublished();
       Object.keys(o).forEach(function (part) { Object.keys(p[part]).forEach(function (k) { o[part][k] = builtIn(part, k); }); });
       D.saveOverrides(o); build();
     } } })]));

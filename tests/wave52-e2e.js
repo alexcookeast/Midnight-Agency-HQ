@@ -22,9 +22,16 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
   ok(await p.locator("#scriptGlossary tr[data-var=city]").count() === 1 && await p.locator("#scriptGlossary tr[data-var=partner]").count() === 1, "glossary lists the variables");
   const row = k => p.locator(`#scriptEditMount [data-row="${k}"]`), box = k => p.locator(`#scriptEditMount [data-key="${k}"]`);
   await box("sofiaWrongCity").fill("Hmm, {town} is quiet."); ok(/cannot use \{town\}/.test(await row("sofiaWrongCity").locator(".se-warn").innerText()), "unknown variable warns");
-  await p.fill("#publishKey", "good"); await p.click("#publishBtn"); ok(/Fix the variables/.test(await p.locator("#publishMsg").innerText()) && !sent, "a bad variable blocks publishing");
+  await p.fill("#publishKey", "good"); await p.click("#publishBtn"); ok(/Fix the red notes/.test(await p.locator("#publishMsg").innerText()) && !sent, "a bad variable blocks publishing");
   await box("sofiaWrongCity").fill("{recruit}, nobody in {city} saw them."); ok(/Looks like: Maya, nobody in Oslo saw them\./.test(await row("sofiaWrongCity").locator(".se-preview").innerText()), "preview fills the variables");
   await box("btnTravel").fill("Off we go"); await box("BANTER.nudge").fill("Think, {partner}! {city} is waiting."); await box("london").fill("Ducks live in London.");
+  // [if] statements in the editor: preview both ways, block what would break
+  await box("sofiaArrive").fill("[if firstVisit] Wow! {city}! [else] {city} again. [end] {chat}");
+  ok(/When yes: Wow! Oslo!.*When no: Oslo again\./.test(await row("sofiaArrive").locator(".se-preview").innerText()), "preview shows both branches");
+  await box("sofiaPick").fill("Where to?"); ok(/needs \{clue\}/.test(await row("sofiaPick").locator(".se-warn").innerText()), "the clue cannot be removed");
+  await row("sofiaPick").locator("button", { hasText: "Restore original" }).click();
+  ok(await row("sofiaArrive").locator(".se-if").count() === 1 && await p.locator("#scriptConditions tr[data-cond=firstVisit]").count() === 1, "if button and conditions table");
+  for (const k of ["sofiaReportTrail", "sofiaFinaleStart", "clueMoneyA", "sofiaCheckin", "sofiaDecoyIntro"]) ok(await box(k).count() === 1, k + " is editable");
   await row("sofiaWhatNext").locator(".se-var[data-var=partner]").click(); ok(/\{partner\}/.test(await box("sofiaWhatNext").inputValue()), "a variable button inserts it");
   await p.fill("#publishKey", "wrong"); await p.click("#publishBtn"); await p.waitForFunction(() => /not accepted/.test(document.getElementById("publishMsg").textContent)); ok(true, "a bad key is explained");
   await p.fill("#publishKey", "good"); await p.click("#publishBtn"); await p.waitForFunction(() => /^Published/.test(document.getElementById("publishMsg").textContent));

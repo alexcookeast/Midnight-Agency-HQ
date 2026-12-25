@@ -83,6 +83,46 @@
     ["sofiaTipNew","Sofia: tip line","Tip line","A caller says the suspect did not go to {city}. One less to worry about!"],
     ["sofiaFalseLead","Sofia: false lead","Checking a city that was a decoy","I checked {city}. Nothing there, that one was a false lead. Let's look at the others."],
     ["sofiaLucky","Sofia: lucky break","{news} is written by the game","Lucky break! {news}"]];
+  MORE = MORE.concat([["sofiaReportTrail","Sofia: where they went (witness)","The clue. {clue} is written by the game","Someone who met the suspect says they {clue}."],
+    ["sofiaReportSuspect","Sofia: what the suspect is like (witness)","{detail} and {source} are written by the game","I asked around: the suspect {detail}. {source}"],
+    ["sofiaReportLocated","Sofia: suspect is here","Last city of a case","I have a strong feeling the suspect is hiding right here in {city}!"],
+    ["sofiaReportLate","Sofia: too late","They already left","I got to {city} too late: the suspect already moved on! HQ is checking for a new sighting."],
+    ["sofiaReportNothing","Sofia: nothing new","","I looked around {city} but nothing new yet. Try asking again."],
+    ["sofiaHintHold","Sofia: thinking it over","Hints about flagged leads","Let's not rush. I used to cross-reference transit logs like this back at the desk, so give me a second to line up what we know."],
+    ["sofiaHintClue","Sofia: hint with a clue","{list} is the flagged cities","Okay, we can figure this out. Someone says the suspect {clue}. Which of the leads HQ has flagged so far fits that? {list}... I'd check the Factbook."],
+    ["sofiaHintPlain","Sofia: hint without a clue","","HQ has flagged a few leads so far: {list}. Which one fits what we know? Let's check the Factbook."],
+    ["sofiaFinaleStart","Sofia: move in","Arrest finale","Block every exit! Tap the one that glows."],
+    ["sofiaFinaleWrong","Sofia: wrong exit","Arrest finale","Not that one! Tap the glowing exit."],
+    ["sofiaFinaleNext","Sofia: exit covered","Arrest finale","{exit} covered! Next one!"],
+    ["sofiaFinaleDone","Sofia: all blocked","Arrest finale","Every exit is blocked. Move in!"],
+    ["btnArrest","Button: arrest","Arrest finale","Make the arrest"],
+    ["sofiaCheckin","Sofia: calls in","A call from the field. {clue} may be empty","Hi boss, it's {agent} in {city}. {clue} Where should I look first?"],
+    ["sofiaCheckinGood","Sofia: call, good choice","","Good call. I'm on it. I'll message you the moment I spot something."],
+    ["sofiaCheckinMeh","Sofia: call, quiet choice","","Okay, I'll look there, but it might be a quiet corner. I'll keep my eyes open."],
+    ["sofiaCheckinBye","Sofia: call, goodbye","","Talk soon. Over and out."],
+    ["sofiaDecoyIntro","Sofia: fake alert","Surprise interruption (switched off)","Alert! The crew hacked our feed and listed four cities. Which one matches our lead?"],
+    ["sofiaDecoyWin","Sofia: fake alert solved","Switched off","That's the one! Their fake alert fooled nobody."],
+    ["sofiaDecoyMiss","Sofia: fake alert, wrong pick","Switched off","Not that one. Check the lead again!"],
+    ["sofiaScrambleIntro","Sofia: scrambled radio","Switched off","Boss! The suspect scrambled our radio! Turn the dial until a real word shows up."],
+    ["sofiaScrambleWin","Sofia: radio fixed","Switched off","You cracked it! Nobody beats you at codes."],
+    ["sofiaScrambleMiss","Sofia: radio, not yet","Switched off","Not a real word yet. Keep turning!"],
+    ["clueMoneyA","Clue: money (1)","Witness clue; new cases","exchanged cash for {money}"],
+    ["clueMoneyB","Clue: money (2)","Witness clue; new cases","paid for a snack with {money}"],
+    ["clueLanguage","Clue: language","Witness clue; new cases","chatted with the ticket clerk in {language}"],
+    ["clueRegion","Clue: continent","Witness clue; new cases","were overheard saying the next stop is somewhere in {region}"],
+    ["clueDeed","Clue: famous thing","{deed} comes from the game's list of sights","were overheard saying they {deed}"],
+    ["clueFlag","Clue: flag","Witness clue; new cases","dropped a ticket stub showing the flag in the picture"],
+    ["clueDesert","Clue: dry country","","packed a sun hat and extra water bottles for hot, dry country"],
+    ["clueTropical","Clue: steamy country","","packed sandals and a rain poncho for warm, steamy weather"],
+    ["clueCold","Clue: cold country","","bought a heavy parka and snow boots"],
+    ["clueWarm","Clue: sunny country","","packed sunglasses and light clothes for sunny, warm weather"],
+    ["clueTemperate","Clue: mild country","","packed a raincoat and a light jacket for four-season weather"],
+    ["clueMountain","Clue: mountains","","packed hiking boots and mountain gear"],
+    ["clueVolcanic","Clue: volcanoes","","had volcanic ash on their boots"],
+    ["clueIsland","Clue: island","","booked a ferry pass for hopping between islands"],
+    ["clueLandlocked","Clue: no coast","","packed no beach gear, since the country ahead has no sea coast at all"],
+    ["clueInland","Clue: inland city","","heard the country ahead has ocean coasts, but the next stop is far from any sea"],
+    ["clueCoast","Clue: coast","","packed a coastal ferry pass, since the country ahead has a long ocean coastline"]]);
   MORE.forEach(function (m) { SCRIPTS[m[0]] = m[3]; });
   var SCRIPT_LABELS = {
     chiefWelcomeGeneral: ["Chief: welcome call", "Opening line for every new recruit"], chiefWelcomePremade: ["Chief: welcome call (named)", "Used when the GM set the recruit's real name. {name}"],
@@ -128,7 +168,7 @@
     atmosphere: ["{city} feels alive tonight! I love {sight}. Stay sharp!", "Wow, {sight}! {city} is lovely, but stay sharp.", "I could stare at {sight} all day. Let's keep looking, partner!"],
     nudge: ["Every clue is a tiny puzzle piece. Which one should we check first?", "Flags, money, language: any one of those can shrink our list.", "Something feels off here. Let's ask around and see what turns up.", "Detective tip: one weird little detail can crack the whole case!"],
     memory: ["Remember the last time we were here? I saw {memory}!", "Back in {city}! Last time I spotted {memory}."],
-    first: ["First time in {city}! I'll take {sight} as a good sign.", "So this is {city}! Everyone says to look out for {sight}.", "{city} at last! New place, fresh eyes. Where should we begin?"],
+    first: ["Wow! {city}! I've never been here before!", "[if hasLandmark]{City}! I've always wanted to see {landmark}.[else]{City}! I've always wanted to visit.[end]", "First time in {city}! I'll take {sight} as a good sign.", "So this is {city}! Everyone says to look out for {sight}.", "{city} at last! New place, fresh eyes. Where should we begin?"],
     again: ["Back in {city} again! I'm starting to know my way around.", "{city} again. I remember the streets now, which helps.", "Familiar faces, familiar streets. Let's find something new in {city}."],
     delicacy: ["{city}! Their {food} is so good, I'd eat it all day!", "Not to be hungry, but {food} in {city} is amazing, right?", "If we solve this fast, we're having {food} here. Deal?"]
   };
@@ -140,45 +180,117 @@
     name: ["The recruit's name in the Chief's lines; the suspect's name in 'caught' lines", "Maya"], rank: ["The recruit's new rank", "Detective"],
     first: ["A new or promoted agent's first name", "Sofia"], food: ["A food the city is known for", "cinnamon buns"],
     sight: ["Something to see in the city", "the little white sailboats"], memory: ["Something Sofia saw there before", "a ski jump above town"],
+    landmark: ["A famous sight in this city (only some cities have one)", "the Statue of Liberty"], agent: ["The caller's full name", "Sofia Reyes"],
+    detail: ["What a witness noticed about the suspect, written by the game", "has a star tattoo"], source: ["How the witness knows, written by the game", "(Seen at the station.)"],
+    list: ["The flagged cities, written by the game", "Oslo and Lima"], exit: ["The exit just covered", "Window"], money: ["The money, written by the game", "euros"],
+    language: ["The language, written by the game", "French"], region: ["The continent, written by the game", "Europe"], deed: ["What they were doing, written by the game", "wanted to see the pyramids"],
     partner: ["Your partner's first name. Works in every line", "Sofia"], recruit: ["The player's name. Works in every line", "Maya"]
   };
   var EVERYWHERE = ["partner", "recruit"];
-  function varsIn(t) { return (String(t).match(/\{(\w+)\}/g) || []).map(function (x) { return x.slice(1, -1); }); }
-  var BANTER_VARS = { atmosphere: ["city", "sight"], nudge: ["city"], memory: ["city", "memory"], first: ["city", "sight"], again: ["city"], delicacy: ["city", "food"] };
+  var CONDITIONS = {
+    firstVisit: "She has never been to this city before", returnVisit: "She has been here before",
+    hasLandmark: "This city has a famous sight for {landmark}", hasFood: "We know this city's {food}, {sight} and {memory}", daytime: "It is daytime there"
+  };
+  var PLACE_VARS = ["city", "landmark", "food", "sight", "memory"];
+  // lines that must always carry these, or the player loses the clue
+  var REQUIRED = { sofiaPick: ["clue"], sofiaReportTrail: ["clue"], sofiaReportSuspect: ["detail"], sofiaHintClue: ["clue", "list"], sofiaHintPlain: ["list"], sofiaArrive: [],
+    clueMoneyA: ["money"], clueMoneyB: ["money"], clueLanguage: ["language"], clueRegion: ["region"], clueDeed: ["deed"] };
+  var BANTER_KEYS = ["first", "again", "atmosphere", "delicacy", "memory", "nudge"];
+  var T = global.DialogueTemplate || (typeof require === "function" ? require("./dialogue-template.js") : null);
+  var SALT = String(Math.random()), lookup = null;
+  function setPlaceLookup(fn) { lookup = fn; }
+  function lower(k) { return k.charAt(0).toLowerCase() + k.slice(1); }
+  function varsIn(t) { return (T.plain(t).match(/\{(\w+)\}/g) || []).map(function (x) { return lower(x.slice(1, -1)); }); }
+  function hasPlace(key) { var p = String(key).split("."); if (p[0] === "BANTER" || key === "SOFIA.arrived") return true; return p.length === 1 && varsIn(DEFAULT_SCRIPTS[key] || "").indexOf("city") >= 0; }
   // the variables one line or list can use
   function varsFor(key) {
-    var p = String(key).split("."), own = p[0] === "BANTER" ? BANTER_VARS[p[1]] : p[0] === "FACTS" ? [] : key === "SOFIA.caught" ? ["name"] : key === "SOFIA.arrived" ? ["city"] : p.length > 1 ? [] : varsIn(DEFAULT_SCRIPTS[key] || "");
-    var out = []; (own || []).concat(EVERYWHERE).forEach(function (v) { if (out.indexOf(v) < 0) out.push(v); });
+    var p = String(key).split("."), own = p[0] === "FACTS" ? [] : key === "SOFIA.caught" ? ["name"] : p.length > 1 ? [] : varsIn(DEFAULT_SCRIPTS[key] || "");
+    var out = []; own.concat(hasPlace(key) ? PLACE_VARS : [], EVERYWHERE).forEach(function (v) { if (out.indexOf(v) < 0) out.push(v); });
     return out;
   }
+  function conditionsFor(key) { return hasPlace(key) ? Object.keys(CONDITIONS) : []; }
   function globals() {
     var v = { partner: "Sofia", recruit: "recruit" };
     try { var p = global.MidnightAgencyConfig && global.MidnightAgencyConfig.readPlayer(); if (p && (p.name || p.realName)) v.recruit = String(p.name || p.realName); } catch (e) {}
     return v;
   }
-  function fill(t, v) { var g = globals(); return String(t).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? v[k] : g[k] != null ? g[k] : ""; }); }
+  // everything known about the city a line is about
+  function context(vars) {
+    var v = {}, truth = {}; Object.keys(globals()).forEach(function (k) { v[k] = globals()[k]; });
+    var place = vars && vars.place; if (!place && vars && vars.city && lookup) place = lookup(vars.city);
+    if (place) {
+      var info = CITIES[place.id], L = global.Landmarks, own = L && L.forPlace ? L.forPlace(place.iso2, place.city).filter(function (e) { return e.near; }) : [];
+      v.city = place.city; v.landmark = own.length ? own[0].name : ""; v.food = info ? info.food : ""; v.sight = info ? info.sight : "the glowing skyline"; v.memory = info ? info.memory : "";
+      truth = { firstVisit: place.visits === 0, returnVisit: place.visits > 0, hasLandmark: !!own.length, hasFood: !!info, daytime: place.isDay !== false };
+    }
+    Object.keys(vars || {}).forEach(function (k) { if (k !== "place") v[k] = vars[k]; });
+    return { vars: v, truth: truth };
+  }
+  function substitute(t, v) { return t.replace(/\{(\w+)\}/g, function (m, k) { var x = v[k], cap = false; if (x == null) { x = v[lower(k)]; cap = true; } x = x == null ? "" : String(x); return cap ? x.charAt(0).toUpperCase() + x.slice(1) : x; }); }
+  // text with [if] blocks and {variables} -> what is said. "" when the conditions leave nothing; null when the text is broken.
+  function compose(t, vars) {
+    var c = context(vars), seed = SALT + t + "|" + (c.vars.city || "") + "|" + ((vars && vars.place && vars.place.visits) || "") + "|" + ((vars && vars.seed) || "");
+    var body = T.render(String(t), c.truth, function (n, i) { return hash(seed + "#" + i) % n; });
+    return body == null ? null : substitute(body, c.vars).replace(/\s+/g, " ").trim();
+  }
+  function fill(t, vars) { var out = compose(t, vars); return out == null ? "" : out; }
+  // what is wrong with an edit: errors stop it being published
+  function check(key, text) {
+    var errors = [], parsed = T.parse(String(text)), allowed = varsFor(key), conds = conditionsFor(key);
+    parsed.errors.forEach(function (e) { errors.push(e); });
+    var extra = varsIn(text).filter(function (v, i, all) { return allowed.indexOf(v) < 0 && all.indexOf(v) === i; });
+    if (extra.length) errors.push("this line cannot use " + extra.map(function (v) { return "{" + v + "}"; }).join(", "));
+    var plainText = T.plain(text);
+    if ((plainText.match(/[{}]/g) || []).length !== 2 * varsIn(text).length || /[\[\]]/.test(plainText)) errors.push("check the brackets");
+    T.conditionsIn(text).forEach(function (c) { if (conds.indexOf(c) < 0) errors.push(CONDITIONS[c] ? "this line has no city, so it cannot use [if " + c + "]" : "there is no condition called " + c); });
+    if (!errors.length) {
+      var names = T.conditionsIn(text).concat(["hasLandmark", "hasFood"]), need = REQUIRED[key] || [];
+      for (var bits = 0; bits < (1 << names.length) && !errors.length; bits++) {
+        var truth = {}; names.forEach(function (n, i) { truth[n] = !!(bits & (1 << i)); });
+        if (truth.returnVisit !== undefined && truth.firstVisit !== undefined && truth.returnVisit === truth.firstVisit) continue;
+        if (truth.hasLandmark === undefined) truth.hasLandmark = !!(bits & (1 << names.indexOf("hasLandmark")));
+        T.outcomes(text, truth).forEach(function (s) {
+          if (errors.length) return;
+          var used = varsIn(s);
+          if (!s && String(key).indexOf(".") < 0) errors.push("in some cases it would say nothing: add an [else]");
+          need.forEach(function (v) { if (used.indexOf(v) < 0 && errors.length === 0) errors.push("every version needs {" + v + "}"); });
+          if (conds.length && !truth.hasLandmark && used.indexOf("landmark") >= 0) errors.push("put {landmark} inside [if hasLandmark] ... [end]: most cities have none");
+        });
+      }
+    }
+    return errors;
+  }
 
   // ---- three layers: built-in wording, then what was published to the site, then unpublished edits in this browser
   function poolSource(key) { var p = key.split("."); return p[0] === "CHIEF" ? CHIEF : p[0] === "BANTER" ? GENERIC : SOFIA; }
   var DEFAULT_SCRIPTS = JSON.parse(JSON.stringify(SCRIPTS)), DEFAULT_POOLS = {};
   Object.keys(POOL_LABELS).forEach(function (k) { DEFAULT_POOLS[k] = poolSource(k)[k.split(".")[1]].slice(); });
-  function shape(o) { o = o && typeof o === "object" ? o : {}; return { scripts: o.scripts || {}, pools: o.pools || {}, facts: o.facts || {} }; }
+  function shape(o) { o = o && typeof o === "object" ? o : {}; return { scripts: o.scripts || {}, pools: o.pools || {}, facts: o.facts || {}, words: o.words || {} }; }
   function readPublished() { return shape(global.MA_PUBLISHED); }
   function readOverrides() { try { return shape(JSON.parse(global.localStorage.getItem(OVERRIDE_KEY) || "null")); } catch (e) { return shape(null); } }
   function effective() {
     var a = readPublished(), b = readOverrides(), o = shape(null);
-    ["scripts", "pools", "facts"].forEach(function (part) { [a, b].forEach(function (src) { Object.keys(src[part]).forEach(function (k) { o[part][k] = src[part][k]; }); }); });
+    ["scripts", "pools", "facts", "words"].forEach(function (part) { [a, b].forEach(function (src) { Object.keys(src[part]).forEach(function (k) { o[part][k] = src[part][k]; }); }); });
     return o;
   }
+  var DEFAULT_WORDS = {}; Object.keys(CITIES).forEach(function (id) { DEFAULT_WORDS[id] = [CITIES[id].food, CITIES[id].sight, CITIES[id].memory]; });
   function cleanList(v) { var list = Array.isArray(v) ? v.map(function (t) { return String(t).trim(); }).filter(Boolean) : []; return list.length ? list : null; }
   function applyOverrides() {
     var o = effective();
     Object.keys(DEFAULT_SCRIPTS).forEach(function (k) { SCRIPTS[k] = typeof o.scripts[k] === "string" && o.scripts[k].trim() ? o.scripts[k].trim() : DEFAULT_SCRIPTS[k]; });
     Object.keys(DEFAULT_POOLS).forEach(function (k) { var dst = poolSource(k), n = k.split(".")[1], list = cleanList(o.pools[k]); dst[n] = list || DEFAULT_POOLS[k].slice(); });
+    applyWords(o);
   }
+  function applyWords(o) { Object.keys(DEFAULT_WORDS).forEach(function (id) { var w = cleanList(o.words[id]); if (!w || w.length !== 3) w = DEFAULT_WORDS[id]; CITIES[id] = { food: w[0], sight: w[1], memory: w[2] }; }); }
   function facts(id) { return cleanList(effective().facts[id]); }
   function saveOverrides(o) { try { global.localStorage.setItem(OVERRIDE_KEY, JSON.stringify(o)); } catch (e) { return false; } applyOverrides(); return true; }
-  function line(key, vars) { return fill(SCRIPTS[key] != null ? SCRIPTS[key] : (DEFAULT_SCRIPTS[key] || ""), vars); }
+  function line(key, vars) {
+    var out = compose(SCRIPTS[key] != null ? SCRIPTS[key] : (DEFAULT_SCRIPTS[key] || ""), vars);
+    return out || compose(DEFAULT_SCRIPTS[key] || "", vars) || "";   // a broken edit never silences her
+  }
+  // one line from a list, skipping those the conditions leave empty
+  function oneOf(list, start, vars) { for (var i = 0; i < list.length; i++) { var out = compose(list[(start + i) % list.length], vars); if (out) return out; } return ""; }
+  function quick(who, kind, seed, vars) { var pool = (who === "chief" ? CHIEF : SOFIA)[kind] || []; return pool.length ? oneOf(pool, hash(seed) % pool.length, vars) || null : null; }
   function hash(s) { var h = 2166136261 >>> 0; s = String(s); for (var i = 0; i < s.length; i += 1) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
   // pick the n-th banter line for a stop. kinds rotate (atmosphere, memory, delicacy, nudge...) so back-to-back stops differ; deterministic per (seed, n)
   var ORDER = ["delicacy", "atmosphere", "memory", "nudge", "delicacy", "memory", "atmosphere", "nudge"];
@@ -187,13 +299,15 @@
   // Wave 38: `visits` = how many times she has been here before (0 = first arrival). First arrivals never "remember" the place; returning ones do. Pure flavour, never a clue.
   var ORDER_FIRST = ["first", "atmosphere", "delicacy", "nudge"], ORDER_AGAIN = ["again", "memory", "delicacy", "again", "atmosphere"], ORDER_AGAIN_GENERIC = ["again", "atmosphere", "again", "nudge"];
   function banter(placeId, cityName, seed, n, visits) {
-    var known = CITIES[placeId], info = known || { food: "", sight: "the glowing skyline", memory: "" }, h = hash(String(seed) + ":" + placeId), order = known ? ORDER : ORDER_GENERIC;
+    var known = CITIES[placeId], h = hash(String(seed) + ":" + placeId), order = known ? ORDER : ORDER_GENERIC;
     if (visits != null) order = visits > 0 ? (known ? ORDER_AGAIN : ORDER_AGAIN_GENERIC) : (known ? ORDER_FIRST : ["first", "atmosphere", "nudge"]);
-    var kind = order[((h % order.length) + (n || 0)) % order.length], pool = GENERIC[kind], t = pool[(h >>> 3) % pool.length];
-    return { kind: kind, text: fill(t, { city: cityName, food: info.food, sight: info.sight, memory: info.memory }) };
+    var kind = order[((h % order.length) + (n || 0)) % order.length], pool = GENERIC[kind];
+    var pl = global.WorldFactbook && global.WorldFactbook.PLACES.filter(function (p) { return p.id === placeId; })[0];
+    var where = { id: placeId, iso2: pl && pl.iso2, city: cityName, visits: visits || 0, isDay: true };
+    return { kind: kind, text: oneOf(pool, (h >>> 3) % pool.length, { city: cityName, place: where }) || cityName + "!" };
   }
   function pick(list, seed) { return list[hash(seed) % list.length]; }
   applyOverrides();
-  global.Dialogue = { GLOSSARY: GLOSSARY, varsFor: varsFor, varsIn: varsIn, fill: fill, facts: facts, readPublished: readPublished, SCRIPTS: SCRIPTS, SCRIPT_LABELS: SCRIPT_LABELS, POOL_LABELS: POOL_LABELS, DEFAULT_SCRIPTS: DEFAULT_SCRIPTS, DEFAULT_POOLS: DEFAULT_POOLS, OVERRIDE_KEY: OVERRIDE_KEY, readOverrides: readOverrides, saveOverrides: saveOverrides, applyOverrides: applyOverrides, line: line, SOFIA: SOFIA, CHIEF: CHIEF, CITIES: CITIES, GENERIC: GENERIC, banter: banter, fill: fill, pick: pick, hash: hash };
+  global.Dialogue = { CONDITIONS: CONDITIONS, conditionsFor: conditionsFor, check: check, quick: quick, setPlaceLookup: setPlaceLookup, DEFAULT_WORDS: DEFAULT_WORDS, GLOSSARY: GLOSSARY, varsFor: varsFor, varsIn: varsIn, fill: fill, facts: facts, readPublished: readPublished, SCRIPTS: SCRIPTS, SCRIPT_LABELS: SCRIPT_LABELS, POOL_LABELS: POOL_LABELS, DEFAULT_SCRIPTS: DEFAULT_SCRIPTS, DEFAULT_POOLS: DEFAULT_POOLS, OVERRIDE_KEY: OVERRIDE_KEY, readOverrides: readOverrides, saveOverrides: saveOverrides, applyOverrides: applyOverrides, line: line, SOFIA: SOFIA, CHIEF: CHIEF, CITIES: CITIES, GENERIC: GENERIC, banter: banter, fill: fill, pick: pick, hash: hash };
   if (typeof module !== "undefined" && module.exports) module.exports = global.Dialogue;
 })(typeof window !== "undefined" ? window : globalThis);

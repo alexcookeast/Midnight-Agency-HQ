@@ -93,14 +93,15 @@
   }
 
   // What Sofia (or whoever the partner is) says. Short, warm, no instructions longer than a sentence.
+  function w(key, fallback) { var D = global.Dialogue; return D ? D.line(key) : fallback; }
   function lines(first, kind) {
     var n = first || "Your partner";
     if (kind === "decoy") return {
-      intro: n + ": Alert! The crew hacked our feed and listed four cities. Which one matches our lead?",
-      win: n + ": That's the one! Their fake alert fooled nobody.", skip: n + ": We keep going!", miss: "Not that one. Check the lead again!" };
+      intro: n + ": " + w("sofiaDecoyIntro", "Alert! The crew hacked our feed and listed four cities. Which one matches our lead?"),
+      win: n + ": " + w("sofiaDecoyWin", "That's the one! Their fake alert fooled nobody."), skip: n + ": We keep going!", miss: w("sofiaDecoyMiss", "Not that one. Check the lead again!") };
     return {
-      intro: n + ": Boss! The suspect scrambled our radio! Turn the dial until a real word shows up.",
-      win: n + ": You cracked it! Nobody beats you at codes.", skip: n + ": No worries, boss. HQ will decode it. We keep going!", miss: "Not a real word yet. Keep turning!" };
+      intro: n + ": " + w("sofiaScrambleIntro", "Boss! The suspect scrambled our radio! Turn the dial until a real word shows up."),
+      win: n + ": " + w("sofiaScrambleWin", "You cracked it! Nobody beats you at codes."), skip: n + ": No worries, boss. HQ will decode it. We keep going!", miss: w("sofiaScrambleMiss", "Not a real word yet. Keep turning!") };
   }
 
   function hint(c) {

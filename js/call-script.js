@@ -34,6 +34,7 @@
 
   // Field check-in: an agent in a city reports and asks which way to look. `facts` come from the current case:
   // { agent:{name,badge}, city, country, trail:[text], rightId, choices:[{id,label,words}] } -> all optional with safe defaults.
+  function w(key, vars, fallback) { var D = global.Dialogue; return D ? D.line(key, vars) : fallback; }
   function checkin(o) {
     o = o || {}; var agent = o.agent || { name: "Agent", badge: "A" }, city = o.city || "the city";
     var choices = (o.choices && o.choices.length ? o.choices : [
@@ -47,10 +48,10 @@
     return {
       id: "checkin", caller: { name: agent.name, badge: agent.badge, portrait: agent.id || agent.name, voice: agent.voice || VOICES.agent }, start: "open",
       nodes: {
-        open: { say: "Hi boss, it's " + agent.name + " in " + city + ". " + (o.trail && o.trail[0] ? o.trail[0] + " " : "Nothing solid yet. ") + "Where should I look first?", listenMs: 9000, replies: replies },
-        good: { say: "Good call. I'm on it. I'll message you the moment I spot something.", replies: [{ id: "tip", label: "Thanks!", words: ["thanks", "thank you"], next: "bye", effects: [{ tip: true }] }] },
-        meh: { say: "Okay, I'll look there, but it might be a quiet corner. I'll keep my eyes open.", replies: [{ id: "ok", label: "Sounds good", words: ["okay", "good"], next: "bye" }] },
-        bye: { say: "Talk soon. Over and out.", end: true, replies: [] }
+        open: { say: w("sofiaCheckin", { agent: agent.name, city: city, clue: o.trail && o.trail[0] ? o.trail[0] : "Nothing solid yet." }, "Hi boss, it's " + agent.name + " in " + city + ". Where should I look first?"), listenMs: 9000, replies: replies },
+        good: { say: w("sofiaCheckinGood", null, "Good call. I'm on it."), replies: [{ id: "tip", label: "Thanks!", words: ["thanks", "thank you"], next: "bye", effects: [{ tip: true }] }] },
+        meh: { say: w("sofiaCheckinMeh", null, "Okay, I'll look there."), replies: [{ id: "ok", label: "Sounds good", words: ["okay", "good"], next: "bye" }] },
+        bye: { say: w("sofiaCheckinBye", null, "Talk soon. Over and out."), end: true, replies: [] }
       }
     };
   }

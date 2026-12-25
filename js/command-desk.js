@@ -1047,8 +1047,7 @@
   function sofiaReasons(c, stage) {
     var id = CE.partnerIds(state)[0], st = c.stops[c.lead], part = st && st.parts && st.parts[0], clue = part && part.text ? part.text.replace(/\.$/, "") : "", names = AP.view(c).map(function (v) { return cityName(v.placeId); });
     var list = names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0] || "";
-    var line = stage === "hold" ? "Let's not rush. I used to cross-reference transit logs like this back at the desk, so give me a second to line up what we know." :
-      (clue ? "Okay, we can figure this out. Someone says the suspect " + clue + ". Which of the leads HQ has flagged so far fits that? " + list + "... I'd check the Factbook." : "HQ has flagged a few leads so far: " + list + ". Which one fits what we know? Let's check the Factbook.");
+    var D = window.Dialogue, line = stage === "hold" ? D.line("sofiaHintHold") : clue ? D.line("sofiaHintClue", { clue: clue, list: list }) : D.line("sofiaHintPlain", { list: list });
     toast(line); if (stage === "hold") speak(id, line); else pinChime(function () { speak(id, line); });
   }
   function syncPins() {
@@ -1234,7 +1233,14 @@
     speak(view.sceneAgent, quick("spotted", c.id)); render();
   }
   // one of Sofia's quick lines, as worded in the Script Editor
-  function quick(kind, seed, vars) { var D = window.Dialogue; return D.fill(D.pick(D.SOFIA[kind], String(seed) + kind), vars); }
+  function quick(kind, seed, vars) { return window.Dialogue.quick("sofia", kind, String(seed) + kind, vars); }
+  // so a line can know things about the city it names: first visit, famous sight, daytime
+  function placeInfo(name) {
+    var WF = window.WorldFactbook, pl = WF && WF.PLACES.filter(function (p) { return p.city === name || p.city.replace(/\.$/, "") === name; })[0]; if (!pl || !state) return null;
+    var a = state.agents[CE.partnerIds(state)[0]], here = a && a.status !== "traveling" && a.stationPlaceId === pl.id;
+    return { id: pl.id, iso2: pl.iso2, city: pl.city, visits: Math.max(0, CE.visitCount(state, pl.id) - (here ? 1 : 0)), isDay: IC.localTime(pl.tz).isDay };
+  }
+  if (window.Dialogue) window.Dialogue.setPlaceLookup(placeInfo);
   // Caught: a short stamp beat (sting + voice) before the star summary.
   function captureBeat(c, agentId) {
     var s = c.summary, d = AR.byId(agentId); if (!s) return;
@@ -2161,7 +2167,7 @@
   // Wave 17: the Chief's short theatrical beats (case opening, warrant, bust). One toast-sized line, never a popup, so the map and clocks stay clear.
   function chiefBeat(kind, seed) {
     var D = window.Dialogue; if (!D) return null;
-    var line = D.pick(D.CHIEF[kind] || [], String(seed) + kind); if (!line) return null;
+    var line = D.quick("chief", kind, String(seed) + kind); if (!line) return null;
     view.chiefLine = { kind: kind, text: line, at: Date.now() }; chiefSpeak(line); toast("The Chief: " + line); return line;
   }
   function briefFor(c) {

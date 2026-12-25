@@ -72,6 +72,15 @@
     return m.hello;
   }
 
+  // what a witness said, in the Script Editor's wording
+  function report(c, s, e, pl) {
+    var say = e.say || {};
+    if (e.type === "trail" && c.stops[e.stopIdx]) return wording("sofiaReportTrail", { clue: c.stops[e.stopIdx].parts.map(function (p) { return p.text; }).join(" and ") });
+    if (e.type === "suspect" && say.detail) return wording("sofiaReportSuspect", { detail: say.detail, source: say.prov ? "(" + say.prov.replace(/^That is /, "") + ")" : "" });
+    if (e.type === "located") return wording("sofiaReportLocated", { city: pl.city });
+    return api.firstPerson(e.text, s.id);
+  }
+
   function ask(q) {
     var s = sofia(); if (!s || !canAsk(s.c, s.a)) return;
     var c = s.c, pl = api.place(s.a.stationPlaceId), m = memo(c, pl.id), line = m.asked[q.focus];
@@ -84,7 +93,7 @@
         var r = api.giveOrders(c.id, s.id, q.focus, q.only); if (!r.ok) { api.toast("Sofia cannot ask that right now."); return; }
         var want = q.only === "trail" ? /^(trail|located)$/ : /^(suspect|located)$/;
         var hit = r.entries.filter(function (e) { return want.test(e.type); })[0];
-        line = hit ? api.firstPerson(hit.text, s.id).replace(/^I (report|reports) from [^:]+: /, "").replace(/^I asked around in [^:]+: /, "I asked around: ") : q.only === "trail" ? (c.route.indexOf(pl.id) === api.CE.finalIdx(c) ? wording("sofiaStillHere", { city: pl.city }) : wording("sofiaAlreadyToldTrail")) : wording("sofiaAlreadyTold");
+        line = hit ? report(c, s, hit, pl) : q.only === "trail" ? (c.route.indexOf(pl.id) === api.CE.finalIdx(c) ? wording("sofiaStillHere", { city: pl.city }) : wording("sofiaAlreadyToldTrail")) : wording("sofiaAlreadyTold");
       }
       m.asked[q.focus] = line;
     }

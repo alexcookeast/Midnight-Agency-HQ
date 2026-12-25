@@ -25,6 +25,19 @@ Pull before committing: publishing adds commits to `main`.
 
 `{partner}` and `{recruit}` work in every line. Other variables work only where the editor offers them.
 
-## Not editable yet
+## Saying different things (conditions)
 
-Witness clues, the mission briefing, the Case File and notices are still written by the code.
+    [if firstVisit] Wow! {city}! I've never been here before! [else] Back in {city}! [end]
+    [if hasLandmark] {City}! I've always wanted to see {landmark}. [end]
+    Hello, {city}! [or] Here we are in {city}!
+
+* Conditions: `firstVisit`, `returnVisit`, `hasLandmark`, `hasFood`, `daytime`. They work on lines about a city.
+* Also `[if not x]`, `[if x = no]`, `[else if x]`. Every `[if]` needs an `[end]`. `[or]` means "pick one".
+* `{City}` capitalises the first letter. `{landmark}` must sit inside `[if hasLandmark]`; most cities have none.
+* The parser is `js/dialogue-template.js`; `Dialogue.check()` decides what can be published.
+* Witness clue wording applies to cases started after the change.
+
+## Still not editable
+
+Sights in the game's landmark list, the mission briefing, Case File labels, reply buttons on phone calls,
+pop-up notices, and story-update messages (those come from the story files).

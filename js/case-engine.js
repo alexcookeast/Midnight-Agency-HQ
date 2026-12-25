@@ -155,47 +155,47 @@
     if (MONEY_SAME.test(last)) return n;
     return head + (MONEY_ODD[last.toLowerCase()] || last + "s");
   }
+  // the wording of a clue comes from the Script Editor when it is loaded
+  function say(key, vars, fallback) { var D = global.Dialogue; return D && D.DEFAULT_SCRIPTS[key] ? D.line(key, vars) : fallback; }
   var CLUE_KINDS = {
     currency: {
       value: function (f) { return f.currencyCode; },
-      text: function (f, rng) { return rng && rng() < 0.5 ? "exchanged cash for " + moneyPlural(f.currency) : "paid for a snack with " + moneyPlural(f.currency); }
+      text: function (f, rng) { var m = moneyPlural(f.currency); return rng && rng() < 0.5 ? say("clueMoneyA", { money: m }, "exchanged cash for " + m) : say("clueMoneyB", { money: m }, "paid for a snack with " + m); }
     },
     // Wave 14 layered clues: what a traveller would pack or ask about. Each is a coarse bucket from the country facts, so two clues together narrow the list.
     climate: {
       value: function (f) { return climateBucket(f.climate); },
-      text: function (f) { return CLIMATE_TEXT[climateBucket(f.climate)]; }
+      text: function (f) { var k = climateBucket(f.climate); return say("clue" + k.charAt(0).toUpperCase() + k.slice(1), null, CLIMATE_TEXT[k]); }
     },
     terrain: {
       value: function (f) { return terrainBucket(f.terrain); },
-      text: function (f) { return TERRAIN_TEXT[terrainBucket(f.terrain)]; }
+      text: function (f) { var k = terrainBucket(f.terrain); return say("clue" + k.charAt(0).toUpperCase() + k.slice(1), null, TERRAIN_TEXT[k]); }
     },
     language: {
       value: function (f) { return f.language; },
-      text: function (f) { return "chatted with the ticket clerk in " + f.language; }
+      text: function (f) { return say("clueLanguage", { language: f.language }, "chatted with the ticket clerk in " + f.language); }
     },
     geography: {
       value: function (f) { return f.geography; },
       text: function (f, rng, place) {
         var inland = place && global.LocalGeo && global.LocalGeo.of(place).coast === "inland";       // Wave 18: never hint at the sea for a city that is nowhere near it
-        return f.geography === "island" ? "booked a ferry pass for hopping between islands"
-          : f.geography === "landlocked" ? "packed no beach gear, since the country ahead has no sea coast at all"
-          : inland ? "heard the country ahead has ocean coasts, but the next stop is far from any sea"
-          : "packed a coastal ferry pass, since the country ahead has a long ocean coastline";
+        var k = f.geography === "island" ? "clueIsland" : f.geography === "landlocked" ? "clueLandlocked" : inland ? "clueInland" : "clueCoast";
+        return say(k, null, { clueIsland: "booked a ferry pass for hopping between islands", clueLandlocked: "packed no beach gear, since the country ahead has no sea coast at all", clueInland: "heard the country ahead has ocean coasts, but the next stop is far from any sea", clueCoast: "packed a coastal ferry pass, since the country ahead has a long ocean coastline" }[k]);
       }
     },
     region: {
       value: function (f) { return f.region; },
-      text: function (f) { return "were overheard saying the next stop is somewhere in " + regionName(f.region); }
+      text: function (f) { return say("clueRegion", { region: regionName(f.region) }, "were overheard saying the next stop is somewhere in " + regionName(f.region)); }
     },
     // Carmen-style clue: a sight, food, animal or tradition. The value is the country (so Fact -> "Famous for" lets you check it); the words come from the picked entry.
     landmark: {
       value: function (f) { return f.landmarks && f.landmarks.length ? f.iso2 : null; },
-      text: function (f) { var l = global.Landmarks ? global.Landmarks.forCountry(f.iso2) : []; return l.length ? "were overheard saying they " + l[0].pred : "were looking for a famous sight"; },
+      text: function (f) { var l = global.Landmarks ? global.Landmarks.forCountry(f.iso2) : []; return l.length ? say("clueDeed", { deed: l[0].pred }, "were overheard saying they " + l[0].pred) : "were looking for a famous sight"; },
       entry: function (f, rng, place) { return global.Landmarks ? global.Landmarks.pick(f.iso2, rng, place && place.city) : null; }
     },
     flag: {
       value: function (f) { return f.flag; },
-      text: function () { return "dropped a ticket stub showing the flag in the picture"; }
+      text: function () { return say("clueFlag", null, "dropped a ticket stub showing the flag in the picture"); }
     }
   };
 
@@ -243,7 +243,7 @@
 
     var parts = chosenKeys.map(function (k) {
       var part = { key: k, value: clueValue(k, truthFacts), text: CLUE_KINDS[k].text(truthFacts, rng, truth) };
-      if (k === "landmark") { var ent = CLUE_KINDS.landmark.entry(truthFacts, rng, truth); if (ent) { part.text = (ctx.phrasebook ? "" : "were overheard saying they ") + ent.pred; part.say = ent.name; part.ask = ent.ask; } }
+      if (k === "landmark") { var ent = CLUE_KINDS.landmark.entry(truthFacts, rng, truth); if (ent) { part.text = ctx.phrasebook ? ent.pred : say("clueDeed", { deed: ent.pred }, "were overheard saying they " + ent.pred); part.say = ent.name; part.ask = ent.ask; } }
       if (k === "flag") part.flagSrc = truthFacts.flagSrc;
       if (ctx.phrasebook && k === "language") part.text = "left behind a phrasebook for learning " + truthFacts.language;
       if (ctx.phrasebook && k === "currency") part.text = "swapped their cash for " + moneyPlural(truthFacts.currency);
@@ -1181,7 +1181,7 @@
       if (key) {
         {
           var rep = makeReport(c, ctx, key, coldVague ? { focus: focus.id, tag: "rumour" } : { focus: focus.id });
-          entries.push(addBoard(c, ctx, { type: "suspect", agentId: a.id, traitKey: key, reportId: rep.id, focus: focus.id, long: longTrip, say: { city: place.city, clue: rep.clueText, key: key, prov: rep.how ? "That is " + rep.how + ". " + rep.trust : "" }, text: def.name + " asked around in " + place.city + ": the suspect " + traitSay(key, rep.clueText) + "." + provLine(rep) }));
+          entries.push(addBoard(c, ctx, { type: "suspect", agentId: a.id, traitKey: key, reportId: rep.id, focus: focus.id, long: longTrip, say: { city: place.city, clue: rep.clueText, detail: traitSay(key, rep.clueText), key: key, prov: rep.how ? "That is " + rep.how + ". " + rep.trust : "" }, text: def.name + " asked around in " + place.city + ": the suspect " + traitSay(key, rep.clueText) + "." + provLine(rep) }));
         }
       }
     }
