@@ -86,7 +86,7 @@ const U = "http://localhost:8135/", KEY = "midnight_agency_config_v1", CK = "mid
   ok(/Director Vale here\. Ready, Maya\?/.test(await page.locator("#callCap").innerText()) && /Director Vale/.test(await page.locator("#callVeil").innerText()), "welcome call uses the GM's Chief: name, line, {name} filled");
   ok(await page.locator("#obWelcome .sk svg").count() >= 1, "Chief portrait drawn from the record");
   await page.locator("#obWelcome .callreply").first().tap(); await page.waitForFunction(() => /Splendid/.test(document.querySelector("#callCap").textContent), null, { timeout: 20000 }); ok(true, "branch to the next line");
-  await page.waitForSelector("#obTutorial", { timeout: 30000 }); ok(true, "call ends into the tutorial");
+  await page.waitForSelector("#sofiaCoach", { timeout: 30000 }); ok(true, "call ends into the tutorial");
   ok((await page.evaluate(k => JSON.parse(localStorage.getItem(k)), FK))["vale-met"] === true, "dialogue flag stored for later use");
   ok(errs.length === 0, "no errors: " + errs.join("|")); await ctx.close();
   // chief switched off -> built-in call

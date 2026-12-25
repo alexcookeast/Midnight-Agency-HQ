@@ -30,7 +30,7 @@ const PIC = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpA
     // baking in local mode explains itself
     await page.locator("#castMount summary", { hasText: "Recorded voice" }).click(); await page.click("#csBakeNew"); ok(/node scripts\/generate-voice-clips\.mjs --only chief/.test(await page.locator("#csBakeLog").innerText()), tag + "no server: shows the command and says the device voice covers it");
     // agent tab picks up field agents; Sofia has lines, triggers
-    await page.click('[data-cast=sofia]'); ok(await page.locator('#castMount [data-row=sofiaHandoff] textarea').count() === 1 && await page.locator("#csTriggers").count() === 1, tag + "Sofia tab has her lines and trigger list");
+    await page.click('[data-cast=sofia]'); ok(await page.locator('#castMount [data-row=sofiaTutorial1] textarea').count() === 1 && await page.locator("#csTriggers").count() === 1, tag + "Sofia tab has her lines and trigger list");
     // a plot spoken by the chief appears under his triggers
     await page.evaluate(() => { const s = PlotEngine.load(); s.plots.push(Object.assign(PlotEngine.blank(), { id: "chief-call", title: "Chief calls", when: { event: "caseStart" }, payload: { speaker: "chief", text: "Big case today." } })); PlotEngine.save(s); });
     await page.click('[data-cast=chief]'); await page.locator("#castMount summary", { hasText: "Triggers" }).click(); ok(await page.locator('#csTriggers [data-plot=chief-call]').count() === 1, tag + "plots spoken by the Chief are listed");

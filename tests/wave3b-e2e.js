@@ -30,7 +30,7 @@ const FAKE = `window.SpeechRecognition = function () { var me = this; this.start
   ok(!(await page.locator("#callMic").isDisabled()), "mic button enabled when SpeechRecognition exists");
   ok(await page.locator("#obWelcome .staff-face svg").count() >= 1, "caller has the video-offline silhouette");
   await page.evaluate(() => { window.__says = "yeah okay"; }); await page.locator("#callMic").tap();
-  await page.waitForSelector("#obTutorial", { timeout: 30000 }); ok((await page.evaluate(() => window.__listens)) === 1, "voice 'yeah okay' accepted the call and opened the tutorial");
+  await page.waitForSelector("#sofiaCoach", { timeout: 30000 }); ok((await page.evaluate(() => window.__listens)) === 1, "voice 'yeah okay' accepted the call and opened the tutorial");
   await ctx.close();
 
   // ---------- B. every voice failure leaves the buttons working
@@ -43,7 +43,7 @@ const FAKE = `window.SpeechRecognition = function () { var me = this; this.start
     await page.evaluate(() => { window.__err = null; window.__says = "purple"; }); await page.locator("#callMic").tap();
     await page.waitForFunction(() => /catch that/i.test(document.querySelector("#callVoiceMsg").textContent)); ok(true, "gibberish gets a friendly retry");
     await page.locator("#obWelcome [data-reply=what]").tap(); await page.waitForFunction(() => /command desk/i.test(document.querySelector("#callCap").textContent)); ok(true, "tapping a reply branches to the 'what would I do' line");
-    await page.locator("#obWelcome [data-reply=yes]").tap(); await page.waitForSelector("#obTutorial", { timeout: 30000 }); ok(true, "branch -> accept -> tutorial by tapping only");
+    await page.locator("#obWelcome [data-reply=yes]").tap(); await page.waitForSelector("#sofiaCoach", { timeout: 30000 }); ok(true, "branch -> accept -> tutorial by tapping only");
     ok(errs.length === 0, "no errors: " + errs.join("|")); await ctx.close();
   }
 
@@ -53,7 +53,7 @@ const FAKE = `window.SpeechRecognition = function () { var me = this; this.start
   ok(await page.locator("#callMic").isDisabled(), "mic disabled without SpeechRecognition");
   ok(/Tap an answer/.test(await page.locator("#callVoiceMsg").innerText()) && !/speak/i.test(await page.locator("#callVoiceMsg").innerText()), "message just says tap an answer");
   await page.locator("#obWelcome [data-reply=later]").tap(); await page.waitForFunction(() => !document.querySelector("#callVeil"), null, { timeout: 30000 });
-  ok(await page.locator("#obTutorial").count() === 0, "'Not yet' ends the call, no tutorial");
+  ok(await page.locator("#sofiaCoach").count() === 0, "'Not yet' ends the call, no tutorial");
   let cfg = await page.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY); ok(!cfg.player.onboarded, "not marked onboarded after 'Not yet'");
   await ctx.close();
 

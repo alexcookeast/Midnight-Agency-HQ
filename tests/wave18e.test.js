@@ -49,7 +49,7 @@ const idx = (txt, re) => txt.search(re);
   keys.forEach(k => { ok(D.SCRIPT_LABELS[k] && D.SCRIPT_LABELS[k][0], "label for " + k); ok(D.SCRIPTS[k] === D.DEFAULT_SCRIPTS[k], "defaults are loaded: " + k); ok(!/\{\s|\{\}/.test(D.SCRIPTS[k]), "placeholders well formed: " + k); ok(!/promot/i.test(D.SCRIPTS[k]) || /^chief(Promotion)$/.test(k), "only the promotion line talks about promotion: " + k); });
   ok(Object.keys(D.SCRIPT_LABELS).every(k => k in D.SCRIPTS), "no label without a script");
   // the training teaches warrant THEN arrest
-  const t7 = D.SCRIPTS.sofiaTutorial7, t8 = D.SCRIPTS.sofiaTutorial8; ok(/warrant first, then the arrest/i.test(t7) && /arrest/.test(t8), "Sofia teaches warrant before arrest");
+  const t3 = D.SCRIPTS.sofiaTutorial3, t4 = D.SCRIPTS.sofiaTutorial4; ok(/warrant first, then the arrest/i.test(t3) && /catch/.test(t4), "Sofia teaches warrant before arrest");
 }
 // ---- 5. overrides: edited lines win, blank restores, pools can be edited, bad data is ignored
 {
@@ -63,24 +63,19 @@ const idx = (txt, re) => txt.search(re);
 }
 // ---- 6. Sofia's coach: steps advance on real actions, never backwards, never skip the last
 {
-  const SC = SofiaCoach, base = { briefSeen: false, briefOpen: true, cityTapped: false, status: "idle", sceneSeen: false, traits: 0, warrant: false, busy: false, elapsed: 0 };
-  ok(SC.advance(0, base) === 0, "waits on the briefing");
-  const s1 = Object.assign({}, base, { briefSeen: true, briefOpen: false }); ok(SC.advance(0, s1) === 1, "briefing read -> tap a city");
-  const s2 = Object.assign({}, s1, { cityTapped: true }); ok(SC.advance(0, s2) === 2, "city tapped -> send Sofia");
-  const s3 = Object.assign({}, s2, { status: "traveling" }); ok(SC.advance(0, s3) === 3, "travelling -> wait");
-  const s4 = Object.assign({}, s2, { status: "onScene", busy: true, sceneSeen: true }); ok(SC.advance(0, s4) === 4, "arrived, scene still open -> read the clue");
-  const s5 = Object.assign({}, s4, { busy: false }); ok(SC.advance(0, s5) === 5, "scene closed -> note a trait");
-  const s6 = Object.assign({}, s5, { traits: 1 }); ok(SC.advance(0, s6) === 6, "trait noted -> warrant");
-  const s7 = Object.assign({}, s6, { warrant: true }); ok(SC.advance(0, s7) === 7 && SC.advance(7, base) === 7, "warrant printed -> send-off, and it never goes back");
-  ok(SC.advance(3, s3) === 3 && SC.advance(4, s3) >= 4, "never earlier than the current step");
-  ok(SC.advance(0, { briefSeen: false, briefOpen: true, elapsed: 30000 }) === 1, "a briefing that never shows does not trap the recruit");
-  ok(SC.count() === 7 && SC.text(0) === D.SCRIPTS.sofiaTutorial1 && SC.STEPS.every(s => D.SCRIPTS[s.key]), "all steps read from the editable catalog");
+  const SC = SofiaCoach, base = { status: "idle", sceneSeen: false, warrant: false, busy: false };
+  ok(SC.advance(0, base) === 0, "waits for her to set off");
+  const s1 = Object.assign({}, base, { status: "traveling" }); ok(SC.advance(0, s1) === 1, "travelling -> look around");
+  const s2 = Object.assign({}, base, { status: "onScene", busy: true, sceneSeen: true }); ok(SC.advance(1, s2) === 1, "stays while the location is open");
+  const s3 = Object.assign({}, s2, { busy: false }); ok(SC.advance(1, s3) === 2, "location closed -> warrant");
+  const s4 = Object.assign({}, s3, { warrant: true }); ok(SC.advance(2, s4) === 3 && SC.advance(3, base) === 3, "warrant printed -> send-off, and it never goes back");
+  ok(SC.count() === 3 && SC.text(0, { city: "Oslo" }).includes("Oslo") && SC.STEPS.every(s => D.SCRIPTS[s.key]), "all steps read from the editable catalog");
 }
 // ---- 7. wiring: the editor, the desk and the generator use the catalog
 {
   const gm = fs.readFileSync("gm-suite/midnight-agency-backend.html", "utf8"), gen = fs.readFileSync("scripts/generate-voice-clips.mjs", "utf8"), deskSrc = fs.readFileSync("js/command-desk.js", "utf8"), html = fs.readFileSync("player-dashboard.html", "utf8");
   ok(/script-editor\.js/.test(gm) && /dialogue-data\.js/.test(gm) && /id="scriptEditMount"/.test(gm), "the GM Suite loads the Script Editor");
   ok(/Dialogue\.SCRIPTS/.test(gen), "the clip generator bakes the scripts too");
-  ok(/sofia-coach\.js/.test(html) && /startCoach\(c\)/.test(deskSrc) && !/tutorialSlide\(0\)/.test(deskSrc), "the desk starts Sofia's coach instead of the slides");
+  ok(/sofia-coach\.js/.test(html) && /startCoach\(c\)/.test(deskSrc) && !/tutorialSlide/.test(deskSrc), "the desk starts Sofia's coach straight after the call");
 }
 console.log("wave18e.test.js: " + n + " checks passed");

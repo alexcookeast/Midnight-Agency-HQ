@@ -2,7 +2,7 @@
  * Replaces blunt continent giveaways: a clue says "looking forward to seeing the Golden Gate Bridge" and the player uses the World Factbook
  * "Famous for" line plus "Need a Hint?" to work out the country.
  * Entry: [iso2, kind, name, predicate?]   kind "L" = landmark/sight ("were looking forward to seeing <name>"), "F" = famous-for (explicit predicate).
- * Landmarks.forCountry(iso2) -> [{ iso2, kind, name, say, ask }];  Landmarks.pick(iso2, rng, city) -> one entry (prefers the clue city). */
+ * Landmarks.forCountry(iso2) -> [{ iso2, kind, name, say, ask }];  Landmarks.pick(iso2, rng, city) -> one entry (only entries true of the clue city). */
 (function (global) {
   "use strict";
   var DATA = [
@@ -45,22 +45,41 @@
     ["JM", "F", "reggae music", "were humming a reggae tune"], ["CR", "F", "sloths in the rainforest", "hoped to spot a sleepy sloth"], ["EC", "F", "giant tortoises on the Galapagos Islands", "wanted to see giant tortoises"],
     ["HR", "F", "walled seaside towns on the Adriatic", "wanted to walk along old city walls by the sea"], ["MG", "F", "lemurs", "hoped to see a ring-tailed lemur"], ["MN", "F", "nomads who live in round felt tents", "were curious about living in a round felt tent"]
   ];
+  // A sight is only a fair clue when the destination is that city, or the usual starting point for it. Foods, animals and
+  // customs are country-wide. A sight with no city in this table is never given as a clue (the Factbook still lists it).
+  var NEAR = {
+    "the Golden Gate Bridge": ["San Francisco"], "the Statue of Liberty": ["New York"], "the Grand Canyon": ["Flagstaff", "Phoenix", "Las Vegas"],
+    "the CN Tower": ["Toronto"], "Niagara Falls": ["Toronto", "Niagara Falls"], "the pyramid of Chichen Itza": ["Merida", "Cancun"],
+    "the Christ the Redeemer statue": ["Rio de Janeiro"], "Iguazu Falls": ["Puerto Iguazu"], "Machu Picchu": ["Cusco"],
+    "the giant stone moai statues of Easter Island": ["Hanga Roa"], "the Eiffel Tower": ["Paris"], "Big Ben": ["London"], "the Cliffs of Moher": ["Galway"],
+    "the Sagrada Familia church": ["Barcelona"], "yellow trams": ["Lisbon"], "the Colosseum": ["Rome"], "the Leaning Tower of Pisa": ["Pisa"],
+    "the Brandenburg Gate": ["Berlin"], "the Matterhorn mountain": ["Zermatt"], "the Parthenon": ["Athens"], "the Hagia Sophia": ["Istanbul"],
+    "hot air balloons over Cappadocia": ["Goreme"], "the Pyramids of Giza": ["Cairo", "Giza"], "the snowy peak of Mount Kilimanjaro": ["Arusha", "Moshi"],
+    "Table Mountain": ["Cape Town"], "the Taj Mahal": ["Agra"], "the Great Wall": ["Beijing"], "Mount Fuji": ["Tokyo"], "Ha Long Bay's rocky islands": ["Hanoi"],
+    "the Chocolate Hills": ["Tagbilaran"], "the Petronas Twin Towers": ["Kuala Lumpur"], "the Merlion statue": ["Singapore"], "the Sydney Opera House": ["Sydney"],
+    "the colourful domes of Saint Basil's Cathedral": ["Moscow"], "Prague Castle": ["Prague"], "the rose-red rock city of Petra": ["Wadi Musa", "Petra"],
+    "the Burj Khalifa tower": ["Dubai"], "floating in the Dead Sea": ["Jerusalem", "Amman"], "Mount Everest, the tallest mountain on Earth": ["Kathmandu"],
+    "the ancient ruins of Persepolis": ["Shiraz"], "giant tortoises on the Galapagos Islands": ["Puerto Ayora"], "walled seaside towns on the Adriatic": ["Dubrovnik", "Split"]
+  };
   var ENTRIES = DATA.map(function (d, i) {
     var kind = d[1], name = d[2];
-    return { id: "lm" + i, iso2: d[0], kind: kind, name: name, city: d[4] || null,
+    var near = NEAR[name] || (kind === "L" ? [] : null);   // null = fits any city in the country
+    return { id: "lm" + i, iso2: d[0], kind: kind, name: name, city: near && near[0] || null, near: near,
       say: d[3] || ("looking forward to seeing " + name),
       pred: kind === "L" ? "were looking forward to seeing " + name : d[3],
       ask: kind === "L" ? "Which country is home to " + name + "?" : "Which country is famous for " + name + "?" };
   });
   var BY = {}; ENTRIES.forEach(function (e) { (BY[e.iso2] = BY[e.iso2] || []).push(e); });
   function forCountry(iso2) { return BY[String(iso2 || "").toUpperCase()] || []; }
+  // the entries that are true of this destination city
+  function forPlace(iso2, city) { return forCountry(iso2).filter(function (e) { return !e.near || e.near.indexOf(city) !== -1; }); }
   function pick(iso2, rng, city) {
-    var list = forCountry(iso2); if (!list.length) return null;
-    var here = city ? list.filter(function (e) { return e.city === city; }) : [];
-    var pool = here.length ? here : list;
+    var list = city ? forPlace(iso2, city) : forCountry(iso2); if (!list.length) return null;
+    var here = city ? list.filter(function (e) { return e.near; }) : [];   // prefer the city's own sight
+    var pool = here.length && (rng ? rng() : Math.random()) < 0.6 ? here : list;
     return pool[Math.floor((rng ? rng() : Math.random()) * pool.length) % pool.length];
   }
   // "Famous for" line on the Fact card: short names only, never a full clue sentence.
   function summary(iso2) { var l = forCountry(iso2); return l.length ? l.map(function (e) { return e.name; }).join("; ") : ""; }
-  global.Landmarks = { ENTRIES: ENTRIES, forCountry: forCountry, pick: pick, summary: summary, countries: function () { return Object.keys(BY); } };
+  global.Landmarks = { ENTRIES: ENTRIES, forCountry: forCountry, forPlace: forPlace, pick: pick, summary: summary, countries: function () { return Object.keys(BY); } };
 })(typeof window !== "undefined" ? window : globalThis);

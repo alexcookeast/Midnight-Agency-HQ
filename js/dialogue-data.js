@@ -44,15 +44,10 @@
     chiefPromotion: "Promotion approved. You are now {rank}.",
     chiefJoined: "{first} is joining your crew. Show them the ropes.",
     chiefLeveled: "{first} stepped up a level. Your orders did that.",
-    sofiaHandoff: "Hi! I'm Sofia Reyes, your partner. The Chief asked me to train you on a real case. I'll guide you step by step, and nothing you try can go wrong. Ready?",
-    sofiaTutorial1: "Let's do this together. First, read your mission briefing. Tap Next until it is done.",
-    sofiaTutorial2: "Nice. Now tap any city on the map to see what is there.",
-    sofiaTutorial3: "Good! Now tap the crime scene button beside my picture, and press Send.",
-    sofiaTutorial4: "I'm on my way! Trips take time, so watch the clock on my card. I'll tell you when I arrive.",
-    sofiaTutorial5: "I'm here! Tell me what to find out, then close the picture when you're done.",
-    sofiaTutorial6: "Open the Case file, the star button at the top. Tap Suspect, then tap what we heard about them.",
-    sofiaTutorial7: "When the list is short, pick a suspect and print the warrant first. Warrant first, then the arrest.",
-    sofiaTutorial8: "Warrant printed! Now tap Let's travel and work out where they went, so we can make the arrest. You've got this, partner.",
+    sofiaTutorial1: "Hi, I'm Sofia, your partner! There's been a crime in {city}. Tap Go to the crime scene, then press Send.",
+    sofiaTutorial2: "When we get there, tell me what to find out. Close the picture when you're done.",
+    sofiaTutorial3: "Now open the Case file, the star at the top. Tap Suspect, then tap what we heard. Print the warrant when one is left. Warrant first, then the arrest!",
+    sofiaTutorial4: "Warrant printed! Tap Let's travel and follow the clues to catch them. You've got this, partner.",
     sofiaTutorialSkip: "No problem. I'll be right here whenever you want a refresher."
   };
   var SCRIPT_LABELS = {
@@ -65,9 +60,7 @@
     chiefClosedClean: ["Wrap-up: result (clean)", "Opens the debrief"], chiefClosedMessy: ["Wrap-up: result (wrong turns)", "Opens the debrief"],
     chiefMilestone1: ["Wrap-up: 1 case solved", ""], chiefMilestone3: ["Wrap-up: 3 cases solved", ""], chiefMilestone5: ["Wrap-up: 5 cases solved", ""], chiefMilestone10: ["Wrap-up: 10 cases solved", ""], chiefMilestone15: ["Wrap-up: 15 cases solved", ""],
     chiefRingExposed: ["Wrap-up: ring leader exposed", ""], chiefRingCaught: ["Wrap-up: ring leader caught", ""], chiefPromotion: ["Wrap-up: promotion", "Read after the milestone. {rank}"], chiefJoined: ["Wrap-up: new agent", "{first}"], chiefLeveled: ["Wrap-up: agent levelled up", "{first}"],
-    sofiaHandoff: ["Sofia: hand-over", "Shown after the Chief's call, before training starts"], sofiaTutorial1: ["Sofia tutorial 1: briefing", "Done when the briefing closes"], sofiaTutorial2: ["Sofia tutorial 2: tap a city", "Done when a map city is tapped"], sofiaTutorial3: ["Sofia tutorial 3: send Sofia", "Done when she sets off"],
-    sofiaTutorial4: ["Sofia tutorial 4: travelling", "Done when she arrives"], sofiaTutorial5: ["Sofia tutorial 5: read the clue", "Done when the clue is on the board"], sofiaTutorial6: ["Sofia tutorial 6: Dossier notebook", "Done when one trait is noted"],
-    sofiaTutorial7: ["Sofia tutorial 7: warrant", "Done when a warrant is printed"], sofiaTutorial8: ["Sofia tutorial 8: finish", "Last line"], sofiaTutorialSkip: ["Sofia tutorial: skipped", "When the recruit skips training"]
+    sofiaTutorial1: ["Sofia tutorial 1: go", "Says hello; done when she sets off. {city} is the crime city"], sofiaTutorial2: ["Sofia tutorial 2: look around", "Done when the location is closed"], sofiaTutorial3: ["Sofia tutorial 3: warrant", "Done when a warrant is printed"], sofiaTutorial4: ["Sofia tutorial 4: finish", "Last line"], sofiaTutorialSkip: ["Sofia tutorial: skipped", "When the recruit skips training"]
   };
   // editable pools (one line per variant) shown beside the scripts in the Script Editor
   var POOL_LABELS = { "CHIEF.caseOpen": "Chief: case opens", "CHIEF.warrant": "Chief: warrant printed (toast)", "CHIEF.bust": "Chief: bust", "CHIEF.caught": "Chief: caught", "SOFIA.spotted": "Sofia: suspect spotted", "SOFIA.caught": "Sofia: caught ({name})", "SOFIA.arrived": "Sofia: arrived ({city})" };
