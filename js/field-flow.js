@@ -74,7 +74,10 @@
   function ask(q) {
     var s = sofia(); if (!s || !canAsk(s.c, s.a)) return;
     var c = s.c, pl = api.place(s.a.stationPlaceId), m = memo(c, pl.id), line = m.asked[q.focus];
-    if (!line) {
+    var facts = !q.only && global.CityTrivia ? global.CityTrivia.get(pl.id) : [];
+    if (facts.length) {   // trivia moves on to the next fact each time; what witnesses said stays the same
+      line = facts[(m.fact || 0) % facts.length]; m.fact = (m.fact || 0) + 1; m.asked[q.focus] = line;
+    } else if (!line) {
       if (!q.only) line = factLine(pl);
       else {
         var r = api.giveOrders(c.id, s.id, q.focus, q.only); if (!r.ok) { api.toast("Sofia cannot ask that right now."); return; }
@@ -111,7 +114,7 @@
     sc.appendChild(el("div", { class: "sofia-fly", id: "sceneActions" }, [
       spotted ? api.spottedCard(c, a, first()) : null,
       el("div", { class: "sf-menu" }, ok ? ASK.map(function (q) {
-        return choice(null, q.icon, q.label, function () { ask(q); }, { cls: " sc-act" + (m.asked[q.focus] ? " asked" : ""), focus: q.focus });
+        return choice(null, q.icon, !q.only && m.asked[q.focus] ? "Tell me something else" : q.label, function () { ask(q); }, { cls: " sc-act" + (m.asked[q.focus] ? " asked" : ""), focus: q.focus });
       }) : [choice("scenePlot", "train", trav ? "On the way\u2026" : "Let's travel somewhere new", function () { choose(); }, { off: !!trav })])
     ]));
     sc.querySelector("#sceneActions").appendChild(el("div", { id: "sceneDialog" }, subtitle("sofiaSaid", said)));
