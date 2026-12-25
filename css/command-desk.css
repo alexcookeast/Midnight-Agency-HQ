@@ -496,7 +496,6 @@ svg.cm-z3 .cm-rg.cm-rk3 { opacity:.45; } svg.cm-z4 .cm-rg.cm-rk4 { opacity:.4; }
 .travel-dock .btn { border:2px solid #1C2434; background:#fff7e0; color:#1C2434; }
 .travel-dock .btn.pink { background:var(--pink); color:#0B1220; font-size:18px; min-height:56px; padding:0 22px; }
 .travel-dock .btn[disabled] { opacity:.45; }
-.cmap.cm-travel { outline:2px dashed var(--gold); outline-offset:-2px; }
 @media (max-width:900px) { .area-map { height:auto; } .area-map > .mapwrap { height:60vh; flex:none; } }
 
 /* intercept + capture */
