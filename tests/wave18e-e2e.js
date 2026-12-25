@@ -63,7 +63,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     await page.evaluate(() => { document.querySelectorAll("#scriptEditMount details").forEach(d => d.open = true); document.getElementById("scriptPanel").classList.remove("gm-secret"); });
     await page.fill("#scriptEditMount [data-key=chiefSendoffGeneral]", "Welcome aboard, recruit. Go well, and have a wonderful career.");
     await page.fill("#scriptEditMount [data-key=chiefPromotion]", "Promoted to {rank}!");
-    ok(/Saved/.test(await page.locator("#scriptMsg").innerText()), "editing saves at once");
+    ok(/saved in this browser/.test(await page.locator("#scriptMsg").innerText()), "editing saves at once");
     await page.fill("#scriptEditMount [data-key=chiefPromotion]", "Promoted!"); ok(/placeholder/.test(await page.locator('[data-row=chiefPromotion] .se-warn').innerText()), "dropping {rank} warns");
     await page.fill("#scriptEditMount [data-key=chiefPromotion]", "Promoted to {rank}!");
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("midnight_agency_dialogue_v1")));

@@ -142,8 +142,8 @@
     if (evs.length) {
       save();
       evs.forEach(function (e) {
-        if (e.type === "deadend" && AP && e.placeId) { var cc = CE.getCase(state, e.caseId); if (cc && AP.checkDecoy(cc, e.placeId)) { var df = AR.byId(e.agentId); speak(e.agentId, "I checked " + cityName(e.placeId) + ". Nothing there, that one was a false lead. Let's look at the others."); e.text = (df ? df.name.split(" ")[0] : "Sofia") + " checked " + cityName(e.placeId) + ": a false lead."; } }
-        if (e.type === "deadend" && !CLASSIC && e.placeId) { var wc = CE.getCase(state, e.caseId); if (wc && wc.progress >= 0) { wc.ruledOut[e.placeId] = true; save(); speak(e.agentId, "Nobody in " + cityName(e.placeId) + " has seen anyone like that. Let's think about the clue again."); view.wrongCity = e.placeId; } }
+        if (e.type === "deadend" && AP && e.placeId) { var cc = CE.getCase(state, e.caseId); if (cc && AP.checkDecoy(cc, e.placeId)) { var df = AR.byId(e.agentId); speak(e.agentId, window.Dialogue.line("sofiaFalseLead", { city: cityName(e.placeId) })); e.text = (df ? df.name.split(" ")[0] : "Sofia") + " checked " + cityName(e.placeId) + ": a false lead."; } }
+        if (e.type === "deadend" && !CLASSIC && e.placeId) { var wc = CE.getCase(state, e.caseId); if (wc && wc.progress >= 0) { wc.ruledOut[e.placeId] = true; save(); speak(e.agentId, window.Dialogue.line("sofiaWrongCity", { city: cityName(e.placeId) })); view.wrongCity = e.placeId; } }
         if (e.type === "arrived") { var priorVisits = CE.visitCount ? CE.visitCount(state, e.placeId) : null; CE.noteVisit(state, e.placeId); arrivalFor(e.placeId); stopBanter(e.agentId, e.placeId, priorVisits); plotEvent("arrive", { placeId: e.placeId }); }
         if (!quiet && !(!CLASSIC && (e.type === "arrived" || e.type === "deadend"))) toast(e.text);   // Sofia tells us herself
       });
@@ -390,7 +390,7 @@
     relocateIfCold(c0, agentId);
     save(); closeLayer();
     var lucky = r.entries.filter(function (e) { return e.type === "lucky"; })[0];
-    if (lucky) { speak(agentId, "Lucky break! " + CE.firstPerson(lucky.text.replace("LUCKY BREAK! ", ""), AR.byId(agentId))); toast("LUCKY BREAK from " + AR.byId(agentId).name + "!"); }
+    if (lucky) { speak(agentId, window.Dialogue.line("sofiaLucky", { news: CE.firstPerson(lucky.text.replace("LUCKY BREAK! ", ""), AR.byId(agentId)) })); toast("LUCKY BREAK from " + AR.byId(agentId).name + "!"); }
     render();
     maybeCounter("orders");
   }
@@ -1231,8 +1231,10 @@
     var key = c.id + ":" + (c.sceneTrail.at || 0) + ":" + c.warrant.issuedAt;
     if (view.spottedKey === key || layerBusy() || view.drawer || view.stage === "counter") return;
     view.spottedKey = key; view.sceneAgent = CE.partnerIds(state)[0]; view.stage = "scene";
-    speak(view.sceneAgent, "Suspect spotted. Your warrant matches! Ready to move in?"); render();
+    speak(view.sceneAgent, quick("spotted", c.id)); render();
   }
+  // one of Sofia's quick lines, as worded in the Script Editor
+  function quick(kind, seed, vars) { var D = window.Dialogue; return D.fill(D.pick(D.SOFIA[kind], String(seed) + kind), vars); }
   // Caught: a short stamp beat (sting + voice) before the star summary.
   function captureBeat(c, agentId) {
     var s = c.summary, d = AR.byId(agentId); if (!s) return;
@@ -1241,7 +1243,7 @@
     var SQ = window.SuspectQuips, nq = SQ && c.suspect ? SQ.forSuspect(c.suspect) : null, DL = window.Dialogue;
     // the voices take turns on one channel: the suspect's native quip as CAUGHT! lands, then the Chief confirms the bust
     if (nq && window.VoicePlayer && soundOn) setTimeout(function () { if ($("captureBeat")) window.VoicePlayer.say({ role: "suspect", lang: nq.lang, text: nq.native, altText: nq.en, suspectId: c.suspect.id }); }, 500);
-    else setTimeout(function () { speak(agentId, "Got them! " + s.suspect.name + " is under arrest!"); }, 300);
+    else setTimeout(function () { speak(agentId, quick("caught", c.id, { name: s.suspect.name })); }, 300);
     setTimeout(function () { if ($("captureBeat")) chiefBeat("bust", c.id); }, 2600);
     // the portrait starts focused and scheming, then flips to the busted face as CAUGHT! is stamped
     var OPN = window.OpenPeeps && window.OpenPeeps.available(), still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;

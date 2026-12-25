@@ -246,5 +246,5 @@
       "Old bazaars are full of carpets and spices."]
   };
   var SAME = { "c-gb-london": "london", "c-no-oslo": "oslo", "c-jp-tokyo": "tokyo", "c-mx-mexico-city": "mexico-city", "c-ie-dublin": "dublin", "c-is-reykjavik": "reykjavik", "c-us-new-york-city": "new-york" };
-  global.CityTrivia = { FACTS: FACTS, get: function (id) { return FACTS[SAME[id] || id] || []; } };
+  global.CityTrivia = { FACTS: FACTS, get: function (id) { var k = SAME[id] || id, D = global.Dialogue; return (D && D.facts && D.facts(k)) || FACTS[k] || []; } };
 })(typeof window !== "undefined" ? window : globalThis);

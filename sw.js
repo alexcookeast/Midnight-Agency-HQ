@@ -43,6 +43,13 @@ self.addEventListener('fetch', function (e) {
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;                // other websites go straight to the network
   if (/\/sw\.js$/.test(url.pathname) || /\/sw-manifest\.json$/.test(url.pathname)) return;
+  if (/\/js\/dialogue-published\.js$/.test(url.pathname)) {          // published wording: newest first, saved copy when offline
+    e.respondWith(fetch(req, { cache: 'no-store' }).then(function (res) {
+      if (res && res.ok) { var copy = res.clone(); caches.open(cacheName).then(function (c) { c.put(req, copy); }).catch(function () {}); }
+      return res;
+    }).catch(function () { return caches.match(req, { ignoreSearch: true }); }));
+    return;
+  }
   e.respondWith(
     caches.match(req, { ignoreSearch: true }).then(function (hit) {   // ignoreSearch: player-dashboard.html?dev=1 is the same page
       if (hit) return hit;
