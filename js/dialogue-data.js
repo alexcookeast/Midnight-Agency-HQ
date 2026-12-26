@@ -44,7 +44,7 @@
     chiefPromotion: "Promotion approved. You are now {rank}.",
     chiefJoined: "{first} is joining your crew. Show them the ropes.",
     chiefLeveled: "{first} stepped up a level. Your orders did that.",
-    sofiaTutorial1: "Hi, I'm Sofia, your partner! There's been a crime in {city}. Tap Go to the crime scene, then press Send.",
+    sofiaTutorial1: "[if hasName] Hi {playerName}, I'm Sofia, your partner! [else] Hi, I'm Sofia, your partner! [end] There's been a crime in {city}. Tap Go to the crime scene, then press Send.",
     sofiaTutorial2: "When we get there, tell me what to find out. Close the picture when you're done.",
     sofiaTutorial3: "Now open the Case file, the star at the top. Tap Suspect, then tap what we heard. Print the warrant when one is left. Warrant first, then the arrest!",
     sofiaTutorial4: "Warrant printed! Tap Let's travel and follow the clues to catch them. You've got this, partner.",
@@ -184,6 +184,7 @@
     detail: ["What a witness noticed about the suspect, written by the game", "has a star tattoo"], source: ["How the witness knows, written by the game", "(Seen at the station.)"],
     list: ["The flagged cities, written by the game", "Oslo and Lima"], exit: ["The exit just covered", "Window"], money: ["The money, written by the game", "euros"],
     language: ["The language, written by the game", "French"], region: ["The continent, written by the game", "Europe"], deed: ["What they were doing, written by the game", "wanted to see the pyramids"],
+    playerName: ["The player's first name, from their entry code. Use inside [if hasName]", "Maya"],
     partner: ["Your partner's first name. Works in every line", "Sofia"], recruit: ["The player's name. Works in every line", "Maya"]
   };
   var EVERYWHERE = ["partner", "recruit"];
@@ -202,27 +203,46 @@
   function lower(k) { return k.charAt(0).toLowerCase() + k.slice(1); }
   function varsIn(t) { return (T.plain(t).match(/\{(\w+)\}/g) || []).map(function (x) { return lower(x.slice(1, -1)); }); }
   function hasPlace(key) { var p = String(key).split("."); if (p[0] === "BANTER" || key === "SOFIA.arrived") return true; return p.length === 1 && varsIn(DEFAULT_SCRIPTS[key] || "").indexOf("city") >= 0; }
+  // what the entry code tells us about this player
+  function playerContext() {
+    var out = { vars: {}, truth: {} }, P = global.MAPlayers, me = {};
+    try { me = global.MidnightAgencyConfig.read().player || {}; } catch (e) {}
+    var rec = P && me.entryCode ? P.find(me.entryCode) : null;
+    var name = String((rec && rec.name) || me.realName || "").trim().split(/\s+/)[0] || "";
+    out.vars.playerName = name; out.truth.hasName = !!name;
+    (P ? P.valueNames() : []).forEach(function (k) { var v = rec && rec.values ? String(rec.values[k] || "") : ""; out.vars[k] = v; out.truth[hasName(k)] = !!v; });
+    return out;
+  }
+  function hasName(k) { return k === "playerName" ? "hasName" : "has" + k.charAt(0).toUpperCase() + k.slice(1); }
+  function playerVars() { return ["playerName"].concat(global.MAPlayers ? global.MAPlayers.valueNames() : []); }
+  function conditions() {
+    var out = {}; Object.keys(CONDITIONS).forEach(function (c) { out[c] = CONDITIONS[c]; });
+    playerVars().forEach(function (v) { out[hasName(v)] = v === "playerName" ? "The player's entry code (or account) has a name" : "The player's entry code has a {" + v + "}"; });
+    return out;
+  }
   // the variables one line or list can use
   function varsFor(key) {
     var p = String(key).split("."), own = p[0] === "FACTS" ? [] : key === "SOFIA.caught" ? ["name"] : p.length > 1 ? [] : varsIn(DEFAULT_SCRIPTS[key] || "");
-    var out = []; own.concat(hasPlace(key) ? PLACE_VARS : [], EVERYWHERE).forEach(function (v) { if (out.indexOf(v) < 0) out.push(v); });
+    var out = []; own.concat(hasPlace(key) ? PLACE_VARS : [], EVERYWHERE, String(key).indexOf("FACTS.") === 0 ? [] : playerVars()).forEach(function (v) { if (out.indexOf(v) < 0) out.push(v); });
     return out;
   }
-  function conditionsFor(key) { return hasPlace(key) ? Object.keys(CONDITIONS) : []; }
+  function conditionsFor(key) { var mine = playerVars().map(hasName); return hasPlace(key) ? Object.keys(CONDITIONS).concat(mine) : mine; }
   function globals() {
     var v = { partner: "Sofia", recruit: "recruit" };
-    try { var p = global.MidnightAgencyConfig && global.MidnightAgencyConfig.readPlayer(); if (p && (p.name || p.realName)) v.recruit = String(p.name || p.realName); } catch (e) {}
+    try { var p = global.MidnightAgencyConfig && global.MidnightAgencyConfig.read().player; if (p && (p.userName || p.realName)) v.recruit = String(p.userName || p.realName); } catch (e) {}
     return v;
   }
   // everything known about the city a line is about
   function context(vars) {
     var v = {}, truth = {}; Object.keys(globals()).forEach(function (k) { v[k] = globals()[k]; });
+    var me = playerContext(); Object.keys(me.vars).forEach(function (k) { v[k] = me.vars[k]; });
     var place = vars && vars.place; if (!place && vars && vars.city && lookup) place = lookup(vars.city);
     if (place) {
       var info = CITIES[place.id], L = global.Landmarks, own = L && L.forPlace ? L.forPlace(place.iso2, place.city).filter(function (e) { return e.near; }) : [];
       v.city = place.city; v.landmark = own.length ? own[0].name : ""; v.food = info ? info.food : ""; v.sight = info ? info.sight : "the glowing skyline"; v.memory = info ? info.memory : "";
       truth = { firstVisit: place.visits === 0, returnVisit: place.visits > 0, hasLandmark: !!own.length, hasFood: !!info, daytime: place.isDay !== false };
     }
+    Object.keys(me.truth).forEach(function (k) { truth[k] = me.truth[k]; });
     Object.keys(vars || {}).forEach(function (k) { if (k !== "place") v[k] = vars[k]; });
     return { vars: v, truth: truth };
   }
@@ -242,7 +262,7 @@
     if (extra.length) errors.push("this line cannot use " + extra.map(function (v) { return "{" + v + "}"; }).join(", "));
     var plainText = T.plain(text);
     if ((plainText.match(/[{}]/g) || []).length !== 2 * varsIn(text).length || /[\[\]]/.test(plainText)) errors.push("check the brackets");
-    T.conditionsIn(text).forEach(function (c) { if (conds.indexOf(c) < 0) errors.push(CONDITIONS[c] ? "this line has no city, so it cannot use [if " + c + "]" : "there is no condition called " + c); });
+    T.conditionsIn(text).forEach(function (c) { if (conds.indexOf(c) < 0) errors.push(conditions()[c] ? "this line has no city, so it cannot use [if " + c + "]" : "there is no condition called " + c); });
     if (!errors.length) {
       var names = T.conditionsIn(text).concat(["hasLandmark", "hasFood"]), need = REQUIRED[key] || [];
       for (var bits = 0; bits < (1 << names.length) && !errors.length; bits++) {
@@ -254,7 +274,8 @@
           var used = varsIn(s);
           if (!s && String(key).indexOf(".") < 0) errors.push("in some cases it would say nothing: add an [else]");
           need.forEach(function (v) { if (used.indexOf(v) < 0 && errors.length === 0) errors.push("every version needs {" + v + "}"); });
-          if (conds.length && !truth.hasLandmark && used.indexOf("landmark") >= 0) errors.push("put {landmark} inside [if hasLandmark] ... [end]: most cities have none");
+          playerVars().forEach(function (v) { if (used.indexOf(v) >= 0 && !truth[hasName(v)] && !errors.length) errors.push("put {" + v + "} inside [if " + hasName(v) + "] ... [end]: not everyone has one"); });
+          if (hasPlace(key) && !truth.hasLandmark && used.indexOf("landmark") >= 0) errors.push("put {landmark} inside [if hasLandmark] ... [end]: most cities have none");
         });
       }
     }
@@ -265,7 +286,7 @@
   function poolSource(key) { var p = key.split("."); return p[0] === "CHIEF" ? CHIEF : p[0] === "BANTER" ? GENERIC : SOFIA; }
   var DEFAULT_SCRIPTS = JSON.parse(JSON.stringify(SCRIPTS)), DEFAULT_POOLS = {};
   Object.keys(POOL_LABELS).forEach(function (k) { DEFAULT_POOLS[k] = poolSource(k)[k.split(".")[1]].slice(); });
-  function shape(o) { o = o && typeof o === "object" ? o : {}; return { scripts: o.scripts || {}, pools: o.pools || {}, facts: o.facts || {}, words: o.words || {} }; }
+  function shape(o) { o = o && typeof o === "object" ? o : {}; return { scripts: o.scripts || {}, pools: o.pools || {}, facts: o.facts || {}, words: o.words || {}, players: o.players || {} }; }
   function readPublished() { return shape(global.MA_PUBLISHED); }
   function readOverrides() { try { return shape(JSON.parse(global.localStorage.getItem(OVERRIDE_KEY) || "null")); } catch (e) { return shape(null); } }
   function effective() {
@@ -308,6 +329,6 @@
   }
   function pick(list, seed) { return list[hash(seed) % list.length]; }
   applyOverrides();
-  global.Dialogue = { CONDITIONS: CONDITIONS, conditionsFor: conditionsFor, check: check, quick: quick, setPlaceLookup: setPlaceLookup, DEFAULT_WORDS: DEFAULT_WORDS, GLOSSARY: GLOSSARY, varsFor: varsFor, varsIn: varsIn, fill: fill, facts: facts, readPublished: readPublished, SCRIPTS: SCRIPTS, SCRIPT_LABELS: SCRIPT_LABELS, POOL_LABELS: POOL_LABELS, DEFAULT_SCRIPTS: DEFAULT_SCRIPTS, DEFAULT_POOLS: DEFAULT_POOLS, OVERRIDE_KEY: OVERRIDE_KEY, readOverrides: readOverrides, saveOverrides: saveOverrides, applyOverrides: applyOverrides, line: line, SOFIA: SOFIA, CHIEF: CHIEF, CITIES: CITIES, GENERIC: GENERIC, banter: banter, fill: fill, pick: pick, hash: hash };
+  global.Dialogue = { CONDITIONS: CONDITIONS, conditions: conditions, playerVars: playerVars, conditionsFor: conditionsFor, check: check, quick: quick, setPlaceLookup: setPlaceLookup, DEFAULT_WORDS: DEFAULT_WORDS, GLOSSARY: GLOSSARY, varsFor: varsFor, varsIn: varsIn, fill: fill, facts: facts, readPublished: readPublished, SCRIPTS: SCRIPTS, SCRIPT_LABELS: SCRIPT_LABELS, POOL_LABELS: POOL_LABELS, DEFAULT_SCRIPTS: DEFAULT_SCRIPTS, DEFAULT_POOLS: DEFAULT_POOLS, OVERRIDE_KEY: OVERRIDE_KEY, readOverrides: readOverrides, saveOverrides: saveOverrides, applyOverrides: applyOverrides, line: line, SOFIA: SOFIA, CHIEF: CHIEF, CITIES: CITIES, GENERIC: GENERIC, banter: banter, fill: fill, pick: pick, hash: hash };
   if (typeof module !== "undefined" && module.exports) module.exports = global.Dialogue;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -41,3 +41,15 @@ Pull before committing: publishing adds commits to `main`.
 
 Sights in the game's landmark list, the mission briefing, Case File labels, reply buttons on phone calls,
 pop-up notices, and story-update messages (those come from the story files).
+
+## Names and values by entry code
+
+GM Suite → Script Editor → **Players**. Each 4-digit code can have a first name and extra values (`petName = Biscuit`).
+
+    [if hasName] Hi {playerName}! [else] Hi there! [end]
+    [if hasPetName] How is {petName}? [end]
+
+* A player value must sit inside its `[if has…]`, because not everyone has one.
+* A listed code opens the game even on a device with a different passcode. Progress is per device, so codes on one device share it.
+* Players stay in this browser unless "Also publish these to the site" is ticked. The repository is **public**: first names or nicknames only.
+* Code: `js/players.js`. A code with no name falls back to the real name set in the GM Suite, if any.

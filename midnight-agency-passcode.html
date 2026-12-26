@@ -8,6 +8,8 @@
 <title>Midnight Agency — Passcode Gate</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap">
 <script src="./js/ma-config.js"></script>
+<script src="./js/dialogue-published.js"></script>
+<script src="./js/players.js"></script>
 <script src="./js/holiday-overlay.js" defer></script>
 <style>
 *{box-sizing:border-box}
@@ -140,6 +142,9 @@ h1,h2,h3,.ftitle{font-family:'Fredoka',system-ui,sans-serif}
       return;
     }
     var saved = savedCode();
+    var listed = window.MAPlayers && window.MAPlayers.find(code);   // a code with a player record always works
+    if (window.MAPlayers && (listed || saved.length !== 4 || code === saved)) window.MAPlayers.signIn(code, MA);
+    if (listed && saved.length === 4) { enter(); return; }
     if (saved.length !== 4) {
       MA.writePlayer({ passCode: code });
       enter();
