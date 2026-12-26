@@ -219,6 +219,7 @@
     var pool = global.WorldFactbook.PLACES.filter(function (p) {
       return p.iso2 !== truth.iso2 && c.route.indexOf(p.id) === -1;
     });
+    var open = allowIn(c.regions); if (open) pool = pool.filter(open);
     if (ctx.placeOk) { var known = pool.filter(ctx.placeOk); if (known.length >= 8) pool = known; }
     var nDecoys = (ctx.decoys && ctx.decoys[rank]) || RULES.decoysByRank[rank];
     if (rank >= 2) {
@@ -508,17 +509,22 @@
 
   // ------------------------------------------------------------------ case creation
 
-  function buildRoute(first, length, rng, lands, recent, placeOk) {
+  // Wave 55: with a list of open regions, only case-eligible cities inside them may be used. null = no limit (classic play, old saves).
+  function allowIn(regions) { var R = global.RegionUnlocks; return regions && R ? function (p) { return R.allows(p, regions); } : null; }
+
+  function buildRoute(first, length, rng, lands, recent, placeOk, allow) {
     var unknown = placeOk ? global.WorldFactbook.PLACES.filter(function (p) { return !placeOk(p); }).map(function (p) { return p.id; }) : [];
+    // familiarity is only a preference: drop it rather than run out of open cities
+    if (allow && global.WorldFactbook.PLACES.filter(function (p) { return allow(p) && unknown.indexOf(p.id) === -1; }).length < length + 2) unknown = [];
     var route = [first.id];
     var prev = first;
     while (route.length < length) {
       var wantNewRegion = rng() < 0.6;
-      var next = global.WorldFactbook.pickPlace({ excludeIds: route.concat(unknown), landmasses: lands }, rng);
+      var next = global.WorldFactbook.pickPlace({ excludeIds: route.concat(unknown), landmasses: lands, allow: allow }, rng);
       var tries = 0;
       // anti-repetition: cities played recently are usually passed over (weighted, not banned, so a small region never runs dry)
       while (tries < 40 && (route.indexOf(next.id) !== -1 || (tries < 20 && (wantNewRegion ? next.region === prev.region : next.region !== prev.region)) || (recent && recent.indexOf(next.id) !== -1 && rng() < 0.85))) {
-        next = global.WorldFactbook.pickPlace({ excludeIds: route.concat(unknown), landmasses: lands }, rng);
+        next = global.WorldFactbook.pickPlace({ excludeIds: route.concat(unknown), landmasses: lands, allow: allow }, rng);
         tries += 1;
       }
       route.push(next.id);
@@ -700,21 +706,23 @@
     });
 
     // A real national treasure decides the crime scene: the Mona Lisa means Paris, the Liberty Bell means Philadelphia.
-    var lands0 = scopeLands(state), treasure = global.Treasures ? global.Treasures.pick(rng, function (pid) { var pl = placeById(pid); return !!pl && (!lands0 || lands0.indexOf(pl.landmass) !== -1); }) : null;
+    var regions = ctx.regions && global.RegionUnlocks ? ctx.regions.slice() : null, allow = allowIn(regions);   // open regions replace the old North America scope
+    var lands0 = regions ? null : scopeLands(state), treasure = global.Treasures ? global.Treasures.pick(rng, function (pid) { var pl = placeById(pid); return !!pl && (!lands0 || lands0.indexOf(pl.landmass) !== -1) && (!allow || allow(pl)); }) : null;
     if (treasure) {
       var tp = placeById(treasure.placeId);
       Object.assign(crime.target, { placeId: tp.id, city: tp.city, country: tp.country, region: tp.region, landmass: tp.landmass, isHub: !!tp.isHub, modes: (tp.modes || []).slice(), map: tp.map ? { x: tp.map.x, y: tp.map.y } : crime.target.map, placeNote: tp.note || "", name: treasure.venue });
       crime.treasure = treasure.id; crime.typeLabel = "Treasure Heist"; crime.summaryAction = "is about to steal " + treasure.noun;
     }
     var scene = placeById(crime.target.placeId || crime.target.city) || global.WorldFactbook.pickPlace({}, rng);
-    var lands = scopeLands(state);
-    if (lands && lands.indexOf(scene.landmass) === -1) {      // keep a regional case inside its region
-      scene = global.WorldFactbook.pickPlace({ landmasses: lands }, rng);
+    var lands = regions ? null : scopeLands(state);
+    if ((lands && lands.indexOf(scene.landmass) === -1) || (allow && !allow(scene))) {      // keep a regional case inside its region
+      var skip = (ctx.recentPlaceIds || []).concat(ctx.placeOk ? global.WorldFactbook.PLACES.filter(function (p) { return !ctx.placeOk(p); }).map(function (p) { return p.id; }) : []);
+      scene = global.WorldFactbook.pickPlace({ landmasses: lands, allow: allow, excludeIds: allow ? skip : undefined }, rng);
       Object.assign(crime.target, { placeId: scene.id, city: scene.city, country: scene.country, region: scene.region, landmass: scene.landmass,
         isHub: !!scene.isHub, modes: (scene.modes || []).slice(), map: scene.map ? { x: scene.map.x, y: scene.map.y } : crime.target.map, placeNote: scene.note || "" });
     }
     var rank = rankKey(ctx);
-    var route = buildRoute(scene, RULES.routeLengthByRank[rank] + (o.isLeaderCase ? 1 : 0), rng, scopeLands(state), ctx && ctx.recentPlaceIds, ctx && ctx.placeOk);
+    var route = buildRoute(scene, RULES.routeLengthByRank[rank] + (o.isLeaderCase ? 1 : 0), rng, lands, ctx && ctx.recentPlaceIds, ctx && ctx.placeOk, allow);
 
     state.caseCounter += 1;
     var suspect = lightSuspect(fullSuspect);
@@ -731,7 +739,8 @@
       rankAtStart: rank,
       title: crime.typeLabel + " at " + crime.target.name,
       crime: crime,
-      scopeLands: scopeLands(state),
+      scopeLands: regions ? null : scopeLands(state),
+      regions: regions,
       suspect: suspect,
       route: route,
       stops: {},
@@ -873,7 +882,8 @@
   function softEscalate(c, ctx, events) {
     var rng = rngOf(ctx);
     var last = placeById(suspectPlaceId(c));
-    var next = global.WorldFactbook.pickPlace({ excludeIds: c.route, region: rng() < 0.5 ? last.region : undefined, landmasses: c.scopeLands || undefined }, rng);
+    var next = global.WorldFactbook.pickPlace({ excludeIds: c.route, region: rng() < 0.5 ? last.region : undefined, landmasses: c.scopeLands || undefined, allow: allowIn(c.regions) }, rng);
+    if (!next) return;
     c.route.push(next.id);
     c.extensions += 1;
     buildStop(c, c.route.length - 1, ctx);

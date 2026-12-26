@@ -383,6 +383,8 @@
       note: "Far-north city ringed by snowy peaks, where bush planes are as common as pickup trucks."
     }
   ];
+  PLACES.forEach(function (p) { p.caseEligible = true; });   // every one of these has clues and facts
+
 
   function stripDiacritics(str) {
     var s = String(str);
@@ -433,6 +435,7 @@
     var random = typeof rng === "function" ? rng : Math.random;
     var options = opts || {};
     var pool = PLACES.slice();
+    if (options.allow) pool = pool.filter(options.allow);   // a hard limit: none of the fallbacks below can widen it
 
     if (options.region) {
       var byRegion = pool.filter(function (p) { return p.region === options.region; });
@@ -451,7 +454,7 @@
       if (filtered.length) pool = filtered;
     }
 
-    return pool[Math.floor(random() * pool.length)] || PLACES[0];
+    return pool[Math.floor(random() * pool.length)] || (options.allow ? null : PLACES[0]);
   }
 
   function formatDurationMs(ms) {

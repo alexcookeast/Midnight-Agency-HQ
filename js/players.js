@@ -19,6 +19,16 @@
     else if (had) { patch.realName = ""; patch.nameFromCode = false; }
     MA.writePlayer(patch);
   }
-  global.MAPlayers = { all: all, find: find, valueNames: valueNames, signIn: signIn };
+  // Wave 55: the regions this player has opened, kept in the player record so they never close again (Reset Progress clears them).
+  // A GM preview (GM Suite) or ?dev=1&regions=... shows other regions without saving anything.
+  function unlocks(MA) {
+    var R = global.RegionUnlocks, cfg = MA.read(), player = cfg.player || {}, url = null;
+    try { var q = new URLSearchParams(global.location.search); if (q.get("dev") === "1") url = R.parsePreview(q.get("regions")); } catch (e) {}
+    var preview = url || R.parsePreview(cfg.regionPreview); if (preview) return preview;
+    var had = R.known(player.unlockedRegions), now = R.known(had.concat(R.forLevel(MA.rankLevel(cfg))));
+    if (now.length !== had.length) MA.writePlayer({ unlockedRegions: now });
+    return now;
+  }
+  global.MAPlayers = { unlocks: unlocks, all: all, find: find, valueNames: valueNames, signIn: signIn };
   if (typeof module !== "undefined" && module.exports) module.exports = global.MAPlayers;
 })(typeof window !== "undefined" ? window : globalThis);

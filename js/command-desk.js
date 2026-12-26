@@ -43,6 +43,17 @@
   // Wave 14: remember the cities of recent cases so new cases rotate through the whole world.
   function recentIds() { try { return JSON.parse(localStorage.getItem("ma.recentPlaces") || "[]"); } catch (e) { return []; } }
   function noteRecent(ids) { try { localStorage.setItem("ma.recentPlaces", JSON.stringify(recentIds().concat(ids || []).slice(-30))); } catch (e) {} }
+  // Wave 55: parts of the world the rank has opened (js/region-unlocks.js). null = no limit.
+  function openRegions() { return CLASSIC || !window.MAPlayers || !window.RegionUnlocks ? null : window.MAPlayers.unlocks(MA); }
+  function openPlaces() { var open = openRegions(); return open ? WF.PLACES.filter(function (p) { return window.RegionUnlocks.allows(p, open); }) : WF.PLACES; }
+  // cities in closed regions are only drawn faintly: no lock icons, names or messages
+  var lockKey = null;
+  function markLocked() {
+    if (!map || !map.setLocked) return;
+    var open = openRegions(); if (!open) return;
+    if (lockKey === open.join()) return; lockKey = open.join();
+    map.setLocked(WF.PLACES.concat(WF.extraPlaces ? WF.extraPlaces() : []).filter(function (p) { return open.indexOf(p.region) < 0; }).map(function (p) { return p.id; }));
+  }
   function ctx() {
     return {
       now: Date.now(), rng: Math.random, rankLevel: MA.rankLevel(MA.read()), roster: roster, recentPlaceIds: recentIds(),
@@ -55,7 +66,8 @@
       noEscalate: !CLASSIC,
       phrasebook: !CLASSIC,   // no race against the clock: the suspect does not slip away while she reads
       placeOk: CLASSIC || !window.Familiarity ? null : function (p) { var l = MA.rankLevel(MA.read()); return window.Familiarity.level(p.iso2) <= (l >= 5 ? 3 : l >= 3 ? 2 : 1); },
-      decoys: CLASSIC ? null : { 1: 2, 2: 3, 3: 4 }
+      decoys: CLASSIC ? null : { 1: 2, 2: 3, 3: 4 },
+      regions: openRegions()
     };
   }
   function readSound() { try { return localStorage.getItem("ma_desk_sound") !== "off"; } catch (e) { return true; } }
@@ -996,6 +1008,7 @@
     var pos = CE.agentPositions(state, now);
     pos.forEach(function (p) { var a = state.agents[p.id]; if (a && a.assignment && a.assignment.legs && p.status === "traveling") p.__legs = a.assignment.legs; });
     var c = curCase();
+    markLocked();
     map.update({ agents: pos, pings: state.pings || [], caseRoute: c ? CE.currentRouteIds(c) : [], alerts: alertList(c) });
   }
 
@@ -1058,7 +1071,7 @@
       var truth = c.route[c.lead], left = cand.candidateIds.filter(function (id) { return !c.ruledOut[id]; });
       if (a && a.status === "onScene" && a.stationPlaceId === truth) return;
       if (!AP.hasSet(c)) {
-        var decoys = AP.pickDecoys({ trueId: truth, nearIds: cand.candidateIds.filter(function (id) { return id !== truth; }), routeIds: c.route, recentIds: recentIds(), pool: WF.PLACES, total: 3 + Math.floor(Math.random() * 2), rng: Math.random });
+        var decoys = AP.pickDecoys({ trueId: truth, nearIds: cand.candidateIds.filter(function (id) { return id !== truth; }), routeIds: c.route, recentIds: recentIds(), pool: openPlaces(), total: 3 + Math.floor(Math.random() * 2), rng: Math.random });
         if (AP.spawnSet(c, { trueId: truth, decoys: decoys }, Date.now(), { etaMs: etaFor(truth), hidden: !rookiePins() })) { save(); if (rookiePins()) sofiaReasons(c, "show"); else sofiaReasons(c, "hold", true); }
       }
       if (AP.hiddenSet(c) && cluesConnected(c, left.length)) { AP.reveal(c); save(); sofiaReasons(c, "show"); }
@@ -1087,8 +1100,8 @@
   function relocateIfCold(c, agentId) {
     if (!c || !c.coldFinal || !AP) return false;
     var inRoute = {}; c.route.forEach(function (id) { inRoute[id] = true; });
-    var here = place(c.route[c.route.length - 1]), pool = WF.PLACES.filter(function (p) { return !inRoute[p.id] && (!here || p.iso2 !== here.iso2); });
-    if (!pool.length) pool = WF.PLACES.filter(function (p) { return !inRoute[p.id]; }); if (!pool.length) return false;
+    var here = place(c.route[c.route.length - 1]), pool = openPlaces().filter(function (p) { return !inRoute[p.id] && (!here || p.iso2 !== here.iso2); });
+    if (!pool.length) pool = openPlaces().filter(function (p) { return !inRoute[p.id]; }); if (!pool.length) return false;
     var np = pool[Math.floor(Math.random() * pool.length)]; AP.relocate(c, np.id); c.sceneTrail = null;
     CE.addBoard(c, ctx(), { type: "hq", text: "HQ has a new sighting: the suspect was seen in " + np.city + "! Send " + partnerFirst() + " fast." });
     AP.spawn(c, np.id, Date.now(), { etaMs: etaFor(np.id), label: "New sighting" }); save();
@@ -1110,7 +1123,7 @@
     if (layerBusy() || sideShown() || view.drawer) { view.pendingCounter = trigger; return false; }       // one popup at a time: it waits its turn
     view.pendingCounter = null; closeSide();
     var cx = ctx(); cx.counterOdds = counterOdds();
-    var deps = quizDeps(); deps.pool = WF.PLACES;
+    var deps = quizDeps(); deps.pool = openPlaces();
     var pa = state.agents[CE.partnerIds(state)[0]]; deps.focusPlaceId = pa ? (pa.status === "traveling" && pa.assignment ? pa.assignment.toPlaceId : pa.stationPlaceId) : null;   // counter-attacks are about the run in progress
     var k = CA.roll(c, cx, trigger, deps); if (!k) return false;
     save(); if (plotter) plotter.cancel(); cancelTravel();
@@ -1859,7 +1872,7 @@
   function bonusBlock(c) {
     var QZ = window.ClueQuiz; if (!QZ) return null;
     view.bonus = view.bonus || {};
-    var b = view.bonus[c.id + ":" + (c.bonusN || 0)] || (view.bonus[c.id + ":" + (c.bonusN || 0)] = QZ.bonus(c, quizDeps(), WF.PLACES)); if (!b) return null;
+    var b = view.bonus[c.id + ":" + (c.bonusN || 0)] || (view.bonus[c.id + ":" + (c.bonusN || 0)] = QZ.bonus(c, quizDeps(), openPlaces())); if (!b) return null;
     var msg = (view.quizMsg || {})["bonus" + c.id];
     return el("div", { class: "card quiz bonus", id: "bonusQuiz" }, [
       el("h2", null, "While you wait"), el("div", { class: "q-q" }, b.question),
@@ -2533,7 +2546,7 @@
     window.addEventListener("storage", function (e) { if (e.key === MA.STORAGE_KEY) renderBar(); });
     if (window.VoicePlayer) window.VoicePlayer.onDegraded(function (on) { var r = $("roster"); if (r) r.classList.toggle("comms-degraded", !!on); });
     if (window.VoicePlayer && window.VoicePlayer.onSpeaking) window.VoicePlayer.onSpeaking(function (on) { var w = $("sofiaWin"); if (w) w.classList.toggle("sofia-speaking", !!on); sofiaSubtitle(!!on); });
-  window.__desk = { mapFx: function () { return mapFx; }, roster: function () { return (roster && roster.crimeRings) || {}; }, popupBusy: popupBusy, openSide: function (t) { view.tab = t || "board"; view.sideOpen = true; if (view.stage === "scene" || view.stage === "counter") view.stage = "map"; render(); }, closeSide: function () { view.sideOpen = false; render(); }, newCase: newCase, plotEvent: plotEvent, plotQueue: function () { return plotQueue.length; }, startOnboarding: startOnboarding, startCoach: startCoach, coachState: function () { return coach && { idx: coach.idx, snap: coachSnap() }; }, showBrief: showBrief, state: function () { return state; }, ctx: ctx, render: render, map: function () { return map; }, openFactbook: openFactbook, openDrawer: openDrawer, startPlot: startPlot, startPlotAdvanced: startPlotAdvanced, travel: function () { return travel; }, pickDest: pickDest, agentSheet: agentSheet, plotter: function () { return plotter; }, agentCheckin: agentCheckin, setStage: function (s) { setStage(s); renderStage(); renderRoster(); }, selectAgent: selectAgent, maybeCounter: maybeCounter, forceCounter: function (kind) { var c = curCase(), CA = window.CounterAttack; if (!c || !CA) return null; if (c.counter && c.counter.status === "open") { setStage("counter"); return c.counter; } var k = CA.KINDS; var save0 = c.counterLog; c.counterLog = kind ? [{ kind: k.filter(function (x) { return x !== kind; })[0], stopIdx: -9 }] : (c.counterLog || []); var cx = ctx(); cx.counterOdds = 1; var deps = quizDeps(); deps.pool = WF.PLACES; var r = CA.roll(c, cx, "orders", deps); if (kind && c.counterLog.length && c.counterLog[0].stopIdx === -9) c.counterLog.shift(); if (r) { save(); view.stage = "counter"; render(); } return r; }, view: function () { return view; } };
+  window.__desk = { mapFx: function () { return mapFx; }, roster: function () { return (roster && roster.crimeRings) || {}; }, popupBusy: popupBusy, openSide: function (t) { view.tab = t || "board"; view.sideOpen = true; if (view.stage === "scene" || view.stage === "counter") view.stage = "map"; render(); }, closeSide: function () { view.sideOpen = false; render(); }, newCase: newCase, plotEvent: plotEvent, plotQueue: function () { return plotQueue.length; }, startOnboarding: startOnboarding, startCoach: startCoach, coachState: function () { return coach && { idx: coach.idx, snap: coachSnap() }; }, showBrief: showBrief, state: function () { return state; }, ctx: ctx, render: render, map: function () { return map; }, openFactbook: openFactbook, openDrawer: openDrawer, startPlot: startPlot, startPlotAdvanced: startPlotAdvanced, travel: function () { return travel; }, pickDest: pickDest, agentSheet: agentSheet, plotter: function () { return plotter; }, agentCheckin: agentCheckin, setStage: function (s) { setStage(s); renderStage(); renderRoster(); }, selectAgent: selectAgent, maybeCounter: maybeCounter, forceCounter: function (kind) { var c = curCase(), CA = window.CounterAttack; if (!c || !CA) return null; if (c.counter && c.counter.status === "open") { setStage("counter"); return c.counter; } var k = CA.KINDS; var save0 = c.counterLog; c.counterLog = kind ? [{ kind: k.filter(function (x) { return x !== kind; })[0], stopIdx: -9 }] : (c.counterLog || []); var cx = ctx(); cx.counterOdds = 1; var deps = quizDeps(); deps.pool = openPlaces(); var r = CA.roll(c, cx, "orders", deps); if (kind && c.counterLog.length && c.counterLog[0].stopIdx === -9) c.counterLog.shift(); if (r) { save(); view.stage = "counter"; render(); } return r; }, view: function () { return view; } };
   }
   load().then(boot).then(function () { try { if (window.Tripwire && Features.on("security")) window.Tripwire.start(); } catch (e) {} }).then(hideSplash, hideSplash).catch(function (e) {
     hideSplash();

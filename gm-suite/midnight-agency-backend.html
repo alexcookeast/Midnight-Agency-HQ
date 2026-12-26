@@ -122,6 +122,16 @@
       <label for="playerRank">Player Rank</label>
       <select id="playerRank"></select>
       <div class="hint-note" id="rankProgress"></div>
+      <label for="regionPreview">Regions used in cases (preview)</label>
+      <select id="regionPreview">
+        <option value="">Follow her rank</option>
+        <option value="all">Everything</option>
+        <option value="Americas">Americas only</option>
+        <option value="Europe">Europe only</option>
+        <option value="Asia">Asia only</option>
+        <option value="Africa">Africa only</option>
+      </select>
+      <div class="hint-note">For testing. Applies to the next new case in this browser. Set it back to Follow her rank when you finish.</div>
       <label for="timeMode">Travel time</label>
       <select id="timeMode">
         <option value="mission">Mission time (scaled, kid-friendly: 15 min to 6 h)</option>
@@ -275,6 +285,8 @@
   window.GMPage = { setUnlocked: setUnlocked, isUnlocked: function () { return unlocked; }, setStatus: setStatus, readConfig: readConfig, writeConfig: writeConfig, sync: function () { syncInputsFromConfig(); } };
 
   $('playerRank').onchange = syncRankUserNameState;
+  $('regionPreview').value = readConfig().regionPreview || '';
+  $('regionPreview').onchange = function () { if (!unlocked) return; writeConfig({ regionPreview: this.value }); setStatus(this.value ? 'Region preview on. New cases use it until you switch back.' : 'Cases follow her rank again.'); };
 
   $('savePlayerCredsBtn').onclick = function () {
     if (!unlocked) return;
@@ -328,6 +340,7 @@
 <script src="art-attach.js"></script>
 <script src="character-generator.js"></script>
 <script src="../js/dialogue-published.js"></script>
+<script src="../js/region-unlocks.js"></script>
 <script src="../js/players.js"></script>
 <script src="../js/dialogue-template.js"></script>
 <script src="../js/dialogue-data.js"></script>

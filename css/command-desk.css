@@ -1216,3 +1216,6 @@ button.ds-dot.on { border-color:#2DD4BF; color:#5EEAD4; background:#35485F; }
 /* Wave 49: the tutorial card steps aside for the location picture; the travel button steps aside for the Send panel. */
 .coach[hidden] { display:none; }
 body:has(#travelDock:not([hidden])) #nextTravel { display:none; }
+
+/* Wave 55: cities in regions her rank has not opened yet */
+.cmap [data-locked] { opacity: .38; }

@@ -287,7 +287,7 @@
     var stars = rankFromProgress(cur.player.stars, solved) === r.name ? cur.player.stars : r.minStars;
     // Demotion: clamp solved down to the tier floor so the target rank is exactly what shows.
     if (rankLevel(rankFromProgress(stars, solved)) > r.level) solved = r.minSolved;
-    return write({ player: { stars: stars, solved: solved } });
+    return write({ player: { stars: stars, solved: solved, unlockedRegions: [] } });   // regions follow the new rank
   }
 
   // GM helper: set stars so the derived rank equals the requested one.

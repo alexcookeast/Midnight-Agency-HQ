@@ -275,6 +275,14 @@
       Object.keys(alertMarkers).forEach(function (id) { alertMarkers[id].inners.forEach(function (n) { n.setAttribute("transform", tf); }); });
       gPings.setAttribute("data-k", kk.toFixed(2));
     }
+    // Wave 55: places in closed regions stay on the map, just quieter. An attribute survives the class rewrites.
+    var locked = {};
+    function markLock(id, gs) { gs.forEach(function (g) { if (locked[id]) g.setAttribute("data-locked", "1"); else g.removeAttribute("data-locked"); }); }
+    function setLocked(ids) {
+      locked = {}; (ids || []).forEach(function (id) { locked[id] = true; });
+      Object.keys(pinNodes).forEach(function (id) { markLock(id, pinNodes[id].gs); });
+      cityNodes.forEach(function (c) { markLock(c.id, c.gs); });
+    }
     function markRoute() {
       Object.keys(pinNodes).forEach(function (id) {
         var on = state.caseRoute.indexOf(id) !== -1;
@@ -309,7 +317,7 @@
           gs.push(g); inners.push(inner); labels.push(t);
         });
         var node = { id: r.id, tier: tier, xy: xy, gs: gs, inners: inners, labels: labels, halos: halos, dots: dots, name: r.n, hidden: true, isl: isl, w: r.n.length * 4.4 + 8 };
-        cityNodes.push(node); cityIndex[r.id] = node;
+        cityNodes.push(node); cityIndex[r.id] = node; markLock(r.id, gs);
       }
     }
     // Which cities show right now: by tier for the zoom, labels thinned out so they never overlap.
@@ -524,7 +532,7 @@
 
     var api = {
       svg: svg, host: host, home: function () { setView(home); },
-      setLand: drawLand, setCities: drawCities, drawPins: drawPins, update: update, closeCard: closeCard, zoomBy: zoomBy,
+      setLand: drawLand, setLocked: setLocked, setCities: drawCities, drawPins: drawPins, update: update, closeCard: closeCard, zoomBy: zoomBy,
       selectCountry: function (iso2, silent) {
         state.selectedIso = iso2 || null; refreshSelection();
         if (!silent && opts.onCountry) opts.onCountry(iso2);

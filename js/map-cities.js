@@ -33,7 +33,8 @@
         tz: (TZ && TZ.zoneFor(r.c, r.la, r.lo)) || "UTC",
         landmass: landmassFor(r.c, ci.region, ci.subregion), isHub: hub,
         modes: hub ? ["transit", "road", "rail", "flight"] : ["transit", "road"],
-        map: { x: (r.lo + 180) / 3.6, y: (90 - r.la) / 1.8 }, tier: r.t, capital: r.k === "cap", isl: !!r.i, waypoint: true
+        map: { x: (r.lo + 180) / 3.6, y: (90 - r.la) / 1.8 }, tier: r.t, capital: r.k === "cap", isl: !!r.i, waypoint: true,
+        caseEligible: !!(global.CityTrivia && global.CityTrivia.get(r.id).length)   // map-only until it has facts
       });
     });
     return out;
