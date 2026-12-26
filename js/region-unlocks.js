@@ -8,7 +8,7 @@
     { level: 2, regions: ["Europe"] },     // Rookie (1 solved case)
     { level: 3, regions: ["Asia"] },       // Junior Analyst (3)
     { level: 4, regions: ["Africa"] },     // Operative (5)
-    { level: 5, regions: ["Oceania"] }     // Specialist (8); no case cities there yet
+    { level: 5, regions: ["Oceania"] }     // Specialist (8)
   ];
   var ALL = TABLE.reduce(function (a, t) { return a.concat(t.regions); }, []);
   function known(list) { return ALL.filter(function (r) { return (list || []).indexOf(r) >= 0; }); }

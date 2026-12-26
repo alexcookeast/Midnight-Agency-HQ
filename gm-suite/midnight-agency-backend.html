@@ -130,7 +130,10 @@
         <option value="Europe">Europe only</option>
         <option value="Asia">Asia only</option>
         <option value="Africa">Africa only</option>
+        <option value="Oceania">Oceania only</option>
       </select>
+      <div class="hint-note" id="regionPreviewState" role="status"></div>
+      <div class="btns"><button type="button" id="regionPreviewReset">Follow her rank</button></div>
       <div class="hint-note">For testing. Applies to the next new case in this browser. Set it back to Follow her rank when you finish.</div>
       <label for="timeMode">Travel time</label>
       <select id="timeMode">
@@ -285,8 +288,16 @@
   window.GMPage = { setUnlocked: setUnlocked, isUnlocked: function () { return unlocked; }, setStatus: setStatus, readConfig: readConfig, writeConfig: writeConfig, sync: function () { syncInputsFromConfig(); } };
 
   $('playerRank').onchange = syncRankUserNameState;
-  $('regionPreview').value = readConfig().regionPreview || '';
-  $('regionPreview').onchange = function () { if (!unlocked) return; writeConfig({ regionPreview: this.value }); setStatus(this.value ? 'Region preview on. New cases use it until you switch back.' : 'Cases follow her rank again.'); };
+  function showRegionPreview() {
+    var v = readConfig().regionPreview || '';
+    $('regionPreview').value = v;
+    $('regionPreviewState').textContent = v ? 'PREVIEW ON: ' + (v === 'all' ? 'every region' : v + ' only') + '. Her rank is being ignored in this browser.' : 'Following her rank (normal).';
+    $('regionPreviewState').style.color = v ? '#f59e0b' : '';
+    $('regionPreviewReset').disabled = !v;
+  }
+  showRegionPreview();
+  $('regionPreviewReset').onclick = function () { if (!unlocked) return; writeConfig({ regionPreview: '' }); showRegionPreview(); setStatus('Cases follow her rank again.'); };
+  $('regionPreview').onchange = function () { if (!unlocked) return; writeConfig({ regionPreview: this.value }); showRegionPreview(); setStatus(this.value ? 'Region preview on. New cases use it until you switch back.' : 'Cases follow her rank again.'); };
 
   $('savePlayerCredsBtn').onclick = function () {
     if (!unlocked) return;

@@ -151,6 +151,48 @@
       "It has the biggest seaplane base in the world.",
       "Every February there is an ice carving competition.",
       "Wild sheep are often seen close to the road."],
+    "cape-town": [
+      "A cable car takes people to the top of Table Mountain.",
+      "Clouds often cover Table Mountain, and people call them the tablecloth.",
+      "You can see African penguins at Boulders Beach nearby.",
+      "Seals live along the coast here.",
+      "Nelson Mandela was once a prisoner on Robben Island, just offshore.",
+      "A big garden called Kirstenbosch grows plants from this part of Africa."],
+    "nairobi": [
+      "Wild lions and giraffes roam a park with city towers behind them.",
+      "You can feed giraffes by hand at the Giraffe Centre.",
+      "Orphaned baby elephants are looked after here.",
+      "The city's name comes from words meaning cool water.",
+      "Colourful minibuses called matatus carry people around.",
+      "It is high up, well over a kilometre and a half above the sea."],
+    "marrakesh": [
+      "It is nicknamed the Red City because of its red walls and buildings.",
+      "Storytellers, musicians and acrobats perform in the big main square.",
+      "There are lots of covered market streets called souks.",
+      "A tall mosque tower called the Koutoubia can be seen from far away.",
+      "The Atlas Mountains nearby often have snow in winter.",
+      "A very long old wall goes around the old part of the city."],
+    "sydney": [
+      "The Opera House is one of Australia's most famous buildings.",
+      "You can climb right up the arch of the Harbour Bridge.",
+      "Ferries carry people across the harbour.",
+      "Bondi Beach is famous for its waves, and people learn to surf there.",
+      "A ferry can take you across the water to Taronga Zoo.",
+      "A big botanic garden sits right beside the Opera House."],
+    "auckland": [
+      "It is often called the City of Sails.",
+      "The city is built on a field of about fifty small volcanoes.",
+      "It has harbours on two different seas.",
+      "Rangitoto, an island nearby, is a volcano.",
+      "Ferries take people to islands near the city.",
+      "A very tall Sky Tower stands out above the buildings."],
+    "wellington": [
+      "It is known as the windiest city in the world.",
+      "A red cable car climbs up the hill from the city.",
+      "A big museum called Te Papa sits by the water.",
+      "A round government building here is nicknamed the Beehive.",
+      "It is the capital city farthest south in the whole world.",
+      "Houses climb up the green hills around the harbour."],
     // Treasure-case cities: a few long-established facts each
     "c-fr-paris": [
       "The Eiffel Tower is made of iron and sparkles with lights at night.",

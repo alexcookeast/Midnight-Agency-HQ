@@ -8,7 +8,7 @@ The table is in `js/region-unlocks.js`: rank level → regions that open. It is 
 | Rookie | 1 (and 2 stars) | Europe |
 | Junior Analyst | 3 | Asia |
 | Operative | 5 | Africa |
-| Specialist | 8 | Oceania (no case cities yet) |
+| Specialist | 8 | Oceania |
 
 * **Gated:** crime scene, route, picture-card choices, extra sightings, quiz options. Sights and facts follow, because they belong to those cities.
 * **Not gated:** looking at the map, travelling, and the Factbook. Closed cities are only drawn faintly.
@@ -17,20 +17,15 @@ The table is in `js/region-unlocks.js`: rank level → regions that open. It is 
 * **Preview:** GM Suite → Player Dashboard Rules → Regions, or `player-dashboard.html?dev=1&regions=europe,asia` (or `all`). Previews are not saved to the player.
 * This replaces the old "North America for the first three cases" scope in the main game. A case already open keeps its cities.
 
-## Candidate case cities: Africa and Oceania (Wave 56, not yet promoted)
+## Africa and Oceania (Wave 57)
 
-All of these are on the map and stay `caseEligible: false` until facts exist. Today Africa has 3 eligible cities (Dakar, Lagos, Cairo) and Oceania has none.
+Cape Town, Nairobi, Marrakesh, Sydney, Auckland and Wellington are now full case cities (6 facts and travel details). Africa has 6 eligible cities (with Dakar, Lagos, Cairo) and Oceania 3.
 
-| Region | Do first | Then |
-|---|---|---|
-| Africa | Cape Town, Nairobi, Marrakesh | Johannesburg, Accra, Addis Ababa, Arusha, Dar es Salaam, Zanzibar, Tunis, Antananarivo, Alexandria, Luxor, Mombasa, Rabat, Casablanca |
-| Oceania | Sydney, Auckland, Wellington | Melbourne, Canberra, Perth, Brisbane, Cairns, Christchurch, Queenstown, Rotorua, Suva |
+Still candidates, `caseEligible: false`: Johannesburg, Accra, Addis Ababa, Arusha, Dar es Salaam, Zanzibar, Tunis, Antananarivo, Alexandria, Luxor, Mombasa, Rabat, Casablanca, Melbourne, Canberra, Perth, Brisbane, Cairns, Christchurch, Queenstown, Rotorua, Suva.
 
-**To make one a crime scene (treasure cases):** add 3 or more verified facts under its `c-..` id in `js/city-trivia.js`. That alone turns `caseEligible` on.
+**To make one a crime scene (treasure cases):** add 3 or more verified facts under its `c-..` id in `js/city-trivia.js`.
 
-**To make one a destination:** also add a `js/world-factbook.js` PLACES entry (position, time zone, landmass, travel modes, region, note) with at least 6 facts.
-
-Cape Town, Arusha and Sydney already have sights tied to the city in `js/landmarks.js`.
+**To make one a destination:** add a `js/world-factbook.js` PLACES entry (position, time zone, landmass, travel modes, note), 6 facts, its words in `js/dialogue-data.js` and coast/river in `data/local-geo.json`.
 
 ## Treasure-city fact audit (Wave 56)
 

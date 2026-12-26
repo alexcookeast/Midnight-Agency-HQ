@@ -46,6 +46,18 @@
   // Wave 55: parts of the world the rank has opened (js/region-unlocks.js). null = no limit.
   function openRegions() { return CLASSIC || !window.MAPlayers || !window.RegionUnlocks ? null : window.MAPlayers.unlocks(MA); }
   function openPlaces() { var open = openRegions(); return open ? WF.PLACES.filter(function (p) { return window.RegionUnlocks.allows(p, open); }) : WF.PLACES; }
+  // Wave 57: say so on screen while a GM / dev region preview is on, with one tap back to her rank.
+  function showPreviewBadge() {
+    var R = window.RegionUnlocks; if (!R || CLASSIC) return;
+    var q = new URLSearchParams(location.search), url = q.get("dev") === "1" ? R.parsePreview(q.get("regions")) : null, list = url || R.parsePreview(MA.read().regionPreview);
+    if (!list) return;
+    var b = document.createElement("button"); b.type = "button"; b.id = "regionPreviewBadge";
+    b.textContent = "Testing: " + (list.length === R.ALL.length ? "every region" : list.join(", ")) + " · Follow her rank";
+    b.style.cssText = "position:fixed;top:4px;left:50%;transform:translateX(-50%);z-index:9999;min-height:44px;padding:6px 14px;border-radius:12px;border:2px solid #f59e0b;background:#12192a;color:#f4efe2;font:700 14px system-ui,sans-serif;cursor:pointer";
+    b.onclick = function () { MA.write({ regionPreview: "" }); q.delete("regions"); var s = q.toString(); location.replace(location.pathname + (s ? "?" + s : "")); };
+    document.body.appendChild(b);
+  }
+  showPreviewBadge();
   // cities in closed regions are only drawn faintly: no lock icons, names or messages
   var lockKey = null;
   function markLocked() {

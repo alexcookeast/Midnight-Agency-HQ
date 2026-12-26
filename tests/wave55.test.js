@@ -59,6 +59,6 @@ for (const [level, tier] of [[1, 1], [2, 1], [3, 2], [4, 2], [7, 3]]) {
     assert.strictEqual(new Set(c.route).size, c.route.length, "no repeated city");
     for (const s of Object.values(c.stops).filter(s => s && s.candidateIds && s.candidateIds.length)) assert(s.candidateIds.length >= 3, "rank " + level + " has too few picture choices: " + JSON.stringify(s.candidateIds));
   }
-  assert.deepStrictEqual(regions.filter(r => r !== "Oceania" && !seen.has(r)), [], "every open region gets used at rank " + level);
+  assert.deepStrictEqual(regions.filter(r => !seen.has(r)), [], "every open region gets used at rank " + level);
 }
 console.log("wave55: all checks passed");
