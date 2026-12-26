@@ -167,7 +167,7 @@
     "c-cn-xi-an": [
       "Thousands of clay soldiers were found buried near here.",
       "A big old wall goes all the way around the city centre.",
-      "You can ride a bicycle along the top of that wall."],
+      "People ride bicycles along the top of that wall."],
     "c-cn-beijing": [
       "The Forbidden City is a huge palace where emperors lived.",
       "Part of the Great Wall is a day trip from here.",
@@ -186,7 +186,7 @@
       "Florence is famous for yummy gelato."],
     "c-it-rome": [
       "The Colosseum is a giant arena that is almost 2,000 years old.",
-      "People toss coins into the Trevi Fountain and make a wish.",
+      "People toss coins into the Trevi Fountain, hoping to come back to Rome.",
       "There are old Roman ruins right in the middle of town."],
     "c-gr-athens": [
       "The Parthenon is an ancient temple on top of a rocky hill.",
@@ -195,7 +195,7 @@
     "c-pe-lima": [
       "Lima sits on cliffs above the Pacific Ocean.",
       "A dish called ceviche, made with fresh fish, is a favourite.",
-      "It often has grey, misty skies but very little rain."],
+      "In winter it often has grey, misty skies, but it hardly ever rains."],
     "c-es-madrid": [
       "There is a big park with a lake where you can row a boat.",
       "A statue shows a bear reaching up into a strawberry tree.",
@@ -222,7 +222,7 @@
       "A big red-walled fortress called the Kremlin is in the middle."],
     "c-de-berlin": [
       "The Brandenburg Gate is a famous giant gateway.",
-      "Painted bears can be found all over the city.",
+      "Painted bear statues stand outside some hotels and buildings.",
       "There are lots of parks, lakes and canals."],
     "c-gb-edinburgh": [
       "A castle sits on top of an old volcano rock.",
@@ -230,7 +230,7 @@
       "A statue remembers a loyal little dog called Bobby."],
     "c-kr-seoul": [
       "Old royal palaces stand among tall modern towers.",
-      "A favourite food is kimchi, spicy pickled cabbage.",
+      "A favourite food is kimchi, pickled cabbage that is often spicy.",
       "The Han River flows through the city."],
     "c-th-bangkok": [
       "Boats zip along the canals.",
@@ -241,7 +241,7 @@
       "Many of its buildings are made of pale golden stone.",
       "Its old city has narrow lanes and busy markets."],
     "c-ir-tehran": [
-      "Snowy mountains rise right behind the city.",
+      "In winter, snowy mountains rise behind the city.",
       "A very tall tower called Milad looks over the streets.",
       "Old bazaars are full of carpets and spices."]
   };
