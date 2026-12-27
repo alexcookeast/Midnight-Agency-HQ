@@ -16,6 +16,14 @@
     return promise;
   }
   function ready() { return !!raw; }
+  // a country's landmarks for the Factbook: the ones with their own "why" line first, then the main city ones
+  function list(iso2) {
+    if (!raw) return [];
+    var why = raw.why || {};
+    return Object.keys(raw.lm).filter(function (id) { return raw.lm[id][2] === iso2; }).sort(function (a, b) {
+      return (why[b] ? 1 : 0) - (why[a] ? 1 : 0) || raw.lm[a][4] - raw.lm[b][4] || raw.lm[a][0].localeCompare(raw.lm[b][0]);
+    });
+  }
   function describe(id) {
     var r = raw && raw.lm[id]; if (!r) return null;
     return { id: id, name: r[0], city: r[1], country: r[2], category: raw.cats[r[3]], tier: raw.tiers[r[4]], heightM: r[5], style: raw.styles[r[6]] || "" };
@@ -68,6 +76,6 @@
     return { silhouette: cue.sil || "", kind: cue.kind || "", setting: tier ? raw.setting[tier] : "", style: style, heightM: h, city: city, country: co };
   }
   function count() { return raw ? Object.keys(raw.lm).length : 0; }
-  var api = { kind: kind, kindFor: kindFor, why: why, set: set, load: load, ready: ready, describe: describe, forTreasure: forTreasure, clue: clue, count: count };
+  var api = { list: list, kind: kind, kindFor: kindFor, why: why, set: set, load: load, ready: ready, describe: describe, forTreasure: forTreasure, clue: clue, count: count };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else g.LandmarkHints = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

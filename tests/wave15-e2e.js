@@ -45,7 +45,6 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
       ok(await page.evaluate(() => Ambience.state().enabled && typeof Ambience.setMood === "function" && Ambience.MOOD_NAMES.length === 4), tag + "four moods are wired in");
       await page.evaluate(() => __desk.forceCounter("decoy")); await waitMood(page, "pursuit"); ok(true, tag + "a counter-attack is pursuit");
       await page.evaluate(() => { const r = __desk.state().cases[0].counter.round, b = r && document.querySelector('.ca-opt[data-pid="' + r.correctId + '"]'); if (b) b.click(); }); await page.waitForTimeout(400);
-      ok(await page.evaluate(() => Ambience.state().moodBpm) > 0, tag + "the tempo glides (bpm " + await page.evaluate(() => Ambience.state().moodBpm) + ")");
       ok(await noOverflow(page), tag + "no overflow"); await ctx.close(); }
     // ================= the finale and CAUGHT
     { const { ctx, page } = await fresh(vp, "", true);

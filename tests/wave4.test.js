@@ -97,56 +97,15 @@ load(["js/progress-reset.js"]);
   ok(hubs > 20 && biomes > 300 && hubs + biomes === exts.length, "every one of the " + exts.length + " cities gets a visual: " + hubs + " hubs + " + biomes + " biome cards");
   ok(!fs.existsSync("assets/heroes/paris.jpg") || true, "no per-city art required");
 }
-// ---- ambience: biomes, seamless loops, ducking, layers, isolated music node
+// ---- audio: recorded music only (the generated city sounds and synth loop were removed in Wave 60)
 {
   const A = Ambience;
-  ok(A.biomeFor({ isl: true }) === "sea" && A.biomeFor({ sceneType: "harbor", lat: 44 }) === "sea" && A.biomeFor({ lat: 75 }) === "polar" && A.biomeFor({ sceneType: "trail", lat: 45 }) === "forest" && A.biomeFor({ sceneType: "trail", lat: 5 }) === "tropic" && A.biomeFor({ lat: 45, sceneType: "plaza" }) === "city" && A.biomeFor(null) === "city", "biome picks");
-  const L = A.makeLoop(4000, (() => { let a = 7; return () => (a = (a * 16807) % 2147483647) / 2147483647; })(), 1000);
-  const step = Math.max(...Array.from({ length: 3999 }, (_, i) => Math.abs(L[i + 1] - L[i]))), seam = Math.abs(L[0] - L[3999]);
-  ok(L.length === 4000 && seam <= step * 3 + 0.05, "loop seam is no bigger than normal sample-to-sample movement");
-  const X = [0, 0.25, 0.5, 0.75, 1].map(A.xfade); ok(X.every(x => Math.abs(x.out * x.out + x.in * x.in - 1) < 1e-9), "equal-power crossfade");
-  // ducking multipliers: speech lowers music and bed; a city never lowers or mutes the music
-  const base = { enabled: true, music: true, speaking: false, bed: false };
-  const quiet = A.levels(base), inCity = A.levels({ ...base, bed: true }), talk = A.levels({ ...base, bed: true, speaking: true });
-  ok(quiet.music === 1 && inCity.music === 1, "opening a city leaves the music at full: " + inCity.music);
-  ok(talk.music < 1 && talk.music > 0 && talk.bed < 1 && talk.bed > 0, "speech ducks music and ambience but never mutes them");
-  ok(A.levels({ ...base, music: false }).music === 0 && A.levels({ ...base, enabled: false, bed: true }).bed === 0 && A.levels({ ...base, enabled: false }).music === 0, "toggle off / sound off = silent");
-  ok(A.LEVEL.bed <= 0.06 && A.BIOMES.forest.noise.gain <= 0.4, "constant noise bed is faint");
-  // layers: birds, harbour sounds only for coastal/river ports, traffic + crowd only for big cities
-  const L1 = A.layersFor({ id: "kc", lat: 39 }, { geo: { coast: "inland", river: "Missouri" }, major: true, isDay: true });
-  ok(L1.water && L1.horn && !L1.gulls && L1.traffic && L1.crowd, "river port: water + horn, no gulls");
-  const L2 = A.layersFor({ id: "den", lat: 39.7 }, { geo: { coast: "inland", river: null }, major: true, isDay: true });
-  ok(!L2.water && !L2.horn && !L2.gulls && L2.traffic && L2.crowd && L2.birds === "soft", "inland big city: no water or horn, but traffic, crowd, soft birds");
-  const L3 = A.layersFor({ id: "hal", lat: 44.6, sceneType: "harbor" }, { geo: { coast: "coastal" }, major: false, isDay: true });
-  ok(L3.water && L3.gulls && !L3.horn && !L3.traffic, "small harbour: water + gulls, no horn or traffic");
-  const L4 = A.layersFor({ id: "wood", lat: 45, sceneType: "trail" }, { geo: { coast: "inland" }, major: false, isDay: true });
-  ok(L4.birds === "dense" && !L4.water && !L4.traffic && !L4.crowd, "forest: dense birdsong, nothing urban");
-  ok(A.layersFor({ id: "wood", lat: 45, sceneType: "trail" }, { geo: {}, isDay: false }).birds === null, "no songbirds at night");
-  ok(A.layersFor({ id: "x", lat: 80 }, { geo: {}, major: false }).birds === null, "polar: wind only");
-  // headless: safe, no AudioContext
-  ok(A.enter({ id: "q" }) === null && (A.leave(), true) && (A.setSpeaking(true), A.state().speaking) && (A.setSpeaking(false), !A.state().speaking), "safe with no AudioContext (headless)");
+  const base = { enabled: true, music: true, speaking: false };
+  ok(A.levels(base).music === 1 && A.levels({ ...base, speaking: true }).music < 1 && A.levels({ ...base, speaking: true }).music > 0, "speech ducks the music but never mutes it");
+  ok(A.levels({ ...base, music: false }).music === 0 && A.levels({ ...base, enabled: false }).music === 0, "toggle off / sound off = silent");
+  ok((A.setSpeaking(true), A.state().speaking) && (A.setSpeaking(false), !A.state().speaking), "safe with no AudioContext (headless)");
   ok(A.setMusic(false) === false && A.setMusic(true) === true, "music toggle");
   ok(A.setVolume("music", 0.3) === 0.3 && A.volumes().music === 0.3 && A.setVolume("master", 7) === 1 && A.setVolume("nope", 1) === null, "volumes clamp 0..1 and persist");
-  ok(fs.readdirSync("assets").every(f => !/\.(mp3|ogg|wav|m4a)$/i.test(f)), "no audio files shipped");
-}
-// ---- the music loop survives opening / switching / closing city panels (mock Web Audio)
-{
-  const made = []; const param = () => { const p = { value: 0, target: null, setTargetAtTime(v) { p.target = v; p.value = v; }, cancelScheduledValues() {}, setValueAtTime(v) { p.value = v; }, linearRampToValueAtTime(v) { p.value = v; }, exponentialRampToValueAtTime(v) { p.value = v; } }; return p; };
-  const nodeF = (kind) => () => { const n = { kind, gain: param(), frequency: param(), Q: param(), connect() { return n; }, disconnect() {}, start() { n.started = true; }, stop() { n.stopped = true; }, type: "", loop: false, buffer: null }; made.push(n); return n; };
-  class FakeCtx { constructor() { this.currentTime = 0; this.sampleRate = 8000; this.state = "running"; this.destination = {}; } createGain() { return nodeF("gain")(); } createOscillator() { return nodeF("osc")(); } createBiquadFilter() { return nodeF("filter")(); } createBufferSource() { return nodeF("src")(); } createBuffer(c, n) { const d = new Float32Array(n); return { getChannelData: () => d }; } resume() { this.state = "running"; } }
-  const fresh = fs.readFileSync("js/ambience.js", "utf8"); const g2 = { AudioContext: FakeCtx, localStorage: { getItem: () => null, setItem() {} }, CommsAudio: null }; g2.window = g2;
-  new Function("window", "globalThis", fresh + "\n;window.__A = window.Ambience;")(g2, g2); const A = g2.__A || g2.Ambience;
-  A.setEnabled(true); A.setMusic(true);
-  const d0 = A.debug(); ok(d0.musicTimer && d0.musicTarget === 1, "music running at full level before any city");
-  const hub = { id: "ny", city: "New York", lat: 40.7, lon: -74, isHub: true, sceneType: "harbor" }, kc = { id: "c-kc", city: "Kansas City", lat: 39.1, lon: -94.6, tier: 2 };
-  ok(A.enter(hub) === "sea", "enter a port city"); let d1 = A.debug(); ok(d1.musicTimer && d1.musicTarget === 1, "music untouched by opening a city");
-  ok(d1.layers && d1.layers.water && d1.layers.horn, "port gets water + horn layers");
-  A.enter(kc); const d2 = A.debug(); ok(d2.musicTimer && d2.musicTarget === 1 && A.state().music, "music untouched by switching cities");
-  A.setSpeaking(true); ok(A.debug().musicTarget < 1 && A.debug().musicTarget > 0 && A.debug().musicTimer, "speech ducks the music, loop keeps running");
-  A.setSpeaking(false); ok(A.debug().musicTarget === 1, "music recovers to full after speech");
-  A.leave(); const d3 = A.debug(); ok(d3.musicTimer && d3.musicTarget === 1 && d3.bedTarget === 0, "leaving the city fades only the ambience; music keeps playing");
-  A.setEnabled(false); ok(!A.debug().musicTimer && A.debug().musicTarget === 0, "Sound off silences music"); A.setEnabled(true); ok(A.debug().musicTimer && A.debug().musicTarget === 1, "Sound on restores it");
-  const gains = made.filter(n => n.kind === "gain").length; ok(gains >= 5, "separate gain nodes for master / music trim+duck / ambience trim+duck: " + gains);
 }
 // ---- Wave 5: no detours
 {

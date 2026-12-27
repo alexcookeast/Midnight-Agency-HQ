@@ -75,8 +75,7 @@ ok(TN.raceTime(0, "mission", 1) === "instant", "same-city is instant");
 
 // ---- 7. upbeat music
 {
-  const amb = fs.readFileSync("js/ambience.js", "utf8"); const m = amb.match(/var BPM = (\d+)/); ok(m && Number(m[1]) >= 120, "music tempo is upbeat: " + (m && m[1]));
-  ok(/function kick/.test(amb) && /function clap/.test(amb) && /LEAD/.test(amb), "drums and a lead melody");
+  const amb = fs.readFileSync("js/ambience.js", "utf8"); ok(!/createOscillator|createBufferSource/.test(amb), "nothing is synthesised: recorded music only");
   ok(/assets\/audio\/music\//.test(amb), "bundled tracks supported");
 }
 

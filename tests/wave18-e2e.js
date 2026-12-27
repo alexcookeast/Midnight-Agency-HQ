@@ -60,9 +60,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     await page.evaluate(() => { document.getElementById("layer").innerHTML = ""; });
     // ---- audio toggles
     await page.click("#settingsBtn"); await page.waitForSelector("#setVoices");
-    ok(await page.locator("#setAmbient").count() === 1, tag + "Settings has separate Voices and Ambient noise toggles");
-    await page.click("#setAmbient"); const amb = await page.evaluate(() => ({ on: Ambience.ambientOn(), lv: Ambience.levels({ enabled: true, music: true, bed: true, ambient: Ambience.ambientOn(), speaking: false }).bed }));
-    ok(!amb.on && amb.lv === 0, tag + "Ambient noise off silences the bed"); await page.click("#setAmbient");
+    ok(await page.locator("#setAmbient").count() === 0, tag + "the generated ambient noise switch is gone");
     await page.click("#setVoices"); await page.evaluate(() => { window.__spoken.length = 0; });
     await page.evaluate(() => { document.getElementById("layer").innerHTML = ""; VoicePlayer.cancel(); });
     await page.evaluate(() => __desk.map().selectPlace("tokyo")); await page.waitForTimeout(300);

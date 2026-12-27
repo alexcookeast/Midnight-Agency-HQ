@@ -49,10 +49,10 @@ const URL0 = "http://localhost:8198/player-dashboard.html?speed=30&counter=0";
   await page.click("#setMusic"); await page.waitForTimeout(800); ok((await playing(page)).length === 1, "music on starts it again");
   await c0.close();
 
-  // a missing file must not leave silence: the synth loop takes that mood
+  // a missing file must not break anything, and nothing is synthesised in its place
   const x = await open({ serviceWorkers: "block" }, "**/Retro-80s-Technology.mp3");
   await force(x.page, "pursuit"); await x.page.waitForTimeout(1500);
-  ok(await x.page.evaluate(() => !Ambience.recorded() && Ambience.state().musicRunning), "a missing track falls back to the generated music");
+  ok(await x.page.evaluate(() => !Ambience.recorded() && Ambience.state().musicRunning), "a missing track just leaves that mood quiet");
   await x.ctx.close();
 
   // offline: the tracks come from the tablet's cache

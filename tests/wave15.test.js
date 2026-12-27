@@ -26,25 +26,19 @@ ok(A.moodFor({ hot: true }) === "pursuit" && A.moodFor({ counter: true }) === "p
 ok(A.moodFor({ reading: true, hot: true }) === "investigate" && A.moodFor({ reading: true, counter: true }) === "pursuit", "reading the Factbook or Dossier is investigation, but a counter-attack still wins");
 ok(A.moodFor({ cold: true }) === "cold" && A.moodFor({ cold: true, hot: true }) === "pursuit", "cold only when nothing is hot");
 ok(A.moodFor({ solved: true, hot: true, counter: true }) === "solved", "a caught suspect always wins");
-const inv = A.moodPlan("investigate"), pur = A.moodPlan("pursuit"), cold = A.moodPlan("cold"), sol = A.moodPlan("solved");
-ok(pur.bpm > inv.bpm && inv.bpm > cold.bpm, "pursuit is faster and tighter than investigation, cold is the slowest (" + [pur.bpm, inv.bpm, cold.bpm] + ")");
-ok(pur.layers.drums > inv.layers.drums && cold.layers.drums === 0 && cold.layers.lead === 0 && cold.layers.pad > inv.layers.pad, "cold drops the drums and leans on a quiet pad");
-ok(sol.layers.pad === 1 && sol.layers.lead > 0, "solved is warm: held chord plus a lead");
+ok(["investigate", "pursuit", "cold", "solved"].every(m => A.moodPlan(m).tracks.length >= 1), "every mood has a recorded track");
 ok(A.moodPlan("nope").name === "investigate", "unknown moods fall back");
 // ---- 2. engine behaviour on the fake graph
 ok(A.mood() === "investigate", "starts in investigation");
 A.setEnabled(true); A.setMusic(true); A.unlock();
-const gainsBefore = rec.gains.length; ok(A.state().musicRunning && rec.osc > 0, "the underscore runs with no audio files, only oscillators");
+ok(A.state().musicRunning, "the music is on");
 ok(A.setMood("pursuit") === "pursuit" && A.state().mood === "pursuit", "setMood switches");
 ok(A.setMood("bogus") === "pursuit", "an unknown mood is ignored");
-const osc0 = rec.osc; A.setMood("cold"); ok(A.state().mood === "cold", "cold trail mood");
-const o1 = rec.osc; A.setMood("solved"); ok(rec.osc - o1 >= 8, "the CAUGHT sting plays a rising arpeggio and a held chord (" + (rec.osc - o1) + " voices)");
-A.setMood("investigate"); ok(A.mood() === "investigate", "and settles back to investigation");
-// muted / music off: no sting voices, no scheduler
-A.setMusic(false); const o2 = rec.osc; A.setMood("solved"); ok(rec.osc === o2 && !A.state().musicRunning, "music off: moods still track but nothing is synthesised");
-A.setMusic(true); A.setEnabled(false); const o3 = rec.osc; A.setMood("pursuit"); A.setMood("solved"); ok(rec.osc === o3, "sound off: silent");
-ok(A.volumes().music <= 0.6 && A.LEVEL.music <= 0.12, "the music sits well under voices and effects (music level " + A.LEVEL.music + ")");
-ok(A.enter({ id: "ny", city: "New York", lat: 40.7, lon: -74, isHub: true, sceneType: "harbor" }) === "sea", "city ambience still works alongside the mood layers"); A.leave();
+A.setMood("cold"); A.setMood("solved"); A.setMood("investigate"); ok(A.mood() === "investigate", "and settles back to investigation");
+A.setMusic(false); ok(!A.state().musicRunning, "music off");
+A.setMusic(true); A.setEnabled(false); ok(!A.state().musicRunning, "sound off: silent"); A.setEnabled(true);
+ok(rec.osc === 0, "no generated sound at any point");
+ok(A.volumes().music <= 0.6, "the music sits well under voices and effects");
 // ---- 3. radar-ping chime exists and is a short pleasant sine ping
 const sfxSrc = fs.readFileSync("js/comms-audio.js", "utf8");
 ok(/kind === "lock"/.test(sfxSrc), "CommsAudio has a lock chime");

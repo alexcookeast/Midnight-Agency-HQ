@@ -473,18 +473,17 @@
       toggle("setSound", "Sound effects and voices", function () { return soundOn; }, function () {
         soundOn = !soundOn; writeSound(soundOn);
         if (!soundOn && window.speechSynthesis) window.speechSynthesis.cancel();
-        if (A) { A.setEnabled(true); if (soundOn && view.mapPlace) A.enter(place(view.mapPlace)); else if (!soundOn) A.leave(); }
+        if (A) A.setEnabled(true);
         render();
       }),
       toggle("setVoices", "Voices (Sofia, the Chief, suspects)", function () { return voicesOn; }, function () {
         voicesOn = !voicesOn; try { localStorage.setItem("ma_voices", voicesOn ? "on" : "off"); } catch (e) {}
         if (!voicesOn) { if (window.VoicePlayer) window.VoicePlayer.cancel(); else if (window.speechSynthesis) window.speechSynthesis.cancel(); }
       }),
-      A && A.setAmbient ? toggle("setAmbient", "Ambient noise (wind, water, crowds)", function () { return A.ambientOn(); }, function () { A.setAmbient(!A.ambientOn()); }) : null,
       A ? row("Master volume", slider("volMaster", "master", "Master volume")) : null,
       A ? toggle("setMusic", "Background music", function () { return A.musicOn(); }, function () { A.setMusic(!A.musicOn()); }) : null,
       A ? row("Music volume", slider("volMusic", "music", "Music volume")) : null,
-      A ? row("Ambience & effects volume", slider("volAmb", "ambience", "Ambience and effects volume")) : null,
+      A ? row("Effects volume", slider("volAmb", "ambience", "Effects volume")) : null,
       el("h2", { class: "set-h" }, "Display"),
       CV ? toggle("setMotion", "Motion effects (recon pan, scanlines)", function () { return CV.motionOn(); }, function () { CV.setMotion(!CV.motionOn()); }) : null,
       window.MapFx && window.MapFx.setClouds ? toggle("setClouds", "Drifting clouds over the map", function () { return window.MapFx.cloudsOn(); }, function () { window.MapFx.setClouds(!window.MapFx.cloudsOn()); if (mapFx) mapFx.rebuild(); }) : null,
@@ -592,7 +591,7 @@
         var url = (tries >= 4 || /^base:/.test(id)) && IsoLive.sprite(rec.file);
         if (url) { var im = rec.img; svg = svgNode("svg", { viewBox: im.x + " " + im.y + " " + im.w + " " + im.h, preserveAspectRatio: "xMidYMid meet" }); svgNode("image", { href: url, x: im.x, y: im.y, width: im.w, height: im.h }, svg); }
       }
-      if (svg) { box.innerHTML = ""; box.appendChild(svg); } else if (tries++ < 8 && box.isConnected !== false) setTimeout(fill, 250);
+      if (svg) { box.innerHTML = ""; box.appendChild(svg); } else if (tries++ < 20) setTimeout(fill, 250);   // the box may not be on screen yet on the first try
     }
     fill(); return box;
   }
@@ -691,7 +690,8 @@
     var q = fbState.q.trim().toLowerCase();
     var FL = window.FactbookLinks, linked = fbState.link && FL && FL.ready() ? FL.matching(fbState.link.kind, fbState.link.value).map(function (m) { return m.iso2; }) : null;
     return SF.getCountries().filter(function (c) {
-      return (fbState.region === "All" || c.region === fbState.region) && (!q || c.title.toLowerCase().indexOf(q) !== -1) && (!linked || linked.indexOf(c.iso2) !== -1);
+      var hit = !q || c.title.toLowerCase().indexOf(q) !== -1 || (q.length > 3 && window.Landmarks && window.Landmarks.sights && window.Landmarks.sights(c.iso2).some(function (s) { return s.name.toLowerCase().indexOf(q) !== -1; }));
+      return (fbState.region === "All" || c.region === fbState.region) && hit && (!linked || linked.indexOf(c.iso2) !== -1);
     });
   }
   function loadCountry(iso2) {
@@ -746,14 +746,47 @@
       }))));
       [row("Population", c.population && c.population.display), linkChips("Languages", "language", cult.languages, iso2), linkChips("Money", "currency", cult.currency && cult.currency.code ? [cult.currency.code] : null, iso2) || row("Money", cult.currency && (cult.currency.name + " (" + cult.currency.symbol + ")")),
         linkChips("Region", "region", c.region ? [c.region] : null, iso2), linkChips("Part of the world", "subregion", c.subregion ? [c.subregion] : null, iso2),
-        row("Climate", geo.climate), row("Land", geo.terrain), row("Drives on the", cult.drivingSide), row("Landmarks", ex.landmarks), row("Wildlife", ex.wildlife),
+        row("Climate", geo.climate), row("Land", geo.terrain), row("Drives on the", cult.drivingSide), row("Wildlife", ex.wildlife),
         row("Sells abroad", eco.exports), row("Calling code", c.callingCode), row("Clocks", window.Timezones && window.Timezones.loaded() ? window.Timezones.clocks(iso2).map(function (k) { return k.label + " " + k.text; }) : null), row("Anthem", cult.anthem && cult.anthem.title),
         ex.didYouKnow ? el("div", { class: "fb-fun" }, "Did you know? " + ex.didYouKnow) : null].forEach(function (n) { if (n) box.appendChild(n); });
+      box.appendChild(landmarkSection(iso2, ex.landmarks));
       if (window.FactbookLinks && window.FactbookLinks.ready()) {
         var rel = window.FactbookLinks.related(iso2, 5);
         if (rel.length) box.appendChild(el("div", { class: "fb-row", id: "fbRelated" }, [el("b", null, "Related countries: ")].concat(rel.map(function (r) { return el("button", { class: "fb-chip", "data-iso": r.iso2, on: { click: function () { fbState.iso2 = r.iso2; fbState.linkView = false; renderFactbook(); } } }, r.name); }))));
       }
     }).catch(function () { box.innerHTML = ""; box.appendChild(el("div", { class: "mute" }, "Can't load this entry offline yet. Open the game once online and it will be saved.")); });
+  }
+  // Wave 60: landmarks in the Factbook. Famous sights (the ones clues mention) come with where they are; the rest of the country's
+  // map landmarks open in place for a picture and a line about them.
+  function landmarkSection(iso2, names) {
+    var sec = el("div", { class: "fb-lm", id: "fbLandmarks" }), sights = window.Landmarks && window.Landmarks.sights ? window.Landmarks.sights(iso2) : [];
+    function fill() {
+      sec.innerHTML = "";
+      var H = window.LandmarkHints, plain = function (t) { return String(t).toLowerCase().replace(/^the /, ""); };
+      var shown = sights.map(function (s) { return plain(s.name); });   // a famous sight above is not listed a second time
+      var ids = H && H.ready() ? H.list(iso2).filter(function (id) { var n = plain(H.describe(id).name); return !shown.some(function (x) { return x.indexOf(n) !== -1; }); }).slice(0, 8) : [];
+      if (!sights.length && !ids.length && !(names && names.length)) return;
+      sec.appendChild(el("h2", { class: "fb-lm-h" }, "Landmarks"));
+      sights.forEach(function (s) {
+        sec.appendChild(el("div", { class: "fb-lm-sight" }, [el("b", null, s.name), el("div", { class: "fb-lm-where" }, s.where), el("div", null, s.about)]));
+      });
+      if (!ids.length) { if (!sights.length) sec.appendChild(row("Known for", names)); return; }
+      var more = el("div", { class: "fb-lm-list" });
+      ids.forEach(function (id) {
+        var d = landmarkCardData(id); if (!d) return;
+        var body = el("div", { class: "fb-lm-body", hidden: "hidden" });
+        var head = el("button", { class: "fb-lm-btn", "data-lm": id, "aria-expanded": "false", on: { click: function () {
+          var open = body.hidden; body.hidden = !open; head.setAttribute("aria-expanded", open ? "true" : "false");
+          if (open && !body.firstChild) { body.appendChild(landmarkRender(id)); body.appendChild(el("p", { class: "fb-lm-note" }, d.note)); }
+        } } }, [el("b", null, d.name), el("span", null, d.type + " · " + d.place)]);
+        more.appendChild(el("div", { class: "fb-lm-item" }, [head, body]));
+      });
+      if (sights.length) sec.appendChild(el("div", { class: "fb-lm-sub" }, "More to see (tap for a picture)"));
+      sec.appendChild(more);
+    }
+    fill();
+    if (window.LandmarkHints && !window.LandmarkHints.ready()) window.LandmarkHints.load().then(fill);
+    return sec;
   }
   function noteDetail(box, id) {
     var n = SF.findEntry(id); box.innerHTML = "";
@@ -785,7 +818,7 @@
         });
       }
     }
-    var search = el("input", { class: "fb-search", type: "search", placeholder: "Search countries", value: fbState.q, "aria-label": "Search countries" });
+    var search = el("input", { class: "fb-search", type: "search", placeholder: "Search countries or landmarks", value: fbState.q, "aria-label": "Search countries or landmarks" });
     search.addEventListener("input", function () { fbState.q = search.value; fillList(); });
     var tabs = el("div", { class: "seg" }, [["countries", "Countries"], ["notes", "Field notes"]].map(function (t) {
       return el("button", { class: fbState.tab === t[0] ? "on" : "", on: { click: function () { fbState.tab = t[0]; renderFactbook(); } } }, t[1]);
@@ -819,7 +852,6 @@
     var key = p ? p.id : "none";
     if (key === intelKey) return;
     intelKey = key;
-    if (window.Ambience) { if (p && soundOn) window.Ambience.enter(p); else window.Ambience.leave(); }   // biome bed follows the city panel
     if (intel) intel.stop();
     setTimeout(ensureIntelClose, 0);
     intel = IC.render($("intel"), p, {
@@ -2483,7 +2515,7 @@
     initMap();
     state = CE.load(ctx());
     CE.syncRoster(state, ctx());
-    if (window.Ambience) { window.Ambience.init(); applyAudioPrefs(); document.addEventListener("visibilitychange", function () { if (document.hidden) window.Ambience.leave(); else if (soundOn && view.mapPlace) window.Ambience.enter(place(view.mapPlace)); }); }
+    if (window.Ambience) { window.Ambience.init(); applyAudioPrefs(); }
     syncCast();
     if (window.speechSynthesis && "onvoiceschanged" in window.speechSynthesis) window.speechSynthesis.addEventListener("voiceschanged", syncCast);
     checkIncoming(true);

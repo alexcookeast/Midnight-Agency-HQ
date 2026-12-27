@@ -120,6 +120,8 @@
 
   function factsOf(ctx, place) {
     var f = ctx && typeof ctx.facts === "function" ? ctx.facts(place) : null;
+    // Wave 60: a sight belongs to its city, so the facts for a city only carry what is true there (never the country's other landmarks).
+    if (f && place && place.city && global.Landmarks) f = Object.assign({}, f, { landmarks: global.Landmarks.forPlace(f.iso2 || place.iso2, place.city) });
     return f || { iso2: place.iso2, region: place.region, geography: null, currency: null, currencyCode: null, language: null, languages: [], flag: null, capital: null, climate: null };
   }
 
@@ -178,7 +180,7 @@
     geography: {
       value: function (f) { return f.geography; },
       text: function (f, rng, place) {
-        var inland = place && global.LocalGeo && global.LocalGeo.of(place).coast === "inland";       // Wave 18: never hint at the sea for a city that is nowhere near it
+        var inland = place && global.LocalGeo && /^(inland|lakeport)$/.test(global.LocalGeo.of(place).coast);       // Wave 18: never hint at the sea for a city that is nowhere near it
         var k = f.geography === "island" ? "clueIsland" : f.geography === "landlocked" ? "clueLandlocked" : inland ? "clueInland" : "clueCoast";
         return say(k, null, { clueIsland: "booked a ferry pass for hopping between islands", clueLandlocked: "packed no beach gear, since the country ahead has no sea coast at all", clueInland: "heard the country ahead has ocean coasts, but the next stop is far from any sea", clueCoast: "packed a coastal ferry pass, since the country ahead has a long ocean coastline" }[k]);
       }
@@ -190,7 +192,7 @@
     // Carmen-style clue: a sight, food, animal or tradition. The value is the country (so Fact -> "Famous for" lets you check it); the words come from the picked entry.
     landmark: {
       value: function (f) { return f.landmarks && f.landmarks.length ? f.iso2 : null; },
-      text: function (f) { var l = global.Landmarks ? global.Landmarks.forCountry(f.iso2) : []; return l.length ? say("clueDeed", { deed: l[0].pred }, "were overheard saying they " + l[0].pred) : "were looking for a famous sight"; },
+      text: function (f) { var all = f.landmarks || [], own = all.filter(function (e) { return e.near; }), l = own.length ? own : all; return l.length ? say("clueDeed", { deed: l[0].pred }, "were overheard saying they " + l[0].pred) : "were looking for a famous sight"; },
       entry: function (f, rng, place) { return global.Landmarks ? global.Landmarks.pick(f.iso2, rng, place && place.city) : null; }
     },
     flag: {

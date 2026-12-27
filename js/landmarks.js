@@ -48,7 +48,7 @@
   // A sight is only a fair clue when the destination is that city, or the usual starting point for it. Foods, animals and
   // customs are country-wide. A sight with no city in this table is never given as a clue (the Factbook still lists it).
   var NEAR = {
-    "the Golden Gate Bridge": ["San Francisco"], "the Statue of Liberty": ["New York"], "the Grand Canyon": ["Flagstaff", "Phoenix", "Las Vegas"],
+    "the Golden Gate Bridge": ["San Francisco"], "the Statue of Liberty": ["New York", "New York City"], "the Grand Canyon": ["Flagstaff", "Phoenix", "Las Vegas"],
     "the CN Tower": ["Toronto"], "Niagara Falls": ["Toronto", "Niagara Falls"], "the pyramid of Chichen Itza": ["Merida", "Cancun"],
     "the Christ the Redeemer statue": ["Rio de Janeiro"], "Iguazu Falls": ["Puerto Iguazu"], "Machu Picchu": ["Cusco"],
     "the giant stone moai statues of Easter Island": ["Hanga Roa"], "the Eiffel Tower": ["Paris"], "Big Ben": ["London"], "the Cliffs of Moher": ["Galway"],
@@ -61,6 +61,53 @@
     "the Burj Khalifa tower": ["Dubai"], "floating in the Dead Sea": ["Jerusalem", "Amman"], "Mount Everest, the tallest mountain on Earth": ["Kathmandu"],
     "the ancient ruins of Persepolis": ["Shiraz"], "giant tortoises on the Galapagos Islands": ["Puerto Ayora"], "walled seaside towns on the Adriatic": ["Dubrovnik", "Split"]
   };
+  // Wave 60: Factbook entries for the sights: [where it is, what it is].
+  var INFO = {
+    "the Golden Gate Bridge": ["San Francisco, on the west coast", "A huge orange-red suspension bridge over the entrance to San Francisco Bay. It opened in 1937."],
+    "the Statue of Liberty": ["New York, on an island in the harbour", "A giant copper statue holding a torch. It was a gift from France, and the copper has turned green."],
+    "the Grand Canyon": ["Arizona, far from New York", "A very deep, wide canyon carved by the Colorado River, with stripes of red rock."],
+    "the CN Tower": ["Toronto", "A very tall concrete tower, about 553 metres high, with a glass floor near the top."],
+    "Niagara Falls": ["On the border with the United States, near Toronto", "Three big waterfalls side by side. Tour boats go right up into the spray."],
+    "the pyramid of Chichen Itza": ["The Yucatan, near Merida and Cancun", "A stepped stone pyramid built by the Maya people about a thousand years ago."],
+    "the Christ the Redeemer statue": ["Rio de Janeiro", "A statue with open arms on top of Corcovado mountain, looking over the city."],
+    "Iguazu Falls": ["On the border with Brazil, near Puerto Iguazu", "Hundreds of waterfalls in the rainforest, stretched along nearly three kilometres."],
+    "Machu Picchu": ["In the mountains near Cusco", "A stone city built by the Inca people high in the Andes more than 500 years ago."],
+    "the giant stone moai statues of Easter Island": ["Easter Island, far out in the Pacific Ocean", "Huge stone figures with big heads, carved by the Rapa Nui people."],
+    "the Eiffel Tower": ["Paris", "A tall iron tower built for a world fair in 1889."],
+    "Big Ben": ["London", "The great bell inside the clock tower beside the Houses of Parliament."],
+    "the Cliffs of Moher": ["The west coast, near Galway", "Very high sea cliffs looking out over the Atlantic Ocean."],
+    "the Sagrada Familia church": ["Barcelona", "A church with tall, lumpy-looking towers, designed by Antoni Gaudi. Building started in 1882."],
+    "the Colosseum": ["Rome", "A huge oval stone arena where ancient Romans watched shows, almost 2,000 years ago."],
+    "the Leaning Tower of Pisa": ["Pisa", "A bell tower that tilts to one side because the ground under it is soft."],
+    "the Brandenburg Gate": ["Berlin", "A big stone gate with columns and a statue of a chariot and horses on top."],
+    "the Matterhorn mountain": ["The Alps, above the village of Zermatt", "A sharp, pointed mountain peak on the border with Italy."],
+    "the Parthenon": ["Athens", "A marble temple on the Acropolis hill, built for the goddess Athena almost 2,500 years ago."],
+    "the Hagia Sophia": ["Istanbul", "A very old building with an enormous dome. It was built as a church and is now a mosque."],
+    "hot air balloons over Cappadocia": ["Around Goreme, in the middle of the country", "A valley of tall pointed rocks, where many balloons float up at sunrise."],
+    "the Pyramids of Giza": ["Giza, next to Cairo", "Giant stone tombs for kings of ancient Egypt, built about 4,500 years ago."],
+    "the snowy peak of Mount Kilimanjaro": ["Near Arusha and Moshi", "The highest mountain in Africa. It is an old volcano."],
+    "Table Mountain": ["Cape Town", "A mountain with a long flat top, like a table, right beside the city."],
+    "the Taj Mahal": ["Agra", "A white marble tomb built by an emperor in memory of his wife."],
+    "the Great Wall": ["Near Beijing and across the north", "A very long wall built over many centuries to guard the country."],
+    "Mount Fuji": ["West of Tokyo", "The highest mountain in Japan: a volcano with a snowy, cone-shaped top."],
+    "Ha Long Bay's rocky islands": ["On the coast east of Hanoi", "Hundreds of steep green rock islands rising out of the sea."],
+    "the Chocolate Hills": ["The island of Bohol, near Tagbilaran", "Many rounded hills that turn brown in the dry season, like chocolate drops."],
+    "the Petronas Twin Towers": ["Kuala Lumpur", "Two matching skyscrapers joined by a bridge in the middle."],
+    "the Merlion statue": ["Singapore", "A statue with a lion's head and a fish's body that spouts water."],
+    "the Sydney Opera House": ["Sydney", "A concert hall on the harbour with a roof that looks like white sails."],
+    "the colourful domes of Saint Basil's Cathedral": ["Moscow, on Red Square", "A church with bright, swirly, onion-shaped domes, built in the 1500s."],
+    "Prague Castle": ["Prague", "A very large castle on a hill, with a cathedral inside its walls."],
+    "the rose-red rock city of Petra": ["The desert, near Wadi Musa", "An ancient city with buildings carved straight into pink and red cliffs."],
+    "the Burj Khalifa tower": ["Dubai", "The tallest building in the world when it opened in 2010, about 828 metres high."],
+    "floating in the Dead Sea": ["Near Amman and Jerusalem", "A lake so salty that people float on it without trying."],
+    "Mount Everest, the tallest mountain on Earth": ["The Himalayas, beyond Kathmandu", "The highest mountain above sea level, on the border with China."],
+    "the ancient ruins of Persepolis": ["Near Shiraz", "The remains of a grand royal city of ancient Persia, about 2,500 years old."],
+    "giant tortoises on the Galapagos Islands": ["Islands far out in the Pacific, near Puerto Ayora", "Some of the biggest tortoises in the world, which can live more than 100 years."],
+    "walled seaside towns on the Adriatic": ["Dubrovnik and Split", "Old towns with thick stone walls right beside the blue sea."],
+    "yellow trams": ["Lisbon", "Small old trams that rattle up and down the city's steep hills."]
+  };
+  // the named places of a country, for the Factbook (foods, animals and customs are left to the "Famous for" line)
+  function sights(iso2) { return forCountry(iso2).filter(function (e) { return INFO[e.name]; }).map(function (e) { var i = INFO[e.name]; return { name: e.name.charAt(0).toUpperCase() + e.name.slice(1), where: i[0], about: i[1] }; }); }
   var ENTRIES = DATA.map(function (d, i) {
     var kind = d[1], name = d[2];
     var near = NEAR[name] || (kind === "L" ? [] : null);   // null = fits any city in the country
@@ -81,5 +128,5 @@
   }
   // "Famous for" line on the Fact card: short names only, never a full clue sentence.
   function summary(iso2) { var l = forCountry(iso2); return l.length ? l.map(function (e) { return e.name; }).join("; ") : ""; }
-  global.Landmarks = { ENTRIES: ENTRIES, forCountry: forCountry, forPlace: forPlace, pick: pick, summary: summary, countries: function () { return Object.keys(BY); } };
+  global.Landmarks = { sights: sights, ENTRIES: ENTRIES, forCountry: forCountry, forPlace: forPlace, pick: pick, summary: summary, countries: function () { return Object.keys(BY); } };
 })(typeof window !== "undefined" ? window : globalThis);
