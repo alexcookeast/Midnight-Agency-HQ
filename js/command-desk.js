@@ -483,7 +483,8 @@
       A ? row("Master volume", slider("volMaster", "master", "Master volume")) : null,
       A ? toggle("setMusic", "Background music", function () { return A.musicOn(); }, function () { A.setMusic(!A.musicOn()); }) : null,
       A ? row("Music volume", slider("volMusic", "music", "Music volume")) : null,
-      A ? row("Effects volume", slider("volAmb", "ambience", "Effects volume")) : null,
+      window.Soundscape ? toggle("setScape", "Nature and city sounds when zoomed in", function () { return window.Soundscape.isOn(); }, function () { window.Soundscape.setOn(!window.Soundscape.isOn()); }) : null,
+      A ? row("Effects and ambience volume", slider("volAmb", "ambience", "Effects and ambience volume")) : null,
       el("h2", { class: "set-h" }, "Display"),
       CV ? toggle("setMotion", "Motion effects (recon pan, scanlines)", function () { return CV.motionOn(); }, function () { CV.setMotion(!CV.motionOn()); }) : null,
       window.MapFx && window.MapFx.setClouds ? toggle("setClouds", "Drifting clouds over the map", function () { return window.MapFx.cloudsOn(); }, function () { window.MapFx.setClouds(!window.MapFx.cloudsOn()); if (mapFx) mapFx.rebuild(); }) : null,
@@ -506,6 +507,9 @@
       el("h2", { class: "set-h" }, "Music"),
       el("div", { id: "musicCredit" }, "Music by Eric Matyas"),
       el("div", { class: "mute" }, "www.soundimage.org"),
+      el("h2", { class: "set-h" }, "Ambient sounds"),
+      el("div", { id: "ambientCredit" }, "City by gezortenplotz and ocean waves by Luftrum (CC BY), edited into loops. Others: Falcet, kvgarlic, felix.blume and Lisa Redfern."),
+      el("div", { class: "mute" }, "freesound.org and soundbible.com, via the Blanket app"),
       el("div", { style: "margin-top:14px" }, el("button", { class: "btn", id: "creditsBack", style: "width:100%", on: { click: settingsSheet } }, "Back to Settings"))
     ]));
   }
