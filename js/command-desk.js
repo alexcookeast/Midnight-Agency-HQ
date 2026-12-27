@@ -44,7 +44,7 @@
   function recentIds() { try { return JSON.parse(localStorage.getItem("ma.recentPlaces") || "[]"); } catch (e) { return []; } }
   function noteRecent(ids) { try { localStorage.setItem("ma.recentPlaces", JSON.stringify(recentIds().concat(ids || []).slice(-30))); } catch (e) {} }
   // Wave 55: parts of the world the rank has opened (js/region-unlocks.js). null = no limit.
-  function openRegions() { return CLASSIC || !window.MAPlayers || !window.RegionUnlocks ? null : window.MAPlayers.unlocks(MA); }
+  function openRegions() { return CLASSIC || !window.MAPlayers || !window.RegionUnlocks ? null : window.RegionUnlocks.topUp(window.MAPlayers.unlocks(MA), WF.PLACES); }
   function openPlaces() { var open = openRegions(); return open ? WF.PLACES.filter(function (p) { return window.RegionUnlocks.allows(p, open); }) : WF.PLACES; }
   // Wave 57: say so on screen while a GM / dev region preview is on, with one tap back to her rank.
   function showPreviewBadge() {
@@ -52,7 +52,7 @@
     var q = new URLSearchParams(location.search), url = q.get("dev") === "1" ? R.parsePreview(q.get("regions")) : null, list = url || R.parsePreview(MA.read().regionPreview);
     if (!list) return;
     var b = document.createElement("button"); b.type = "button"; b.id = "regionPreviewBadge";
-    b.textContent = "Testing: " + (list.length === R.ALL.length ? "every region" : list.join(", ")) + " · Follow her rank";
+    b.textContent = "Testing: " + (list.length === R.ALL.length ? "every region" : list.join(", ")) + (R.topUp(list, WF.PLACES).length > list.length ? " (plus " + R.topUp(list, WF.PLACES).filter(function (r) { return list.indexOf(r) < 0; }).join(", ") + ": too few cities alone)" : "") + " · Follow her rank";
     b.style.cssText = "position:fixed;top:4px;left:50%;transform:translateX(-50%);z-index:9999;min-height:44px;padding:6px 14px;border-radius:12px;border:2px solid #f59e0b;background:#12192a;color:#f4efe2;font:700 14px system-ui,sans-serif;cursor:pointer";
     b.onclick = function () { MA.write({ regionPreview: "" }); q.delete("regions"); var s = q.toString(); location.replace(location.pathname + (s ? "?" + s : "")); };
     document.body.appendChild(b);
@@ -2468,9 +2468,9 @@
       shown = OB.offerCodenames(Math.random, 3, shown);
       openLayer(el("div", { class: "sheet", id: "codenameSheet" }, [
         el("h1", null, "You earned a codename!"), el("div", { class: "mute" }, "Agents past Rookie get a secret name. Pick one:"),
-        shown.map(function (n) { return el("button", { class: "focusbtn", on: { click: function () { MA.writePlayer({ userName: n }); closeLayer(); toast("Welcome, Agent " + n + "!"); renderBar(); } } }, el("b", null, n)); }),
+        shown.map(function (n) { return el("button", { class: "focusbtn", on: { click: function () { MA.writePlayer({ userName: n }); closeLayer(); toast("Welcome, Agent " + n + "!"); renderBar(); if (!curCase()) scheduleChiefOffer(); } } }, el("b", null, n)); }),
         el("button", { class: "btn", style: "margin-top:8px", on: { click: roll } }, "Show other names"),
-        el("button", { class: "btn", style: "margin-top:8px", on: { click: function () { codenameLater = true; closeLayer(); } } }, "Later")
+        el("button", { class: "btn", style: "margin-top:8px", on: { click: function () { codenameLater = true; closeLayer(); if (!curCase()) scheduleChiefOffer(); } } }, "Later")
       ]));
     }
     roll();

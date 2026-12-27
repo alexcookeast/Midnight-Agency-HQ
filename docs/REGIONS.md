@@ -30,3 +30,7 @@ Still candidates, `caseEligible: false`: Johannesburg, Accra, Addis Ababa, Arush
 ## Treasure-city fact audit (Wave 56)
 
 Six lines in `js/city-trivia.js` were corrected or tightened (Rome, Berlin, Xi'an, Lima, Seoul, Tehran). None of the 23 cities is promoted to destination: each has 3 facts and no PLACES entry.
+
+## Minimum pool (Wave 58)
+
+A case needs at least 6 written destination cities (`RegionUnlocks.MIN_POOL`). If the open regions have fewer (a GM preview of Asia, Africa or Oceania alone), `topUp` adds earlier regions from the table, starting with the Americas, and the preview button says so. Real ranks never need this.

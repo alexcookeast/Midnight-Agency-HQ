@@ -61,4 +61,11 @@ for (const [level, tier] of [[1, 1], [2, 1], [3, 2], [4, 2], [7, 3]]) {
   }
   assert.deepStrictEqual(regions.filter(r => !seen.has(r)), [], "every open region gets used at rank " + level);
 }
+// Wave 58: a small region previewed alone is topped up
+for (const r of R.ALL) {
+  const got = list(R.topUp([r], WF.PLACES));
+  assert(got.includes(r) && WF.PLACES.filter(p => R.allows(p, got)).length >= R.MIN_POOL, "pool big enough for " + r);
+}
+assert.deepStrictEqual(list(R.topUp(["Europe"], WF.PLACES)), ["Europe"]);
+assert.deepStrictEqual(list(R.topUp(["Oceania"], WF.PLACES)), ["Americas", "Oceania"]);
 console.log("wave55: all checks passed");

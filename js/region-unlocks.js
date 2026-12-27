@@ -27,6 +27,15 @@
     return !!(global.CityTrivia && global.CityTrivia.get(place.id).length);
   }
   function allows(place, regions) { return caseEligible(place) && (regions || []).indexOf(place.region) >= 0; }
-  var api = { TABLE: TABLE, ALL: ALL, known: known, forLevel: forLevel, parsePreview: parsePreview, caseEligible: caseEligible, allows: allows };
+  // Wave 58: fewer than MIN_POOL written cities can't fill a route and its picture choices (a GM preview of one small
+  // region), so earlier regions in the table are added until there are enough. Real ranks never need it.
+  var MIN_POOL = 6;
+  function topUp(regions, places) {
+    var out = known(regions);
+    function size() { return (places || []).filter(function (p) { return allows(p, out); }).length; }
+    for (var i = 0; i < ALL.length && size() < MIN_POOL; i++) if (out.indexOf(ALL[i]) < 0) out.push(ALL[i]);
+    return known(out);
+  }
+  var api = { MIN_POOL: MIN_POOL, topUp: topUp, TABLE: TABLE, ALL: ALL, known: known, forLevel: forLevel, parsePreview: parsePreview, caseEligible: caseEligible, allows: allows };
   global.RegionUnlocks = api; if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
