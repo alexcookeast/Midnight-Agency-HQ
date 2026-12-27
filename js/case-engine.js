@@ -339,13 +339,19 @@
     witness: { hairColor: "a witness who saw them up close", hairStyle: "a witness at the counter", build: "a witness who saw them walk away", height: "a witness who stood next to them", complexion: "a witness who saw their face", eyeColor: "a witness who looked them in the eye", facialHair: "a witness at the counter", mark: "a witness who saw their face up close" },
     tip: {}
   };
-  var PROV_TRUST = { confirmed: "Confirmed evidence, safe to trust.", witness: "A witness saw only part of it, so double-check it.", rumour: "Just a rumour, so don't trust it alone." };
+  var PROV_TRUST = { confirmed: "Confirmed evidence, safe to trust.", witness: "Worth double-checking.", rumour: "Just a rumour, so don't trust it alone." };
   function provenance(key, kindOfSource, tag, rng) {
     var grp = PROV_OBS[kindOfSource] || PROV_OBS.cam, obs = grp[key] || "what the field team saw";
     var how = kindOfSource === "tip" ? "from an unverified phone tip" : kindOfSource === "lab" ? "from " + obs + " (lab match)" : "from " + obs;
     return { how: how, trust: PROV_TRUST[tag] || PROV_TRUST.confirmed };
   }
-  function provLine(rep) { return rep && rep.how ? " (" + rep.how + ". " + rep.trust + ")" : ""; }
+  function provLine() { return ""; }   // Wave 59: how we know lives in the Case file, not on the end of what people say
+  // Wave 59: Sofia only remarks on a tip when the source showed a tell (Reliability.HINTS). It is a nudge, never proof.
+  var FISHY = { witness: "Hmm, something about that one bothered me. They kept changing their mind.", rumour: "I am not sure about that one. It sounded like gossip to me." };
+  function fishyLine(rep) {
+    var RL = global.Reliability; if (!RL || !rep || !rep.hint || (RL.HINTS[rep.tag] || []).indexOf(rep.hint) < 0) return "";
+    return say(rep.tag === "rumour" ? "sofiaFishyRumour" : "sofiaFishyWitness", {}, FISHY[rep.tag]);
+  }
   function makeReport(c, ctx, key, o) {
     o = o || {}; c.reports = c.reports || [];
     var RL = global.Reliability, level = Math.max(1, Math.floor(Number(ctx.rankLevel) || 1)), truth = c.suspect.traits[key];
@@ -680,6 +686,14 @@
     return order.map(function (k) { var ch = map[k]; ch.msgs.sort(function (a, b) { return a.at - b.at; }); ch.latest = ch.msgs[ch.msgs.length - 1]; ch.unread = ch.msgs.filter(function (x) { return x.state === "new"; }).length; return ch; });
   }
   function dismissChain(state, key) { var n = 0; allComms(state).forEach(function (m) { if ((m.channel === "email" || m.channel === "text") && chainKey(m) === key) { m.dismissed = true; m.state = m.state === "new" ? "read" : m.state; n += 1; } }); return n; }
+  // Wave 59: the Comms panel is one conversation per person, whatever the case or channel.
+  function threadKey(m) { return (m.from && (m.from.id || m.from.kind)) || "hq"; }
+  function threads(state) {
+    var map = {}, order = [];
+    allComms(state).forEach(function (m) { var k = threadKey(m); if (!map[k]) { map[k] = { key: k, from: m.from, msgs: [] }; order.push(k); } map[k].msgs.unshift(m); });   // allComms is newest first
+    return order.map(function (k) { var t = map[k]; t.latest = t.msgs[t.msgs.length - 1]; t.unread = t.msgs.filter(function (x) { return x.state === "new"; }).length; return t; });
+  }
+  function dismissThread(state, key) { var n = 0; allComms(state).forEach(function (m) { if (threadKey(m) === key) { m.dismissed = true; if (m.state === "new") m.state = "read"; n += 1; } }); return n; }
   function unreadCounts(state) {
     var n = { all: 0, call: 0, email: 0, text: 0 };
     allComms(state).forEach(function (m) { if (m.state === "new") { n.all += 1; n[m.channel] += 1; } });
@@ -1191,7 +1205,7 @@
       if (key) {
         {
           var rep = makeReport(c, ctx, key, coldVague ? { focus: focus.id, tag: "rumour" } : { focus: focus.id });
-          entries.push(addBoard(c, ctx, { type: "suspect", agentId: a.id, traitKey: key, reportId: rep.id, focus: focus.id, long: longTrip, say: { city: place.city, clue: rep.clueText, detail: traitSay(key, rep.clueText), key: key, prov: rep.how ? "That is " + rep.how + ". " + rep.trust : "" }, text: def.name + " asked around in " + place.city + ": the suspect " + traitSay(key, rep.clueText) + "." + provLine(rep) }));
+          entries.push(addBoard(c, ctx, { type: "suspect", agentId: a.id, traitKey: key, reportId: rep.id, focus: focus.id, long: longTrip, say: { city: place.city, clue: rep.clueText, detail: traitSay(key, rep.clueText), key: key, prov: fishyLine(rep) }, text: def.name + " asked around in " + place.city + ": the suspect " + traitSay(key, rep.clueText) + "." + provLine(rep) }));
         }
       }
     }
@@ -1236,7 +1250,7 @@
   }
 
   global.CaseEngine = {
-    CLUE_KINDS: CLUE_KINDS, clueValue: clueValue, traitSay: traitSay, provenance: provenance, provLine: provLine, chainKey: chainKey, chains: chains, dismissChain: dismissChain, tidy: tidy, regionName: regionName, joinAnd: joinAnd,
+    threads: threads, threadKey: threadKey, dismissThread: dismissThread, fishyLine: fishyLine, CLUE_KINDS: CLUE_KINDS, clueValue: clueValue, traitSay: traitSay, provenance: provenance, provLine: provLine, chainKey: chainKey, chains: chains, dismissChain: dismissChain, tidy: tidy, regionName: regionName, joinAnd: joinAnd,
     SCOPES: SCOPES, STARTER_CREW: STARTER_CREW, WIDEN_AT: WIDEN_AT, scopeOf: scopeOf, setScope: setScope, setStarterScope: setStarterScope, widenScope: widenScope,
     firstPerson: firstPerson,
     bodyFor: function () { return tidy(bodyFor.apply(this, arguments)); },

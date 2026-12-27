@@ -17,10 +17,13 @@ let seen = 0, withHow = 0;
 for (let seed = 1; seed <= 25; seed++) {
   const ctx = { now: T0, rng: seeded(seed), rankLevel: 1 + (seed % 4), roster, facts, timeMode: "mission", timeScale: 1 }, st = CE.newState(ctx), c = CE.createCase(st, ctx, {});
   const before = c.board.length; CE.bonusClue(c, ctx);
-  c.board.slice(before).filter(b => b.type === "suspect").forEach(b => { seen++; if (/\(from /.test(b.text) && /(Confirmed|witness|rumour|rumor|Just a)/i.test(b.text)) withHow++; });
+  c.board.slice(before).filter(b => b.type === "suspect").forEach(b => { seen++; if (!/\(from |double-check|saw only/i.test(b.text)) withHow++; });
   CE.TRAIT_KEYS.slice(0, 3).forEach(k => { const rep = CE.makeReport(c, ctx, k, { confirmed: true, src: "lab" }); ok(rep.how && rep.trust, "report carries provenance"); });
 }
-ok(seen > 15 && withHow === seen, "every suspect clue text explains how we know it and how far to trust it: " + withHow + "/" + seen);
+ok(seen > 15 && withHow === seen, "suspect clue text carries no tacked-on source note (Wave 59): " + withHow + "/" + seen);
+// Wave 59: Sofia only remarks on a tip when the source showed a tell
+global.Reliability = global.Reliability || (CE.fishyLine && require("../js/reliability.js") && global.Reliability);
+ok(CE.fishyLine({ tag: "witness", hint: "They sounded a little unsure." }) !== "" && CE.fishyLine({ tag: "witness", hint: "They answered straight away." }) === "" && CE.fishyLine({ tag: "confirmed", hint: null }) === "", "fishy lines only for shaky tells");
 ok(/lab match/.test(CE.provenance("hairColor", "lab", "confirmed").how) && /strand/.test(CE.provenance("hairColor", "lab", "confirmed").how), "lab provenance names a concrete observation");
 ok(/rumour/.test(CE.provenance("build", "tip", "rumour").trust) && /unverified/.test(CE.provenance("build", "tip", "rumour").how), "tips are flagged unverified");
 

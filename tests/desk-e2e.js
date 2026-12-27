@@ -55,10 +55,10 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   ok(/\d+/.test(await page.locator("#commsBtn").textContent()), "Comms button shows an unread count (badge since Wave 21)");
   ok(await page.locator(".seg button:has-text('Comms')").count() === 0, "no scattered Comms tab on the desk strip");
   await page.click("#commsBtn"); await page.waitForSelector(".drawer.open");
-  for (const k of ["All", "Calls", "Emails", "Texts"]) ok(await page.locator(".drawer .chipbtn", { hasText: new RegExp("^" + k) }).count() === 1, "folder " + k);
-  for (const sel of [".drawer .chipbtn", ".drawer .mrow", ".drawer-h .btn", "#commsBtn", ".seg button"]) for (const el of await page.locator(sel).all()) { const bx = await el.boundingBox(); if (bx) ok(bx.height >= 44, sel + " tall enough: " + Math.round(bx.height)); }
-  await page.click(".drawer .mrow >> nth=-1"); await page.waitForSelector(".drawer-b .cc");
-  ok(await page.locator(".drawer-h >> text=Back").count() === 1, "detail view inside the drawer with a back button");
+  ok(await page.locator(".drawer .mrow[data-thread]").count() >= 1, "one conversation per contact");
+  for (const sel of [".drawer .mrow", ".drawer-h .btn", "#commsBtn", ".seg button"]) for (const el of await page.locator(sel).all()) { const bx = await el.boundingBox(); if (bx) ok(bx.height >= 44, sel + " tall enough: " + Math.round(bx.height)); }
+  await page.click(".drawer .mrow >> nth=-1"); await page.waitForSelector(".drawer-b .msg");
+  ok(await page.locator(".drawer-h >> text=Back").count() === 1, "conversation inside the drawer with a back button");
   await page.click(".drawer-h >> text=Back"); ok(await page.locator(".drawer .mrow").count() >= 1, "back to the list");
   await page.click(".drawer-h .btn >> nth=-1"); ok(await page.locator(".drawer.open").count() === 0, "drawer closes");
   // Wave 22: anonymous tips are gone (no Unknown-caller pop-up)
@@ -86,11 +86,8 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   await page.evaluate(() => { const D = window.__desk, st = D.state(), c = st.cases[0], ctx = D.ctx(); ChiefCalls.award(st, c, ctx, "lucky"); CaseEngine.save(st); });
   await page.waitForSelector(".ring", { timeout: 4000 }); ok(/The Chief/.test(await page.locator(".ring").textContent()), "incoming call banner from the Chief");
   for (const el of await page.locator(".ring .btn").all()) { const bx = await el.boundingBox(); ok(bx.height >= 44 && bx.width >= 44, "ring buttons 44px+"); }
-  await page.click(".ring >> text=Answer"); await page.waitForSelector(".drawer canvas.wave");
-  await page.waitForTimeout(1200);
-  ok(await page.locator(".tchunk.now, .tchunk.said").count() >= 1, "live transcript advances while the call plays");
-  const px = await page.evaluate(() => { const c = document.querySelector("canvas.wave"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; });
-  ok(px > 200, "waveform is drawn: " + px + " px");
+  await page.click(".ring >> text=Answer"); await page.waitForSelector(".drawer .msg .hear");
+  ok(await page.locator(".drawer .msg-body").count() >= 1, "answering opens the Chief's conversation with his words");
   await page.evaluate(() => { CommsAudio.stop(); });
   await page.evaluate(() => { MidnightAgencyConfig.write({ timeMode: "mission" }); });
   // GM suite

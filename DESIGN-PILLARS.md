@@ -21,7 +21,6 @@ The player is a 7-year-old. When a choice is unclear, pick what is easiest for h
 | Request | Where | If it fails |
 |---|---|---|
 | Open-Meteo weather | `js/intel-card.js` | Weather is left out, silently |
-| Google Fonts | `midnight-agency-passcode.html` | System fonts are used |
 | GitHub API | GM Suite Script Editor, only when an adult presses Publish | The draft stays in the browser |
 
 ## Content and privacy

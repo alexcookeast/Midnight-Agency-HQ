@@ -28,13 +28,11 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     const f = { id: "sofia", kind: "agent", name: "Sofia Reyes" };
     c.comms.push({ id: "w10e1", channel: "email", caseId: c.id, from: f, subject: "Update", body: "Hello one", at: now - 2000, state: "new" }, { id: "w10e2", channel: "email", caseId: c.id, from: f, subject: "Update 2", body: "Hello two", at: now - 1000, state: "new" },
       { id: "w10t1", channel: "text", caseId: c.id, from: f, body: "Found a clue!", at: now, state: "new", shown: false }); __desk.render(); __desk.openDrawer(); });
-  await page.waitForSelector(".drawer.open"); await page.locator(".chipbtn", { hasText: /Email/i }).first().click();
-  ok(await page.locator("[data-chain$=':sofia'][data-chain^='e:']").count() === 1, "two emails from Sofia are ONE chain row");
-  await page.locator("[data-dismiss$=':sofia'][data-dismiss^='e:']").click(); ok(await page.locator("[data-chain$=':sofia'][data-chain^='e:']").count() === 0, "Clear removes the whole email chain");
-  await page.locator(".chipbtn", { hasText: /Text/i }).first().click();
-  await page.locator("[data-chain$=':sofia'][data-chain^='t:'] .mrow").click(); ok(await page.locator(".sms-typing .dot").count() === 3, "an unseen text first shows the animated ... typing bubble");
-  await page.waitForSelector(".sms-bubble .sms-body", { timeout: 4000 }); ok(/Found a clue/.test(await page.locator(".sms-body").first().innerText()), "message is revealed after typing");
-  ok(await page.locator(".sms-typing").count() === 0, "typing bubble cleaned up"); await page.evaluate(() => document.querySelector(".drawer .btn[aria-label='Close comms']").click());
+  await page.waitForSelector(".drawer.open");
+  ok(await page.locator("[data-thread='sofia']").count() === 1, "Sofia's emails and texts are ONE conversation");
+  await page.locator("[data-thread='sofia']").click(); ok(await page.locator(".sms-typing .dot").count() === 3, "an unseen text first shows the animated ... typing bubble");
+  await page.waitForSelector(".msg-body >> text=Found a clue", { timeout: 4000 }); ok(await page.locator(".msg-body").count() >= 3, "message is revealed after typing");
+  ok(await page.locator(".sms-typing").count() === 0, "typing bubble cleaned up"); await page.locator("#threadClear").click(); ok(await page.locator("[data-thread='sofia']").count() === 0, "Clear removes the whole conversation"); await page.evaluate(() => document.querySelector(".drawer .btn[aria-label='Close comms']").click());
   ok(await page.evaluate(() => (document.querySelector(".sms-typing") === null)), "no typing bubble left after closing");
   ok(errs.length === 0, "no page errors: " + errs.join(" | "));
   console.log("wave10 e2e OK -", n, "checks"); await b.close(); srv.close(); process.exit(0);

@@ -41,8 +41,6 @@ const U = "http://localhost:8131/", KEY = "midnight_agency_config_v1";
   const box = await page.locator("#intel .cv-hero").boundingBox(); ok(box.width > 200 && box.height > 90, "hero is prominent (" + Math.round(box.width) + "x" + Math.round(box.height) + ")");
     const anim = () => page.evaluate(() => (() => { let i = document.querySelector(".cv-art img.photo"); if (!i) { i = document.createElement("img"); i.className = "photo"; document.querySelector(".cv-art").appendChild(i); } return getComputedStyle(i).animationName; })());
   ok(await anim() === "cv-pan", "recon motion runs by default");
-  const pc = await page.evaluate(() => { const hub = WorldFactbook.PLACES[0]; const c = CityVisual.postcard(hub, "Test clue text"); document.body.appendChild(c); return { cls: c.className, msg: c.querySelector(".cv-pc-msg").textContent, mark: c.querySelector(".cv-postmark").textContent, imgs: c.querySelectorAll("img").length }; });
-  ok(pc.cls === "cv-postcard" && pc.msg === "Test clue text" && /INTERCEPTED/.test(pc.mark) && pc.imgs === 0, "postcard is CSS/SVG only (no image files)");
   ok(await page.locator("#resetBtn").count() === 0 && await page.locator("#settingsBtn").count() === 1, "header holds one gear plus the single Wave 10 music toggle, no reset button");
   await page.locator("#settingsBtn").tap(); await page.waitForSelector("#settingsSheet");
   for (const id of ["setSound", "setMusic", "setMotion", "setReset", "volMaster", "volMusic", "volAmb"]) { const bb = await page.locator("#" + id).boundingBox(); ok(bb && bb.height >= 44, "settings control #" + id + " is a 44px target"); }
@@ -80,14 +78,11 @@ const U = "http://localhost:8131/", KEY = "midnight_agency_config_v1";
       { id: "w5-text", channel: "text", state: "read", at: t, from: { id: "sofia", name: "Sofia", kind: "agent" }, subject: "Update", body: "Landed. Checking the market now." },
       { id: "w5-mail", channel: "email", state: "read", at: t, from: f, subject: "Case file", body: "Details inside.", reliability: "confirmed" }); __desk.render(); }, now);
   await page.evaluate(() => { CaseEngine.allComms(__desk.state()); __desk.openDrawer("w5-call"); });
-  ok(await page.locator(".cc-call .cc-avatar").count() === 1 && await page.locator(".cc-call .cc-timer").count() === 1 && await page.locator(".cc-call .cc-status").count() === 1 && await page.locator(".cc-call canvas.wave").count() === 1 && await page.locator(".cc-call .transcript").count() === 1, "phone call: avatar, connect status, timer, waveform, transcript");
+  ok(await page.locator(".msg[data-msg='w5-call'] .hear").count() === 1, "a call can be heard again from the conversation");
   await page.evaluate(() => { CommsAudio.stop(); __desk.openDrawer("w5-text"); });
-  ok(await page.locator(".cc-text .sms-bubble .sms-tag").count() === 1 && await page.locator(".cc-text .sms-time").count() === 1 && await page.locator(".cc-text .sms-chips .chipbtn").count() >= 1, "text: chat bubble with sender tag, timestamp, quick-action chips");
-  await page.evaluate(() => __desk.openDrawer("w5-mail"));
-  const labels = await page.locator(".cc-email .em-k").allInnerTexts(); ok(["FROM", "TO", "SUBJECT", "CLASSIFICATION"].every(l => labels.includes(l)) && await page.locator(".cc-email .em-memo").count() === 1, "email: FROM / TO / SUBJECT / CLASSIFICATION header and a bordered memo: " + labels.join());
-  ok(await page.locator(".cc-email, .cc-text, .cc-call").count() === 1, "each channel renders its own layout");
+  ok(await page.locator(".msg[data-msg='w5-text'] .msg-body").count() === 1 && await page.locator(".sms-chips .chipbtn").count() >= 1, "text bubble with quick-action chips");
   // Wave 22: Evidence left Comms (it lives under the Case file's Clues tab, covered by wave22-e2e), so Comms must not offer it
-  await page.evaluate(() => { __desk.openDrawer(); }); await page.waitForSelector(".chipbtn");
+  await page.evaluate(() => { __desk.openDrawer(); }); await page.waitForSelector(".drawer.open");
   ok(await page.locator(".chipbtn", { hasText: "Evidence" }).count() === 0 && await page.locator("#evidenceFeed .cv-postcard").count() === 0, "Comms has no Evidence tab and no postcards (Wave 22)");
   await page.keyboard.press("Escape"); await page.waitForTimeout(200);
   await page.evaluate(() => { const c = __desk.state().cases[0]; __desk.map().selectPlace(c.route[0]); }); await page.evaluate(() => document.getElementById("intel").classList.add("open")); await page.waitForSelector("#intel .cv-hero");

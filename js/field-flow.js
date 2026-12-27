@@ -76,7 +76,7 @@
   function report(c, s, e, pl) {
     var say = e.say || {};
     if (e.type === "trail" && c.stops[e.stopIdx]) return wording("sofiaReportTrail", { clue: c.stops[e.stopIdx].parts.map(function (p) { return p.text; }).join(" and ") });
-    if (e.type === "suspect" && say.detail) return wording("sofiaReportSuspect", { detail: say.detail, source: say.prov ? "(" + say.prov.replace(/^That is /, "") + ")" : "" });
+    if (e.type === "suspect" && say.detail) return wording("sofiaReportSuspect", { detail: say.detail, source: say.prov || "" });
     if (e.type === "located") return wording("sofiaReportLocated", { city: pl.city });
     return api.firstPerson(e.text, s.id);
   }

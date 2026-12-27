@@ -83,6 +83,10 @@
     ["sofiaTipNew","Sofia: tip line","Tip line","A caller says the suspect did not go to {city}. One less to worry about!"],
     ["sofiaFalseLead","Sofia: false lead","Checking a city that was a decoy","I checked {city}. Nothing there, that one was a false lead. Let's look at the others."],
     ["sofiaLucky","Sofia: lucky break","{news} is written by the game","Lucky break! {news}"]];
+  MORE = MORE.concat([["sofiaFishyWitness","Sofia: a tip seemed fishy (witness)","Said after a shaky witness report. [or] gives her choices",
+    "Hmm, they paused a long time before answering that. [or] I don't know, partner. They would not look me in the eye. [or] They changed their mind halfway through. Fishy! [or] My nose is twitching. They sounded like they were guessing. [or] They said it was dark out, so they might be mixed up. [or] They kept saying 'I think'. That is not very sure. [or] Something felt off. Let's see if anyone else agrees. [or] They were busy and barely looked. Let's double-check."],
+    ["sofiaFishyRumour","Sofia: a tip seemed fishy (rumour)","Said after a second-hand story. [or] gives her choices",
+    "That one came from a friend of a friend. Sounds fishy! [or] Two people told me that story two different ways. [or] The story got bigger every time I heard it. [or] Nobody could tell me who saw it first. Hmm. [or] That sounded like market gossip to me, partner. [or] I would not bet my hat on that one yet. [or] They heard it from someone's cousin. Let's check it. [or] Smells like a tall tale. Let's find a better witness."]]);
   MORE = MORE.concat([["sofiaReportTrail","Sofia: where they went (witness)","The clue. {clue} is written by the game","Someone who met the suspect says they {clue}."],
     ["sofiaReportSuspect","Sofia: what the suspect is like (witness)","{detail} and {source} are written by the game","I asked around: the suspect {detail}. {source}"],
     ["sofiaReportLocated","Sofia: suspect is here","Last city of a case","I have a strong feeling the suspect is hiding right here in {city}!"],

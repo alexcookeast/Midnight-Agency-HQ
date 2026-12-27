@@ -2,7 +2,6 @@
  * Two tiers, ONE art source (CityHero's drawn SVG - no photo files, nothing extra to cache):
  *   hub   - famous / hub / capital cities: the city's own landmark skyline as a hero card.
  *   biome - every other city of the 742: a regional "biome dossier" card (climate band + scene, no monument).
- * postcard() re-frames the same art as an "Intercepted Postcard" hint card (postmark, sector, stamp, clue text).
  * A bundled photo in assets/heroes/ (LocalNews manifest) still wins when one exists.
  * Recon motion (slow pan/zoom + scanlines) is CSS only; it is off under prefers-reduced-motion or the Settings toggle. */
 (function (global) {
@@ -50,21 +49,5 @@
     if (opts.photo) { box.setAttribute("data-photo", "1"); }
     return box;
   }
-  // "Intercepted Postcard": the same art in a postcard frame with a postmark and the clue as the handwritten message.
-  function postcard(place, clueText, opts) {
-    opts = opts || {}; var d = global.document, t = tier(place);
-    var pc = d.createElement("figure"); pc.className = "cv-postcard"; pc.setAttribute("data-tier", t);
-    var pic = d.createElement("div"); pic.className = "cv-pc-pic"; pic.innerHTML = art(place, { w: 300, h: 190, isDay: opts.isDay });
-    var back = d.createElement("figcaption"); back.className = "cv-pc-back";
-    var mark = d.createElement("div"); mark.className = "cv-postmark"; mark.setAttribute("aria-hidden", "true");
-    mark.innerHTML = "<span>INTERCEPTED</span><b>" + esc((place.iso2 || "").toUpperCase()) + "</b><span>" + esc(sector(place)) + "</span>";
-    var msg = d.createElement("div"); msg.className = "cv-pc-msg"; msg.textContent = clueText;
-    var addr = d.createElement("div"); addr.className = "cv-pc-addr"; addr.textContent = "Wish you were here - " + (place.city || "somewhere");
-    back.appendChild(mark); back.appendChild(msg); back.appendChild(addr);
-    pc.appendChild(pic); pc.appendChild(back);
-    var tag = d.createElement("div"); tag.className = "cv-pc-label"; tag.textContent = "Intercepted postcard";
-    pc.insertBefore(tag, pic);
-    return pc;
-  }
-  global.CityVisual = { tier: tier, biomeLabel: biomeLabel, sector: sector, hero: hero, postcard: postcard, motionOn: motionOn, setMotion: setMotion, applyMotion: applyMotion };
+  global.CityVisual = { tier: tier, biomeLabel: biomeLabel, sector: sector, hero: hero, motionOn: motionOn, setMotion: setMotion, applyMotion: applyMotion };
 })(typeof window !== "undefined" ? window : globalThis);

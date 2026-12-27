@@ -14,7 +14,7 @@
   var HQ = { lat: 45.27, lon: -66.06, city: "Saint John" };    // player's home base, map pin only
 
   var roster = null, countries = {}, state = null, map = null, intel = null, intelKey = null;
-  var view = { caseId: null, tab: "board", selected: null, facts: {}, dismissed: {}, mapPlace: null, chan: "all", ringed: {}, drawer: false, openMsg: null, autoplay: null, pick: null, stage: "map", sceneAgent: null, autoScene: {}, wx: {}, heroes: {} };
+  var view = { caseId: null, tab: "board", selected: null, facts: {}, dismissed: {}, mapPlace: null, ringed: {}, drawer: false, openThread: null, pick: null, stage: "map", sceneAgent: null, autoScene: {}, wx: {}, heroes: {} };
   var CA = window.CommsAudio, CN = window.CrumpledNotes;
   var soundOn = readSound();
 
@@ -105,11 +105,27 @@
 
   // Wave 17: all voice goes through VoicePlayer (pre-baked clip first, "Comms Down" speechSynthesis fallback). Old direct path kept as a safety net.
   var voicesOn = (function () { try { return localStorage.getItem("ma_voices") !== "off"; } catch (e) { return true; } })();
+  var lastSaid = { text: "", at: 0 };
   function speak(agentId, text) {
     if (!soundOn || !voicesOn) return;
+    if (lastSaid.text === text && Date.now() - lastSaid.at < 3000) return;   // the same line twice in a row is an echo
+    lastSaid = { text: text, at: Date.now() };
     var VP = window.VoicePlayer; if (VP) { var def0 = AR.byId(agentId) || {}; VP.say({ role: "sofia", agentId: agentId, text: text, prefer: def0.prefer }); return; }
     if (!window.speechSynthesis) return;
     try { var u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); } catch (e) {}
+  }
+  // Wave 59: new messages from Sofia are read out in her comm panel. Lines she has just said on screen are not repeated.
+  var voiced = null;
+  function sofiaMsgs() { return CE.allComms(state).filter(function (m) { return m.from && m.from.id === PARTNER_ID; }); }
+  function markVoiced() { if (voiced) sofiaMsgs().forEach(function (m) { voiced[m.id] = true; }); }
+  function spoken(m) { var lines = String(m.body || "").split("\n"), pick = lines.filter(function (l) { return /^(Details|Observation):/.test(l); }); return (pick.length ? pick : lines).join(" ").replace(/(Details|Observation):\s*/g, ""); }
+  function voiceSofiaComms() {
+    if (!voiced) { voiced = {}; markVoiced(); return; }   // old messages wait quietly in Comms
+    var fresh = sofiaMsgs().filter(function (m) { return m.state === "new" && m.channel !== "call" && !voiced[m.id]; });
+    if (!fresh.length || !soundOn || !voicesOn || popupBusy() || document.querySelector("#layer .veil")) return;
+    var now = window.VoicePlayer && window.VoicePlayer.current ? window.VoicePlayer.current() : null;
+    if (now && now.speaking) return;
+    markVoiced(); speak(PARTNER_ID, spoken(fresh[0]));   // newest first
   }
   var toastTimer = null;
   function toast(text) {
@@ -1396,7 +1412,7 @@
     if (view.fileOf) { if ($("layer").querySelector("#suspectFile")) drawSuspectFile(); else view.fileOf = null; }
     else if (view.dossier) { if ($("layer").querySelector("#dossierSheet")) drawDossier(); else view.dossier = false; }
     if (state) checkIncoming(false);
-    if (view.drawer && !view.openMsg) renderDrawer();
+    if (view.drawer) renderDrawer();
     renderNextHint();
   }
   var fieldReady = false;
@@ -1409,7 +1425,7 @@
         openFactbook: function (iso2, back) { openFactbook(iso2); view.fbBack = back || null; },
         localTime: function (tz) { return IC.localTime(tz); }, wxFor: wxFor, sceneHero: sceneHero, apprehendReady: apprehendReady, spottedCard: spottedCard, warrantSteps: warrantSteps,
         firstPerson: function (t, id) { try { return CE.firstPerson(t, AR.byId(id)); } catch (e) { return t; } },
-        giveOrders: function (caseId, agentId, focus, only) { var r = CE.giveOrders(state, ctx(), { caseId: caseId, agentId: agentId, focus: focus, only: only }); if (r.ok) { save(); setTimeout(function () { maybeCounter("orders"); }, 0); } return r; },
+        giveOrders: function (caseId, agentId, focus, only) { var r = CE.giveOrders(state, ctx(), { caseId: caseId, agentId: agentId, focus: focus, only: only }); if (r.ok) { markVoiced(); save(); setTimeout(function () { maybeCounter("orders"); }, 0); } return r; },
         openScene: function () { selectAgent(CE.partnerIds(state)[0]); }, closeScene: function () { setStage("map"); render(); },
         idleOnMap: function () { var c = curCase(); return !travel && !plotter && view.stage === "map" && !$("layer").firstChild && !view.drawer && !view.sideOpen && !!c && !counterOpen(c); } });
     }
@@ -1634,9 +1650,6 @@
     return el("div", { class: "colfill", id: "sidePanel" }, [tabs, el("div", { class: "scroll", id: "sideBody", style: "flex:1" }, body)]);
   }
   // ------------------------------------------------------------------ comms inbox
-  var CH_LABEL = { all: "All", call: "Calls", email: "Emails", text: "Texts" };   // evidence lives in the Case file now; voicemails are gone
-  var CH_ICON = { call: "phone", email: "mail", text: "talk" };
-  function chIco(c) { return ico(CH_ICON[c] || "mail", 20); }
   var REL_LABEL = { confirmed: "Confirmed", witness: "Witness", rumour: "Rumour" };
   function ago(at) { var m = Math.max(0, Math.round((Date.now() - at) / 60000)); return m < 1 ? "now" : m < 60 ? m + " min" : Math.round(m / 60) + " h"; }
   function snippet(t) { t = String(t || ""); return t.length > 70 ? t.slice(0, 67) + "…" : t; }
@@ -1644,8 +1657,14 @@
   function clearTyping() { (view.typingTimers || []).forEach(function (t) { clearTimeout(t); }); view.typingTimers = []; }
   function reducedMotion() { try { return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { return false; } }
   function closeCityPanels() { if (map) map.closeCard(); view.intelOpen = false; var ie = $("intel"); if (ie) ie.classList.remove("open"); var bd = $("intelBackdrop"); if (bd) bd.classList.remove("on"); if (view.sideOpen) { view.sideOpen = false; render(); } }
-  function openDrawer(msgId) { closeCityPanels(); view.drawer = true; view.openChain = null; view.openMsg = msgId || null; renderDrawer(); renderBar(); }
-  function closeDrawer() { CA.stop(); clearTyping(); view.openChain = null; view.drawer = false; view.openMsg = null; view.autoplay = null; renderDrawer(); renderBar(); }
+  function openDrawer(msgId) {
+    closeCityPanels(); view.drawer = true;
+    var m = msgId ? CE.allComms(state).filter(function (x) { return x.id === msgId; })[0] : null;
+    view.openThread = m ? CE.threadKey(m) : null; if (m) markThread(view.openThread);
+    renderDrawer(); renderBar();
+  }
+  function markThread(key) { CE.allComms(state).forEach(function (m) { if (CE.threadKey(m) === key) markRead(m); }); }
+  function closeDrawer() { CA.stop(); clearTyping(); view.openThread = null; view.drawer = false; view.autoplay = null; renderDrawer(); renderBar(); }
   function renderDrawer() {
     document.body.classList.toggle("drawer-open", !!view.drawer);
     var d = $("drawer"); if (!d) { d = el("aside", { id: "drawer", "aria-label": "Comms" }); document.body.appendChild(d); }
@@ -1653,68 +1672,31 @@
     if (view.drawer && !scrim) document.body.appendChild(el("div", { id: "commsScrim", on: { click: closeDrawer } }));
     else if (!view.drawer && scrim) scrim.remove();
     clearTyping();
+    var was = d.querySelector(".drawer-b"), keepAt = was ? { key: d.getAttribute("data-open"), top: was.scrollTop, end: was.scrollHeight - was.scrollTop - was.clientHeight < 40 } : null;
     d.innerHTML = ""; d.className = "drawer" + (view.drawer ? " open" : "");
     if (!view.drawer) return;
-    var chain = view.openChain ? CE.chains(state, view.openChain.charAt(0) === "t" ? "text" : "email").filter(function (x) { return x.key === view.openChain; })[0] : null;
-    if (view.openChain && !chain) view.openChain = null;
-    if (chain) {
-      d.appendChild(el("div", { class: "drawer-h" }, [
-        el("button", { class: "btn", on: { click: function () { clearTyping(); view.openChain = null; renderDrawer(); renderBar(); } } }, "Back"),
-        el("button", { class: "btn", "aria-label": "Close comms", on: { click: closeDrawer } }, "Close")
-      ]));
-      d.appendChild(el("div", { class: "drawer-b" }, chainDetail(chain)));
-      return;
-    }
-    var m = view.openMsg ? CE.allComms(state).filter(function (x) { return x.id === view.openMsg; })[0] : null;
+    var t = view.openThread ? CE.threads(state).filter(function (x) { return x.key === view.openThread; })[0] : null;
+    if (!t) view.openThread = null;
     d.appendChild(el("div", { class: "drawer-h" }, [
-      m ? el("button", { class: "btn", on: { click: function () { CA.stop(); view.openMsg = null; renderDrawer(); renderBar(); } } }, "Back") : el("h2", null, [ico("inbox", 24), " Comms"]),
+      t ? el("button", { class: "btn", on: { click: function () { CA.stop(); clearTyping(); view.openThread = null; renderDrawer(); renderBar(); } } }, "Back") : null,
+      el("h2", null, t ? who(t.latest) : [ico("inbox", 24), " Comms"]),
       el("button", { class: "btn", "aria-label": "Close comms", on: { click: closeDrawer } }, "Close")
     ]));
-    d.appendChild(el("div", { class: "drawer-b" }, m ? commDetail(m) : commList()));
+    var body = el("div", { class: "drawer-b" }, t ? threadDetail(t) : threadList());
+    d.appendChild(body);
+    var openKey = t ? t.key : "";
+    d.setAttribute("data-open", openKey);
+    if (keepAt && keepAt.key === openKey && !(t && keepAt.end)) body.scrollTop = keepAt.top; else if (t) body.scrollTop = body.scrollHeight;   // don't yank her place while she reads
   }
-  function commList() {
-    var counts = CE.unreadCounts(state), all = CE.allComms(state);
-    if (!CH_LABEL[view.chan]) view.chan = "all";
-    var chips = el("div", { class: "row", style: "margin-bottom:8px" }, Object.keys(CH_LABEL).map(function (k) {
-      return el("button", { class: "chipbtn" + (view.chan === k ? " on" : ""), on: { click: function () { view.chan = k; renderDrawer(); } } }, [CH_LABEL[k], counts[k] ? el("span", { class: "badge-n" }, counts[k]) : null]);
-    }));
-    if (view.chan === "email" || view.chan === "text") {
-      var cs = CE.chains(state, view.chan).sort(function (a, b) { return b.latest.at - a.latest.at; });
-      var crow = cs.map(function (ch) {
-        return el("div", { class: "chainrow", "data-chain": ch.key }, [
-          el("button", { class: "mrow ch-" + ch.channel + (ch.unread ? " unread" : ""), on: { click: function () { view.openChain = ch.key; ch.msgs.forEach(markRead); renderDrawer(); renderBar(); } } }, [
-            el("span", { class: "mico" }, chIco(ch.channel)),
-            el("span", { class: "mbody" }, [el("b", null, who(ch.latest) + (ch.msgs.length > 1 ? " · " + ch.msgs.length + " messages" : "")), el("span", { class: "mute" }, snippet(ch.latest.body))]),
-            el("span", { class: "mmeta" }, ago(ch.latest.at))
-          ]),
-          el("button", { class: "btn dismiss", "data-dismiss": ch.key, "aria-label": "Clear this " + (ch.channel === "email" ? "email chain" : "text thread"), on: { click: function () { CE.dismissChain(state, ch.key); save(); renderDrawer(); renderBar(); } } }, "Clear")
-        ]);
-      });
-      return [chips, crow.length ? crow : el("div", { class: "mute", style: "padding:10px" }, "All clear. Nothing here.")];
-    }
-    var list = all.filter(function (m) { return view.chan === "all" || m.channel === view.chan; });
-    var rows = list.slice(0, 40).map(function (m) {
-      return el("button", { class: "mrow ch-" + m.channel + (m.state === "new" ? " unread" : ""), on: { click: function () { markRead(m); view.openMsg = m.id; renderDrawer(); renderBar(); } } }, [
-        el("span", { class: "mico" }, chIco(m.channel)),
-        el("span", { class: "mbody" }, [el("b", null, who(m) + " · " + m.subject), el("span", { class: "mute" }, snippet(m.body))]),
-        el("span", { class: "mmeta" }, [ago(m.at), m.reliability && m.reliability !== "confirmed" ? el("span", { class: "rel rel-" + m.reliability }, REL_LABEL[m.reliability]) : null])
+  function threadList() {
+    var rows = CE.threads(state).map(function (t) {
+      return el("button", { class: "mrow" + (t.unread ? " unread" : ""), "data-thread": t.key, on: { click: function () { view.openThread = t.key; markThread(t.key); renderDrawer(); renderBar(); } } }, [
+        el("span", { class: "mico", "aria-hidden": "true" }, String(who(t.latest)).replace(/^The /, "").charAt(0)),
+        el("span", { class: "mbody" }, [el("b", null, who(t.latest)), el("span", { class: "mute" }, snippet(spoken(t.latest)))]),
+        el("span", { class: "mmeta" }, [ago(t.latest.at), t.unread ? el("span", { class: "badge-n" }, t.unread) : null])
       ]);
     });
-    return [chips, rows.length ? rows : el("div", { class: "mute", style: "padding:10px" }, all.length ? "Nothing in this folder." : "No messages yet. Reports from your agents and the Chief land here.")];
-  }
-  // Evidence dossier: the Intercepted Postcards live HERE (not in the city tabs) - one per stop the agents have reached on the active case.
-  function evidenceFeed() {
-    var box = el("div", { class: "evidence", id: "evidenceFeed" }), c = curCase();
-    if (!c || !window.CityVisual || !window.LocalNews) { box.appendChild(el("div", { class: "mute", style: "padding:10px" }, "No evidence yet. Postcards and field finds from your agents are filed here.")); return box; }
-    var stops = CE.currentRouteIds(c).map(place).filter(Boolean), made = 0;
-    stops.forEach(function (pl) {
-      var slot = el("div", { class: "ev-slot" }); box.appendChild(slot);
-      loadCountry(pl.iso2).catch(function () { return null; }).then(function (ct) {
-        window.LocalNews.build({ place: pl, country: ct, cases: state.cases, activeCase: c }).filter(function (it) { return it.kind === "trail" || it.kind === "trivia"; }).slice(0, 1).forEach(function (it) { made += 1; slot.appendChild(window.CityVisual.postcard(pl, it.text)); });
-        if (!made && !box.querySelector(".cv-postcard") && slot === box.lastChild) box.appendChild(el("div", { class: "mute", style: "padding:10px" }, "No postcards intercepted yet."));
-      });
-    });
-    return box;
+    return rows.length ? rows : el("div", { class: "mute", style: "padding:10px" }, "No messages yet. Reports from your agents and the Chief land here.");
   }
   // A text bubble that first shows an animated "..." typing indicator, then reveals the message. Timers are tracked so closing/re-rendering never leaves one running.
   function textBubble(m, whenTxt, stamp, onShown) {
@@ -1730,79 +1712,35 @@
     }, reducedMotion() ? 300 : 1400));
     return typing;
   }
-  function chainDetail(ch) {
-    var kase = state.cases.filter(function (c) { return c.id === ch.caseId; })[0] || curCase();
-    var head = el("div", { class: "chain-h" }, [el("b", null, who(ch.latest)), el("span", { class: "mute" }, ch.msgs.length + (ch.msgs.length === 1 ? " message" : " messages")),
-      el("button", { class: "btn pink", id: "chainDismiss", on: { click: function () { CE.dismissChain(state, ch.key); save(); view.openChain = null; renderDrawer(); renderBar(); } } }, ch.channel === "email" ? "Clear this chain" : "Clear this thread")]);
-    if (ch.channel === "text") {
-      var thread = el("div", { class: "cc cc-text thread" }, [el("div", { class: "cc-chathead" }, [el("span", { class: "cc-lock" }, [ico("lock", 16), " ENCRYPTED CHAT"]), el("span", { class: "mute" }, who(ch.latest))])]);
-      ch.msgs.forEach(function (m) { thread.appendChild(textBubble(m, new Date(m.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true }), ago(m.at) + " ago")); });
-      return [head, thread];
-    }
-    return [head].concat(ch.msgs.slice().reverse().map(function (m) { return commDetail(m); }));
+  // Sofia is heard through her own panel; anyone else through the comms radio voice.
+  function hearMessage(m) {
+    if (m.from && m.from.id === PARTNER_ID) { if (voiced) voiced[m.id] = true; lastSaid.text = ""; speak(PARTNER_ID, spoken(m)); return; }
+    CA.play(Object.assign({}, m, { voiceSeed: m.from && m.from.id }), { prefer: m.from && m.from.id === "chief" ? window.ChiefCalls.CHIEF.prefer : (AR.byId(m.from && m.from.id) || {}).prefer, silent: !soundOn });
+  }
+  var MSG_KIND = { call: ["phone", "Call"], email: ["mail", "Report"], text: ["talk", "Text"] };
+  function msgNode(m) {
+    var at = new Date(m.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true }), kind = MSG_KIND[m.channel] || MSG_KIND.text;
+    var mine = m.from && m.from.id === PARTNER_ID, voice = mine || m.channel === "call" || (m.from && m.from.id === "chief");
+    var note = m.visual && m.visual.kind === "note" ? el("div", { class: "notewrap" }, [el("div", { class: "mute" }, "Found with it:"), CN.render(m.visual.note)]) : null;
+    var bubble = m.channel === "text" && m.shown === false ? textBubble(m, at, "just now", function () { setTimeout(renderDrawer, 0); }) : el("div", { class: "msg-bubble" }, [
+      el("div", { class: "msg-meta" }, [ico(kind[0], 14), " " + kind[1] + " · " + at]),
+      el("div", { class: "msg-body" }, m.body),
+      voice ? el("button", { class: "chipbtn hear", on: { click: function () {
+        hearMessage(m);
+      } } }, [ico("phone", 16), " Hear it"]) : null
+    ]);
+    return el("div", { class: "msg ch-" + m.channel, "data-msg": m.id }, [bubble, note]);
+  }
+  function threadDetail(t) {
+    var kase = curCase(), agent = t.from && t.from.kind === "agent" && state.agents[t.from.id];
+    return [el("div", { class: "thread" }, t.msgs.map(msgNode)),
+      el("div", { class: "sms-chips" }, [
+        agent ? el("button", { class: "chipbtn", id: "chipPlot", "data-plot": t.from.id, on: { click: function () { closeDrawer(); startPlot(t.from.id, null); } } }, "Plot Route") : null,
+        kase ? el("button", { class: "chipbtn", on: { click: function () { showBrief(kase, "Dossier brief"); } } }, [ico("folder", 18), " Dossier brief"]) : null,
+        el("button", { class: "btn dismiss", id: "threadClear", on: { click: function () { CE.dismissThread(state, t.key); save(); view.openThread = null; renderDrawer(); renderBar(); } } }, "Clear messages")
+      ])];
   }
   function markRead(m) { if (m.state === "new") { m.state = "read"; save(); } }
-  function commDetail(m) {
-    var voice = m.channel === "call" || m.channel === "voicemail", cid = m.callerId || {};
-    var transcript = voice ? el("div", { class: "transcript", "aria-live": "polite" }, (m.transcript || [m.body]).map(function (t, i) { return el("span", { class: "tchunk", "data-i": i }, t + " "); })) : null;
-    var canvas = voice ? el("canvas", { class: "wave", "aria-label": "Call waveform" }) : null;
-    var playing = false, btn = null;
-    function setBtn() { if (btn) btn.textContent = playing ? "Stop" :  (m.channel === "voicemail" ? "Play voicemail" : "Play call"); }
-    var start = function () {
-      playing = true; setBtn();
-      var prefer = m.from.id === "chief" ? window.ChiefCalls.CHIEF.prefer : (AR.byId(m.from.id) || {}).prefer;
-      CA.play(Object.assign({}, m, { voiceSeed: m.from && m.from.id }), {
-        canvas: canvas, prefer: prefer, silent: !soundOn,
-        onChunk: function (i) { var all = transcript.querySelectorAll(".tchunk"); for (var k = 0; k < all.length; k += 1) all[k].className = "tchunk" + (k < i ? " said" : k === i ? " now" : ""); },
-        onEnd: function () { playing = false; setBtn(); var all = transcript.querySelectorAll(".tchunk"); for (var k = 0; k < all.length; k += 1) all[k].className = "tchunk said"; }
-      });
-    };
-    if (voice) btn = el("button", { class: "btn pink", style: "margin:8px 0;width:100%", on: { click: function () { if (playing) { CA.stop(); playing = false; setBtn(); } else start(); } } });
-    setBtn();
-    if (voice && view.autoplay === m.id) { view.autoplay = null; setTimeout(function () { start(); }, 30); }
-    var kase = state.cases.filter(function (c) { return (c.comms || []).indexOf(m) !== -1; })[0] || curCase();
-    var relLine = m.reliability && m.reliability !== "confirmed" ? el("div", { class: "row", style: "margin:6px 0" }, [el("span", { class: "rel rel-" + m.reliability }, REL_LABEL[m.reliability] + " source"), m.hint ? el("span", { class: "hintline" }, m.hint) : null]) : null;
-    var evidence = m.visual && m.visual.kind === "note" ? el("div", { class: "notewrap" }, [el("div", { class: "mute" }, "Found with it:"), CN.render(m.visual.note)]) : null;
-    var stamp = ago(m.at) + " ago", whenTxt = new Date(m.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
-    if (voice) {
-      // PHONE: live call card - avatar, connect indicator, call timer, waveform, spoken transcript
-      var timer = el("span", { class: "cc-timer", "aria-label": "Call timer" }, "0:00"), status = el("span", { class: "cc-status" + (m.channel === "voicemail" ? " vm" : "") }, m.channel === "voicemail" ? "Voicemail" : "Ready to connect"), tick = 0, t0 = 0;
-      var baseStart = start;
-      start = function () { baseStart(); t0 = Date.now(); status.textContent = m.channel === "voicemail" ? "Playing" : "Connected"; status.classList.add("live"); clearInterval(tick); tick = setInterval(function () { var sec = Math.floor((Date.now() - t0) / 1000); timer.textContent = Math.floor(sec / 60) + ":" + ("0" + (sec % 60)).slice(-2); if (!playing || !document.body.contains(timer)) { clearInterval(tick); status.textContent = "Call ended"; status.classList.remove("live"); } }, 500); };
-      return el("div", { class: "cc cc-call" }, [
-        el("div", { class: "cc-callhead" }, [
-          el("div", { class: "cc-avatar" + (cid.anonymous ? " anon" : ""), "aria-hidden": "true" }, cid.anonymous ? ico("mask", 22) : String(who(m)).charAt(0)),
-          el("div", { class: "cc-who" }, [el("div", { class: "cc-name" }, cid.anonymous ? "Unknown caller" : who(m)), cid.anonymous ? el("div", { class: "pill hold", style: "display:inline-block" }, "Anonymous tip") : el("div", { class: "mute" }, cid.number || (m.channel === "voicemail" ? "Voicemail" : "Secure line")), el("div", { class: "mute" }, m.subject)]),
-          el("div", { class: "cc-side" }, [status, timer])
-        ]),
-        relLine, btn, canvas, transcript, evidence
-      ]);
-    }
-    if (m.channel === "text") {
-      // TEXT: compact encrypted-chat bubble with sender tag, timestamp, quick-action chips
-      return el("div", { class: "cc cc-text" }, [
-        el("div", { class: "cc-chathead" }, [el("span", { class: "cc-lock" }, [ico("lock", 16), " ENCRYPTED CHAT"]), el("span", { class: "mute" }, who(m))]),
-        relLine,
-        textBubble(m, whenTxt, stamp),
-        el("div", { class: "sms-chips" }, [
-          m.from && m.from.kind === "agent" && state.agents[m.from.id] ? el("button", { class: "chipbtn", id: "chipPlot", "data-plot": m.from.id, on: { click: function () { closeDrawer(); startPlot(m.from.id, null); } } }, "Plot Route") : null,
-          kase ? el("button", { class: "chipbtn", on: { click: function () { showBrief(kase, "Dossier brief"); } } }, [ico("folder", 18), " Dossier brief"]) : null,
-          kase ? el("button", { class: "chipbtn", on: { click: function () { var pid = kase.route[Math.max(0, Math.min(kase.route.length - 1, kase.progress + 1))]; if (map && map.selectPlace) map.selectPlace(pid); closeLayer(); } } }, [ico("map", 18), " Show on map"]) : null
-        ]),
-        evidence
-      ]);
-    }
-    // EMAIL: structured agency dispatch - FROM / TO / SUBJECT / CLASSIFICATION header, bordered memo body, evidence attachments
-    var cls = cid.anonymous ? "ANONYMOUS - UNVERIFIED" : (m.reliability && m.reliability !== "confirmed" ? "UNVERIFIED - HANDLE WITH CARE" : "CONFIDENTIAL");
-    function hrow(k, v) { return el("div", { class: "em-row" }, [el("span", { class: "em-k" }, k), el("span", { class: "em-v" }, v)]); }
-    return el("div", { class: "cc cc-email" }, [
-      el("div", { class: "em-banner" }, "MIDNIGHT AGENCY · DISPATCH"),
-      el("div", { class: "em-head" }, [hrow("FROM", cid.anonymous ? "Unknown sender" : who(m)), hrow("TO", "HQ Analyst"), hrow("SUBJECT", m.subject), hrow("CLASSIFICATION", cls), hrow("DATE", whenTxt)]),
-      relLine,
-      el("div", { class: "em-memo", id: "emailMemo" }, m.body),
-      evidence ? el("div", { class: "em-attach" }, [el("div", { class: "em-attach-h" }, [ico("clip", 18), " Evidence attached"]), evidence]) : null
-    ]);
-  }
   var ringEl = null;
   function checkIncoming(first) {
     CE.allComms(state).forEach(function (m) {
@@ -1820,7 +1758,7 @@
     var cid = m.callerId || { label: m.from.name }, anon = !!cid.anonymous;
     var node = el("div", { class: "ring" + (anon ? " anon" : ""), role: "alert" }, [
       el("div", { class: "ring-t" }, [[ico(anon ? "mask" : "phone", 18), anon ? " Incoming call · anonymous tip" : " Incoming call"], el("b", null, anon ? "Unknown caller" : who(m)), el("span", null, anon ? "Number withheld" : [cid.sub, cid.number].filter(Boolean).join(" · "))]),
-      el("button", { class: "btn pink", on: { click: function () { node.remove(); ringEl = null; view.autoplay = m.id; markRead(m); openDrawer(m.id); } } }, "Answer"),
+      el("button", { class: "btn pink", on: { click: function () { node.remove(); ringEl = null; markRead(m); openDrawer(m.id); hearMessage(m); } } }, "Answer"),
       el("button", { class: "btn", on: { click: function () { node.remove(); ringEl = null; render(); } } }, "Later")
     ]);
     ringEl = node; document.body.appendChild(node);
@@ -2123,7 +2061,7 @@
       el("div", { class: "dtabrow" }, [el("div", { class: "seg dtabs", id: "dossierTabs", role: "tablist" }, [["suspect", "Suspect"], ["clues", "Clues"], ["history", "History"]].map(function (t) {
         return el("button", { class: view.dtab === t[0] ? "on" : "", role: "tab", "aria-selected": view.dtab === t[0] ? "true" : "false", "data-dtab": t[0], on: { click: function () { view.dtab = t[0]; drawDossier(); } } }, [t[1], t[0] === "clues" && pendingQuiz(c) ? el("i", { class: "dot", "aria-hidden": "true" }) : null]);
       })), el("button", { class: "btn briefbtn", id: "dossierBriefBtn", on: { click: function () { showBrief(curCase(), "Dossier brief"); } } }, [ico("folder", 18), " Case briefing"])]),
-      el("div", { class: "dossier-body" }, view.dtab === "clues" ? [renderBoard(c), el("h3", { class: "ev-h", id: "evidenceHead" }, [ico("clip", 18), " Evidence"]), evidenceFeed()] : view.dtab === "history" ? c.board.length ? c.board.slice().reverse().map(function (b) { return entryNode(c, b); }) : el("div", { class: "mute" }, "Nothing in the case history yet.") : renderWarrant(c))
+      el("div", { class: "dossier-body" }, view.dtab === "clues" ? renderBoard(c) : view.dtab === "history" ? c.board.length ? c.board.slice().reverse().map(function (b) { return entryNode(c, b); }) : el("div", { class: "mute" }, "Nothing in the case history yet.") : renderWarrant(c))
     ]));
     var nb = document.querySelector("#dossierSheet .dossier-body"); if (nb) nb.scrollTop = keep;
   }
@@ -2553,7 +2491,7 @@
     var sc = CE.scopeOf(state); if (sc && map && map.focusRegion && !CE.activeCases(state).length) map.focusRegion(sc.focus.lat, sc.focus.lon, sc.focus.span);
     startOnboarding();
     window.addEventListener("ma-tripwire", tripwireMail); tripwireMail();
-    setInterval(function () { liveUpdate(); maybeOfferCodename(); intruderCheck(); chiefOfferWatch(); }, 1000);
+    setInterval(function () { liveUpdate(); maybeOfferCodename(); intruderCheck(); chiefOfferWatch(); voiceSofiaComms(); }, 1000);
     document.addEventListener("visibilitychange", function () { if (!document.hidden) runTick(false); });
     window.addEventListener("storage", function (e) { if (e.key === MA.STORAGE_KEY) renderBar(); });
     if (window.VoicePlayer) window.VoicePlayer.onDegraded(function (on) { var r = $("roster"); if (r) r.classList.toggle("comms-degraded", !!on); });
