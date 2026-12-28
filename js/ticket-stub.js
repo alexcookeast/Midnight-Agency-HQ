@@ -8,6 +8,7 @@
   // how strong each may be: low enough that the clue underneath still reads
   var STRENGTH = { "coffee-ring": .7, "ink-smudge": .34, "water-bleed": .5, "paper-crease": .8 };
   var MODES = ["stamp", "landmark", "fragment"];
+  var NAMES = { flight: "Boarding pass", rail: "Train ticket", bus: "Bus ticket", ferry: "Ferry ticket" };
 
   function hash(s) { var h = 2166136261, i; s = String(s); for (i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; }
   function rng(seed) { var a = hash(seed); return function () { a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -22,6 +23,23 @@
   function letters(city) { return String(city || "").normalize("NFD").replace(/[^A-Za-z]/g, "").toUpperCase(); }
   function code(city) { return letters(city).slice(0, 3); }                     // game code from the city name, not a real airport code
   function partial(city) { return letters(city).charAt(0) + " _ _"; }
+
+  // How you would really get there: the mode that covers the most ground on the fastest chain. Looked up from a fixed
+  // hour of the day, so reopening the ticket never changes it.
+  var found = {};                                  // the search is slow on a small tablet and the city card redraws often
+  function vehicleFor(fromId, toId, TN) {
+    var key = TN ? null : fromId + ">" + toId;
+    if (key && found[key]) return found[key];
+    TN = TN || global.TransitNetwork;
+    var best = null;
+    try {
+      var plan = TN.fastestPlan(fromId, toId, 9 * 60);
+      plan.legs.forEach(function (l) { if (!best || l.km > best.km) best = l; });
+    } catch (e) {}
+    var mode = best && NAMES[best.mode] ? best.mode : "flight";
+    if (key && best) found[key] = mode;
+    return mode;
+  }
 
   function zone(tz, at) {
     var p = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", timeZoneName: "short" }).formatToParts(at), v = {};
@@ -62,9 +80,10 @@
     o = Object.assign({}, o, { stubMode: mode });
     var glyph = el("span", "tk-vehicle");
     glyph.setAttribute("aria-hidden", "true");
-    if (global.RoutePlotter) glyph.innerHTML = global.RoutePlotter.icon(o.vehicle || "flight");
+    var vehicle = NAMES[o.vehicle] ? o.vehicle : "flight";
+    if (global.RoutePlotter) glyph.innerHTML = global.RoutePlotter.icon(vehicle);
     var main = el("div", "tk-main", [
-      el("div", "tk-head", [glyph, "Boarding pass"]),
+      el("div", "tk-head", [glyph, NAMES[vehicle]]),
       el("div", "tk-from", [el("small", null, "From"), el("b", null, code(o.origin.city)), el("span", null, o.origin.city)]),
       barcode(o.seed)
     ]);
@@ -75,12 +94,12 @@
       stub.appendChild(i);
     });
     var t = el("div", "tk", [main, stub]);
-    t.setAttribute("role", "group"); t.setAttribute("aria-label", "Ticket stub from " + o.origin.city + ". Where it goes is smudged.");
-    t.setAttribute("data-mode", mode);
+    t.setAttribute("role", "group"); t.setAttribute("aria-label", NAMES[vehicle] + " from " + o.origin.city + ". Where it goes is smudged.");
+    t.setAttribute("data-mode", mode); t.setAttribute("data-vehicle", vehicle);
     return el("div", "tk-wrap", t);
   }
 
-  var api = { render: render, wear: wear, code: code, partial: partial, stampCues: stampCues, OVERLAYS: OVERLAYS, MODES: MODES };
+  var api = { render: render, wear: wear, code: code, partial: partial, vehicleFor: vehicleFor, stampCues: stampCues, OVERLAYS: OVERLAYS, MODES: MODES };
   global.TicketStub = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

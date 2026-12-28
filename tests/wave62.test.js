@@ -15,4 +15,8 @@ ok(T.code("Lima") === "LIM" && T.code("St. John's") === "STJ" && T.code("Bogotá
 ok(T.partial("Montreal") === "M _ _", "partial code");
 ok(T.stampCues("America/Lima", "America/New_York", { currencyCode: "USD", language: "English" }, Date.UTC(2026, 11, 28)).join("|") === "USD|English|EST|+0 HRS", "stamp cues");
 ok(T.stampCues("America/Lima", "Asia/Kolkata", null, Date.UTC(2026, 11, 28)).pop() === "+10.5 HRS", "half-hour zones");
+const fake = legs => ({ fastestPlan: () => ({ legs }) });
+ok(T.vehicleFor("a", "b", fake([{ mode: "bus", km: 40 }, { mode: "rail", km: 300 }])) === "rail", "the longest leg names the ticket");
+ok(T.vehicleFor("a", "b", fake([{ mode: "ferry", km: 90 }])) === "ferry", "ferry");
+ok(T.vehicleFor("a", "b", { fastestPlan: () => null }) === "flight", "no route known: plane");
 console.log("wave62 OK -", n, "checks");

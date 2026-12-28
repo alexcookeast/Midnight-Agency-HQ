@@ -37,7 +37,7 @@
   function ticket(c, idx, flagSrc) {
     var from = api.place(c.route[idx - 1]);
     if (!global.TicketStub || !from) return null;
-    return global.TicketStub.render({ stubMode: "fragment", seed: c.id + ":" + idx, origin: from, flagSrc: flagSrc });
+    return global.TicketStub.render({ stubMode: "fragment", seed: c.id + ":" + idx, origin: from, flagSrc: flagSrc, vehicle: global.TicketStub.vehicleFor(from.id, c.route[idx]) });
   }
   // Returns { ticket, panel }: the wide ticket has its own place; small things stay in the narrow Evidence column.
   // The thing itself, on its own card: a ticket, a banknote, a phrasebook... The sentence about it is spoken, not printed here.
