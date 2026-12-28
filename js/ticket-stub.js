@@ -1,0 +1,86 @@
+/* Ticket stub evidence: a boarding pass whose right-hand stub holds ONE clue, worn by 1-2 seeded grunge overlays.
+ * render({ stubMode: "stamp"|"landmark"|"fragment", seed, origin: { city }, vehicle, flagSrc, stamp: [..], partial, icon })
+ * Nothing is taken from the suspect, and the destination's name is never put on the ticket (not even hidden under the wear).
+ * The same seed always gives the same wear. */
+(function (global) {
+  "use strict";
+  var OVERLAYS = ["coffee-ring", "ink-smudge", "water-bleed", "paper-crease"];
+  // how strong each may be: low enough that the clue underneath still reads
+  var STRENGTH = { "coffee-ring": .7, "ink-smudge": .34, "water-bleed": .5, "paper-crease": .8 };
+  var MODES = ["stamp", "landmark", "fragment"];
+
+  function hash(s) { var h = 2166136261, i; s = String(s); for (i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; }
+  function rng(seed) { var a = hash(seed); return function () { a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function wear(seed) {
+    var r = rng(seed), left = OVERLAYS.slice(), out = [], n = r() < .5 ? 1 : 2;
+    while (out.length < n) {
+      var name = left.splice(Math.floor(r() * left.length), 1)[0];
+      out.push({ name: name, rotate: Math.round(r() * 36 - 18), x: Math.round(r() * 30 - 15), y: Math.round(r() * 30 - 15), opacity: STRENGTH[name] });
+    }
+    return out;
+  }
+  function letters(city) { return String(city || "").normalize("NFD").replace(/[^A-Za-z]/g, "").toUpperCase(); }
+  function code(city) { return letters(city).slice(0, 3); }                     // game code from the city name, not a real airport code
+  function partial(city) { return letters(city).charAt(0) + " _ _"; }
+
+  function zone(tz, at) {
+    var p = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", timeZoneName: "short" }).formatToParts(at), v = {};
+    p.forEach(function (x) { v[x.type] = x.value; });
+    return { name: v.timeZoneName, offset: (Date.UTC(v.year, v.month - 1, v.day, v.hour, v.minute) - Math.floor(at / 60000) * 60000) / 3600000 };
+  }
+  // currency, language, time zone and hours ahead or behind: never a flag, never a name of a place
+  function stampCues(originTz, destTz, facts, at) {
+    var out = [];
+    if (facts && facts.currencyCode) out.push(facts.currencyCode);
+    if (facts && facts.language) out.push(facts.language);
+    try {
+      var t = at == null ? Date.now() : +at, a = zone(originTz, t), b = zone(destTz, t), d = b.offset - a.offset;
+      out.push(b.name, (d < 0 ? "-" : "+") + Math.abs(d) + " HRS");
+    } catch (e) {}
+    return out;
+  }
+
+  function el(tag, cls, kids) {
+    var n = document.createElement(tag); if (cls) n.className = cls;
+    [].concat(kids == null ? [] : kids).forEach(function (k) { if (k != null) n.appendChild(typeof k === "string" ? document.createTextNode(k) : k); });
+    return n;
+  }
+  function barcode(seed) {
+    var r = rng(seed + "bars"), box = el("div", "tk-bars"), i;
+    box.setAttribute("aria-hidden", "true");
+    for (i = 0; i < 34; i++) { var b = el("i"); b.style.flexGrow = 1 + Math.floor(r() * 3); box.appendChild(b); }
+    return box;
+  }
+  function clue(o) {
+    if (o.stubMode === "stamp") return el("div", "tk-seal", (o.stamp || []).map(function (s) { return el("span", null, s); }));
+    if (o.stubMode === "landmark") return el("div", "tk-partial", o.partial);
+    var img = el("img", "tk-flag"); img.src = o.flagSrc; img.alt = "Flag of the next stop";
+    return img;
+  }
+  function render(o) {
+    var mode = MODES.indexOf(o.stubMode) >= 0 ? o.stubMode : "fragment", marks = wear(o.seed);
+    o = Object.assign({}, o, { stubMode: mode });
+    var glyph = el("span", "tk-vehicle");
+    glyph.setAttribute("aria-hidden", "true");
+    if (global.RoutePlotter) glyph.innerHTML = global.RoutePlotter.icon(o.vehicle || "flight");
+    var main = el("div", "tk-main", [
+      el("div", "tk-head", [glyph, "Boarding pass"]),
+      el("div", "tk-from", [el("small", null, "From"), el("b", null, code(o.origin.city)), el("span", null, o.origin.city)]),
+      barcode(o.seed)
+    ]);
+    var stub = el("div", "tk-stub", [el("small", null, "To"), clue(o)]);
+    marks.forEach(function (m) {
+      var i = el("img", "tk-grunge"); i.src = "assets/grunge/" + m.name + ".webp"; i.alt = ""; i.setAttribute("aria-hidden", "true");
+      i.style.opacity = m.opacity; i.style.transform = "translate(" + m.x + "%," + m.y + "%) rotate(" + m.rotate + "deg)";
+      stub.appendChild(i);
+    });
+    var t = el("div", "tk", [main, stub]);
+    t.setAttribute("role", "group"); t.setAttribute("aria-label", "Ticket stub from " + o.origin.city + ". Where it goes is smudged.");
+    t.setAttribute("data-mode", mode);
+    return el("div", "tk-wrap", t);
+  }
+
+  var api = { render: render, wear: wear, code: code, partial: partial, stampCues: stampCues, OVERLAYS: OVERLAYS, MODES: MODES };
+  global.TicketStub = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+})(typeof window !== "undefined" ? window : globalThis);

@@ -32,20 +32,31 @@
     box.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><ellipse cx="12" cy="12" rx="3.6" ry="8.5"/><path d="M3.5 12h17M5 7.6h14M5 16.4h14"/></svg>';
     return box;
   }
-  // The thing itself, on its own card: a flag, a banknote, a phrasebook... The sentence about it is spoken, not printed here.
-  function evidence(parts) {
+  // The flag clue is printed on the stub of a boarding pass from the city where it was found.
+  // "fragment" is the mode that shows the flag Sofia talks about and that rules out the wrong cities.
+  function ticket(c, idx, flagSrc) {
+    var from = api.place(c.route[idx - 1]);
+    if (!global.TicketStub || !from) return null;
+    return global.TicketStub.render({ stubMode: "fragment", seed: c.id + ":" + idx, origin: from, flagSrc: flagSrc });
+  }
+  // Returns { ticket, panel }: the wide ticket has its own place; small things stay in the narrow Evidence column.
+  // The thing itself, on its own card: a ticket, a banknote, a phrasebook... The sentence about it is spoken, not printed here.
+  function evidence(parts, c, idx) {
     // only things you could hold up and look at; anything merely overheard, Sofia just tells us
-    var tiles = (parts || []).filter(function (p) { return p.flagSrc || /^(currency|language|geography)$/.test(p.key); }).map(function (p) {
+    var stub = null, tiles = (parts || []).filter(function (p) { return p.flagSrc || /^(currency|language|geography)$/.test(p.key); }).map(function (p) {
       var f = api.countries(), x = null;
-      if (p.flagSrc) x = { kind: "Ticket stub", img: p.flagSrc };
+      if (p.flagSrc) { stub = ticket(c, idx, p.flagSrc); if (stub) return null; x = { kind: "Ticket stub", img: p.flagSrc }; }
       else if (p.key === "currency") { var hit = Object.keys(f).map(function (k) { return f[k]; }).filter(function (c) { return c.currencyCode === p.value; })[0]; x = money(p.value, hit && hit.currency); }
       else if (p.key === "language") x = { kind: "Phrasebook", big: "Aa", name: p.value };
       else if (p.key === "geography") x = { kind: "In their bag", big: "\u2708", name: p.value === "island" ? "Island ferry pass" : p.value === "landlocked" ? "No beach gear" : "Coast ferry pass" };
       else x = { kind: "Clue", big: "?", name: "" };
       return el("div", { class: "sf-item" }, [el("small", null, x.kind), x.img ? el("img", { class: "sf-flag", src: x.img, alt: "Flag on the ticket stub" }) : el("b", null, x.big), x.name ? el("span", null, x.name) : null]);
     });
-    if (!tiles.length) return null;
-    return el("div", { class: "sf-evidence", id: "evidencePanel" }, [el("div", { class: "sf-evhead" }, "Evidence"), el("div", { class: "sf-items" }, tiles)]);
+    tiles = tiles.filter(Boolean);
+    return {
+      ticket: stub ? el("div", { class: "sf-ticket", id: "ticketEvidence" }, [stub]) : null,
+      panel: tiles.length ? el("div", { class: "sf-evidence", id: "evidencePanel" }, [el("div", { class: "sf-evhead" }, "Evidence"), el("div", { class: "sf-items" }, tiles)]) : null
+    };
   }
 
   // What has been said in one city of one case is kept, so closing and reopening never rolls new answers.
@@ -120,7 +131,7 @@
     ]));
     var said = ok ? (m.last || helloLine(c, a)) : trav ? wording("sofiaOnWay", { city: api.cityName(a.assignment.toPlaceId) }) : a.status === "idle" && c.route.indexOf(here) < 0 ? wording("sofiaNobodyHere") : wording("sofiaSendMe");
     var spotted = api.apprehendReady(c), idx = ok ? c.route.indexOf(pl.id) : -1, lead = ok && m.asked.transit && c.stops[idx + 1] && c.stops[idx + 1].delivered ? c.stops[idx + 1] : null;
-    var proof = lead ? evidence(lead.parts) : null; if (proof) sc.appendChild(proof);
+    var proof = lead ? evidence(lead.parts, c, idx + 1) : {}; if (proof.panel) sc.appendChild(proof.panel); if (proof.ticket) sc.appendChild(proof.ticket);
     sc.appendChild(el("div", { class: "sofia-fly", id: "sceneActions" }, [
       spotted ? api.spottedCard(c, a, first()) : null,
       el("div", { class: "sf-menu" }, ok ? ASK.map(function (q) {
@@ -199,10 +210,12 @@
         el("button", { class: "sf-i", title: "World Factbook", "aria-label": "World Factbook: " + pl.country, on: { click: function () { api.sfx("click"); api.openFactbook(pl.iso2, choose); } } }, globe())
       ]);
     });
+    var proof = evidence(stop.parts, c, c.lead);
     api.openLayer(el("div", { class: "sf-picker", id: "destPanel", role: "dialog", "aria-label": "Where did they go?" }, [
-      evidence(stop.parts),
+      proof.panel,
       el("div", { class: "sheet sf-pick" }, [
         el("div", { class: "sf-pickhead" }, [el("h1", null, "Where did they go?"), el("button", { class: "btn", id: "destBack", on: { click: api.closeLayer } }, "Not yet")]),
+        proof.ticket,
         el("div", { class: "sf-grid" }, cards)
       ]),
       subtitle("destClue", say)
