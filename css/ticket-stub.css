@@ -5,10 +5,16 @@
   mask:radial-gradient(circle 10px at var(--seam) 0, #0000 98%, #000) top/100% 51% no-repeat, radial-gradient(circle 10px at var(--seam) 100%, #0000 98%, #000) bottom/100% 51% no-repeat; }
 .tk small { display:block; font-size:10px; font-weight:900; letter-spacing:.16em; text-transform:uppercase; color:#12192A; }
 .tk-main { flex:1; min-width:0; display:flex; flex-direction:column; justify-content:space-between; }
-.tk-head { display:flex; align-items:center; gap:8px; padding:5px 12px; background:#12192A; color:#2DD4BF; font-size:11px; font-weight:900; letter-spacing:.16em; text-transform:uppercase; }
+.tk-head { display:flex; align-items:center; gap:8px; margin:0 10px; padding:4px 2px; border-bottom:1.5px solid #0F172A; background:#F4EFE2; color:#0F172A; font-size:11px; font-weight:900; letter-spacing:.16em; text-transform:uppercase; }
 .tk-vehicle { display:flex; }
 .tk-vehicle svg { width:24px; height:24px; }
-.tk-from { padding:0 14px; line-height:1.1; }
+.tk-head b { flex:1; white-space:nowrap; }
+.tk-head span:last-child { font-size:9px; white-space:nowrap; }
+.tk-body { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:0 12px; }
+.tk-meta { display:grid; grid-template-columns:auto auto; gap:2px 10px; line-height:1.15; }
+.tk-meta b { display:block; font-size:12px; white-space:nowrap; }
+.tk-meta small { font-size:8px; }
+.tk-from { min-width:0; line-height:1.1; }
 .tk-from b { display:block; font-size:38px; letter-spacing:.06em; }
 .tk-from span { display:block; font-size:13px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .tk-bars { display:flex; gap:2px; height:22px; margin:0 14px 9px; max-width:220px; }
@@ -24,7 +30,7 @@
 /* In a city: its own spot, right of Sofia's choices and under the city card. In the destination picker: in the sheet. */
 .sf-ticket { position:fixed; right:88px; bottom:104px; width:400px; z-index:61; pointer-events:auto; }
 .sf-pick .sf-ticket { position:static; width:auto; margin-top:8px; }
-.sf-pick .tk { height:112px; }
+.sf-pick .tk { height:124px; }
 .sf-pick .tk-from b { font-size:30px; }
 .sf-pick .tk-flag { max-height:62px; }
 @media (prefers-reduced-motion:reduce) { .sf-evidence, .sf-ticket { animation:none; } }
@@ -33,13 +39,13 @@ body:has(#destPanel, #dossierSheet, #briefSheet) #scene .sf-ticket { display:non
 /* country-code ticket: two letters survive, the third is torn away */
 .tk-clue { display:flex; flex-direction:column; align-items:center; gap:2px; max-width:100%; }
 .tk-code { display:flex; align-items:center; gap:3px; font-size:32px; font-weight:900; letter-spacing:.06em; line-height:1.1; }
-.tk-torn { display:flex; align-items:center; justify-content:center; width:26px; height:32px; background:#0F172A; color:#F4EFE2; font-size:20px; letter-spacing:0; clip-path:polygon(0 8%, 30% 0, 55% 12%, 100% 3%, 92% 55%, 100% 96%, 62% 88%, 35% 100%, 4% 90%, 10% 45%); }
+.tk-blot { display:inline-block; width:30px; height:34px; margin-left:1px; background:radial-gradient(circle at 42% 45%, #0F172A 55%, #3b4357); }
 .tk-extras { display:flex; flex-direction:column; align-items:center; text-align:center; line-height:1.15; }
 .tk-extras small { font-size:9px; }
 .tk-extras b { display:block; font-size:13px; }
 .tk[data-mode="code"] .tk-stub { gap:2px; padding:4px 6px; }
 .sf-pick .tk-code { font-size:26px; }
-.sf-pick .tk-torn { width:22px; height:26px; }
+.sf-pick .tk-blot { width:25px; height:28px; }
 /* Sofia's walkthrough: her subtitle strip in the picker, with its buttons beside the words */
 .sf-sub.sf-coach { display:flex; align-items:center; justify-content:center; gap:12px; text-align:left; max-height:none; }
 .sf-coach-text { display:block; }
@@ -47,6 +53,9 @@ body:has(#destPanel, #dossierSheet, #briefSheet) #scene .sf-ticket { display:non
 .sf-coach-btns .btn { min-height:44px; min-width:64px; margin:0; }
 /* two sorting clues have to fit on the stub */
 .tk[data-mode="code"] small { line-height:1.1; }
-.sf-pick .tk[data-mode="code"] { height:124px; }
+
 .sf-pick .tk[data-mode="code"] .tk-stub { gap:0; }
 .sf-pick .tk-extras b { font-size:12px; }
+/* one close control for every panel and sheet: the word stays for screen readers, she sees a cross */
+button.x-close { display:inline-flex !important; flex:none; align-items:center; justify-content:center; width:44px; height:44px; min-width:44px !important; min-height:44px; padding:0; font-size:0; line-height:1; border-radius:50%; }
+button.x-close::before { content:"\00d7"; font-size:28px; font-weight:700; line-height:1; }

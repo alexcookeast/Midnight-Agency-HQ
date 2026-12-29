@@ -80,11 +80,11 @@ for (const rank of [1, 2, 3]) {
       const stop = c.stops[i], truth = WF.findPlace(stop.placeId), tf = facts(truth);
       assert(stop.candidateIds.includes(truth.id));
       assert.equal(stop.candidateIds.length, CE.RULES.decoysByRank[rank] + 1, "candidate count scales with rank");
-      assert.equal(stop.parts.length, stop.parts.some(p => p.key === "code") ? 3 : CE.RULES.cluePartsByRank[rank], "clue parts scale with rank (a code always brings two sorting clues)");
+      if (stop.parts.some(p => p.key === "code")) assert(stop.parts.length >= 2 && stop.parts.length <= 3, "a code brings its money and thank-you clues"); else assert.equal(stop.parts.length, CE.RULES.cluePartsByRank[rank], "clue parts scale with rank");
       for (const id of stop.candidateIds) {
         if (id === truth.id) continue;
         const df = facts(WF.findPlace(id));
-        assert(stop.parts.some(p => String(p.value) !== String(({ currency: df.currencyCode, language: df.language, geography: df.geography, region: df.region, flag: df.flagSrc, code: df.iso3 && df.iso3.slice(0, 2), drive: df.drivingSide })[p.key])), "every decoy is eliminable by the clue");
+        assert(stop.parts.some(p => String(p.value) !== String(({ currency: df.currencyCode, language: df.language, geography: df.geography, region: df.region, flag: df.flagSrc, code: df.iso3 && df.iso3.slice(0, 2) })[p.key])), "every decoy is eliminable by the clue");
       }
     }
     assert(c.lineup.length >= 3 && c.lineup.some(s => s.id === c.suspect.id));

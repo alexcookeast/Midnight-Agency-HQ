@@ -69,10 +69,25 @@
     for (i = 0; i < 34; i++) { var b = el("i"); b.style.flexGrow = 1 + Math.floor(r() * 3); box.appendChild(b); }
     return box;
   }
+  // the third letter is lost under an ink blot; it is never drawn, so it cannot be read or found in the page
+  function blot(seed) {
+    var r = rng(seed + "blot"), pts = [], i, b = el("span", "tk-blot");
+    for (i = 0; i < 16; i++) { var a = i / 16 * Math.PI * 2, d = 36 + r() * 14; pts.push((50 + Math.cos(a) * d).toFixed(1) + "% " + (50 + Math.sin(a) * d).toFixed(1) + "%"); }
+    b.style.clipPath = "polygon(" + pts.join(",") + ")"; b.style.transform = "rotate(" + Math.round(r() * 30 - 15) + "deg)";
+    b.setAttribute("aria-hidden", "true");
+    return b;
+  }
+  // the everyday small print of a boarding pass, made up from the seed: none of it says where the journey goes
+  var CARRIER = { flight: ["Midnight Air", "MA", "Flight", "Gate"], rail: ["Midnight Rail", "MR", "Train", "Platform"], bus: ["Midnight Coach", "MC", "Bus", "Bay"], ferry: ["Midnight Ferries", "MF", "Sailing", "Dock"] };
+  function details(seed, vehicle, date) {
+    var r = rng(seed + "print"), c = CARRIER[vehicle] || CARRIER.flight;
+    var day = date ? new Date(date) : new Date(Date.UTC(2026, 11, 1 + Math.floor(r() * 28), 12));
+    return { carrier: c[0], rows: [[c[2], c[1] + " " + (100 + Math.floor(r() * 900))], ["Date", day.toLocaleDateString("en-GB", { day: "numeric", month: "short" })], [c[3], String(1 + Math.floor(r() * 24))], ["Seat", (1 + Math.floor(r() * 30)) + "ABCDEF".charAt(Math.floor(r() * 6))]] };
+  }
   function clue(o) {
     if (o.stubMode === "stamp") return el("div", "tk-seal", (o.stamp || []).map(function (s) { return el("span", null, s); }));
     if (o.stubMode === "code") return el("div", "tk-clue", [
-      el("div", "tk-code", [String(o.code || ""), el("span", "tk-torn", "?")]),
+      el("div", "tk-code", [String(o.code || ""), blot(o.seed)]),
       el("div", "tk-extras", (o.extras || []).map(function (x) { return el("div", null, [el("small", null, x.label), el("b", null, x.value)]); }))
     ]);
     if (o.stubMode === "landmark") return el("div", "tk-partial", o.partial);
@@ -86,9 +101,13 @@
     glyph.setAttribute("aria-hidden", "true");
     var vehicle = NAMES[o.vehicle] ? o.vehicle : "flight";
     if (global.RoutePlotter) glyph.innerHTML = global.RoutePlotter.icon(vehicle);
+    var print = details(o.seed, vehicle, o.date);
     var main = el("div", "tk-main", [
-      el("div", "tk-head", [glyph, NAMES[vehicle]]),
-      el("div", "tk-from", [el("small", null, "From"), el("b", null, code(o.origin.city)), el("span", null, o.origin.city)]),
+      el("div", "tk-head", [glyph, el("b", null, print.carrier), el("span", null, NAMES[vehicle])]),
+      el("div", "tk-body", [
+        el("div", "tk-from", [el("small", null, "From"), el("b", null, code(o.origin.city)), el("span", null, o.origin.city)]),
+        el("div", "tk-meta", print.rows.map(function (x) { return el("div", null, [el("small", null, x[0]), el("b", null, x[1])]); }))
+      ]),
       barcode(o.seed)
     ]);
     var stub = el("div", "tk-stub", [el("small", null, "To"), clue(o)]);

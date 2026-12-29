@@ -419,7 +419,7 @@
       el("div", { class: "row", style: "margin-top:12px;gap:8px;flex-wrap:wrap" }, [
         el("button", { class: "btn pink", id: "agentPlot", on: { click: function () { startPlot(id, null); } } }, "Plot Route"),
         c ? el("button", { class: "btn", id: "agentCall", on: { click: function () { closeLayer(); agentCheckin(id); } } }, [ico("phone", 18), " Call"]) : null,
-        el("button", { class: "btn", on: { click: closeLayer } }, "Close")
+        el("button", { "aria-label": "Close", class: "btn x-close", on: { click: closeLayer } }, "Close")
       ])
     ]));
   }
@@ -540,7 +540,7 @@
   // The dock's Security tab: the same terminal as tripwire-lab.html, in a frosted pop-up (clocks pause like any sheet).
   function securitySheet() {
     var sheet = el("div", { class: "sheet", id: "securitySheet", role: "dialog", "aria-label": "Security Terminal" }, [
-      el("div", { class: "row", style: "justify-content:space-between" }, [el("h1", { style: "margin:0" }, "HQ Security"), el("button", { class: "btn", "aria-label": "Close", on: { click: closeLayer } }, "Close")])
+      el("div", { class: "row", style: "justify-content:space-between" }, [el("h1", { style: "margin:0" }, "HQ Security"), el("button", { class: "btn x-close", "aria-label": "Close", on: { click: closeLayer } }, "Close")])
     ]);
     window.SecurityTerminal.mount(sheet);
     openLayer(sheet);
@@ -654,7 +654,7 @@
     markRead(m);
     function done() { stopVoice(); closeLayer(); if (then) then(); }
     openLayer(el("div", { class: "sheet", id: "chiefCall", role: "dialog", "aria-label": "Call from the Chief" }, [
-      el("div", { class: "cc-top" }, [el("span", { class: "cc-ico", "aria-hidden": "true" }, castFace("chief", "caught") || (window.StaffFace && window.StaffFace("chief", 48)) || ico("phone", 22)), el("div", null, [el("b", null, "The Chief"), el("div", { class: "mute" }, "Midnight Agency HQ · case #" + c.number + " debrief")]), el("button", { class: "btn", id: "chiefCallClose", "aria-label": "Close", on: { click: done } }, "Close")]),
+      el("div", { class: "cc-top" }, [el("span", { class: "cc-ico", "aria-hidden": "true" }, castFace("chief", "caught") || (window.StaffFace && window.StaffFace("chief", 48)) || ico("phone", 22)), el("div", null, [el("b", null, "The Chief"), el("div", { class: "mute" }, "Midnight Agency HQ · case #" + c.number + " debrief")]), el("button", { class: "btn x-close", id: "chiefCallClose", "aria-label": "Close", on: { click: done } }, "Close")]),
       el("div", { class: "cc-body", id: "chiefCallBody" }, m.body),
       el("button", { class: "btn pink big", id: "chiefCallOk", style: "width:100%;margin-top:12px", on: { click: done } }, "Thanks, Chief")
     ]));
@@ -835,7 +835,7 @@
     var linkBar = fbState.link && FL && FL.ready() ? el("div", { class: "fb-linkbar", id: "fbLinkBar" }, [el("span", null, FL.labelFor(fbState.link.kind, fbState.link.value)), el("button", { class: "fb-chip", "aria-label": "Clear filter", on: { click: clearLink } }, "Clear")]) : null;
     var left = el("div", { class: "fb-left" }, [tabs, fbState.tab === "countries" ? [search, linkBar, regionRow] : null, list]);
     openLayer(el("div", { class: "sheet fb" }, [
-      el("div", { class: "row", style: "justify-content:space-between" }, [el("h1", { style: "margin:0;display:flex;align-items:center;gap:8px" }, [fbIcon(28), "World Factbook"]), el("button", { class: "btn", on: { click: closeLayer } }, "Close")]),
+      el("div", { class: "row", style: "justify-content:space-between" }, [el("h1", { style: "margin:0;display:flex;align-items:center;gap:8px" }, [fbIcon(28), "World Factbook"]), el("button", { "aria-label": "Close", class: "btn x-close", on: { click: closeLayer } }, "Close")]),
       el("div", { class: "fb-body" }, [left, detail])
     ]));
     fillList();
@@ -849,7 +849,7 @@
   function closeIntel() { view.intelOpen = false; ensureIntelClose(); var b = $("detailBtn"); if (b) b.setAttribute("aria-expanded", "false"); }
   function ensureIntelClose() {
     var i = $("intel"); if (!i) return;
-    if (!i.querySelector(".intel-x")) i.insertBefore(el("button", { class: "btn intel-x", id: "intelClose", "aria-label": "Close city details", on: { click: closeIntel } }, "Close"), i.firstChild);
+    if (!i.querySelector(".intel-x")) i.insertBefore(el("button", { class: "btn intel-x x-close", id: "intelClose", "aria-label": "Close city details", on: { click: closeIntel } }, "Close"), i.firstChild);
     var bd = $("intelBackdrop"); if (!bd) { bd = el("div", { id: "intelBackdrop", class: "intel-backdrop", on: { click: closeIntel } }); document.body.appendChild(bd); }
     i.classList.toggle("open", !!view.intelOpen); bd.classList.toggle("on", !!view.intelOpen);
   }
@@ -936,7 +936,7 @@
       el("div", { class: "cc-hint mute" }, CLASSIC ? "To send someone, ask an agent to plot a route." : "To send Sofia here, tap her picture, then Plot route."),
       el("div", { class: "cc-btns" }, [
         el("button", { class: "btn", on: { click: function () { openFactbook(p.iso2); } } }, [fbIcon(20), " Factbook"]),
-        el("button", { class: "btn", "aria-label": "Close", on: { click: function () { map.closeCard(); } } }, "Close")
+        el("button", { class: "btn x-close", "aria-label": "Close", on: { click: function () { map.closeCard(); } } }, "Close")
       ])
     ]);
   }
@@ -1006,7 +1006,7 @@
     var pl = MA.read().player, st = CE.profileStats(state), next = MA.nextRankInfo(pl.stars, pl.solved);
     function tile(id, ic, n, lbl) { return el("div", { class: "pf-tile", id: id }, [ico(ic, 22, "pf-ico"), el("b", { class: "pf-n" }, String(n)), el("span", { class: "pf-l" }, lbl)]); }
     var node = el("div", { class: "passpop", id: "passportPop", role: "dialog", "aria-label": "Passport" }, [
-      el("div", { class: "ph-row" }, [el("b", null, "Passport"), el("button", { class: "btn", id: "ppClose", "aria-label": "Close", on: { click: closePassportPop } }, "Close")]),
+      el("div", { class: "ph-row" }, [el("b", null, "Passport"), el("button", { class: "btn x-close", id: "ppClose", "aria-label": "Close", on: { click: closePassportPop } }, "Close")]),
       el("div", { class: "pf-tiles" }, [tile("pfCities", "city", st.cities, "Cities visited"), tile("pfArrests", "cuffs", st.arrests, "Arrests made"), tile("pfLab", "flask", st.labScore, "Lab score")]),
       next ? el("div", { class: "mute pf-next" }, "Next rank: " + next.name + (next.starsRemaining ? " (" + next.starsRemaining + " more stars)" : "")) : el("div", { class: "mute pf-next" }, "Top rank!"),
       el("div", { class: "pass-st" }, [ico("stamp", 18), el("b", null, " Stamps · " + state.passport.length)]),
@@ -1374,7 +1374,7 @@
     });
     var tip = onScene ? first + " is here and waiting. Pick one!" : trav ? first + " is on the way to " + cityName(ag.assignment.toPlaceId) + ". Hang tight!" : first + " is ready. Send them to a city to start looking.";
     sc.innerHTML = "";
-    sc.appendChild(el("button", { class: "btn sc-close", id: "sceneClose", "aria-label": "Close City Scene", on: { click: function () { setStage("map"); renderRoster(); } } }, "Close"));
+    sc.appendChild(el("button", { class: "btn sc-close x-close", id: "sceneClose", "aria-label": "Close City Scene", on: { click: function () { setStage("map"); renderRoster(); } } }, "Close"));
     sc.appendChild(el("div", { class: "sc-hero" }, [
       sceneHero(pl, t.isDay),
       el("div", { class: "sc-cap" }, [
@@ -1473,7 +1473,7 @@
   // Dev tools live behind ?dev=1: the old "+ Case" shortcut sits here instead of in the player's header.
   function devPanel() {
     openLayer(el("div", { class: "sheet", id: "devPanel", role: "dialog", "aria-label": "Dev tools" }, [
-      el("div", { class: "row", style: "justify-content:space-between" }, [el("h1", { style: "margin:0" }, "Dev tools"), el("button", { class: "btn", "aria-label": "Close", on: { click: closeLayer } }, "Close")]),
+      el("div", { class: "row", style: "justify-content:space-between" }, [el("h1", { style: "margin:0" }, "Dev tools"), el("button", { class: "btn x-close", "aria-label": "Close", on: { click: closeLayer } }, "Close")]),
       el("div", { class: "mute", style: "margin:8px 0" }, "For testing the game."),
       el("button", { class: "btn gold", id: "devNewCase", style: "width:100%", on: { click: function () { closeLayer(); newCase(); } } }, "+ Case")
     ]));
@@ -1664,7 +1664,7 @@
       ]),
       latest ? el("div", { class: "latest" }, entryNode(c, latest)) : null,
       view.history ? el("div", { class: "histpop", id: "histPop", role: "dialog", "aria-label": "Case history" }, [
-        el("div", { class: "histhead" }, [el("b", null, "Case history"), el("button", { class: "btn", on: { click: function () { view.history = false; render(); } } }, "Close")]),
+        el("div", { class: "histhead" }, [el("b", null, "Case history"), el("button", { "aria-label": "Close", class: "btn x-close", on: { click: function () { view.history = false; render(); } } }, "Close")]),
         el("div", { class: "scroll histlist" }, c.board.slice().reverse().map(function (b) { return entryNode(c, b); }))
       ]) : null
     ]);
@@ -1680,7 +1680,7 @@
         view.tab = t[0]; view.sideOpen = true; if (view.stage === "scene" || view.stage === "counter") view.stage = "map"; render();
       } } }, t[1]);
     }));
-    if (!CLASSIC) tabs.appendChild(el("button", { class: "sidex", id: "sideClose", "aria-label": "Close panel", on: { click: function () { view.sideOpen = false; render(); } } }, "Close"));
+    if (!CLASSIC) tabs.appendChild(el("button", { class: "sidex x-close", id: "sideClose", "aria-label": "Close panel", on: { click: function () { view.sideOpen = false; render(); } } }, "Close"));
     var dk0 = document.querySelector(".desk"); if (dk0) { dk0.classList.toggle("classic", CLASSIC); dk0.classList.toggle("side-open", sideShown()); }
     var body = !c ? el("div", { class: "mute", style: "padding:10px" }, "Take a case to use the country board, agents and dossier.") :
       view.tab === "agents" ? renderAgents(c) : renderBoard(c);
@@ -1717,7 +1717,7 @@
     d.appendChild(el("div", { class: "drawer-h" }, [
       t ? el("button", { class: "btn", on: { click: function () { CA.stop(); clearTyping(); view.openThread = null; renderDrawer(); renderBar(); } } }, "Back") : null,
       el("h2", null, t ? who(t.latest) : [ico("inbox", 24), " Comms"]),
-      el("button", { class: "btn", "aria-label": "Close comms", on: { click: closeDrawer } }, "Close")
+      el("button", { class: "btn x-close", "aria-label": "Close comms", on: { click: closeDrawer } }, "Close")
     ]));
     var body = el("div", { class: "drawer-b" }, t ? threadDetail(t) : threadList());
     d.appendChild(body);
@@ -1806,7 +1806,7 @@
     var notes = SF.getEntries("ciphers"), box = el("div", { class: "fb-detail scroll", id: "cipherHelpBody" });
     var list = el("div", { class: "fb-list scroll" }, notes.map(function (n) { return el("button", { class: "focusbtn", "data-note": n.id, on: { click: function () { noteDetail(box, n.id); } } }, n.title); }));
     openLayer(el("div", { class: "sheet wide", id: "cipherHelp" }, [
-      el("div", { class: "ph-row" }, [el("h1", { style: "margin:0" }, "Ciphers: how they work"), el("button", { class: "btn", id: "cipherHelpClose", on: { click: closeLayer } }, "Close")]),
+      el("div", { class: "ph-row" }, [el("h1", { style: "margin:0" }, "Ciphers: how they work"), el("button", { "aria-label": "Close", class: "btn x-close", id: "cipherHelpClose", on: { click: closeLayer } }, "Close")]),
       el("div", { class: "fb-split" }, [list, box])
     ]));
     if (notes[0]) noteDetail(box, notes[0].id);
@@ -1818,7 +1818,7 @@
   }
   function renderLabs(withClose) {
     var helpBtn = el("button", { class: "btn q-help", id: "labsHelp", "aria-label": "Help with ciphers", title: "Ciphers help", on: { click: cipherHelp } }, [ico("help", 22), " Ciphers"]);
-    var helpRow = el("div", { class: "labs-head" }, [el("b", null, "Labs"), el("span", { class: "labs-acts" }, [helpBtn, withClose ? el("button", { class: "btn", id: "labsClose", on: { click: closeLayer } }, "Close") : null])]);
+    var helpRow = el("div", { class: "labs-head" }, [el("b", null, "Labs"), el("span", { class: "labs-acts" }, [helpBtn, withClose ? el("button", { "aria-label": "Close", class: "btn x-close", id: "labsClose", on: { click: closeLayer } }, "Close") : null])]);
     var out = [helpRow].concat(SLOTS.list().map(function (s) {
       return el("div", { class: "cand" }, [
         el("div", null, [el("div", { class: "nm" }, s.title), el("div", { class: "mute" }, s.ready ? s.blurb : s.blurb + " Coming soon.")]),
@@ -2014,7 +2014,7 @@
       el("button", { class: "btn ts-prev chev l", "aria-label": "Previous " + TRAIT_NAMES[k], on: { click: function () { step(-1); } } }),
       el("span", { class: "ts-val", "aria-live": "polite" }, [t ? t.clueText : "?", t && t.tag ? tagChip(t.tag) : null, el("small", { class: "ts-n" }, (idx + 1) + "/" + opts.length)]),
       el("button", { class: "btn ts-next chev r", "aria-label": "Next " + TRAIT_NAMES[k], on: { click: function () { step(1); } } }),
-      t ? el("button", { class: "btn ts-clear", "aria-label": "Clear " + TRAIT_NAMES[k], on: { click: function () { CE.unpin(c, k); save(); render(); } } }, "Close") : el("span", { class: "ts-clear-pad" })
+      t ? el("button", { class: "btn ts-clear x-close", "aria-label": "Clear " + TRAIT_NAMES[k], on: { click: function () { CE.unpin(c, k); save(); render(); } } }, "Close") : el("span", { class: "ts-clear-pad" })
     ]);
   }
   function traitPicker(c, k) {
@@ -2062,7 +2062,7 @@
     var picked = view.selected === m.id;
     openLayer(el("div", { class: "sheet", id: "suspectFile", role: "dialog", "aria-label": "Suspect file: " + m.displayName, style: "width:min(640px,100%)" }, [
       fileTab(["MIDNIGHT AGENCY", "CASE #" + c.number, "FULL FILE"]),
-      el("div", { class: "row", style: "justify-content:space-between;margin-bottom:6px" }, [el("h1", { style: "margin:0" }, m.displayName), el("button", { class: "btn", id: "fileClose", "aria-label": "Close", on: { click: function () { closeSuspectFile(false); } } }, "Close")]),
+      el("div", { class: "row", style: "justify-content:space-between;margin-bottom:6px" }, [el("h1", { style: "margin:0" }, m.displayName), el("button", { class: "btn x-close", id: "fileClose", "aria-label": "Close", on: { click: function () { closeSuspectFile(false); } } }, "Close")]),
       el("div", { class: "file-body" }, suspectCard(c, m)),
       el("div", { class: "file-acts" }, [
         el("button", { class: "btn", id: "fileBack", on: { click: function () { closeSuspectFile(true); } } }, "Back to dossier"),
@@ -2093,7 +2093,7 @@
     var c = curCase(); if (!c) { view.dossier = false; closeLayer(); return; }
     var old = document.querySelector("#dossierSheet .dossier-body"), keep = old ? old.scrollTop : 0;
     openLayer(el("div", { class: "sheet", id: "dossierSheet", style: "width:min(760px,100%)" }, [
-      el("div", { class: "dz-head" }, [el("div", null, [el("div", { class: "mute", id: "dossierKicker" }, "Case #" + c.number + " · Case file"), el("h1", { id: "dossierTitle" }, c.title)]), el("span", { class: "db-tag" + (c.status === "solved" ? " ok" : "") }, c.status === "solved" ? "SOLVED" : "OPEN"), el("button", { class: "btn", id: "dossierClose", on: { click: closeDossier } }, "Close")]),
+      el("div", { class: "dz-head" }, [el("div", null, [el("div", { class: "mute", id: "dossierKicker" }, "Case #" + c.number + " · Case file"), el("h1", { id: "dossierTitle" }, c.title)]), el("span", { class: "db-tag" + (c.status === "solved" ? " ok" : "") }, c.status === "solved" ? "SOLVED" : "OPEN"), el("button", { "aria-label": "Close", class: "btn x-close", id: "dossierClose", on: { click: closeDossier } }, "Close")]),
       debriefCard(c),
       el("div", { class: "dtabrow" }, [el("div", { class: "seg dtabs", id: "dossierTabs", role: "tablist" }, [["suspect", "Suspect"], ["clues", "Clues"], ["history", "History"]].map(function (t) {
         return el("button", { class: view.dtab === t[0] ? "on" : "", role: "tab", "aria-selected": view.dtab === t[0] ? "true" : "false", "data-dtab": t[0], on: { click: function () { view.dtab = t[0]; drawDossier(); } } }, [t[1], t[0] === "clues" && pendingQuiz(c) ? el("i", { class: "dot", "aria-hidden": "true" }) : null]);
@@ -2259,7 +2259,7 @@
     function savePrimerMute() { try { localStorage.setItem("ma_primer_mute", primerMuted ? "on" : "off"); } catch (e) {} }
     openLayer(el("div", { class: "sheet dossier", id: "briefSheet", role: "dialog", "aria-label": "Case dossier" }, [
       fileTab(["MIDNIGHT AGENCY", "CASE #" + c.number, "MISSION BRIEF"]),
-      el("div", { class: "ds-top" }, [el("h1", null, title || "New mission"), el("button", { class: "btn", id: "dsClose", "aria-label": "Close briefing", on: { click: close } }, "Close")]),
+      el("div", { class: "ds-top" }, [el("h1", null, title || "New mission"), el("button", { class: "btn x-close", id: "dsClose", "aria-label": "Close briefing", on: { click: close } }, "Close")]),
       dots, body
     ]));
     draw(true);

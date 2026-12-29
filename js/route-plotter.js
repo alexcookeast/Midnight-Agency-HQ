@@ -119,7 +119,7 @@
         ]));
       });
       hud.appendChild(list);
-      hud.appendChild(h("button", { class: "nh-x", id: "nhClose", "aria-label": "Close departures", on: { click: closeHud } }, "Close"));
+      hud.appendChild(h("button", { class: "nh-x x-close", id: "nhClose", "aria-label": "Close departures", on: { click: closeHud } }, "Close"));
       host.appendChild(hud); placeHud();
     }
     // lock the leg to `id` (with its current charter choice) and the leg id -> next, cursor moves to next

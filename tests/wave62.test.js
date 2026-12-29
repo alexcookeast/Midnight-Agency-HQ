@@ -45,17 +45,18 @@ console.log("wave62 OK -", n, "checks");
       const keys = s.parts.map(p => p.key), truth = facts(WorldFactbook.findPlace(s.placeId));
       if (keys.includes("flag")) flags++;
       ok(!(keys.includes("flag") && keys.includes("code")), "one kind of ticket per stop");
-      ok(!keys.includes("drive") || keys.includes("code"), "driving side only sorts a code");
+      ok(keys.includes("code") || !(keys.includes("money") || keys.includes("greeting")), "coins and thank-you notes only sort a code");
       if (!keys.includes("code")) return;
       codes++;
       const code = s.parts.find(p => p.key === "code");
-      ok(keys.length === 3 && code.value === truth.iso3.slice(0, 2), "a code brings two sorting clues");
+      ok(keys.length >= 2 && keys.every(k => ["code", "money", "greeting"].includes(k)) && code.value === truth.iso3.slice(0, 2), "a code is sorted by money and language only");
       s.candidateIds.filter(id => id !== s.placeId).forEach(id => {
         const f = facts(WorldFactbook.findPlace(id));
-        ok(s.parts.some(p => CaseEngine.clueValue(p.key, f) !== p.value), "every wrong choice can be ruled out");
+        ok(s.parts.some(p => !CaseEngine.clueFits(p, f)), "every wrong choice can be ruled out");
         if (CaseEngine.clueValue("code", f) === code.value) twins++;
       });
       const said = s.parts.map(p => p.text).join(" ");
+      ok(!(truth.language && said.includes(truth.language)) && !(truth.currency && truth.currency.includes(" ") && said.includes(truth.currency)), "the answer is not spelled out: " + said);
       ok(!said.includes(WorldFactbook.findPlace(s.placeId).city) && !said.includes(truth.iso3), "the clue never gives the city or the whole code");
       ok(!said.includes(c.suspect.displayName), "no suspect name");
     });
@@ -81,7 +82,7 @@ console.log("wave62 OK -", n, "checks");
       const s = c.stops[k], truth = deps.place(s.placeId), steps = W.steps(s, deps, {});
       const code = s.parts.find(p => p.key === "code");
       if (!code) { ok(steps.length === (s.parts.some(p => p.key === "flag") ? 1 : 0), "flag tickets get one line, others none"); return; }
-      ok(steps.length === 3 && steps[1].factbook && !steps[0].factbook && !steps[2].factbook, "three steps, Factbook in the middle");
+      ok(steps.length === 3 && steps[1].factbook && !steps[0].factbook && !steps[2].factbook, "three steps, Factbook in the middle: " + steps.map(x => x.text).join(" | "));
       steps.forEach(x => {
         lengths.push(words(x.text));
         ok(words(x.text) >= 8 && words(x.text) <= 14, "short line: " + x.text);

@@ -37,10 +37,8 @@
   function axes(parts) {
     var out = [];
     (parts || []).forEach(function (p) {
-      if (p.key === "currency") { var f = api.countries(), hit = Object.keys(f).map(function (k) { return f[k]; }).filter(function (c) { return c.currencyCode === p.value; })[0]; var m = money(p.value, hit && hit.currency); out.push({ label: "Money", value: m.name || p.value }); }
-      else if (p.key === "language") out.push({ label: "Language", value: p.value });
-      else if (p.key === "geography") out.push({ label: "Coast", value: p.value === "island" ? "Island" : p.value === "landlocked" ? "No sea" : "Sea coast" });
-      else if (p.key === "drive") out.push({ label: "Drive on", value: p.value });
+      if (p.key === "money") out.push({ label: "Money", value: p.value.charAt(0).toUpperCase() + p.value.slice(1) });
+      else if (p.key === "greeting") out.push({ label: "Note", value: global.CaseEngine.THANKS[p.value] });
     });
     return out;
   }
@@ -49,19 +47,18 @@
     var flag = parts.filter(function (p) { return p.flagSrc; })[0], code = parts.filter(function (p) { return p.key === "code"; })[0];
     if (!global.TicketStub || !from || !(flag || code)) return null;
     return global.TicketStub.render({ stubMode: flag ? "fragment" : "code", seed: c.id + ":" + idx, origin: from, flagSrc: flag && flag.flagSrc,
-      code: code && code.value, extras: code ? axes(parts) : [], vehicle: global.TicketStub.vehicleFor(from.id, c.route[idx]) });
+      code: code && code.value, extras: code ? axes(parts) : [], date: c.createdAt, vehicle: global.TicketStub.vehicleFor(from.id, c.route[idx]) });
   }
   // Returns { ticket, panel }: the wide ticket has its own place; small things stay in the narrow Evidence column.
   // The thing itself, on its own card: a ticket, a banknote, a phrasebook... The sentence about it is spoken, not printed here.
   function evidence(parts, c, idx) {
     // only things you could hold up and look at; anything merely overheard, Sofia just tells us
     var stub = ticket(c, idx, parts || []), onStub = stub && stub.querySelector(".tk-extras");
-    var tiles = (parts || []).filter(function (p) { return p.flagSrc || /^(currency|language|geography|code|drive)$/.test(p.key); }).map(function (p) {
+    var tiles = (parts || []).filter(function (p) { return p.flagSrc || /^(currency|language|geography|code|money|greeting)$/.test(p.key); }).map(function (p) {
       var f = api.countries(), x = null;
-      if (stub && (p.flagSrc || p.key === "code" || onStub)) return null;   // already printed on the ticket
+      if (stub && (p.flagSrc || /^(code|money|greeting)$/.test(p.key) || onStub && /^(currency|language|geography)$/.test(p.key) && parts.some(function (q) { return q.key === "code"; }))) return null;   // already printed on the ticket
       if (p.flagSrc) x = { kind: "Ticket stub", img: p.flagSrc };
-      else if (p.key === "code") x = { kind: "Torn ticket", big: p.value + "?", name: "Country code" };
-      else if (p.key === "drive") x = { kind: "Their map", big: p.value === "left" ? "\u2190" : "\u2192", name: "Drive on the " + p.value };
+      else if (p.key === "code") x = { kind: "Torn ticket", big: p.value, name: "Country code" };
       else if (p.key === "currency") { var hit = Object.keys(f).map(function (k) { return f[k]; }).filter(function (c) { return c.currencyCode === p.value; })[0]; x = money(p.value, hit && hit.currency); }
       else if (p.key === "language") x = { kind: "Phrasebook", big: "Aa", name: p.value };
       else if (p.key === "geography") x = { kind: "In their bag", big: "\u2708", name: p.value === "island" ? "Island ferry pass" : p.value === "landlocked" ? "No beach gear" : "Coast ferry pass" };
@@ -142,7 +139,7 @@
       el("div", { class: "sf-title" }, [
         el("div", null, [el("div", { class: "sc-city", id: "sceneCity" }, pl.city), el("div", { class: "sc-sub" }, pl.country)]),
         el("button", { class: "btn", id: "sceneFactbook", on: { click: function () { api.openFactbook(pl.iso2); } } }, "About " + pl.country),
-        el("button", { class: "btn", id: "sceneClose", "aria-label": "Close location", on: { click: api.closeScene } }, "Close")
+        el("button", { class: "btn x-close", id: "sceneClose", "aria-label": "Close location", on: { click: api.closeScene } }, "Close")
       ])
     ]));
     var said = ok ? (m.last || helloLine(c, a)) : trav ? wording("sofiaOnWay", { city: api.cityName(a.assignment.toPlaceId) }) : a.status === "idle" && c.route.indexOf(here) < 0 ? wording("sofiaNobodyHere") : wording("sofiaSendMe");
@@ -209,9 +206,7 @@
     var W = global.SofiaWalkthrough, text = el("span", { class: "sf-coach-text" }), buttons = el("span", { class: "sf-coach-btns" });
     var node = el("div", { class: "sf-sub sc-say sf-coach", id: "destClue" }, [el("span", { role: "status", "aria-live": "polite" }, text), buttons]);
     var deps = { place: api.place, facts: function (p) { return api.countries()[p.iso2] || null; }, line: wording };
-    var cash = (stop.parts || []).filter(function (p) { return p.key === "currency"; })[0];
-    var hit = cash && Object.keys(api.countries()).map(function (k) { return api.countries()[k]; }).filter(function (f) { return f.currencyCode === cash.value; })[0];
-    var list = W ? W.steps(stop, deps, { money: hit && money(cash.value, hit.currency).name }) : [];
+    var list = W ? W.steps(stop, deps) : [];
     var torn = (stop.parts || []).some(function (p) { return p.key === "code"; });
     var cold = W && W.isCold(c) ? wording("coachCold") : "";
     function button(id, label, fn) { return el("button", { class: "btn sf-coach-btn", id: id, on: { click: function () { api.sfx("click"); fn(); } } }, label); }
@@ -265,7 +260,7 @@
     api.openLayer(el("div", { class: "sf-picker", id: "destPanel", role: "dialog", "aria-label": "Where did they go?" }, [
       proof.panel,
       el("div", { class: "sheet sf-pick" }, [
-        el("div", { class: "sf-pickhead" }, [el("h1", null, "Where did they go?"), el("button", { class: "btn", id: "destBack", on: { click: api.closeLayer } }, "Not yet")]),
+        el("div", { class: "sf-pickhead" }, [el("h1", null, "Where did they go?"), el("button", { class: "btn x-close", id: "destBack", "aria-label": "Close", on: { click: api.closeLayer } }, "Close")]),
         proof.ticket,
         el("div", { class: "sf-grid" }, cards)
       ]),

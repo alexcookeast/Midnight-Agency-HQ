@@ -169,7 +169,7 @@
       var acts = el("div", { class: "cl-acts" }, [
         el("button", { class: "btn pink", id: "clSubmit", on: { click: function () { submit(note); } } }, "That's the message!"),
         el("button", { class: "btn", id: "clHint", on: { click: function () { g.hinted = true; note.textContent = hint(r); } } }, "Hint"),
-        el("button", { class: "btn", id: "clClose", on: { click: close } }, "Close")
+        el("button", { "aria-label": "Close", class: "btn x-close", id: "clClose", on: { click: close } }, "Close")
       ]);
       shell([
         el("div", { class: "cl-top" }, [el("h2", null, "Cipher Lab · message " + (g.n + 1) + " of " + ROUNDS), el("span", { class: "mute" }, g.solved + " cracked")]),

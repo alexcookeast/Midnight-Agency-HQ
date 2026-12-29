@@ -104,7 +104,6 @@
     return {
       iso2: c.iso2 || (place && place.iso2) || null,
       iso3: c.iso3 || null,
-      drivingSide: culture.drivingSide || null,
       landmarks: global.Landmarks ? global.Landmarks.forCountry(c.iso2 || (place && place.iso2)) : [],
       currency: cur.name || null,
       currencyCode: cur.code || null,
@@ -137,7 +136,6 @@
       if (facts.geography) rows.push({ label: "Country coast", text: global.LocalGeo && global.LocalGeo.coastLine ? global.LocalGeo.coastLine(place, facts) : facts.geography === "island" ? "An island nation" : facts.geography === "landlocked" ? "Landlocked country - no ocean coast" : "The country has an ocean coastline" });
       if (facts.landmarks && facts.landmarks.length) rows.push({ label: "Famous for", text: facts.landmarks.map(function (e) { return e.name; }).join("; ") });
       if (facts.region) rows.push({ label: "Continent", text: facts.region });
-      if (facts.drivingSide) rows.push({ label: "Drives on the", text: facts.drivingSide });
       if (facts.iso3) rows.push({ label: "Country code", text: facts.iso3 });
       if (facts.flagSrc) rows.push({ label: "Flag", text: "Official flag", flagSrc: facts.flagSrc });
     }
@@ -163,6 +161,26 @@
   }
   // the wording of a clue comes from the Script Editor when it is loaded
   function say(key, vars, fallback) { var D = global.Dialogue; return D && D.DEFAULT_SCRIPTS[key] ? D.line(key, vars) : fallback; }
+  function moneyUnit(name) {
+    var n = String(name || "").replace(/ \(.*\)$/, "").trim();
+    if (!n || /^local currency$/i.test(n)) return null;
+    if (/pound/i.test(n)) return "pound";
+    return n.split(" ").pop().toLowerCase();
+  }
+  var THANKS = { English: "Thank you", Spanish: "Gracias", French: "Merci", German: "Danke", Icelandic: "Takk fyrir", Norwegian: "Tusen takk", Swedish: "Tack", Polish: "Dzi\u0119kuj\u0119", Japanese: "\u3042\u308a\u304c\u3068\u3046", Arabic: "\u0634\u0643\u0631\u0627", Chinese: "\u8c22\u8c22", Armenian: "\u0547\u0576\u0578\u0580\u0570\u0561\u056f\u0561\u056c\u0578\u0582\u0569\u0575\u0578\u0582\u0576", Persian: "\u0645\u0645\u0646\u0648\u0646" };
+  function plainLanguage(l) { var s = String(l || ""); return /Norwegian/.test(s) ? "Norwegian" : /German/.test(s) ? "German" : s.replace(/ \(.*\)$/, ""); }
+  function languagesOf(f) { return (f && f.languages || []).map(plainLanguage); }
+  function greetingLanguage(f) {
+    var all = languagesOf(f);
+    if (all.indexOf("Spanish") !== -1) return "Spanish";   // the everyday language where it is listed second
+    return THANKS[all[0]] ? all[0] : null;
+  }
+  // Could this country be the one the clue describes? A thank-you fits every country that speaks the language.
+  function clueFits(part, facts) {
+    if (part.key === "greeting") return languagesOf(facts).indexOf(part.value) !== -1;
+    return clueValue(part.key, facts) === part.value;
+  }
+
   // Countries whose code shares its first two letters with a case country (AT beside AU). Their capitals may appear as
   // wrong choices on a code ticket; they are never case scenes. tests/wave62.test.js keeps this list complete.
   var CODE_TWINS = ["AE", "AM", "AT", "CF", "CH", "CN", "IL", "IQ", "IR", "LR", "LY", "SZ"];
@@ -207,9 +225,14 @@
       value: function (f) { return f.iso3 ? f.iso3.slice(0, 2) : null; },
       text: function (f) { var k = f.iso3.slice(0, 2); return say("clueCode", { code: k }, "dropped a torn ticket with a country code starting " + k); }
     },
-    drive: {   // only ever the second clue beside a code
-      value: function (f) { return f.drivingSide; },
-      text: function (f) { return say("clueDrive", { side: f.drivingSide }, "asked for a map for driving on the " + f.drivingSide); }
+    // Only ever beside a code, and worded so they do not name the country: "dollars", not "Australian dollars".
+    money: {
+      value: function (f) { return moneyUnit(f.currency); },
+      text: function (f) { return say("clueCoins", { money: moneyPlural(moneyUnit(f.currency)) }, "paid with " + moneyPlural(moneyUnit(f.currency))); }
+    },
+    greeting: {   // "thank you" in the local language; she works out who speaks it
+      value: function (f) { return greetingLanguage(f); },
+      text: function (f) { var w = THANKS[greetingLanguage(f)]; return say("clueThanks", { word: w }, "left a note that said " + w); }
     },
     flag: {
       value: function (f) { return f.flag; },
@@ -231,7 +254,7 @@
     var rank = rankKey(ctx);
     var truth = placeById(c.route[idx]);
     var truthFacts = factsOf(ctx, truth);
-    var keys = Object.keys(CLUE_KINDS).filter(function (k) { return k !== "region" && k !== "drive" && (k !== "landmark" || !global.Landmarks || global.Landmarks.forPlace(truthFacts.iso2 || truth.iso2, truth.city).length > 0) && (ctx.noClueKinds || []).indexOf(k) === -1 && clueValue(k, truthFacts) && !(ctx.phrasebook && k === "language" && truthFacts.language === "English"); });   // an English phrasebook would tell her nothing   // "region" (a continent giveaway) is legacy: old saves still read it, new cases never use it
+    var keys = Object.keys(CLUE_KINDS).filter(function (k) { return k !== "region" && k !== "money" && k !== "greeting" && (k !== "landmark" || !global.Landmarks || global.Landmarks.forPlace(truthFacts.iso2 || truth.iso2, truth.city).length > 0) && (ctx.noClueKinds || []).indexOf(k) === -1 && clueValue(k, truthFacts) && !(ctx.phrasebook && k === "language" && truthFacts.language === "English"); });   // an English phrasebook would tell her nothing   // "region" (a continent giveaway) is legacy: old saves still read it, new cases never use it
     var wantParts = Math.min(keys.length, extraPartCount || RULES.cluePartsByRank[rank]);
 
     var pool = global.WorldFactbook.PLACES.filter(function (p) {
@@ -245,7 +268,7 @@
       if (near.length >= nDecoys) pool = near;
     }
 
-    var COMPANIONS = ["currency", "language", "geography", "drive"].filter(function (k) { return (ctx.noClueKinds || []).indexOf(k) === -1 && clueValue(k, truthFacts) && !(ctx.phrasebook && k === "language" && truthFacts.language === "English"); });
+    var COMPANIONS = ["money", "greeting"].filter(function (k) { return (ctx.noClueKinds || []).indexOf(k) === -1 && clueValue(k, truthFacts); });
     var codeOf = function (p) { return clueValue("code", factsOf(ctx, p)); };
     // look-alike codes come from every playable country, not just the neighbours
     var lookalikes = global.WorldFactbook.PLACES.concat((global.WorldFactbook.extraPlaces ? global.WorldFactbook.extraPlaces() : []).filter(function (p) { return p.capital && CODE_TWINS.indexOf(p.iso2) !== -1; }));
@@ -265,7 +288,7 @@
       }
       var eligible = pool.filter(function (p) {
         var pf = factsOf(ctx, p);
-        return chosen.some(function (k) { return clueValue(k, pf) !== clueValue(k, truthFacts); });
+        return chosen.some(function (k) { return !clueFits({ key: k, value: clueValue(k, truthFacts) }, pf); });
       });
       if (chosen[0] === "code" && eligible.length < nDecoys && attempt < 13) continue;   // too few wrong choices for a code here
       if (!best || eligible.length > best.eligible.length) best = { chosen: chosen, eligible: eligible };
@@ -956,7 +979,7 @@
       var truth = placeById(lead.placeId);
       var facts = factsOf(ctx, truth);
       var have = lead.parts.map(function (p) { return p.key; });
-      var more = Object.keys(CLUE_KINDS).filter(function (k) { return k !== "code" && k !== "drive" && !(k === "flag" && have.indexOf("code") !== -1) && have.indexOf(k) === -1 && clueValue(k, facts); });
+      var more = Object.keys(CLUE_KINDS).filter(function (k) { return have.indexOf("code") === -1 && k !== "code" && k !== "money" && k !== "greeting" && have.indexOf(k) === -1 && clueValue(k, facts); });
       var k2 = pickOne(more, rng);
       if (k2) {
         var np = { key: k2, value: clueValue(k2, facts), text: CLUE_KINDS[k2].text(facts) };
@@ -980,7 +1003,7 @@
     if (lead && !lead.revealed) {
       var facts = factsOf(ctx, placeById(lead.placeId));
       var have = lead.parts.map(function (p) { return p.key; });
-      var more = Object.keys(CLUE_KINDS).filter(function (k) { return k !== "code" && k !== "drive" && !(k === "flag" && have.indexOf("code") !== -1) && have.indexOf(k) === -1 && clueValue(k, facts); });
+      var more = Object.keys(CLUE_KINDS).filter(function (k) { return have.indexOf("code") === -1 && k !== "code" && k !== "money" && k !== "greeting" && have.indexOf(k) === -1 && clueValue(k, facts); });
       var k2 = pickOne(more, rng);
       if (k2) {
         var np = { key: k2, value: clueValue(k2, facts), text: CLUE_KINDS[k2].text(facts) };
@@ -1294,7 +1317,7 @@
   }
 
   global.CaseEngine = {
-    threads: threads, threadKey: threadKey, dismissThread: dismissThread, fishyLine: fishyLine, CLUE_KINDS: CLUE_KINDS, CODE_TWINS: CODE_TWINS, clueValue: clueValue, traitSay: traitSay, provenance: provenance, provLine: provLine, chainKey: chainKey, chains: chains, dismissChain: dismissChain, tidy: tidy, regionName: regionName, joinAnd: joinAnd,
+    threads: threads, threadKey: threadKey, dismissThread: dismissThread, fishyLine: fishyLine, CLUE_KINDS: CLUE_KINDS, CODE_TWINS: CODE_TWINS, clueValue: clueValue, clueFits: clueFits, THANKS: THANKS, traitSay: traitSay, provenance: provenance, provLine: provLine, chainKey: chainKey, chains: chains, dismissChain: dismissChain, tidy: tidy, regionName: regionName, joinAnd: joinAnd,
     SCOPES: SCOPES, STARTER_CREW: STARTER_CREW, WIDEN_AT: WIDEN_AT, scopeOf: scopeOf, setScope: setScope, setStarterScope: setStarterScope, widenScope: widenScope,
     firstPerson: firstPerson,
     bodyFor: function () { return tidy(bodyFor.apply(this, arguments)); },
