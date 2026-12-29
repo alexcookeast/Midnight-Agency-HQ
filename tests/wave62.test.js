@@ -49,7 +49,7 @@ console.log("wave62 OK -", n, "checks");
       if (!keys.includes("code")) return;
       codes++;
       const code = s.parts.find(p => p.key === "code");
-      ok(keys.length === 2 && code.value === truth.iso3.slice(0, 2), "a code brings exactly one sorting clue");
+      ok(keys.length === 3 && code.value === truth.iso3.slice(0, 2), "a code brings two sorting clues");
       s.candidateIds.filter(id => id !== s.placeId).forEach(id => {
         const f = facts(WorldFactbook.findPlace(id));
         ok(s.parts.some(p => CaseEngine.clueValue(p.key, f) !== p.value), "every wrong choice can be ruled out");
@@ -62,5 +62,57 @@ console.log("wave62 OK -", n, "checks");
   }
   console.log("stops", stops, "flag tickets", flags, "code tickets", codes, "look-alike wrong choices", twins);
   ok(codes > 0 && twins > 0, "code tickets and look-alikes do happen");
+}
+// ---- Sofia's walkthrough over the same kind of cases
+{
+  const W = require("../js/sofia-walkthrough.js");
+  ["js/dialogue-template.js", "js/dialogue-data.js"].forEach(f => require("vm").runInThisContext(fs.readFileSync(f, "utf8"), { filename: f }));
+  const json = f => JSON.parse(fs.readFileSync(f, "utf8")), cache = {};
+  const facts = p => CaseEngine.factsFromCountry(cache[p.iso2] || (cache[p.iso2] = json("data/countries/" + p.iso2.toLowerCase() + ".json")), p);
+  const deps = { place: id => WorldFactbook.findPlace(id), facts, line: (k, v) => Dialogue.line(k, v) };
+  const sus = json("data/suspects.json"), roster = Object.assign({}, sus, { crimeRings: Object.assign({}, sus.crimeRings, json("data/crime-rings.json").crimeRings) });
+  const words = t => t.split(/\s+/).length, lengths = [];
+  let a = 11; const rng = () => (a = (a * 16807) % 2147483647) / 2147483647;
+  let pairs = 0, guarded = 0, refused = 0;
+  for (let i = 0; i < 150; i++) {
+    const ctx = { now: 1800000000000, rng, rankLevel: 1 + (i % 5), roster, facts, timeMode: "mission", timeScale: 1, noClueKinds: ["climate", "terrain"], phrasebook: true };
+    const st = CaseEngine.newState(ctx), c = CaseEngine.createCase(st, ctx, {}), agent = Object.values(st.agents)[0];
+    Object.keys(c.stops).forEach(k => {
+      const s = c.stops[k], truth = deps.place(s.placeId), steps = W.steps(s, deps, {});
+      const code = s.parts.find(p => p.key === "code");
+      if (!code) { ok(steps.length === (s.parts.some(p => p.key === "flag") ? 1 : 0), "flag tickets get one line, others none"); return; }
+      ok(steps.length === 3 && steps[1].factbook && !steps[0].factbook && !steps[2].factbook, "three steps, Factbook in the middle");
+      steps.forEach(x => {
+        lengths.push(words(x.text));
+        ok(words(x.text) >= 8 && words(x.text) <= 14, "short line: " + x.text);
+        ok(!x.text.includes("{") && !x.text.includes(truth.city) && !x.text.includes(c.suspect.displayName), "no city, suspect or unfilled slot: " + x.text);
+        Object.values(c.suspect.traits).forEach(t => ok(!x.text.toLowerCase().includes(t.clueText.toLowerCase()), "no Dossier trait"));
+      });
+      const pair = W.lookalikes(s, deps);
+      if (pair.length > 1) { pairs++; ok(pair.includes(truth.country) && pair.every(n => steps[0].text.includes(n)), "the pair is named without picking one"); }
+      else ok(!steps[0].text.includes(truth.country), "a lone match is never named");
+      // moving through the steps
+      c.coach = null; ok(W.index(c, Number(k), 3) === 0, "starts at step one");
+      W.go(c, Number(k), 2); ok(W.index(c, Number(k), 3) === 2, "remembers the step");
+      ok(W.index(c, Number(k) + 1, 3) === 0, "a new stop starts again");
+      W.go(c, Number(k), 9); ok(W.index(c, Number(k), 3) === 2, "never past the end");
+      // look-alike capitals
+      c.lead = Number(k); s.delivered = true;
+      ok(!W.isDistractor(c, s.placeId), "the answer is always travelable");
+      s.candidateIds.forEach(id => {
+        const extra = !WorldFactbook.PLACES.some(p => p.id === id);
+        ok(W.isDistractor(c, id) === extra, "only non-case capitals are blocked");
+        if (extra) {
+          guarded++; const before = agent.status;
+          const r = CaseEngine.dispatchAgent(st, ctx, { caseId: c.id, agentId: agent.id, toPlaceId: id });
+          if (!r.ok && r.reason === "no-lead" && agent.status === before) refused++;
+        }
+      });
+    });
+  }
+  ok(W.isCold({ progress: 1, coldPaid: { 1: true } }) && W.isCold({ pins: [{ state: "cold" }] }) && !W.isCold({ progress: 1, pins: [{ state: "hot" }] }), "cold trail detection");
+  ok(words(Dialogue.line("coachCold")) <= 14 && /pick a city/i.test(Dialogue.line("coachCold")), "the cold line says what to do");
+  ok(pairs > 0 && guarded > 0 && refused === guarded, "look-alikes happen and the engine refuses every one");
+  console.log("walkthrough: line lengths", Math.min(...lengths), "-", Math.max(...lengths), "words; pairs", pairs, "; blocked capitals", guarded);
 }
 console.log("wave62 all OK -", n, "checks");

@@ -40,3 +40,13 @@ body:has(#destPanel, #dossierSheet, #briefSheet) #scene .sf-ticket { display:non
 .tk[data-mode="code"] .tk-stub { gap:2px; padding:4px 6px; }
 .sf-pick .tk-code { font-size:26px; }
 .sf-pick .tk-torn { width:22px; height:26px; }
+/* Sofia's walkthrough: her subtitle strip in the picker, with its buttons beside the words */
+.sf-sub.sf-coach { display:flex; align-items:center; justify-content:center; gap:12px; text-align:left; max-height:none; }
+.sf-coach-text { display:block; }
+.sf-coach-btns { display:flex; gap:8px; flex:none; }
+.sf-coach-btns .btn { min-height:44px; min-width:64px; margin:0; }
+/* two sorting clues have to fit on the stub */
+.tk[data-mode="code"] small { line-height:1.1; }
+.sf-pick .tk[data-mode="code"] { height:124px; }
+.sf-pick .tk[data-mode="code"] .tk-stub { gap:0; }
+.sf-pick .tk-extras b { font-size:12px; }

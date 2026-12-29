@@ -261,7 +261,7 @@
       // one kind of ticket per stop: a code never travels with a flag, and always brings one sorting clue
       if (chosen.indexOf("code") !== -1) {
         if (!COMPANIONS.length) chosen = chosen.filter(function (k) { return k !== "code"; });
-        else chosen = ["code", shuffle(COMPANIONS, rng)[0]];
+        else chosen = ["code"].concat(shuffle(COMPANIONS, rng).slice(0, 2));
       }
       var eligible = pool.filter(function (p) {
         var pf = factsOf(ctx, p);
@@ -859,6 +859,7 @@
     if (!c || c.status === "solved") return { ok: false, reason: "no-case" };
     if (!a) return { ok: false, reason: "no-agent" };
     if (a.status === "traveling") return { ok: false, reason: "already-traveling" };
+    if (global.SofiaWalkthrough && global.SofiaWalkthrough.isDistractor(c, req.toPlaceId)) return { ok: false, reason: "no-lead" };
     var to = placeById(req.toPlaceId);
     if (!to) return { ok: false, reason: "no-place" };
 

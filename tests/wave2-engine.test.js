@@ -80,7 +80,7 @@ for (const rank of [1, 2, 3]) {
       const stop = c.stops[i], truth = WF.findPlace(stop.placeId), tf = facts(truth);
       assert(stop.candidateIds.includes(truth.id));
       assert.equal(stop.candidateIds.length, CE.RULES.decoysByRank[rank] + 1, "candidate count scales with rank");
-      assert.equal(stop.parts.length, stop.parts.some(p => p.key === "code") ? 2 : CE.RULES.cluePartsByRank[rank], "clue parts scale with rank (a code always brings its sorting clue)");
+      assert.equal(stop.parts.length, stop.parts.some(p => p.key === "code") ? 3 : CE.RULES.cluePartsByRank[rank], "clue parts scale with rank (a code always brings two sorting clues)");
       for (const id of stop.candidateIds) {
         if (id === truth.id) continue;
         const df = facts(WF.findPlace(id));

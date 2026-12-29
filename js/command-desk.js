@@ -322,7 +322,7 @@
       onCommit: function (plan) {
         plotter = null;
         var r = CE.dispatchAgent(state, ctx(), { caseId: c.id, agentId: agentId, toPlaceId: plan.atId, itinerary: plan });
-        if (!r.ok) { toast(r.reason === "no-tokens" ? "Not enough Charter tokens for that route." : "Could not send " + d.name + "."); render(); return; }
+        if (!r.ok) { toast(r.reason === "no-lead" ? noLead(plan.atId) : r.reason === "no-tokens" ? "Not enough Charter tokens for that route." : "Could not send " + d.name + "."); render(); return; }
         save();
         toast(headingLine(d.name.split(" ")[0], cityName(plan.atId), flightWord(tripKm(a.stationPlaceId, plan)) + (r.chartersSpent ? " (charter used)" : "")));
         render(); maybeCounter("transit");
@@ -371,12 +371,13 @@
     if (destId === a.stationPlaceId) { cancelTravel(); dispatchHere(c, a); return; }
     if (!plan) { toast("No route found yet. Try another city."); return; }
     var r = CE.dispatchAgent(state, ctx(), { caseId: c.id, agentId: a.id, toPlaceId: plan.atId, itinerary: plan });
-    if (!r.ok) { toast("Could not send " + d.name + "."); return; }
+    if (!r.ok) { toast(r.reason === "no-lead" ? noLead(plan.atId) : "Could not send " + d.name + "."); return; }
     travel = null; save(); sfx("click");
     toast(headingLine(first, cityName(plan.atId), flightWord(tripKm(a.stationPlaceId, plan))));
     view.stage = "map"; render();
     maybeCounter("transit");
   }
+  function noLead(placeId) { return window.Dialogue.line("coachNoLead", { city: cityName(placeId) }); }
   function renderTravelDock() {
     var dock = $("travelDock"); if (!dock) return;
     var mh = map && map.host; if (mh) mh.classList.toggle("cm-travel", !!travel);
@@ -750,7 +751,7 @@
       }))));
       [row("Population", c.population && c.population.display), linkChips("Languages", "language", cult.languages, iso2), linkChips("Money", "currency", cult.currency && cult.currency.code ? [cult.currency.code] : null, iso2) || row("Money", cult.currency && (cult.currency.name + " (" + cult.currency.symbol + ")")),
         linkChips("Region", "region", c.region ? [c.region] : null, iso2), linkChips("Part of the world", "subregion", c.subregion ? [c.subregion] : null, iso2),
-        row("Climate", geo.climate), row("Land", geo.terrain), row("Drives on the", cult.drivingSide), row("Country code", c.iso3), row("Wildlife", ex.wildlife),
+        row("Climate", geo.climate), row("Land", geo.terrain), row("Coast", geo.isIsland ? "Island" : geo.isLandlocked ? "No sea" : "Sea coast"), row("Drives on the", cult.drivingSide), row("Country code", c.iso3), row("Wildlife", ex.wildlife),
         row("Sells abroad", eco.exports), row("Calling code", c.callingCode), row("Clocks", window.Timezones && window.Timezones.loaded() ? window.Timezones.clocks(iso2).map(function (k) { return k.label + " " + k.text; }) : null), row("Anthem", cult.anthem && cult.anthem.title),
         ex.didYouKnow ? el("div", { class: "fb-fun" }, "Did you know? " + ex.didYouKnow) : null].forEach(function (n) { if (n) box.appendChild(n); });
       box.appendChild(landmarkSection(iso2, ex.landmarks));
@@ -1135,7 +1136,7 @@
       var truth = c.route[c.lead], left = cand.candidateIds.filter(function (id) { return !c.ruledOut[id]; });
       if (a && a.status === "onScene" && a.stationPlaceId === truth) return;
       if (!AP.hasSet(c)) {
-        var decoys = AP.pickDecoys({ trueId: truth, nearIds: cand.candidateIds.filter(function (id) { return id !== truth; }), routeIds: c.route, recentIds: recentIds(), pool: openPlaces(), total: 3 + Math.floor(Math.random() * 2), rng: Math.random });
+        var decoys = AP.pickDecoys({ trueId: truth, nearIds: cand.candidateIds.filter(function (id) { return id !== truth && !(window.SofiaWalkthrough && window.SofiaWalkthrough.isDistractor(c, id)); }), routeIds: c.route, recentIds: recentIds(), pool: openPlaces(), total: 3 + Math.floor(Math.random() * 2), rng: Math.random });
         if (AP.spawnSet(c, { trueId: truth, decoys: decoys }, Date.now(), { etaMs: etaFor(truth), hidden: !rookiePins() })) { save(); if (rookiePins()) sofiaReasons(c, "show"); else sofiaReasons(c, "hold", true); }
       }
       if (AP.hiddenSet(c) && cluesConnected(c, left.length)) { AP.reveal(c); save(); sofiaReasons(c, "show"); }
