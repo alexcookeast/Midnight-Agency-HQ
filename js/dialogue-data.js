@@ -114,6 +114,8 @@
     ["clueMoneyB","Clue: money (2)","Witness clue; new cases","paid for a snack with {money}"],
     ["clueLanguage","Clue: language","Witness clue; new cases","chatted with the ticket clerk in {language}"],
     ["clueRegion","Clue: continent","Witness clue; new cases","were overheard saying the next stop is somewhere in {region}"],
+    ["clueCode","Clue: country code","Witness clue; new cases","dropped a torn ticket with a country code starting {code}"],
+    ["clueDrive","Clue: driving side","Witness clue; new cases","asked for a map for driving on the {side}"],
     ["clueDeed","Clue: famous thing","{deed} comes from the game's list of sights","were overheard saying they {deed}"],
     ["clueFlag","Clue: flag","Witness clue; new cases","dropped a ticket stub showing the flag in the picture"],
     ["clueDesert","Clue: dry country","","packed a sun hat and extra water bottles for hot, dry country"],

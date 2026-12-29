@@ -71,7 +71,7 @@ const ok = (cond, msg) => { checks += 1; assert(cond, msg); };
         if (cid === c.route[i]) continue;
         const pf = facts(place(cid));
         ok(stop.parts.some((p) => {
-          const v = { currency: pf && pf.currencyCode, language: pf && pf.language, geography: pf && pf.geography, region: pf && pf.region, flag: pf && pf.flagSrc }[p.key];
+          const v = { currency: pf && pf.currencyCode, language: pf && pf.language, geography: pf && pf.geography, region: pf && pf.region, flag: pf && pf.flagSrc, code: pf && pf.iso3 && pf.iso3.slice(0, 2), drive: pf && pf.drivingSide }[p.key];
           return String(v) !== p.value;
         }), `decoy ${cid} must contradict clue for ${c.route[i]}`);
       }

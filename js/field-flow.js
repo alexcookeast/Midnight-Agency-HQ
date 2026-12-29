@@ -32,20 +32,36 @@
     box.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><ellipse cx="12" cy="12" rx="3.6" ry="8.5"/><path d="M3.5 12h17M5 7.6h14M5 16.4h14"/></svg>';
     return box;
   }
-  // The flag clue is printed on the stub of a boarding pass from the city where it was found.
-  // "fragment" is the mode that shows the flag Sofia talks about and that rules out the wrong cities.
-  function ticket(c, idx, flagSrc) {
+  // A flag clue or a country-code clue is printed on the stub of a ticket from the city where it was found.
+  // A code ticket also carries its sorting clue (money, language, coast or driving side).
+  function axes(parts) {
+    var out = [];
+    (parts || []).forEach(function (p) {
+      if (p.key === "currency") { var f = api.countries(), hit = Object.keys(f).map(function (k) { return f[k]; }).filter(function (c) { return c.currencyCode === p.value; })[0]; var m = money(p.value, hit && hit.currency); out.push({ label: "Money", value: m.name || p.value }); }
+      else if (p.key === "language") out.push({ label: "Language", value: p.value });
+      else if (p.key === "geography") out.push({ label: "Coast", value: p.value === "island" ? "Island" : p.value === "landlocked" ? "No sea" : "Sea coast" });
+      else if (p.key === "drive") out.push({ label: "Drive on", value: p.value });
+    });
+    return out;
+  }
+  function ticket(c, idx, parts) {
     var from = api.place(c.route[idx - 1]);
-    if (!global.TicketStub || !from) return null;
-    return global.TicketStub.render({ stubMode: "fragment", seed: c.id + ":" + idx, origin: from, flagSrc: flagSrc, vehicle: global.TicketStub.vehicleFor(from.id, c.route[idx]) });
+    var flag = parts.filter(function (p) { return p.flagSrc; })[0], code = parts.filter(function (p) { return p.key === "code"; })[0];
+    if (!global.TicketStub || !from || !(flag || code)) return null;
+    return global.TicketStub.render({ stubMode: flag ? "fragment" : "code", seed: c.id + ":" + idx, origin: from, flagSrc: flag && flag.flagSrc,
+      code: code && code.value, extras: code ? axes(parts) : [], vehicle: global.TicketStub.vehicleFor(from.id, c.route[idx]) });
   }
   // Returns { ticket, panel }: the wide ticket has its own place; small things stay in the narrow Evidence column.
   // The thing itself, on its own card: a ticket, a banknote, a phrasebook... The sentence about it is spoken, not printed here.
   function evidence(parts, c, idx) {
     // only things you could hold up and look at; anything merely overheard, Sofia just tells us
-    var stub = null, tiles = (parts || []).filter(function (p) { return p.flagSrc || /^(currency|language|geography)$/.test(p.key); }).map(function (p) {
+    var stub = ticket(c, idx, parts || []), onStub = stub && stub.querySelector(".tk-extras");
+    var tiles = (parts || []).filter(function (p) { return p.flagSrc || /^(currency|language|geography|code|drive)$/.test(p.key); }).map(function (p) {
       var f = api.countries(), x = null;
-      if (p.flagSrc) { stub = ticket(c, idx, p.flagSrc); if (stub) return null; x = { kind: "Ticket stub", img: p.flagSrc }; }
+      if (stub && (p.flagSrc || p.key === "code" || onStub)) return null;   // already printed on the ticket
+      if (p.flagSrc) x = { kind: "Ticket stub", img: p.flagSrc };
+      else if (p.key === "code") x = { kind: "Torn ticket", big: p.value + "?", name: "Country code" };
+      else if (p.key === "drive") x = { kind: "Their map", big: p.value === "left" ? "\u2190" : "\u2192", name: "Drive on the " + p.value };
       else if (p.key === "currency") { var hit = Object.keys(f).map(function (k) { return f[k]; }).filter(function (c) { return c.currencyCode === p.value; })[0]; x = money(p.value, hit && hit.currency); }
       else if (p.key === "language") x = { kind: "Phrasebook", big: "Aa", name: p.value };
       else if (p.key === "geography") x = { kind: "In their bag", big: "\u2708", name: p.value === "island" ? "Island ferry pass" : p.value === "landlocked" ? "No beach gear" : "Coast ferry pass" };

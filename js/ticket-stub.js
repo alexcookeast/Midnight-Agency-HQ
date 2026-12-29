@@ -7,7 +7,7 @@
   var OVERLAYS = ["coffee-ring", "ink-smudge", "water-bleed", "paper-crease"];
   // how strong each may be: low enough that the clue underneath still reads
   var STRENGTH = { "coffee-ring": .7, "ink-smudge": .34, "water-bleed": .5, "paper-crease": .8 };
-  var MODES = ["stamp", "landmark", "fragment"];
+  var MODES = ["stamp", "landmark", "fragment", "code"];
   var NAMES = { flight: "Boarding pass", rail: "Train ticket", bus: "Bus ticket", ferry: "Ferry ticket" };
 
   function hash(s) { var h = 2166136261, i; s = String(s); for (i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; }
@@ -16,7 +16,7 @@
     var r = rng(seed), left = OVERLAYS.slice(), out = [], n = r() < .5 ? 1 : 2;
     while (out.length < n) {
       var name = left.splice(Math.floor(r() * left.length), 1)[0];
-      out.push({ name: name, rotate: Math.round(r() * 36 - 18), x: Math.round(r() * 30 - 15), y: Math.round(r() * 30 - 15), opacity: STRENGTH[name] });
+      out.push({ name: name, rotate: Math.round(r() * 36 - 18), x: Math.round(r() * 16 - 8), y: Math.round(r() * 16 - 8), scale: Math.round(140 + r() * 45) / 100, opacity: STRENGTH[name] });
     }
     return out;
   }
@@ -71,6 +71,10 @@
   }
   function clue(o) {
     if (o.stubMode === "stamp") return el("div", "tk-seal", (o.stamp || []).map(function (s) { return el("span", null, s); }));
+    if (o.stubMode === "code") return el("div", "tk-clue", [
+      el("div", "tk-code", [String(o.code || ""), el("span", "tk-torn", "?")]),
+      el("div", "tk-extras", (o.extras || []).map(function (x) { return el("div", null, [el("small", null, x.label), el("b", null, x.value)]); }))
+    ]);
     if (o.stubMode === "landmark") return el("div", "tk-partial", o.partial);
     var img = el("img", "tk-flag"); img.src = o.flagSrc; img.alt = "Flag of the next stop";
     return img;
@@ -90,7 +94,7 @@
     var stub = el("div", "tk-stub", [el("small", null, "To"), clue(o)]);
     marks.forEach(function (m) {
       var i = el("img", "tk-grunge"); i.src = "assets/grunge/" + m.name + ".webp"; i.alt = ""; i.setAttribute("aria-hidden", "true");
-      i.style.opacity = m.opacity; i.style.transform = "translate(" + m.x + "%," + m.y + "%) rotate(" + m.rotate + "deg)";
+      i.style.opacity = o.stubMode === "code" ? Math.min(1, m.opacity * 1.5) : m.opacity;   // a code survives heavier wear than a flag i.style.transform = "translate(" + m.x + "%," + m.y + "%) rotate(" + m.rotate + "deg) scale(" + m.scale + ")";
       stub.appendChild(i);
     });
     var t = el("div", "tk", [main, stub]);

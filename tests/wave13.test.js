@@ -38,7 +38,7 @@ function arrived(seed, trail, idx) {
   c.progress = idx - 1 < 0 ? -1 : idx - 1; ctx.trail = trail; return { ctx, st, c, a };
 }
 {
-  const hot = arrived(5, "hot", 0), r = CE.giveOrders(hot.st, hot.ctx, { caseId: hot.c.id, agentId: hot.a.id, focus: "locals" });
+  const hot = arrived(6, "hot", 0), r = CE.giveOrders(hot.st, hot.ctx, { caseId: hot.c.id, agentId: hot.a.id, focus: "locals" });
   ok(r.ok && r.trail === "hot", "orders on a hot trail work");
   const trail = r.entries.find(e => e.type === "trail"); ok(!!trail && trail.hot && /Hot trail/.test(trail.text), "a hot trail always brings a trail clue with a direct next-city lead");
   ok(hot.c.stops[1].revealed && hot.c.stops[1].candidateIds.length === 1 && hot.c.lead === 1, "the next city is revealed (no extra deduction)");

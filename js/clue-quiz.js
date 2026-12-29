@@ -5,7 +5,7 @@
  * deps: { place(id), factsOf(place) -> country facts or null }.  Quiz progress lives on the case (c.quiz) so it survives reloads. */
 (function (global) {
   "use strict";
-  var KIND_LABEL = { currency: "Money", language: "Languages", geography: "Country coast", region: "Continent", flag: "Flag", landmark: "Famous for", climate: "Weather", terrain: "Land" };
+  var KIND_LABEL = { currency: "Money", language: "Languages", geography: "Country coast", region: "Continent", flag: "Flag", landmark: "Famous for", climate: "Weather", terrain: "Land", code: "Country code", drive: "Drives on the" };
   function hash(str) { var h = 2166136261; for (var i = 0; i < str.length; i += 1) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   function partValue(CE, key, facts) { return CE && CE.clueValue ? CE.clueValue(key, facts) : null; }
   function stateOf(c, qk) { c.quiz = c.quiz || {}; return c.quiz[qk] || (c.quiz[qk] = { tried: [], elim: [], hints: 0, done: false }); }
@@ -22,6 +22,8 @@
     if (part.key === "flag") return "Which country has the flag in the picture?";
     if (part.key === "climate") return "Where would you pack for this weather?";
     if (part.key === "terrain") return "Which country has this kind of land?";
+    if (part.key === "code") return "Which country's code starts with " + v + "?";
+    if (part.key === "drive") return "Which country drives on the " + v + "?";
     return "Which country fits this clue?";
   }
   function qkey(stopIdx, key) { return stopIdx + ":" + key; }

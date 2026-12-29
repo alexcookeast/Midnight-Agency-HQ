@@ -137,7 +137,7 @@
   function getJSON(url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error(url); return r.json(); }); }
 
   function load() {
-    var isos = {}; WF.PLACES.forEach(function (p) { isos[p.iso2] = true; });
+    var isos = {}; WF.PLACES.forEach(function (p) { isos[p.iso2] = true; }); (CE.CODE_TWINS || []).forEach(function (iso) { isos[iso] = true; });
     return Promise.all([
       getJSON("data/suspects.json"), getJSON("data/crime-rings.json"),
       Promise.all(Object.keys(isos).map(function (iso) {
@@ -750,7 +750,7 @@
       }))));
       [row("Population", c.population && c.population.display), linkChips("Languages", "language", cult.languages, iso2), linkChips("Money", "currency", cult.currency && cult.currency.code ? [cult.currency.code] : null, iso2) || row("Money", cult.currency && (cult.currency.name + " (" + cult.currency.symbol + ")")),
         linkChips("Region", "region", c.region ? [c.region] : null, iso2), linkChips("Part of the world", "subregion", c.subregion ? [c.subregion] : null, iso2),
-        row("Climate", geo.climate), row("Land", geo.terrain), row("Drives on the", cult.drivingSide), row("Wildlife", ex.wildlife),
+        row("Climate", geo.climate), row("Land", geo.terrain), row("Drives on the", cult.drivingSide), row("Country code", c.iso3), row("Wildlife", ex.wildlife),
         row("Sells abroad", eco.exports), row("Calling code", c.callingCode), row("Clocks", window.Timezones && window.Timezones.loaded() ? window.Timezones.clocks(iso2).map(function (k) { return k.label + " " + k.text; }) : null), row("Anthem", cult.anthem && cult.anthem.title),
         ex.didYouKnow ? el("div", { class: "fb-fun" }, "Did you know? " + ex.didYouKnow) : null].forEach(function (n) { if (n) box.appendChild(n); });
       box.appendChild(landmarkSection(iso2, ex.landmarks));
