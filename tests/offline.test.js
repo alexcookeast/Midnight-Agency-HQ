@@ -21,6 +21,11 @@ for (const must of ["index.html", "midnight-agency-passcode.html", "player-dashb
 // data files the scripts fetch by literal name
 for (const js of fs.readdirSync(path.join(root, "js"))) { const t = fs.readFileSync(path.join(root, "js", js), "utf8"); let m; const re = /["'](data\/[A-Za-z0-9_\/.-]+\.json)["']/g; while ((m = re.exec(t))) if (fs.existsSync(path.join(root, m[1]))) ok(set.has(m[1]), "js/" + js + " fetches " + m[1] + " which must be cached"); }
 ok(!man.files.some(f => /(^|\/)[._]|\.md$/.test(f)), "no dotfiles / notes / templates in the cache list"); ok(man.bytes < 45 * 1048576, "cache stays small enough for a tablet (hard stop 45 MB, raised for the Wave 44 music): " + (man.bytes / 1048576).toFixed(1) + " MB");
+{ const base = JSON.parse(fs.readFileSync(path.join(root, "scripts/offline-size.json"), "utf8"));
+  console.log("offline download:", man.bytes.toLocaleString("en-US"), "bytes, baseline", base.bytes.toLocaleString("en-US"));
+  if (man.bytes - base.bytes > base.jumpBytes) console.warn("WARNING: offline download grew " + ((man.bytes - base.bytes) / 1048576).toFixed(2) + " MB past the baseline"); }
+for (const out of ["data/world-factbook.min.json", "data/recurring-suspects.json", "gm-suite/server.mjs", "tablet-test.html", "tripwire-lab.html"]) ok(!set.has(out), "not precached for players: " + out);
+ok(!man.files.some(f => f.startsWith("lab/") || f.startsWith("tests/")), "no lab or test files precached");
 ok(/serviceWorker/.test(fs.readFileSync(path.join(root, "js/offline.js"), "utf8")), "offline.js registers the worker");
 for (const pg of ["index.html", "midnight-agency-passcode.html", "player-dashboard.html", "gm-suite/midnight-agency-backend.html"]) ok(/offline\.js/.test(fs.readFileSync(path.join(root, pg), "utf8")), pg + " loads offline.js");
 
