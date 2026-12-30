@@ -34,10 +34,10 @@
   }
   // A flag clue or a country-code clue is printed on the stub of a ticket from the city where it was found.
   // A code ticket also carries its sorting clue (money, language, coast or driving side).
-  function axes(parts) {
+  function axes(parts, seed) {
     var out = [];
     (parts || []).forEach(function (p) {
-      if (p.key === "money") out.push({ label: "Money", value: p.value.charAt(0).toUpperCase() + p.value.slice(1) });
+      if (p.key === "money") out.push({ label: "Fare", value: global.TicketStub.fare(p.value, seed) });
       else if (p.key === "greeting") out.push({ label: "Note", value: global.CaseEngine.THANKS[p.value] });
     });
     return out;
@@ -46,8 +46,9 @@
     var from = api.place(c.route[idx - 1]);
     var flag = parts.filter(function (p) { return p.flagSrc; })[0], code = parts.filter(function (p) { return p.key === "code"; })[0];
     if (!global.TicketStub || !from || !(flag || code)) return null;
+    var vehicle = global.TicketStub.vehicleFor(from.id, c.route[idx]);
     return global.TicketStub.render({ stubMode: flag ? "fragment" : "code", seed: c.id + ":" + idx, origin: from, flagSrc: flag && flag.flagSrc,
-      code: code && code.value, extras: code ? axes(parts) : [], date: c.createdAt, vehicle: global.TicketStub.vehicleFor(from.id, c.route[idx]) });
+      code: code && code.value, extras: code ? axes(parts, c.id + ":" + idx) : [], date: c.createdAt, vehicle: vehicle, operator: global.Airlines && global.Airlines.forLeg(from, api.place(c.route[idx]), vehicle) });
   }
   // Returns { ticket, panel }: the wide ticket has its own place; small things stay in the narrow Evidence column.
   // The thing itself, on its own card: a ticket, a banknote, a phrasebook... The sentence about it is spoken, not printed here.
@@ -205,7 +206,10 @@
   function coachStrip(c, a, stop, say) {
     var W = global.SofiaWalkthrough, text = el("span", { class: "sf-coach-text" }), buttons = el("span", { class: "sf-coach-btns" });
     var node = el("div", { class: "sf-sub sc-say sf-coach", id: "destClue" }, [el("span", { role: "status", "aria-live": "polite" }, text), buttons]);
-    var deps = { place: api.place, facts: function (p) { return api.countries()[p.iso2] || null; }, line: wording };
+    var deps = { place: api.place, facts: function (p) { return api.countries()[p.iso2] || null; }, line: wording, money: function (code) {
+      var all = api.countries(), f = Object.keys(all).map(function (k) { return all[k]; }).filter(function (x) { return x.currencyCode === code; })[0];
+      return f ? api.CE.moneyPlural(f.currency) : code;
+    } };
     var list = W ? W.steps(stop, deps) : [];
     var torn = (stop.parts || []).some(function (p) { return p.key === "code"; });
     var cold = W && W.isCold(c) ? wording("coachCold") : "";
@@ -257,10 +261,10 @@
       ]);
     });
     var proof = evidence(stop.parts, c, c.lead);
-    api.openLayer(el("div", { class: "sf-picker", id: "destPanel", role: "dialog", "aria-label": "Where did they go?" }, [
+    api.openLayer(el("div", { class: "sf-picker", id: "destPanel", role: "dialog", "aria-label": "Where is the suspect headed to next?" }, [
       proof.panel,
       el("div", { class: "sheet sf-pick" }, [
-        el("div", { class: "sf-pickhead" }, [el("h1", null, "Where did they go?"), el("button", { class: "btn x-close", id: "destBack", "aria-label": "Close", on: { click: api.closeLayer } }, "Close")]),
+        el("div", { class: "sf-pickhead" }, [el("h1", null, "Where is the suspect headed to next?"), el("button", { class: "btn x-close", id: "destBack", "aria-label": "Close", on: { click: api.closeLayer } }, "Close")]),
         proof.ticket,
         el("div", { class: "sf-grid" }, cards)
       ]),

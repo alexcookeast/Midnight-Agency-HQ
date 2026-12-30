@@ -2,12 +2,11 @@
  * wrong choices are look-alikes that nobody can travel to. Lines are keys in the Script Editor (js/dialogue-data.js).
  *   torn-code ticket: 1 name the look-alikes -> 2 check one clue in the Factbook -> 3 pick a city
  *   flag ticket:      one line, only when she taps Ask Sofia
- * deps: { place(id), facts(place) -> country facts, line(key, vars) }.  Progress is kept on the case (c.coach). */
+ * deps: { place(id), facts(place) -> country facts, line(key, vars), money(code) -> "Australian dollars" }.  Progress is kept on the case (c.coach). */
 (function (global) {
   "use strict";
   var SORT_KEYS = ["money", "greeting"];
 
-  function cap(s) { return String(s).charAt(0).toUpperCase() + String(s).slice(1); }
   function codePart(stop) { return stop && (stop.parts || []).filter(function (p) { return p.key === "code"; })[0]; }
   function list(names) { return names.length < 3 ? names.join(" or ") : names.slice(0, -1).join(", ") + " or " + names[names.length - 1]; }
   function candidates(stop, deps) {
@@ -32,7 +31,7 @@
     if (!code) return (stop.parts || []).some(function (p) { return p.key === "flag"; }) ? [{ text: deps.line("coachFlag") }] : [];
     var pair = lookalikes(stop, deps), part = checkPart(stop, deps), out = [];
     out.push({ text: pair.length > 1 ? deps.line("coachPair", { code: code.value, countries: list(pair) }) : deps.line("coachTorn", { code: code.value }) });
-    if (part) out.push({ text: part.key === "money" ? deps.line("coachMoney", { value: cap(part.value) }) : deps.line("coachThanks", { word: global.CaseEngine.THANKS[part.value], language: part.value }), factbook: true, key: part.key });
+    if (part) out.push({ text: part.key === "money" ? deps.line("coachMoney", { value: deps.money(part.value) }) : deps.line("coachThanks", { word: global.CaseEngine.THANKS[part.value], language: part.value }), factbook: true, key: part.key });
     out.push({ text: deps.line("coachPick") });
     return out;
   }

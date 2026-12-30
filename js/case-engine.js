@@ -227,7 +227,7 @@
     },
     // Only ever beside a code, and worded so they do not name the country: "dollars", not "Australian dollars".
     money: {
-      value: function (f) { return moneyUnit(f.currency); },
+      value: function (f) { return f.currencyCode; },     // the ticket shows the exact currency (A$, C$); her recap only says "dollars"
       text: function (f) { return say("clueCoins", { money: moneyPlural(moneyUnit(f.currency)) }, "paid with " + moneyPlural(moneyUnit(f.currency))); }
     },
     greeting: {   // "thank you" in the local language; she works out who speaks it
@@ -1317,7 +1317,7 @@
   }
 
   global.CaseEngine = {
-    threads: threads, threadKey: threadKey, dismissThread: dismissThread, fishyLine: fishyLine, CLUE_KINDS: CLUE_KINDS, CODE_TWINS: CODE_TWINS, clueValue: clueValue, clueFits: clueFits, THANKS: THANKS, traitSay: traitSay, provenance: provenance, provLine: provLine, chainKey: chainKey, chains: chains, dismissChain: dismissChain, tidy: tidy, regionName: regionName, joinAnd: joinAnd,
+    threads: threads, threadKey: threadKey, dismissThread: dismissThread, fishyLine: fishyLine, CLUE_KINDS: CLUE_KINDS, CODE_TWINS: CODE_TWINS, clueValue: clueValue, clueFits: clueFits, moneyPlural: moneyPlural, THANKS: THANKS, traitSay: traitSay, provenance: provenance, provLine: provLine, chainKey: chainKey, chains: chains, dismissChain: dismissChain, tidy: tidy, regionName: regionName, joinAnd: joinAnd,
     SCOPES: SCOPES, STARTER_CREW: STARTER_CREW, WIDEN_AT: WIDEN_AT, scopeOf: scopeOf, setScope: setScope, setStarterScope: setStarterScope, widenScope: widenScope,
     firstPerson: firstPerson,
     bodyFor: function () { return tidy(bodyFor.apply(this, arguments)); },

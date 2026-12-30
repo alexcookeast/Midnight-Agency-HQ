@@ -7,7 +7,7 @@ for (let i = 0; i < 400; i++) {
   const w = T.wear("case-" + i + ":1");
   ok(JSON.stringify(w) === JSON.stringify(T.wear("case-" + i + ":1")), "same seed, same wear");
   ok(w.length >= 1 && w.length <= 2 && new Set(w.map(m => m.name)).size === w.length, "one or two different overlays");
-  ok(w.every(m => Math.abs(m.rotate) <= 18 && Math.abs(m.x) <= 15 && Math.abs(m.y) <= 15), "small offsets");
+  ok(w.every(m => Math.abs(m.rotate) <= 30 && m.x >= 58 && m.x <= 78 && (m.y <= 32 || m.y >= 68) && m.size >= 120), "large marks, off centre, around the perforation");
   w.forEach(m => seen[m.name] = true);
 }
 ok(T.OVERLAYS.every(o => seen[o] && fs.existsSync("assets/grunge/" + o + ".webp")), "all four overlays exist and get used");
@@ -19,6 +19,18 @@ const fake = legs => ({ fastestPlan: () => ({ legs }) });
 ok(T.vehicleFor("a", "b", fake([{ mode: "bus", km: 40 }, { mode: "rail", km: 300 }])) === "rail", "the longest leg names the ticket");
 ok(T.vehicleFor("a", "b", fake([{ mode: "ferry", km: 90 }])) === "ferry", "ferry");
 ok(T.vehicleFor("a", "b", { fastestPlan: () => null }) === "flight", "no route known: plane");
+ok(["flight", "rail", "ferry", "bus"].map(k => T.KINDS[k].title).join("|") === "Boarding pass|Rail ticket|Boarding stub|Ticket stub", "a title for each way of travelling");
+const A = require("../js/airlines.js"), at = (id, iso2) => ({ id, iso2 });
+ok(A.forLeg(at("london", "GB"), at("sydney", "AU")) === "British Airways", "never the destination's own carrier");
+ok(A.forLeg(at("sydney", "AU"), at("london", "GB")) === "Qantas", "a listed leg, either direction");
+Object.keys(A.ROUTES).forEach(k => {
+  const P = require("../js/world-factbook.js") && global.WorldFactbook || require("../js/world-factbook.js"), pair = k.split(" ").map(id => P.findPlace(id));
+  [[pair[0], pair[1]], [pair[1], pair[0]]].forEach(([f, t]) => ok(f.iso2 === t.iso2 || A.forLeg(f, t) !== A.HOME[t.iso2], "no give-away carrier: " + k));
+});
+ok(A.forLeg(at("c-pe-lima", "PE"), at("sydney", "AU")) === "LATAM Airlines" && A.forLeg(at("x", "ZZ"), at("y", "ZY")) === "Local Airways", "unlisted legs use an airline from where it starts");
+ok(A.forLeg(at("london", "GB"), at("x", "FR"), "bus") === "National Express" && A.forLeg(at("x", "ZZ"), at("y", "ZY"), "rail") === "Regional Rail" && A.forLeg(at("x", "ZZ"), at("y", "ZY"), "ferry") === "Coastal Ferries", "trains, coaches and boats");
+ok(T.fare("AUD", "s") === T.fare("AUD", "s") && /^A\$[\d,]+$/.test(T.fare("AUD", "s")) && /^CHF /.test(T.fare("CHF", "s")), "seeded fares with their own symbols");
+ok(new Set(Object.values(T.MONEY).map(m => m[0])).size === Object.keys(T.MONEY).length, "no two currencies share a symbol");
 console.log("wave62 OK -", n, "checks");
 // ---- country-code tickets: real cases, built the way the game builds them
 {
@@ -61,6 +73,10 @@ console.log("wave62 OK -", n, "checks");
       ok(!said.includes(c.suspect.displayName), "no suspect name");
     });
   }
+  const codesOf = fs.readdirSync("data/countries").filter(f => f.length === 7).map(f => json("data/countries/" + f));
+  const used = new Set(WorldFactbook.PLACES.map(p => p.iso2).concat(CaseEngine.CODE_TWINS));
+  codesOf.filter(x => used.has(x.iso2)).forEach(x => ok(T.MONEY[x.culture.currency.code], "a symbol for " + x.culture.currency.code));
+  Object.keys(A.ROUTES).forEach(k => k.split(" ").forEach(id => ok(WorldFactbook.PLACES.some(p => p.id === id), "route city exists: " + id)));
   console.log("stops", stops, "flag tickets", flags, "code tickets", codes, "look-alike wrong choices", twins);
   ok(codes > 0 && twins > 0, "code tickets and look-alikes do happen");
 }
@@ -70,7 +86,7 @@ console.log("wave62 OK -", n, "checks");
   ["js/dialogue-template.js", "js/dialogue-data.js"].forEach(f => require("vm").runInThisContext(fs.readFileSync(f, "utf8"), { filename: f }));
   const json = f => JSON.parse(fs.readFileSync(f, "utf8")), cache = {};
   const facts = p => CaseEngine.factsFromCountry(cache[p.iso2] || (cache[p.iso2] = json("data/countries/" + p.iso2.toLowerCase() + ".json")), p);
-  const deps = { place: id => WorldFactbook.findPlace(id), facts, line: (k, v) => Dialogue.line(k, v) };
+  const deps = { place: id => WorldFactbook.findPlace(id), facts, line: (k, v) => Dialogue.line(k, v), money: code => CaseEngine.moneyPlural(Object.values(cache).map(x => CaseEngine.factsFromCountry(x, { iso2: x.iso2 })).find(f => f.currencyCode === code).currency) };
   const sus = json("data/suspects.json"), roster = Object.assign({}, sus, { crimeRings: Object.assign({}, sus.crimeRings, json("data/crime-rings.json").crimeRings) });
   const words = t => t.split(/\s+/).length, lengths = [];
   let a = 11; const rng = () => (a = (a * 16807) % 2147483647) / 2147483647;
