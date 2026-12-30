@@ -19,14 +19,14 @@
 <script>
   // one worked example per way of travelling: [heading, vehicle, from, to, clue]
   [["Air", "flight", { id: "london", iso2: "GB", city: "London" }, { id: "sydney", iso2: "AU" }, { code: "AU", money: "AUD" }],
-   ["Train", "rail", { id: "toronto", iso2: "CA", city: "Toronto" }, { id: "new-york", iso2: "US" }, { flag: "us" }],
+   ["Train", "rail", { id: "toronto", iso2: "CA", city: "Toronto" }, { id: "new-york", iso2: "US" }, { code: "US", money: "USD" }],
    ["Boat", "ferry", { id: "dublin", iso2: "IE", city: "Dublin" }, { id: "london", iso2: "GB" }, { code: "GB", money: "GBP" }],
-   ["Bus", "bus", { id: "new-york", iso2: "US", city: "New York" }, { id: "toronto", iso2: "CA" }, { flag: "ca" }]
+   ["Bus", "bus", { id: "new-york", iso2: "US", city: "New York" }, { id: "toronto", iso2: "CA" }, { code: "CA", money: "CAD" }]
   ].forEach(function (x, i) {
     var clue = x[4], seed = "lab:" + i, box = document.createElement("div"), h = document.createElement("h2");
     h.textContent = x[0]; box.appendChild(h);
-    box.appendChild(TicketStub.render({ stubMode: clue.flag ? "fragment" : "code", seed: seed, origin: x[2], vehicle: x[1], operator: Airlines.forLeg(x[2], x[3], x[1]),
-      flagSrc: clue.flag && "assets/flags/" + clue.flag + ".svg", code: clue.code, extras: clue.money ? [{ label: "Fare", value: TicketStub.fare(clue.money, seed) }] : [] }));
+    box.appendChild(TicketStub.render({ stubMode: "code", seed: seed, origin: x[2], vehicle: x[1], operator: Airlines.forLeg(x[2], x[3], x[1]),
+      code: clue.code, extras: [{ label: "Fare", value: TicketStub.fare(clue.money, seed) }] }));
     document.getElementById("sheet").appendChild(box);
   });
 </script>

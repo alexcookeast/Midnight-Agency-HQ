@@ -119,7 +119,6 @@
     ["coachMoney","Walkthrough: check money","","It looks like this ticket was purchased using {value}."],
     ["coachThanks","Walkthrough: check language","{word} is thank you in {language}","The note says {word}. That's {language}. Check the Factbook."],
     ["coachPick","Walkthrough: choose","","Your turn! Tap the city that matches every clue."],
-    ["coachFlag","Walkthrough: flag ticket","When she taps Ask Sofia","Look closely at the flag, then find it in the Factbook."],
     ["coachCold","Walkthrough: cold trail","Added before the first line","Trail went cold, but pick a city and we catch up."],
     ["coachNoLead","Walkthrough: look-alike city tapped","{city} is a wrong choice with a similar code","No case lead in {city}. Check the ticket again."],
     ["clueCode","Clue: country code","Witness clue; new cases","dropped a torn ticket with a country code starting {code}"],

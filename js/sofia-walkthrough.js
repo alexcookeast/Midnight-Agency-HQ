@@ -1,7 +1,6 @@
 /* Sofia's clue walkthrough for the destination picker. Pure logic (no DOM): which lines she says, in what order, and which
  * wrong choices are look-alikes that nobody can travel to. Lines are keys in the Script Editor (js/dialogue-data.js).
  *   torn-code ticket: 1 name the look-alikes -> 2 check one clue in the Factbook -> 3 pick a city
- *   flag ticket:      one line, only when she taps Ask Sofia
  * deps: { place(id), facts(place) -> country facts, line(key, vars), money(code) -> "Australian dollars" }.  Progress is kept on the case (c.coach). */
 (function (global) {
   "use strict";
@@ -28,7 +27,7 @@
   // steps for this stop: [{ text, factbook }]
   function steps(stop, deps) {
     var code = codePart(stop);
-    if (!code) return (stop.parts || []).some(function (p) { return p.key === "flag"; }) ? [{ text: deps.line("coachFlag") }] : [];
+    if (!code) return [];
     var pair = lookalikes(stop, deps), part = checkPart(stop, deps), out = [];
     out.push({ text: pair.length > 1 ? deps.line("coachPair", { code: code.value, countries: list(pair) }) : deps.line("coachTorn", { code: code.value }) });
     if (part) out.push({ text: part.key === "money" ? deps.line("coachMoney", { value: deps.money(part.value) }) : deps.line("coachThanks", { word: global.CaseEngine.THANKS[part.value], language: part.value }), factbook: true, key: part.key });

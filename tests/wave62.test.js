@@ -47,7 +47,7 @@ console.log("wave62 OK -", n, "checks");
   const mine = new Set(WorldFactbook.PLACES.map(p => iso3(p.iso2.toLowerCase() + ".json").slice(0, 2)));
   all.forEach(f => { const c = json("data/countries/" + f); if (mine.has(c.iso3.slice(0, 2)) && !WorldFactbook.PLACES.some(p => p.iso2 === c.iso2)) ok(CaseEngine.CODE_TWINS.includes(c.iso2), "look-alike listed: " + c.name); });
   let a = 11; const rng = () => (a = (a * 16807) % 2147483647) / 2147483647;
-  let codes = 0, twins = 0, stops = 0, flags = 0;
+  let codes = 0, twins = 0, stops = 0;
   for (let i = 0; i < 150; i++) {
     for (const k in store) delete store[k];
     const rank = 1 + (i % 5), ctx = { now: 1800000000000, rng, rankLevel: rank, roster, facts, timeMode: "mission", timeScale: 1, noClueKinds: ["climate", "terrain"], phrasebook: true };
@@ -55,8 +55,8 @@ console.log("wave62 OK -", n, "checks");
     Object.values(c.stops).forEach(s => {
       stops++;
       const keys = s.parts.map(p => p.key), truth = facts(WorldFactbook.findPlace(s.placeId));
-      if (keys.includes("flag")) flags++;
-      ok(!(keys.includes("flag") && keys.includes("code")), "one kind of ticket per stop");
+      
+      ok(!keys.includes("flag"), "no flag faces on new stops");
       ok(keys.includes("code") || !(keys.includes("money") || keys.includes("greeting")), "coins and thank-you notes only sort a code");
       if (!keys.includes("code")) return;
       codes++;
@@ -77,7 +77,14 @@ console.log("wave62 OK -", n, "checks");
   const used = new Set(WorldFactbook.PLACES.map(p => p.iso2).concat(CaseEngine.CODE_TWINS));
   codesOf.filter(x => used.has(x.iso2)).forEach(x => ok(T.MONEY[x.culture.currency.code], "a symbol for " + x.culture.currency.code));
   Object.keys(A.ROUTES).forEach(k => k.split(" ").forEach(id => ok(WorldFactbook.PLACES.some(p => p.id === id), "route city exists: " + id)));
-  console.log("stops", stops, "flag tickets", flags, "code tickets", codes, "look-alike wrong choices", twins);
+  {
+    const saved = { cases: [{ coach: { 1: 2 }, stops: { 1: { placeId: "sydney", candidateIds: ["sydney", "tokyo"], delivered: true, parts: [{ key: "flag", value: "f", flagSrc: "x.svg", text: "flag" }, { key: "language", value: "English", text: "l" }] } } }] };
+    ok(CaseEngine.retireFlags(saved, { facts, rng: () => .5 }) === 1, "a saved flag ticket is converted");
+    const s = saved.cases[0].stops[1];
+    ok(s.parts.map(p => p.key).join() === "code,money,greeting" && s.parts[0].value === "AU" && s.delivered && s.candidateIds.join() === "sydney,tokyo" && !saved.cases[0].coach[1], "same destination and choices, now a torn code");
+    ok(CaseEngine.retireFlags(saved, { facts }) === 0, "once only");
+  }
+  console.log("stops", stops, "code tickets", codes, "look-alike wrong choices", twins);
   ok(codes > 0 && twins > 0, "code tickets and look-alikes do happen");
 }
 // ---- Sofia's walkthrough over the same kind of cases
@@ -97,7 +104,7 @@ console.log("wave62 OK -", n, "checks");
     Object.keys(c.stops).forEach(k => {
       const s = c.stops[k], truth = deps.place(s.placeId), steps = W.steps(s, deps, {});
       const code = s.parts.find(p => p.key === "code");
-      if (!code) { ok(steps.length === (s.parts.some(p => p.key === "flag") ? 1 : 0), "flag tickets get one line, others none"); return; }
+      if (!code) { ok(steps.length === 0, "only torn codes are walked through"); return; }
       ok(steps.length === 3 && steps[1].factbook && !steps[0].factbook && !steps[2].factbook, "three steps, Factbook in the middle: " + steps.map(x => x.text).join(" | "));
       steps.forEach(x => {
         lengths.push(words(x.text));

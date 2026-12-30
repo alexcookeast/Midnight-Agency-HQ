@@ -2519,6 +2519,7 @@
     CE.setPartnerLimit(query.get("crew") === "all" ? 0 : 1);     // one field partner (AgentRoster.PARTNER_ID); ?crew=all (dev/tests) brings the whole crew back. Older saves keep their extra agents but they sit out
     initMap();
     state = CE.load(ctx());
+    if (CE.retireFlags(state, ctx())) CE.save(state);
     CE.syncRoster(state, ctx());
     if (window.Ambience) { window.Ambience.init(); applyAudioPrefs(); }
     syncCast();

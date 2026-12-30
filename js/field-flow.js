@@ -32,7 +32,7 @@
     box.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><ellipse cx="12" cy="12" rx="3.6" ry="8.5"/><path d="M3.5 12h17M5 7.6h14M5 16.4h14"/></svg>';
     return box;
   }
-  // A flag clue or a country-code clue is printed on the stub of a ticket from the city where it was found.
+  // A country-code clue is printed on the stub of a ticket from the city where it was found.
   // A code ticket also carries its sorting clue (money, language, coast or driving side).
   function axes(parts, seed) {
     var out = [];
@@ -44,11 +44,11 @@
   }
   function ticket(c, idx, parts) {
     var from = api.place(c.route[idx - 1]);
-    var flag = parts.filter(function (p) { return p.flagSrc; })[0], code = parts.filter(function (p) { return p.key === "code"; })[0];
-    if (!global.TicketStub || !from || !(flag || code)) return null;
+    var code = parts.filter(function (p) { return p.key === "code"; })[0];
+    if (!global.TicketStub || !from || !code) return null;
     var vehicle = global.TicketStub.vehicleFor(from.id, c.route[idx]);
-    return global.TicketStub.render({ stubMode: flag ? "fragment" : "code", seed: c.id + ":" + idx, origin: from, flagSrc: flag && flag.flagSrc,
-      code: code && code.value, extras: code ? axes(parts, c.id + ":" + idx) : [], date: c.createdAt, vehicle: vehicle, operator: global.Airlines && global.Airlines.forLeg(from, api.place(c.route[idx]), vehicle) });
+    return global.TicketStub.render({ stubMode: "code", seed: c.id + ":" + idx, origin: from,
+      code: code.value, extras: axes(parts, c.id + ":" + idx), date: c.createdAt, vehicle: vehicle, operator: global.Airlines && global.Airlines.forLeg(from, api.place(c.route[idx]), vehicle) });
   }
   // Returns { ticket, panel }: the wide ticket has its own place; small things stay in the narrow Evidence column.
   // The thing itself, on its own card: a ticket, a banknote, a phrasebook... The sentence about it is spoken, not printed here.
@@ -226,10 +226,7 @@
       if (speak) api.speak(a.id, s.text);
     }
     if (torn && list.length) show(W.index(c, c.lead, list.length), picking === c.id + c.lead);
-    else {   // flag and witness clues keep her usual recap; a flag ticket offers one extra pointer
-      text.textContent = (cold ? cold + " " : "") + say;
-      if (list.length) buttons.appendChild(button("coachAsk", "Ask Sofia", function () { tell(list[0].text); buttons.innerHTML = ""; }));
-    }
+    else text.textContent = (cold ? cold + " " : "") + say;     // witness clues keep her usual recap
     return { node: node, tell: tell, first: text.textContent };
   }
 

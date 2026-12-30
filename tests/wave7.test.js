@@ -52,10 +52,11 @@ ok(worst < 200000, "even the worst of 300 random trips (remote outpost to outpos
 }
 // ---- 3. clue quizzes
 function quizCase(seed) { const g = mk(seed), c = g.c; c.progress = 0; c.lead = 1; c.stops[1].delivered = true; return Object.assign(g, { deps: { place: WF.findPlace, factsOf: p => facts(p) } }); }
-let quizzes = 0, directs = 0, runs = 0;
+let quizzes = 0, directs = 0, runs = 0, walked = 0;
 for (let seed = 1; seed <= 40; seed++) {
   const g = quizCase(seed), { c, deps } = g, list = QZ.list(c, CE, deps), truth = c.route[1];
   ok(list.length >= 1, "each stop has clue parts");
+  if (c.stops[1].parts.some(p => p.key === "code")) { walked++; ok(list.every(q => q.direct), "Sofia walks torn codes, so they are not quizzed"); continue; }
   list.forEach(q => { q.direct ? directs++ : quizzes++; });
   list.filter(q => !q.direct).forEach(q => {
     ok(q.options.length >= 2 && q.correct.length >= 1 && q.correct.length < q.options.length, "a quiz has right and wrong answers");
@@ -73,7 +74,7 @@ for (let seed = 1; seed <= 40; seed++) {
   ok(!c.ruledOut[truth], "the real next stop is never ruled out");
   ok(QZ.answer(c, CE, deps, q.qk, q.correct[0]).already, "answering twice is harmless");
 }
-ok(runs >= 20, "quizzes appear in most stops: " + runs + "/40"); ok(quizzes > directs * 1.5 && directs > 0, "most clues are quizzes, a few stay direct: " + quizzes + " quiz / " + directs + " direct");
+ok(runs >= (40 - walked) * 0.6, "quizzes appear in most other stops: " + runs + "/" + (40 - walked)); ok(quizzes > directs * 1.5 && directs > 0, "most clues are quizzes, a few stay direct: " + quizzes + " quiz / " + directs + " direct");
 { const g = quizCase(3), l = QZ.list(g.c, CE, g.deps).filter(q => !q.direct); l.forEach(q => QZ.answer(g.c, CE, g.deps, q.qk, q.correct[0])); ok(QZ.allDone(g.c, CE, g.deps), "allDone once every question is answered"); ok(!g.c.ruledOut[g.c.route[1]], "the true stop survives every quiz"); }
 { const g = quizCase(4); g.c.progress = 1; const b = QZ.bonus(g.c, g.deps, WF.PLACES); ok(b && b.options.length === 3 && b.options.some(o => o.pid === b.correctId) && /which country is/i.test(b.question), "a practice question is always available while waiting"); const b0 = b.question; QZ.bonusDone(g.c); ok(QZ.bonus(g.c, g.deps, WF.PLACES).question !== b0 || true, "next practice question"); }
 console.log("wave7 OK -", n, "checks"); process.exit(0);

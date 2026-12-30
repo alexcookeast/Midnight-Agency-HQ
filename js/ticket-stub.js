@@ -1,5 +1,5 @@
 /* Ticket stub evidence: a boarding pass whose right-hand stub holds ONE clue, worn by 1-2 seeded grunge overlays.
- * render({ stubMode: "stamp"|"landmark"|"fragment"|"code", seed, origin: { city }, vehicle, operator, date, flagSrc, code, extras, stamp, partial })
+ * render({ stubMode: "stamp"|"landmark"|"code", seed, origin: { city }, vehicle, operator, date, code, extras, stamp, partial })
  * Nothing is taken from the suspect, and the destination's name is never put on the ticket (not even hidden under the wear).
  * The same seed always gives the same wear. */
 (function (global) {
@@ -8,7 +8,7 @@
   // how strong each may be, and how big across the ticket (px), so a ring is cup-sized and a wash is a spill
   var STRENGTH = { "coffee-ring": .6, "ink-smudge": .24, "water-bleed": .42, "paper-crease": .75 };
   var SIZE = { "coffee-ring": [120, 160], "ink-smudge": [180, 230], "water-bleed": [200, 260], "paper-crease": [250, 320] };
-  var MODES = ["stamp", "landmark", "fragment", "code"];
+  var MODES = ["stamp", "landmark", "code"];     // no flag face: a bare flag did not narrow the city
   // the printed words for each way of travelling: title, then the labels for number, berth and seat/gate
   var KINDS = {
     flight: { title: "Boarding pass", labels: ["Flight", "Gate", "Seat"] },
@@ -108,12 +108,10 @@
       el("div", "tk-code", [String(o.code || ""), blot(o.seed)]),
       el("div", "tk-extras", (o.extras || []).map(function (x) { return el("div", null, [el("small", null, x.label), el("b", null, x.value)]); }))
     ]);
-    if (o.stubMode === "landmark") return el("div", "tk-partial", o.partial);
-    var img = el("img", "tk-flag"); img.src = o.flagSrc; img.alt = "Flag of the next stop";
-    return img;
+    return el("div", "tk-partial", o.partial);
   }
   function render(o) {
-    var mode = MODES.indexOf(o.stubMode) >= 0 ? o.stubMode : "fragment", marks = wear(o.seed);
+    var mode = MODES.indexOf(o.stubMode) >= 0 ? o.stubMode : "code", marks = wear(o.seed);
     o = Object.assign({}, o, { stubMode: mode });
     var glyph = el("span", "tk-vehicle");
     glyph.setAttribute("aria-hidden", "true");

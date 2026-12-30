@@ -59,9 +59,10 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     await page.evaluate(() => FieldFlow.choose()); await page.keyboard.press("Escape"); ok(await page.locator("#destPanel").count() === 0, tag + "Escape closes it too");
     await page.evaluate(() => { const c = __desk.state().cases[0]; c.coach = null; c.pins = [{ id: "p", placeId: "sydney", state: "cold", durationMs: 1, elapsedMs: 1 }]; document.getElementById("layer").innerHTML = ""; FieldFlow.choose(); });
     ok(/Trail went cold, but pick a city/.test(await said()), tag + "a cold trail says what to do"); await layout("cold");
-    await page.evaluate(() => { const c = __desk.state().cases[0]; c.pins = []; c.stops[1].parts = [{ key: "flag", value: "f", text: "dropped a ticket stub showing the flag", flagSrc: "assets/flags/au.svg" }]; document.getElementById("layer").innerHTML = ""; FieldFlow.choose(); });
-    ok(await page.locator("#coachNext").count() === 0 && await page.locator("#coachAsk").count() === 1, tag + "a flag ticket only offers Ask Sofia"); await layout("flag");
-    await page.click("#coachAsk"); ok(/Look closely at the flag/.test(await said()), tag + "Ask Sofia gives one pointer");
+    // a case saved with a flag ticket comes back as a torn-code ticket
+    await page.evaluate(() => { const c = __desk.state().cases[0]; c.pins = []; c.stops[1].parts = [{ key: "flag", value: "f", text: "dropped a ticket stub showing the flag", flagSrc: "assets/flags/au.svg" }]; CaseEngine.save(__desk.state()); });
+    await page.reload(); await page.waitForFunction(() => window.__desk && __desk.state() && __desk.state().cases.length);
+    ok(await page.evaluate(() => __desk.state().cases[0].stops[1].parts.map(p => p.key).join() === "code,money,greeting"), tag + "a saved flag ticket is converted");
     await ctx.close();
   }
   ok(!errs.length, "page errors: " + errs.join(" | ")); await b.close(); srv.close(); console.log("wave63 e2e OK -", n, "checks");

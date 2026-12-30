@@ -234,7 +234,7 @@
       value: function (f) { return greetingLanguage(f); },
       text: function (f) { var w = THANKS[greetingLanguage(f)]; return say("clueThanks", { word: w }, "left a note that said " + w); }
     },
-    flag: {
+    flag: {   // legacy, like "region": a bare flag did not narrow the city. retireFlags turns old saves into code tickets
       value: function (f) { return f.flag; },
       text: function () { return say("clueFlag", null, "dropped a ticket stub showing the flag in the picture"); }
     }
@@ -254,7 +254,7 @@
     var rank = rankKey(ctx);
     var truth = placeById(c.route[idx]);
     var truthFacts = factsOf(ctx, truth);
-    var keys = Object.keys(CLUE_KINDS).filter(function (k) { return k !== "region" && k !== "money" && k !== "greeting" && (k !== "landmark" || !global.Landmarks || global.Landmarks.forPlace(truthFacts.iso2 || truth.iso2, truth.city).length > 0) && (ctx.noClueKinds || []).indexOf(k) === -1 && clueValue(k, truthFacts) && !(ctx.phrasebook && k === "language" && truthFacts.language === "English"); });   // an English phrasebook would tell her nothing   // "region" (a continent giveaway) is legacy: old saves still read it, new cases never use it
+    var keys = Object.keys(CLUE_KINDS).filter(function (k) { return k !== "region" && k !== "flag" && k !== "money" && k !== "greeting" && (k !== "landmark" || !global.Landmarks || global.Landmarks.forPlace(truthFacts.iso2 || truth.iso2, truth.city).length > 0) && (ctx.noClueKinds || []).indexOf(k) === -1 && clueValue(k, truthFacts) && !(ctx.phrasebook && k === "language" && truthFacts.language === "English"); });   // an English phrasebook would tell her nothing   // "region" (a continent giveaway) is legacy: old saves still read it, new cases never use it
     var wantParts = Math.min(keys.length, extraPartCount || RULES.cluePartsByRank[rank]);
 
     var pool = global.WorldFactbook.PLACES.filter(function (p) {
@@ -311,7 +311,6 @@
     var parts = chosenKeys.map(function (k) {
       var part = { key: k, value: clueValue(k, truthFacts), text: CLUE_KINDS[k].text(truthFacts, rng, truth) };
       if (k === "landmark") { var ent = CLUE_KINDS.landmark.entry(truthFacts, rng, truth); if (ent) { part.text = ctx.phrasebook ? ent.pred : say("clueDeed", { deed: ent.pred }, "were overheard saying they " + ent.pred); part.say = ent.name; part.ask = ent.ask; } }
-      if (k === "flag") part.flagSrc = truthFacts.flagSrc;
       if (ctx.phrasebook && k === "language") part.text = "left behind a phrasebook for learning " + truthFacts.language;
       if (ctx.phrasebook && k === "currency") part.text = "swapped their cash for " + moneyPlural(truthFacts.currency);
       return part;
@@ -325,6 +324,25 @@
       delivered: false        // true once a trail clue for this stop has reached HQ
     };
     return c.stops[idx];
+  }
+
+  // Saved cases from before: a flag ticket becomes a torn-code ticket for the same destination and the same choices.
+  function retireFlags(state, ctx) {
+    var changed = 0;
+    ((state && state.cases) || []).forEach(function (c) {
+      Object.keys(c.stops || {}).forEach(function (i) {
+        var stop = c.stops[i];
+        if (!stop || !(stop.parts || []).some(function (p) { return p.key === "flag"; })) return;
+        var truth = placeById(stop.placeId), facts = factsOf(ctx, truth);
+        if (!clueValue("code", facts) || !clueValue("money", facts)) return;     // facts not loaded: leave it alone
+        stop.parts = ["code", "money", "greeting"].filter(function (k) { return clueValue(k, facts); }).map(function (k) {
+          return { key: k, value: clueValue(k, facts), text: CLUE_KINDS[k].text(facts, rngOf(ctx), truth) };
+        });
+        if (c.coach) delete c.coach[i];
+        changed += 1;
+      });
+    });
+    return changed;
   }
 
   function clueSentence(stop) {
@@ -979,11 +997,10 @@
       var truth = placeById(lead.placeId);
       var facts = factsOf(ctx, truth);
       var have = lead.parts.map(function (p) { return p.key; });
-      var more = Object.keys(CLUE_KINDS).filter(function (k) { return have.indexOf("code") === -1 && k !== "code" && k !== "money" && k !== "greeting" && have.indexOf(k) === -1 && clueValue(k, facts); });
+      var more = Object.keys(CLUE_KINDS).filter(function (k) { return have.indexOf("code") === -1 && k !== "flag" && k !== "code" && k !== "money" && k !== "greeting" && have.indexOf(k) === -1 && clueValue(k, facts); });
       var k2 = pickOne(more, rng);
       if (k2) {
         var np = { key: k2, value: clueValue(k2, facts), text: CLUE_KINDS[k2].text(facts) };
-        if (k2 === "flag") np.flagSrc = facts.flagSrc;
         lead.parts.push(np);
         fresh = addBoard(c, ctx, { type: "trail", stopIdx: c.lead, text: "HQ intercept: someone who met the suspect also " + CLUE_KINDS[k2].text(facts) + "." });
       }
@@ -1003,11 +1020,10 @@
     if (lead && !lead.revealed) {
       var facts = factsOf(ctx, placeById(lead.placeId));
       var have = lead.parts.map(function (p) { return p.key; });
-      var more = Object.keys(CLUE_KINDS).filter(function (k) { return have.indexOf("code") === -1 && k !== "code" && k !== "money" && k !== "greeting" && have.indexOf(k) === -1 && clueValue(k, facts); });
+      var more = Object.keys(CLUE_KINDS).filter(function (k) { return have.indexOf("code") === -1 && k !== "flag" && k !== "code" && k !== "money" && k !== "greeting" && have.indexOf(k) === -1 && clueValue(k, facts); });
       var k2 = pickOne(more, rng);
       if (k2) {
         var np = { key: k2, value: clueValue(k2, facts), text: CLUE_KINDS[k2].text(facts) };
-        if (k2 === "flag") np.flagSrc = facts.flagSrc;
         lead.parts.push(np);
         fresh = addBoard(c, ctx, { type: "trail", stopIdx: c.lead, text: "Lab tip: someone who met the suspect also " + CLUE_KINDS[k2].text(facts) + "." });
       }
@@ -1317,7 +1333,7 @@
   }
 
   global.CaseEngine = {
-    threads: threads, threadKey: threadKey, dismissThread: dismissThread, fishyLine: fishyLine, CLUE_KINDS: CLUE_KINDS, CODE_TWINS: CODE_TWINS, clueValue: clueValue, clueFits: clueFits, moneyPlural: moneyPlural, THANKS: THANKS, traitSay: traitSay, provenance: provenance, provLine: provLine, chainKey: chainKey, chains: chains, dismissChain: dismissChain, tidy: tidy, regionName: regionName, joinAnd: joinAnd,
+    retireFlags: retireFlags, threads: threads, threadKey: threadKey, dismissThread: dismissThread, fishyLine: fishyLine, CLUE_KINDS: CLUE_KINDS, CODE_TWINS: CODE_TWINS, clueValue: clueValue, clueFits: clueFits, moneyPlural: moneyPlural, THANKS: THANKS, traitSay: traitSay, provenance: provenance, provLine: provLine, chainKey: chainKey, chains: chains, dismissChain: dismissChain, tidy: tidy, regionName: regionName, joinAnd: joinAnd,
     SCOPES: SCOPES, STARTER_CREW: STARTER_CREW, WIDEN_AT: WIDEN_AT, scopeOf: scopeOf, setScope: setScope, setStarterScope: setStarterScope, widenScope: widenScope,
     firstPerson: firstPerson,
     bodyFor: function () { return tidy(bodyFor.apply(this, arguments)); },
