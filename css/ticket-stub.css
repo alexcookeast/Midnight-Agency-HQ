@@ -1,0 +1,61 @@
+/* Ticket stub evidence (js/ticket-stub.js). The notches are punched with a mask, so the shadow sits on the wrapper. */
+.tk-wrap { width:100%; max-width:460px; margin:0 auto; filter:drop-shadow(0 8px 16px rgba(0,0,0,.4)); }
+.tk { --seam:66%; position:relative; isolation:isolate; display:flex; height:136px; background:#F4EFE2; color:#0F172A; border-radius:12px; overflow:hidden; text-align:left;
+  -webkit-mask:radial-gradient(circle 10px at var(--seam) 0, #0000 98%, #000) top/100% 51% no-repeat, radial-gradient(circle 10px at var(--seam) 100%, #0000 98%, #000) bottom/100% 51% no-repeat;
+  mask:radial-gradient(circle 10px at var(--seam) 0, #0000 98%, #000) top/100% 51% no-repeat, radial-gradient(circle 10px at var(--seam) 100%, #0000 98%, #000) bottom/100% 51% no-repeat; }
+.tk small { display:block; font-size:10px; font-weight:900; letter-spacing:.16em; text-transform:uppercase; color:#12192A; }
+.tk-main { flex:1; min-width:0; display:flex; flex-direction:column; justify-content:space-between; }
+.tk-head { display:flex; align-items:center; gap:8px; margin:0 10px; padding:4px 2px; border-bottom:1.5px solid #0F172A; background:#F4EFE2; color:#0F172A; font-size:11px; font-weight:900; letter-spacing:.16em; text-transform:uppercase; }
+.tk-vehicle { display:flex; }
+.tk-vehicle svg { width:24px; height:24px; }
+.tk-head b { flex:1; white-space:nowrap; }
+.tk-head span:last-child { font-size:9px; white-space:nowrap; }
+.tk-body { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:0 12px; }
+.tk-meta { display:grid; grid-template-columns:auto auto; gap:2px 10px; line-height:1.15; }
+.tk-meta b { display:block; font-size:12px; white-space:nowrap; }
+.tk-meta small { font-size:8px; }
+.tk-from { min-width:0; line-height:1.1; }
+.tk-from b { display:block; font-size:38px; letter-spacing:.06em; }
+.tk-from span { display:block; font-size:13px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tk-bars { display:flex; gap:2px; height:22px; margin:0 14px 9px; max-width:220px; }
+.tk-bars i { flex-basis:0; background:#0F172A; }
+.tk-bars i:nth-child(even) { background:transparent; }
+.tk-stub { width:34%; box-sizing:border-box; flex:none; position:relative; isolation:isolate; overflow:hidden; border-left:2px dashed #0F172A; background:#F4EFE2; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:8px; }
+/* printed on the paper, not stuck on it: faded ink that takes the parchment through its white */
+.tk-seal { box-sizing:border-box; width:104px; height:104px; border:3px double #0F172A; border-radius:9999px; transform:rotate(-7deg); display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:11px; font-weight:900; line-height:1.3; text-align:center; text-transform:uppercase; }
+.tk-partial { font-size:30px; font-weight:900; letter-spacing:.08em; white-space:nowrap; }
+.tk-grunge { position:absolute; z-index:2; max-width:none; object-fit:cover; mix-blend-mode:multiply; pointer-events:none; }
+/* In a city: its own spot, right of Sofia's choices and under the city card. In the destination picker: in the sheet. */
+.sf-ticket { position:fixed; right:88px; bottom:104px; width:400px; z-index:61; pointer-events:auto; }
+.sf-pick .sf-ticket { position:static; width:auto; margin-top:8px; }
+.sf-pick .tk { height:124px; }
+.sf-pick .tk-from b { font-size:30px; }
+@media (prefers-reduced-motion:reduce) { .sf-evidence, .sf-ticket { animation:none; } }
+/* One popup at a time: the city's copy of the ticket steps aside while a sheet is open over it. */
+body:has(#destPanel, #dossierSheet, #briefSheet) #scene .sf-ticket { display:none; }
+/* country-code ticket: two letters survive, the third is torn away */
+.tk-clue { display:flex; flex-direction:column; align-items:center; gap:2px; max-width:100%; }
+.tk-code { display:flex; align-items:center; gap:3px; font-size:32px; font-weight:900; letter-spacing:.06em; line-height:1.1; }
+.tk-blot { display:inline-block; width:46px; height:40px; margin:-2px -8px -2px -6px; filter:blur(.6px); mix-blend-mode:multiply; }
+.tk-extras { display:flex; flex-direction:column; align-items:center; text-align:center; line-height:1.15; }
+.tk-extras small { font-size:9px; }
+.tk-extras b { display:block; font-size:13px; }
+.tk[data-mode="code"] .tk-stub { gap:2px; padding:4px 6px; }
+.sf-pick .tk-code { font-size:26px; }
+.sf-pick .tk-blot { width:38px; height:33px; }
+/* Sofia's walkthrough: her subtitle strip in the picker, with its buttons beside the words */
+.sf-sub.sf-coach { display:flex; align-items:center; justify-content:center; gap:12px; text-align:left; max-height:none; }
+.sf-coach-text { display:block; }
+.sf-coach-btns { display:flex; gap:8px; flex:none; }
+.sf-coach-btns .btn { min-height:44px; min-width:64px; margin:0; }
+/* two sorting clues have to fit on the stub */
+.tk[data-mode="code"] small { line-height:1.1; }
+
+.sf-pick .tk[data-mode="code"] .tk-stub { gap:0; }
+.sf-pick .tk-extras b { font-size:12px; }
+/* one close control for every panel and sheet: the word stays for screen readers, she sees a cross */
+button.x-close { display:inline-flex !important; flex:none; align-items:center; justify-content:center; width:44px; height:44px; min-width:44px !important; min-height:44px; padding:0; font-size:0; line-height:1; border-radius:50%; }
+button.x-close::before { content:"\00d7"; font-size:28px; font-weight:700; line-height:1; }
+/* while she is choosing a city (or reading the Factbook from there), nothing of Sofia's city menu or old lines shows behind */
+body:has(#destPanel) #sceneActions, body:has(#destPanel) #sofiaNext, body:has(#destPanel) #sofiaSub,
+body:has(#layer .sheet.fb) #sceneActions, body:has(#layer .sheet.fb) #sofiaNext { display:none !important; }

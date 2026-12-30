@@ -152,7 +152,7 @@
         return el("button", { class: "ub-opt", "data-iso": o.iso2, on: { click: function () { pick(o, this); } } }, o.name);
       });
       shell([
-        el("div", { class: "ub-top" }, [el("h2", null, "Flag Unblur · round " + (g.n + 1) + " of " + ROUNDS), pips, el("button", { class: "btn", id: "ubClose", on: { click: close } }, "Close")]),
+        el("div", { class: "ub-top" }, [el("h2", null, "Flag Unblur · round " + (g.n + 1) + " of " + ROUNDS), pips, el("button", { "aria-label": "Close", class: "btn x-close", id: "ubClose", on: { click: close } }, "Close")]),
         el("div", { class: "ub-main" }, [
           el("div", null, [el("div", { class: "ub-frame" }, canvas), el("div", { class: "ub-bar" }, bar), msg]),
           el("div", { class: "ub-opts" }, btns)
@@ -225,7 +225,7 @@
     }
 
     shell([el("div", { class: "ub-msg" }, "Loading flags…")]);
-    loadIndex().then(start).catch(function () { shell([el("div", { class: "ub-msg" }, "Flags aren't available right now."), el("button", { class: "btn", id: "ubClose", on: { click: close } }, "Close")]); });
+    loadIndex().then(start).catch(function () { shell([el("div", { class: "ub-msg" }, "Flags aren't available right now."), el("button", { "aria-label": "Close", class: "btn x-close", id: "ubClose", on: { click: close } }, "Close")]); });
   }
 
   api.open = open;

@@ -32,20 +32,45 @@
     box.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><ellipse cx="12" cy="12" rx="3.6" ry="8.5"/><path d="M3.5 12h17M5 7.6h14M5 16.4h14"/></svg>';
     return box;
   }
-  // The thing itself, on its own card: a flag, a banknote, a phrasebook... The sentence about it is spoken, not printed here.
-  function evidence(parts) {
+  // A country-code clue is printed on the stub of a ticket from the city where it was found.
+  // A code ticket also carries its sorting clue (money, language, coast or driving side).
+  function axes(parts, seed) {
+    var out = [];
+    (parts || []).forEach(function (p) {
+      if (p.key === "money") out.push({ label: "Fare", value: global.TicketStub.fare(p.value, seed) });
+      else if (p.key === "greeting") out.push({ label: "Note", value: global.CaseEngine.THANKS[p.value] });
+    });
+    return out;
+  }
+  function ticket(c, idx, parts) {
+    var from = api.place(c.route[idx - 1]);
+    var code = parts.filter(function (p) { return p.key === "code"; })[0];
+    if (!global.TicketStub || !from || !code) return null;
+    var vehicle = global.TicketStub.vehicleFor(from.id, c.route[idx]);
+    return global.TicketStub.render({ stubMode: "code", seed: c.id + ":" + idx, origin: from,
+      code: code.value, extras: axes(parts, c.id + ":" + idx), date: c.createdAt, vehicle: vehicle, operator: global.Airlines && global.Airlines.forLeg(from, api.place(c.route[idx]), vehicle) });
+  }
+  // Returns { ticket, panel }: the wide ticket has its own place; small things stay in the narrow Evidence column.
+  // The thing itself, on its own card: a ticket, a banknote, a phrasebook... The sentence about it is spoken, not printed here.
+  function evidence(parts, c, idx) {
     // only things you could hold up and look at; anything merely overheard, Sofia just tells us
-    var tiles = (parts || []).filter(function (p) { return p.flagSrc || /^(currency|language|geography)$/.test(p.key); }).map(function (p) {
+    var stub = ticket(c, idx, parts || []), onStub = stub && stub.querySelector(".tk-extras");
+    var tiles = (parts || []).filter(function (p) { return p.flagSrc || /^(currency|language|geography|code|money|greeting)$/.test(p.key); }).map(function (p) {
       var f = api.countries(), x = null;
+      if (stub && (p.flagSrc || /^(code|money|greeting)$/.test(p.key) || onStub && /^(currency|language|geography)$/.test(p.key) && parts.some(function (q) { return q.key === "code"; }))) return null;   // already printed on the ticket
       if (p.flagSrc) x = { kind: "Ticket stub", img: p.flagSrc };
+      else if (p.key === "code") x = { kind: "Torn ticket", big: p.value, name: "Country code" };
       else if (p.key === "currency") { var hit = Object.keys(f).map(function (k) { return f[k]; }).filter(function (c) { return c.currencyCode === p.value; })[0]; x = money(p.value, hit && hit.currency); }
       else if (p.key === "language") x = { kind: "Phrasebook", big: "Aa", name: p.value };
       else if (p.key === "geography") x = { kind: "In their bag", big: "\u2708", name: p.value === "island" ? "Island ferry pass" : p.value === "landlocked" ? "No beach gear" : "Coast ferry pass" };
       else x = { kind: "Clue", big: "?", name: "" };
       return el("div", { class: "sf-item" }, [el("small", null, x.kind), x.img ? el("img", { class: "sf-flag", src: x.img, alt: "Flag on the ticket stub" }) : el("b", null, x.big), x.name ? el("span", null, x.name) : null]);
     });
-    if (!tiles.length) return null;
-    return el("div", { class: "sf-evidence", id: "evidencePanel" }, [el("div", { class: "sf-evhead" }, "Evidence"), el("div", { class: "sf-items" }, tiles)]);
+    tiles = tiles.filter(Boolean);
+    return {
+      ticket: stub ? el("div", { class: "sf-ticket", id: "ticketEvidence" }, [stub]) : null,
+      panel: tiles.length ? el("div", { class: "sf-evidence", id: "evidencePanel" }, [el("div", { class: "sf-evhead" }, "Evidence"), el("div", { class: "sf-items" }, tiles)]) : null
+    };
   }
 
   // What has been said in one city of one case is kept, so closing and reopening never rolls new answers.
@@ -115,12 +140,12 @@
       el("div", { class: "sf-title" }, [
         el("div", null, [el("div", { class: "sc-city", id: "sceneCity" }, pl.city), el("div", { class: "sc-sub" }, pl.country)]),
         el("button", { class: "btn", id: "sceneFactbook", on: { click: function () { api.openFactbook(pl.iso2); } } }, "About " + pl.country),
-        el("button", { class: "btn", id: "sceneClose", "aria-label": "Close location", on: { click: api.closeScene } }, "Close")
+        el("button", { class: "btn x-close", id: "sceneClose", "aria-label": "Close location", on: { click: api.closeScene } }, "Close")
       ])
     ]));
     var said = ok ? (m.last || helloLine(c, a)) : trav ? wording("sofiaOnWay", { city: api.cityName(a.assignment.toPlaceId) }) : a.status === "idle" && c.route.indexOf(here) < 0 ? wording("sofiaNobodyHere") : wording("sofiaSendMe");
     var spotted = api.apprehendReady(c), idx = ok ? c.route.indexOf(pl.id) : -1, lead = ok && m.asked.transit && c.stops[idx + 1] && c.stops[idx + 1].delivered ? c.stops[idx + 1] : null;
-    var proof = lead ? evidence(lead.parts) : null; if (proof) sc.appendChild(proof);
+    var proof = lead ? evidence(lead.parts, c, idx + 1) : {}; if (proof.panel) sc.appendChild(proof.panel); if (proof.ticket) sc.appendChild(proof.ticket);
     sc.appendChild(el("div", { class: "sofia-fly", id: "sceneActions" }, [
       spotted ? api.spottedCard(c, a, first()) : null,
       el("div", { class: "sf-menu" }, ok ? ASK.map(function (q) {
@@ -177,6 +202,34 @@
     note(wording("sofiaTipNew", { city: api.cityName(id) }));
   }
 
+  // ---- her walkthrough along the foot of the picker (js/sofia-walkthrough.js decides the lines)
+  function coachStrip(c, a, stop, say) {
+    var W = global.SofiaWalkthrough, text = el("span", { class: "sf-coach-text" }), buttons = el("span", { class: "sf-coach-btns" });
+    var node = el("div", { class: "sf-sub sc-say sf-coach", id: "destClue" }, [el("span", { role: "status", "aria-live": "polite" }, text), buttons]);
+    var deps = { place: api.place, facts: function (p) { return api.countries()[p.iso2] || null; }, line: wording, money: function (code) {
+      var all = api.countries(), f = Object.keys(all).map(function (k) { return all[k]; }).filter(function (x) { return x.currencyCode === code; })[0];
+      return f ? api.CE.moneyPlural(f.currency) : code;
+    } };
+    var list = W ? W.steps(stop, deps) : [];
+    var torn = (stop.parts || []).some(function (p) { return p.key === "code"; });
+    var cold = W && W.isCold(c) ? wording("coachCold") : "";
+    function button(id, label, fn) { return el("button", { class: "btn sf-coach-btn", id: id, on: { click: function () { api.sfx("click"); fn(); } } }, label); }
+    function tell(line) { text.textContent = line; api.speak(a.id, line); }
+    function show(i, speak) {
+      var s = list[i];
+      W.go(c, c.lead, i); api.save();
+      text.textContent = (i === 0 && cold ? cold + " " : "") + s.text;
+      buttons.innerHTML = "";
+      if (s.factbook) buttons.appendChild(button("coachBook", "Factbook", function () { W.go(c, c.lead, i + 1); api.save(); api.openFactbook(null, choose); }));
+      if (i < list.length - 1) buttons.appendChild(button("coachNext", "Next", function () { show(i + 1, true); }));
+      else if (list.length > 1) buttons.appendChild(button("coachAgain", "Start over", function () { show(0, true); }));
+      if (speak) api.speak(a.id, s.text);
+    }
+    if (torn && list.length) show(W.index(c, c.lead, list.length), picking === c.id + c.lead);
+    else text.textContent = (cold ? cold + " " : "") + say;     // witness clues keep her usual recap
+    return { node: node, tell: tell, first: text.textContent };
+  }
+
   // ---- pick where to go
   function choose() {
     var s = sofia(); if (!s) return;
@@ -188,26 +241,33 @@
     var ids = cand.candidateIds.filter(function (id) { return !c.ruledOut[id] && id !== a.stationPlaceId; });
     var clue = stop.parts.map(function (p) { return p.text; }).join(" and ");
     var say = wording("sofiaPick", { clue: clue });
+    var coach = coachStrip(c, a, stop, say);
     var cards = ids.map(function (id) {
       var pl = api.place(id), pic = el("div", { class: "sf-pic" });
       if (global.ImageAssets) global.ImageAssets.mountCity(pic, pl, { isDay: true });
       // the whole picture is the "go here" button; the round Factbook badge sits on top of it as its own button
       return el("div", { class: "sf-dest", "data-dest": id }, [
-        el("button", { class: "sf-go", "aria-label": "Go to " + pl.city + ", " + pl.country, on: { click: function () { api.sfx("click"); api.closeLayer(); api.startPlot(a.id, id); } } }, [
+        el("button", { class: "sf-go", "aria-label": "Go to " + pl.city + ", " + pl.country, on: { click: function () {
+          api.sfx("click");
+          if (global.SofiaWalkthrough && global.SofiaWalkthrough.isDistractor(c, id)) { coach.tell(wording("coachNoLead", { city: pl.city })); return; }   // she stays put
+          api.closeLayer(); api.startPlot(a.id, id);
+        } } }, [
           pic, el("span", { class: "sf-dname" }, [el("b", null, pl.city), el("small", null, pl.country)])
         ]),
         el("button", { class: "sf-i", title: "World Factbook", "aria-label": "World Factbook: " + pl.country, on: { click: function () { api.sfx("click"); api.openFactbook(pl.iso2, choose); } } }, globe())
       ]);
     });
-    api.openLayer(el("div", { class: "sf-picker", id: "destPanel", role: "dialog", "aria-label": "Where did they go?" }, [
-      evidence(stop.parts),
+    var proof = evidence(stop.parts, c, c.lead);
+    api.openLayer(el("div", { class: "sf-picker", id: "destPanel", role: "dialog", "aria-label": "Where is the suspect headed to next?" }, [
+      proof.panel,
       el("div", { class: "sheet sf-pick" }, [
-        el("div", { class: "sf-pickhead" }, [el("h1", null, "Where did they go?"), el("button", { class: "btn", id: "destBack", on: { click: api.closeLayer } }, "Not yet")]),
+        el("div", { class: "sf-pickhead" }, [el("h1", null, "Where is the suspect headed to next?"), el("button", { class: "btn x-close", id: "destBack", "aria-label": "Close", on: { click: api.closeLayer } }, "Close")]),
+        proof.ticket,
         el("div", { class: "sf-grid" }, cards)
       ]),
-      subtitle("destClue", say)
+      coach.node
     ]));
-    if (picking !== c.id + c.lead) { picking = c.id + c.lead; api.speak(a.id, say); }
+    if (picking !== c.id + c.lead) { picking = c.id + c.lead; api.speak(a.id, coach.first); }
   }
 
   global.FieldFlow = { init: init, scene: scene, next: next, choose: choose };

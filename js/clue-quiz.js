@@ -5,7 +5,7 @@
  * deps: { place(id), factsOf(place) -> country facts or null }.  Quiz progress lives on the case (c.quiz) so it survives reloads. */
 (function (global) {
   "use strict";
-  var KIND_LABEL = { currency: "Money", language: "Languages", geography: "Country coast", region: "Continent", flag: "Flag", landmark: "Famous for", climate: "Weather", terrain: "Land" };
+  var KIND_LABEL = { currency: "Money", language: "Languages", geography: "Country coast", region: "Continent", flag: "Flag", landmark: "Famous for", climate: "Weather", terrain: "Land", code: "Country code", money: "Money", greeting: "Languages" };
   function hash(str) { var h = 2166136261; for (var i = 0; i < str.length; i += 1) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   function partValue(CE, key, facts) { return CE && CE.clueValue ? CE.clueValue(key, facts) : null; }
   function stateOf(c, qk) { c.quiz = c.quiz || {}; return c.quiz[qk] || (c.quiz[qk] = { tried: [], elim: [], hints: 0, done: false }); }
@@ -22,6 +22,7 @@
     if (part.key === "flag") return "Which country has the flag in the picture?";
     if (part.key === "climate") return "Where would you pack for this weather?";
     if (part.key === "terrain") return "Which country has this kind of land?";
+    if (part.key === "code") return "Which country's code starts with " + v + "?";
     return "Which country fits this clue?";
   }
   function qkey(stopIdx, key) { return stopIdx + ":" + key; }
@@ -36,7 +37,8 @@
         if (f && partValue(CE, part.key, f) === part.value) correct.push(pid);
         return { pid: pid, label: p.city + ", " + p.country };
       });
-      var direct = !isQuiz(c, cand.stopIdx, part) || !correct.length || correct.length === options.length || options.length < 2;
+      var torn = cand.parts.some(function (x) { return x.key === "code"; });   // Sofia walks her through torn codes instead
+      var direct = torn || !isQuiz(c, cand.stopIdx, part) || !correct.length || correct.length === options.length || options.length < 2;
       return { key: part.key, qk: qk, direct: direct, text: part.text, question: question(part), flagSrc: part.flagSrc || null, options: options, correct: correct, state: stateOf(c, qk) };
     });
   }
