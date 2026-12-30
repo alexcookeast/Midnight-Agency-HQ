@@ -146,7 +146,9 @@ function playFull(s, rank, mode) {
     return { c, st, ctx };
   }
   if (mode === "false-arrest") {
-    const wrong = matches.find((m) => m.id !== c.suspect.id) || null;
+    // A false arrest is a hasty player's gamble: she has noted only one trait. A full notebook leaves just the real suspect.
+    Object.keys(c.notebook.traits).slice(1).forEach((k) => delete c.notebook.traits[k]);
+    const wrong = WE.matchingLineup(c).find((m) => m.id !== c.suspect.id) || null;
     if (!wrong) return { c, st, ctx, skipped: true };
     ok(WE.printWarrant(st, ctx, c.id, wrong.id).ok, "gamble warrant prints on 1+ matches");
     const r = WE.attemptBust(st, ctx, { caseId: c.id, agentId: finalAgent.id });
@@ -184,7 +186,7 @@ function playFull(s, rank, mode) {
   for (const mode of ["no-matches", "no-warrant", "false-arrest", "wrong-city"]) {
     let ran = 0;
     for (let s = 100; s < 140 && ran < 8; s += 1) { const r = playFull(s, 1 + (s % 3), mode); if (!r.skipped) ran += 1; }
-    ok(ran > 0, "mode ran " + mode);
+    ok(ran === 8, "mode ran " + mode + ": " + ran + " of 8");
     console.log(`3b. ${mode} OK (${ran} runs)`);
   }
 }
