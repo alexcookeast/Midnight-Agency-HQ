@@ -1032,9 +1032,8 @@
       hq: HQ,
       cardFor: pinCard,
       onPlace: function (p) { sfx("click"); view.mapPlace = p.id; setIntel(p); if (travel) pickDest(p.id); },
-      onHover: function (kind) { if (kind === "country") sfx("tick"); },
       onLandmark: function (id) { openLandmark(id); },
-      onHover: function (id, e) { hoverTip(id, e); },
+      onHover: function (id, e) { if (id === "country") sfx("tick"); else hoverTip(id, e); },   // a country ticks; a landmark shows its name
       onAgent: function (id) { sfx("click"); agentTapped(id); },
       onAlert: function (placeId) { var a = crew()[0]; sfx("click"); if (a && !popupBusy()) startPlot(a.id, placeId); },
       onCountry: function (iso2) {

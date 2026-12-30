@@ -1,5 +1,5 @@
 /* Section image processor (Wave 19 slice C). Turns any picture the GM attaches into a crisp, small asset sized for the game screens
- * (1024x600 Fire tablet, 1280x800 desktop) and checks it against the offline bundle budget.
+ * (1024x600 Fire tablet, 1280x800 desktop) and reports what it does to the offline download.
  *   plan()/fits()/budget() are pure (Node-testable). process() needs a browser (canvas) and never throws: it resolves { ok, reason } on bad input.
  * Output is WebP where the browser can encode it, optimised PNG otherwise, always with a byte cap per kind. */
 (function (global) {
@@ -11,7 +11,7 @@
     emblem:   { w: 256,  h: 256, maxBytes: 36 * 1024,  dir: "assets/plothooks", label: "Syndicate emblem / calling card" },
     portrait: { w: 512,  h: 512, maxBytes: 70 * 1024,  dir: "assets/portraits", label: "Character portrait" }
   };
-  var MAX_INPUT_BYTES = 12 * 1024 * 1024, BUDGET_CAP = 25 * 1024 * 1024, BUDGET_SAFE = 24 * 1024 * 1024, MIN_Q = 0.42;
+  var MAX_INPUT_BYTES = 12 * 1024 * 1024, MIN_Q = 0.42;
 
   // cover-crop the source to the target aspect, centred on (fx, fy) in 0..1 (so the GM can keep a face or object in frame)
   function plan(sw, sh, kind, focus) {
@@ -25,10 +25,10 @@
   }
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
   function fits(bytes, kind) { var k = KINDS[kind]; return !!k && bytes <= k.maxBytes; }
-  // offline bundle budget: current manifest bytes + what is being added (minus a file it replaces) must stay well under 25 MB
+  // offline download size: tracked, not capped (each picture already has its own byte limit). Replaced files count once.
   function budget(currentBytes, addBytes, replacesBytes) {
     var total = (Number(currentBytes) || 0) + (Number(addBytes) || 0) - (Number(replacesBytes) || 0);
-    return { total: total, ok: total <= BUDGET_SAFE, hardOk: total <= BUDGET_CAP, left: BUDGET_SAFE - total, mb: Math.round(total / 1048576 * 10) / 10 };
+    return { total: total, mb: Math.round(total / 1048576 * 10) / 10 };
   }
   function dataUrlBytes(u) { var i = String(u || "").indexOf(","); if (i < 0) return 0; var b = u.slice(i + 1); return Math.floor(b.length * 3 / 4) - (b.slice(-2) === "==" ? 2 : b.slice(-1) === "=" ? 1 : 0); }
   function idFrom(name) { return String(name || "art").toLowerCase().replace(/\.[a-z0-9]+$/, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "art"; }
@@ -79,5 +79,5 @@
       return r;
     }, function () { return { ok: false, reason: "That picture could not be opened. It may be damaged." }; });
   }
-  global.ImageProcessor = { KINDS: KINDS, BUDGET_CAP: BUDGET_CAP, BUDGET_SAFE: BUDGET_SAFE, plan: plan, fits: fits, budget: budget, dataUrlBytes: dataUrlBytes, idFrom: idFrom, process: process };
+  global.ImageProcessor = { KINDS: KINDS, plan: plan, fits: fits, budget: budget, dataUrlBytes: dataUrlBytes, idFrom: idFrom, process: process };
 })(typeof window !== "undefined" ? window : globalThis);

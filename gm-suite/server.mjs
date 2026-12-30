@@ -138,7 +138,6 @@ export function createServer(opts = {}) {
       if (info.w > k.w || info.h > k.h || info.w < 16 || info.h < 16) return send(res, 400, { ok: false, reason: "Picture must be at most " + k.w + "x" + k.h + "." });
       const rel = k.dir + "/" + body.id + "." + info.ext, full = path.join(ROOT, rel), idx = readRootJson("assets/asset-index.json", { version: 1, assets: [] }), man = readRootJson("sw-manifest.json", { bytes: 0 });
       const prev = idx.assets.find((a) => a.path === rel), bud = IP.budget(man.bytes || 0, buf.length, prev ? prev.bytes : 0);
-      if (!bud.ok) return send(res, 413, { ok: false, reason: "That would push the offline bundle to " + bud.mb + " MB (limit 24 MB).", budget: bud });
       fs.mkdirSync(path.dirname(full), { recursive: true }); const t = full + "." + process.pid + ".tmp"; fs.writeFileSync(t, buf); fs.renameSync(t, full);
       const entry = { id: body.id, kind: body.kind, path: rel, w: info.w, h: info.h, bytes: buf.length, type: info.type, updatedAt: now() };
       idx.assets = idx.assets.filter((a) => a.path !== rel).concat([entry]); fs.mkdirSync(path.join(ROOT, "assets"), { recursive: true }); fs.writeFileSync(path.join(ROOT, "assets/asset-index.json"), JSON.stringify(idx, null, 1));

@@ -25,7 +25,6 @@
       if (!r.ok) return { ok: false, reason: r.reason, result: r };
       return loadManifest().then(function (mb) {
         var bud = mb != null ? IP.budget(mb, r.bytes, 0) : null;
-        if (bud && !bud.ok) return { ok: false, reason: "That would push the offline bundle to " + bud.mb + " MB (limit 24 MB).", result: r, budget: bud };
         if (S && S.state.online && S.state.authed) {
           return b64(r.blob).then(function (data) { return S.call("PUT", "/api/assets", { kind: kind, id: r.id, data: data }, 15000); }).then(function (resp) {
             if (resp.status === 201 && resp.json.ok) return { ok: true, how: "server", ref: resp.json.asset.path, result: r, budget: resp.json.budget || bud };
@@ -48,7 +47,7 @@
       info.textContent = "Processing..."; last = f;
       attach(f, kind, { name: o.name || f.name, focus: focus }).then(function (r) {
         if (!r.ok) { info.textContent = r.reason || "Could not use that picture."; return; }
-        var res = r.result, kb = Math.round(res.bytes / 1024), msg = res.width + "x" + res.height + " " + res.ext.toUpperCase() + ", " + kb + " KB (limit " + Math.round(k.maxBytes / 1024) + " KB). " + (r.how === "server" ? "Saved to " + r.ref + "." : r.how === "inline" ? "Kept inside this item." : r.note) + (r.budget ? " Bundle: " + r.budget.mb + " MB of 25." : "") + (res.warnings.length ? " " + res.warnings.join(" ") : "");
+        var res = r.result, kb = Math.round(res.bytes / 1024), msg = res.width + "x" + res.height + " " + res.ext.toUpperCase() + ", " + kb + " KB (limit " + Math.round(k.maxBytes / 1024) + " KB). " + (r.how === "server" ? "Saved to " + r.ref + "." : r.how === "inline" ? "Kept inside this item." : r.note) + (r.budget ? " Offline download: " + r.budget.mb + " MB." : "") + (res.warnings.length ? " " + res.warnings.join(" ") : "");
         info.textContent = msg; show(res.url); dl.href = res.url; dl.download = res.id + "." + res.ext; dl.style.display = r.how === "inline" ? "none" : "inline";
         if (r.ref !== "" && o.onChange) o.onChange(r.ref, r);
       });

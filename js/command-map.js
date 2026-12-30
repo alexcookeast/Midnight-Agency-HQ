@@ -517,9 +517,10 @@
     }
     // ---- inline card anchored to a pin
     function placeCard() {
-      var node = state.selectedPlace && (pinNodes[state.selectedPlace] || cityIndex[state.selectedPlace]);
-      if (!card || !node) return;
-      var xy = node.xy, px = toPx(xy[0] + nearestOff(xy[0]), xy[1]), hw = host.clientWidth, hh = host.clientHeight;
+      var node = state.selectedPlace && (pinNodes[state.selectedPlace] || cityIndex[state.selectedPlace]), p = state.selectedPlace && WF.findPlace(state.selectedPlace);
+      if (!card || !(node || p)) return;
+      // a small city's dot is drawn a moment after a zoom, so its coordinates are enough to place the card
+      var xy = node ? node.xy : G.project(p.lon, p.lat), px = toPx(xy[0] + nearestOff(xy[0]), xy[1]), hw = host.clientWidth, hh = host.clientHeight;
       var cw = card.offsetWidth || 280, ch = card.offsetHeight || 200;
       var left = Math.max(8, Math.min(hw - cw - 8, px[0] - cw / 2));
       var top = px[1] + 20 + ch > hh ? Math.max(8, px[1] - ch - 22) : px[1] + 20;

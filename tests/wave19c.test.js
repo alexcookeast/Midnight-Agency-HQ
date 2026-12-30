@@ -24,8 +24,8 @@ const webp = (w, h, pad = 40) => { const b = Buffer.alloc(30 + pad); b.write("RI
   ok(IP.plan(640, 480, "plothook", { x: -5, y: 9 }).sy >= 0, "out-of-range focus is clamped");
   // ---- 2. caps and budget
   ok(IP.fits(100 * 1024, "plothook") && !IP.fits(111 * 1024, "plothook") && IP.fits(36 * 1024, "emblem") && !IP.fits(37 * 1024, "emblem") && !IP.fits(1, "nope"), "per-kind byte caps");
-  const b1 = IP.budget(20.1 * 1048576, 100 * 1024, 0), b2 = IP.budget(23.95 * 1048576, 100 * 1024, 0), b3 = IP.budget(24.5 * 1048576, 0, 0), b4 = IP.budget(23.95 * 1048576, 100 * 1024, 90 * 1024);
-  ok(b1.ok && b1.mb === 20.2 && !b2.ok && b2.hardOk && !b3.ok && b4.ok, "the budget stays under 24 MB (hard limit 25) and a replaced file is not counted twice");
+  const b1 = IP.budget(20.1 * 1048576, 100 * 1024, 0), b2 = IP.budget(42.4 * 1048576, 100 * 1024, 90 * 1024);
+  ok(b1.mb === 20.2 && b2.total === 42.4 * 1048576 + 10 * 1024, "the offline size is reported, and a replaced file is not counted twice");
   ok(IP.dataUrlBytes("data:image/webp;base64," + Buffer.alloc(300, 1).toString("base64")) === 300 && IP.dataUrlBytes("nope") === 0, "data URL size");
   ok(IP.idFrom("My Cool Pic!.PNG") === "my-cool-pic" && IP.idFrom("") === "art" && IP.idFrom("../../etc/passwd") === "etc-passwd", "ids are safe file names");
   const bad = await IP.process({ type: "application/pdf", size: 10 }, "plothook"), big = await IP.process({ type: "image/png", size: 13e6 }, "plothook"), unk = await IP.process({ type: "image/png", size: 1 }, "wat");
@@ -35,7 +35,7 @@ const webp = (w, h, pad = 40) => { const b = Buffer.alloc(30 + pad); b.write("RI
   ok(c.syndicateId === "moon-gang" && c.syndicateRank === "lieutenant", "suspect keeps syndicate and rank");
   const d = CharacterStore.normalise({ displayName: "X", role: "suspect", syndicateId: "Bad Id!", syndicateRank: "king" }); ok(d.syndicateId === "" && d.syndicateRank === "", "bad syndicate values are dropped");
   ok(CharacterStore.normalise({ displayName: "Old", role: "agent" }).syndicateId === "", "older characters without the fields still load");
-  // ---- 4. asset endpoint: only real, right-sized pictures are filed, the budget is enforced, one index lists them
+  // ---- 4. asset endpoint: only real, right-sized pictures are filed, the size is reported, one index lists them
   const { createServer } = await import("../gm-suite/server.mjs");
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "ma-root-")), dir = fs.mkdtempSync(path.join(os.tmpdir(), "ma-data-")); fs.mkdirSync(path.join(root, "assets")); fs.writeFileSync(path.join(root, "sw-manifest.json"), JSON.stringify({ bytes: 20 * 1048576 }));
   const { server } = createServer({ root, dataDir: dir, credentials: { userName: "GM", passCode: "server-secret", clearanceKey: "SRV-KEY" } }); await new Promise(r => server.listen(0, "127.0.0.1", r)); const base = "http://127.0.0.1:" + server.address().port;
@@ -51,9 +51,9 @@ const webp = (w, h, pad = 40) => { const b = Buffer.alloc(30 + pad); b.write("RI
   ok((await put("plothook", "../evil", webp(10, 10))).s === 400 && (await put("nope", "ok-id", webp(800, 400))).s === 400, "bad id or kind refused");
   ok((await put("emblem", "tiny", webp(8, 8))).s === 400, "absurdly small pictures are refused");
   const idx = JSON.parse(fs.readFileSync(path.join(root, "assets/asset-index.json"), "utf8")); ok(idx.assets.length === 2 && idx.assets.every(a => a.bytes > 0 && a.w > 0), "one index lists every asset with its size and dimensions");
-  const list = await call("GET", "/api/assets"); ok(list.j.assets.length === 2 && list.j.budget.ok && list.j.manifestBytes === 20 * 1048576, "the GM Suite can read the index and the budget");
+  const list = await call("GET", "/api/assets"); ok(list.j.assets.length === 2 && list.j.budget.mb === 20 && list.j.manifestBytes === 20 * 1048576, "the GM Suite can read the index and the budget");
   fs.writeFileSync(path.join(root, "sw-manifest.json"), JSON.stringify({ bytes: 24 * 1048576 - 1000 }));
-  r = await put("plothook", "overflow", Buffer.concat([webp(800, 400), Buffer.alloc(60 * 1024)])); ok(r.s === 413 && /24 MB/.test(r.j.reason), "an asset that would break the bundle budget is refused");
+  r = await put("plothook", "overflow", Buffer.concat([webp(800, 400), Buffer.alloc(60 * 1024)])); ok(r.s === 201 && r.j.budget.mb === 24.1, "a big offline bundle is reported, not refused");
   r = await put("plothook", "clock", Buffer.concat([webp(800, 400), Buffer.alloc(500)])); fs.writeFileSync(path.join(root, "sw-manifest.json"), JSON.stringify({ bytes: 20 * 1048576 })); ok((await put("plothook", "clock", webp(800, 400, 80))).s === 201 && JSON.parse(fs.readFileSync(path.join(root, "assets/asset-index.json"))).assets.filter(a => a.id === "clock").length === 1, "re-saving replaces the entry, never duplicates it");
   ok((await call("DELETE", "/api/assets?path=assets/plothooks/clock.webp")).j.ok && !fs.existsSync(path.join(root, "assets/plothooks/clock.webp")) && (await call("DELETE", "/api/assets?path=../../etc/passwd")).s === 404, "delete removes the file and only indexed paths");
   server.close(); fs.rmSync(root, { recursive: true, force: true }); fs.rmSync(dir, { recursive: true, force: true });
