@@ -65,6 +65,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
     ok(cc.body.length > 10 && cc.centred && cc.fits && cc.busy, tag + "the Chief's debrief is a front-and-centre popup: " + cc.body);
     ok(cc.ring === 0 && cc.unread === 0, tag + "no ring banner, and the call is already marked read");
     await page.click("#chiefCallOk"); await page.waitForTimeout(250); ok(await page.locator("#chiefCall").count() === 0 && !(await page.evaluate(() => __desk.popupBusy() && !document.querySelector("#chiefOffer"))), tag + "it closes cleanly and the clocks are free again (the next case offer may ring)");
+    await page.addLocatorHandler(page.locator("#chiefOfferLater"), l => l.click());   // the next case offer may ring at any moment
     await page.click("#agentChip"); await page.waitForSelector("#pfArrests");
     ok(await page.evaluate(() => /^1\b/.test(document.querySelector("#pfArrests .pf-n").textContent.trim())), tag + "the arrest shows up in the profile"); await ctx.close();
   }
