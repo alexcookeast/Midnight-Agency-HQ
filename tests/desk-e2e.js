@@ -34,6 +34,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   // tap a city -> card, intel, send agent -> moving marker with legs
   const d = (await onScreen('.cm-pin[data-place="london"] .cm-dot')).bx; await page.mouse.click(d.x + 6, d.y + 6);
   await page.waitForSelector(".cm-card"); ok((await page.locator(".ic-city").textContent()) === "London", "city tap fills the intel card");
+  await page.waitForFunction(() => /Offline estimate|°C/.test((document.querySelector(".ic-wx") || {}).textContent || ""), null, { timeout: 15000 });
   ok(/Offline estimate|°C/.test(await page.locator(".ic-wx").textContent()), "forecast panel shows data or a labelled offline estimate");
   ok(await page.locator(".cm-card button", { hasText: /send/i }).count() === 0, "a plain city panel has no blind Send agent button");
   ok(await page.locator(".cm-card #depBoard .db-row").count() >= 1, "the city panel shows its departure board instead");
@@ -64,6 +65,8 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
   // Wave 22: anonymous tips are gone (no Unknown-caller pop-up)
   ok(await page.locator(".ring.anon").count() === 0, "no anonymous caller pop-up");
   // dossier: manual notebook, nothing auto-filled
+  // if the agent has just arrived the City Scene covers the desk strip: go back to the map first
+  await page.evaluate(() => { __desk.setStage("map"); __desk.render(); });
   await page.click(".seg button:has-text('Dossier')"); await page.waitForSelector("[data-trait]");
   ok(await page.locator("#dossierSheet").count() === 1 && await page.locator("#dossierSheet [data-trait]").count() >= 7, "Dossier opens as a pop-up with seven trait rows");
   ok(await page.locator(".seg button:has-text('Board')").count() === 0, "no Board button");

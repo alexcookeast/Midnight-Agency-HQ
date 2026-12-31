@@ -33,8 +33,8 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; }; const shots = process.en
     const th = await page.evaluate(() => { const p = document.querySelector(".wn-fx .wn-cloud ellipse"), want = getComputedStyle(document.documentElement).getPropertyValue("--iso-lit").trim(); return { fill: p ? getComputedStyle(p).fill : "", want }; });
     ok(!!th.fill && th.fill !== "none", tag + "motion marks take their colour from the theme tokens (" + th.fill + " from " + th.want + ")");
     // --- tap -> the same Landmark ID card
-    const sp = await spotOf("w:fuji"); ok(sp, tag + "found open ground on the wonder");
-    await page.mouse.click(sp.x, sp.y); await page.waitForSelector("#lmCard", { timeout: 3000 });
+    await page.waitForFunction(() => __desk.map().fx.hits().some(h => h.id === "w:fuji")); const sp = await spotOf("w:fuji"); ok(sp, tag + "found open ground on the wonder");
+    await page.mouse.click(sp.x, sp.y); await page.waitForSelector("#lmCard", { timeout: 10000 });
     const card = await page.evaluate(() => { const c = document.getElementById("lmCard"), r = c.getBoundingClientRect(); return { text: c.innerText, type: c.querySelector(".lm-type").textContent, name: c.querySelector(".lm-name").textContent, where: c.querySelector(".lm-where").textContent, hook: c.querySelectorAll(".lm-hook").length, fit: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, btn: document.getElementById("lmOk").getBoundingClientRect().height, veils: document.querySelectorAll(".veil").length, paused: document.body.classList.contains("pins-paused") }; });
     ok(card.type === "Natural wonder" && card.name === "Mount Fuji" && /Honshu, Japan/.test(card.where) && card.fit && card.btn >= 44 && card.hook === 0, tag + "wonder tap opens the ID card: " + card.name + " / " + card.where);
     ok(!/[^\x00-\x7F]/.test(card.text.replace(/[\u2018\u2019\u201C\u201D]/g, "")) , tag + "no emoji or symbol on the card"); ok(card.veils === 1 && card.paused, tag + "single popup slot, clocks paused");

@@ -24,7 +24,7 @@ const FAKE_REC = `delete window.SpeechRecognition; window.__recStarts = 0; windo
   ok(rows >= 500 && world.shown <= 60, "world view shows only the big picture: " + world.shown + " of " + rows); ok(world.dom < rows * 0.6, "small cities have no nodes yet (lean on a tablet): " + world.dom + " nodes for " + rows + " cities");
   await page.evaluate(() => __desk.map().focusPlace(__desk.state ? "c-ma-fes" : "")); await page.evaluate(() => { const m = __desk.map(); for (let i = 0; i < 8; i++) m.zoomBy(0.6); });
   await page.waitForFunction(() => __desk.map().view().w <= 100, null, { timeout: 5000 });
-  await page.waitForTimeout(400); const close = await count(); ok(close.dom > world.dom && close.dom >= rows * 0.9, "zooming in builds the small-city nodes: " + world.dom + " -> " + close.dom);
+  await page.waitForFunction(n => document.querySelectorAll(".cm-cities .cm-city").length / 3 >= n * 0.9, rows, { timeout: 10000 }); const close = await count(); ok(close.dom > world.dom && close.dom >= rows * 0.9, "zooming in builds the small-city nodes: " + world.dom + " -> " + close.dom);
   ok(await page.evaluate(() => document.querySelectorAll(".cm-city:not(.cm-off)").length) > 0, "some cities are shown at close zoom");
   const tier4 = await page.evaluate(() => { const rowsT4 = MapCities.rows().filter(r => r.t === 4).map(r => r.id); return rowsT4.length; }); ok(tier4 > 250, "tier 4 data present: " + tier4);
   await page.evaluate(() => __desk.map().home()); await page.waitForTimeout(250); ok((await count()).shown <= 60, "zooming back out hides them again");
