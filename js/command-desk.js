@@ -685,7 +685,7 @@
   function passport() { openPassportPop(); }
 
   // ------------------------------------------------------------------ Factbook overlay (countries + field notes)
-  var fbState = { tab: "countries", iso2: null, q: "", region: "All", note: null, link: null, linkView: false };
+  var fbState = { lm: null, tab: "countries", iso2: null, q: "", region: "All", note: null, link: null, linkView: false };
   var fbCache = {};
   function openFactbook(iso2) {
     if (iso2) { fbState.tab = "countries"; fbState.iso2 = String(iso2).toUpperCase(); fbState.linkView = false; }
@@ -793,7 +793,42 @@
     if (window.LandmarkHints && !window.LandmarkHints.ready()) window.LandmarkHints.load().then(fill);
     return sec;
   }
+  // The Landmarks tab. Two-tier rule: a city's one or two best landmarks (a lone one is always in), plus the natural wonders.
+  function fbLandmarkRows() {
+    var H = window.LandmarkHints, W = window.Wonders, out = [], perCity = {};
+    function region(iso) { var e = SF.findCountry(iso); return e ? e.region : null; }
+    function country(iso) { var e = SF.findCountry(iso); return e ? e.title : iso; }
+    if (H && H.ready()) SF.getCountries().forEach(function (co) {
+      H.list(co.iso2).forEach(function (id) {
+        var d = H.describe(id); perCity[d.city] = (perCity[d.city] || 0) + 1;
+        if (perCity[d.city] <= 2) out.push({ id: id, name: d.name, iso2: d.country, country: country(d.country), region: region(d.country) });
+      });
+    });
+    if (W && W.ready()) W.list().forEach(function (w) { out.push({ id: "w:" + w.id, name: w.name, iso2: w.cc, country: country(w.cc), region: region(w.cc), wonder: true }); });
+    var q = fbState.q.trim().toLowerCase();
+    return out.filter(function (r) { return (fbState.region === "All" || r.region === fbState.region) && (!q || (r.name + " " + r.country).toLowerCase().indexOf(q) !== -1); })
+      .sort(function (a, b) { return a.name.localeCompare(b.name); });
+  }
+  function landmarkDetail(box, id) {
+    box.innerHTML = "";
+    var d = id ? landmarkCardData(id) : null;
+    if (!d) { box.appendChild(el("div", { class: "mute" }, "Pick a landmark to see a picture of it.")); return; }
+    var iso = id.indexOf("w:") === 0 ? window.Wonders.get(id.slice(2)).cc : window.LandmarkHints.describe(id).country, co = SF.findCountry(iso);
+    box.appendChild(el("h1", { style: "margin:0" }, d.name));
+    box.appendChild(el("div", { class: "mute" }, d.type + " · " + d.place));
+    box.appendChild(el("div", { class: "fb-lm-body" }, [landmarkRender(id), el("p", { class: "fb-lm-note" }, d.note)]));
+    if (co) box.appendChild(el("button", { class: "btn", id: "fbLmCountry", on: { click: function () { fbState.tab = "countries"; fbState.iso2 = iso; fbState.linkView = false; fbState.region = "All"; fbState.q = ""; renderFactbook(); } } }, "Open " + co.title));
+  }
+  function historyDetail(box) {
+    box.innerHTML = "";
+    box.appendChild(el("h1", { style: "margin:0 0 4px" }, "History of secret codes"));
+    box.appendChild(el("div", { class: "mute" }, "How people have hidden messages, and how others worked them out."));
+    SF.HISTORY.forEach(function (h) {
+      box.appendChild(el("div", { class: "fb-lm-sight fb-hist" }, [el("div", { class: "fb-lm-where" }, h.when), el("b", null, h.title), el("div", null, h.text)]));
+    });
+  }
   function noteDetail(box, id) {
+    if (id === "history") { historyDetail(box); return; }
     var n = SF.findEntry(id); box.innerHTML = "";
     if (!n) { box.appendChild(el("div", { class: "mute" }, "Pick a field note.")); return; }
     box.appendChild(el("h1", { style: "margin:0 0 4px" }, n.title));
@@ -802,6 +837,7 @@
     if (n.steps) box.appendChild(el("ol", null, n.steps.map(function (s) { return el("li", null, s); })));
     if (n.example) box.appendChild(el("div", { class: "fb-fun" }, "Example: " + n.example.plain + " becomes " + n.example.cipher + " (" + n.example.key + ")"));
     if (n.tip) box.appendChild(el("p", { class: "mute" }, "Tip: " + n.tip));
+    if (n.origin) box.appendChild(el("div", { class: "fb-lm-sight fb-hist" }, [el("b", null, "History"), el("div", null, n.origin)]));
     if (n.labHook && Features.on("labs") && SLOTS.has(n.labHook)) box.appendChild(el("button", { class: "btn pink", on: { click: function () { closeLayer(); SLOTS.open(n.labHook, {}); } } }, "Try it in the lab"));
   }
   function renderFactbook() {
@@ -817,15 +853,22 @@
           ]));
         });
         if (!list.firstChild) list.appendChild(el("div", { class: "mute", style: "padding:10px" }, "Nothing matches. Try another search."));
+      } else if (fbState.tab === "landmarks") {
+        fbLandmarkRows().forEach(function (r) {
+          list.appendChild(el("button", { class: "fb-item" + (fbState.lm === r.id ? " on" : ""), "data-lm": r.id, on: { click: function () { fbState.lm = r.id; fillList(); landmarkDetail(detail, r.id); var s = list.querySelector(".fb-item.on"); if (s) s.scrollIntoView({ block: "nearest" }); } } },
+            el("span", null, [el("b", null, r.name), el("span", { class: "fb-lm-where" }, (r.wonder ? "Natural wonder · " : "") + r.country)])));
+        });
+        if (!list.firstChild) list.appendChild(el("div", { class: "mute", style: "padding:10px" }, "Nothing matches. Try another search."));
       } else {
+        list.appendChild(el("button", { class: "fb-item" + (fbState.note === "history" ? " on" : ""), "data-note": "history", on: { click: function () { fbState.note = "history"; fillList(); noteDetail(detail, "history"); } } }, el("span", null, "History of secret codes")));
         SF.getEntries("all").forEach(function (n) {
           list.appendChild(el("button", { class: "fb-item" + (fbState.note === n.id ? " on" : ""), on: { click: function () { fbState.note = n.id; fillList(); noteDetail(detail, n.id); } } }, el("span", null, n.title)));
         });
       }
     }
-    var search = el("input", { class: "fb-search", type: "search", placeholder: "Search countries or landmarks", value: fbState.q, "aria-label": "Search countries or landmarks" });
+    var search = el("input", { class: "fb-search", type: "search", placeholder: fbState.tab === "landmarks" ? "Search landmarks" : "Search countries or landmarks", value: fbState.q, "aria-label": fbState.tab === "landmarks" ? "Search landmarks" : "Search countries or landmarks" });
     search.addEventListener("input", function () { fbState.q = search.value; fillList(); });
-    var tabs = el("div", { class: "seg" }, [["countries", "Countries"], ["notes", "Field notes"]].map(function (t) {
+    var tabs = el("div", { class: "seg" }, [["countries", "Countries"], ["landmarks", "Landmarks"], ["notes", "Field notes"]].map(function (t) {
       return el("button", { class: fbState.tab === t[0] ? "on" : "", on: { click: function () { fbState.tab = t[0]; renderFactbook(); } } }, t[1]);
     }));
     var regionRow = el("div", { class: "row", style: "margin:6px 0" }, regions.map(function (r) {
@@ -833,13 +876,18 @@
     }));
     var FL = window.FactbookLinks;
     var linkBar = fbState.link && FL && FL.ready() ? el("div", { class: "fb-linkbar", id: "fbLinkBar" }, [el("span", null, FL.labelFor(fbState.link.kind, fbState.link.value)), el("button", { class: "fb-chip", "aria-label": "Clear filter", on: { click: clearLink } }, "Clear")]) : null;
-    var left = el("div", { class: "fb-left" }, [tabs, fbState.tab === "countries" ? [search, linkBar, regionRow] : null, list]);
+    var left = el("div", { class: "fb-left" }, [tabs, fbState.tab === "countries" ? [search, linkBar, regionRow] : fbState.tab === "landmarks" ? [search, regionRow] : null, list]);
     openLayer(el("div", { class: "sheet fb" }, [
       el("div", { class: "row", style: "justify-content:space-between" }, [el("h1", { style: "margin:0;display:flex;align-items:center;gap:8px" }, [fbIcon(28), "World Factbook"]), el("button", { "aria-label": "Close", class: "btn x-close", on: { click: closeLayer } }, "Close")]),
       el("div", { class: "fb-body" }, [left, detail])
     ]));
     fillList();
     if (fbState.tab === "countries") { if (fbState.linkView && fbState.link) linkDetail(detail); else if (fbState.iso2) countryDetail(detail, fbState.iso2); else detail.appendChild(el("div", { class: "mute" }, "Pick a country, or tap one on the map.")); }
+    else if (fbState.tab === "landmarks") {
+      landmarkDetail(detail, fbState.lm);
+      var loading = [window.LandmarkHints, window.Wonders].filter(function (m) { return m && !m.ready(); });
+      if (loading.length) Promise.all(loading.map(function (m) { return m.load(); })).then(function () { if (list.isConnected) { fillList(); landmarkDetail(detail, fbState.lm); } });
+    }
     else noteDetail(detail, fbState.note);
     var sel = list.querySelector(".fb-item.on"); if (sel && sel.scrollIntoView) sel.scrollIntoView({ block: "center" });
   }

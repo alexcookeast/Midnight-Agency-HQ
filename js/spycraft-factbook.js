@@ -287,7 +287,22 @@
     return list.map(registerEntry).filter(Boolean);
   }
 
+  // The story of secret codes, oldest first. Shown in the Factbook's field notes; kept out of ENTRIES so it is not mistaken for a cipher to practise.
+  var HISTORY = [
+    { when: "About 1900 BC", title: "Puzzle pictures in Egypt", text: "A tomb carving in Egypt swapped the usual picture-signs for unusual ones. It is one of the oldest known examples of disguised writing." },
+    { when: "Ancient Greece", title: "The Spartan stick", text: "Writers in ancient Greece described the scytale: a strip wrapped around a stick, so the letters only line up on a stick of the same size." },
+    { when: "About 50 BC", title: "Caesar's shift", text: "The Roman leader Julius Caesar wrote private messages by moving each letter three places along the alphabet." },
+    { when: "800s", title: "Counting letters", text: "In Baghdad, the scholar al-Kindi explained how to crack a code by counting which letters show up most often." },
+    { when: "1460s", title: "The cipher wheel", text: "In Italy, Leon Battista Alberti described two rings of letters that turn against each other to change the code." },
+    { when: "1500s", title: "Keyword codes", text: "A secret word chose a different shift for each letter. It is now called the Vigenère cipher, and it stayed hard to crack for about 300 years." },
+    { when: "1844", title: "Morse code", text: "Dots and dashes raced along a telegraph wire. Morse code is not secret, but it let messages travel faster than any messenger." },
+    { when: "World War II", title: "Navajo Code Talkers", text: "Navajo Marines sent radio messages using a code built on their own language. The code was never broken." },
+    { when: "1930s and 1940s", title: "Breaking Enigma", text: "Polish mathematicians first worked out Germany's Enigma machine. Later, a team at Bletchley Park in England, including Alan Turing, read many of its messages." },
+    { when: "1970s to today", title: "Locks for computers", text: "Whitfield Diffie and Martin Hellman showed how two people can agree on a secret in the open. Ideas like theirs help protect websites today." }
+  ];
+
   global.SpycraftFactbook = {
+    HISTORY: HISTORY,
     CATEGORIES: CATEGORIES,
     ENTRIES: ENTRIES,
     getCategories: getCategories,
