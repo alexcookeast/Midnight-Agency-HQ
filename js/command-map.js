@@ -256,9 +256,9 @@
       scalePins();
       markRoute();
     }
-    // Wave 40: an agent that is parked in a city (on scene, waiting, or just landed) is a small token beside that city's pin (to its right, level with the dot), so the standard pin, its ring and its label
-    // always stay visible and tappable. Only a travelling agent sits on its own spot, out on the route.
-    var AGENT_OFF = " translate(16 4)";
+    // An agent parked in a city (on scene, waiting, or just landed) is a pin standing just right of and below the city dot, so the
+    // standard city pin and its name stay clear and the marker stays out from under the top-left card. Travelling: a glowing dot.
+    var AGENT_OFF = " translate(16 15)";
     function agentTf(tf, m) { return m.parked ? tf + AGENT_OFF : tf; }
     function scalePins() {
       var kk = Math.max(0.05, k());                                   // markers keep one on-screen size as you zoom (so they stay tappable and tidy)
@@ -443,8 +443,11 @@
           gAgents.copies.forEach(function (copy) {
             var g = s("g", { "class": "cm-agent", "data-agent": a.id }, copy), inner = s("g", {}, g);
             m.hits.push(s("circle", { r: 16, "class": "cm-hit" }, inner));
-            s("circle", { r: 6, "class": "cm-agent-bg" }, inner);
-            var tx = s("text", { y: 4, "text-anchor": "middle", "class": "cm-agent-ico" }, inner);
+            // a location pin with a magnifying glass for its head; the tip is at 0,0
+            s("path", { d: "M0 0C-2.1-3.8-6.7-6.7-6.7-11.3a6.7 6.7 0 1 1 13.4 0C6.7-6.7 2.1-3.8 0 0Z", "class": "cm-agent-bg" }, inner);
+            s("circle", { cy: -11.3, r: 5.2, "class": "cm-agent-lens" }, inner);
+            s("path", { d: "M-3.5-12.7a3.9 3.9 0 0 1 2.5-2.3", "class": "cm-agent-shine" }, inner);
+            var tx = s("text", { y: -8.5, "text-anchor": "middle", "class": "cm-agent-ico" }, inner);
             var md = s("g", { "class": "cm-glow" }, inner); s("circle", { r: 12, "class": "cm-glow-halo" }, md); s("circle", { r: 5, "class": "cm-glow-core" }, md); m.modes.push(md);
             var eta = s("text", { y: -12, "text-anchor": "middle", "class": "cm-eta" }, inner);
             m.gs.push(g); m.inners.push(inner); m.icos.push(tx); m.etas.push(eta);
@@ -452,7 +455,7 @@
           });
         }
         m.icos.forEach(function (n) { n.textContent = badgeOf(a); });
-        var parked = a.status !== "traveling"; if (m.parked !== parked) { m.parked = parked; var tfNow = "scale(" + Math.max(0.05, k()).toFixed(3) + ")"; m.inners.forEach(function (n) { n.setAttribute("transform", agentTf(tfNow, m)); }); m.hits.forEach(function (h) { h.setAttribute("r", parked ? 8 : 16); }); }
+        var parked = a.status !== "traveling"; if (m.parked !== parked) { m.parked = parked; var tfNow = "scale(" + Math.max(0.05, k()).toFixed(3) + ")"; m.inners.forEach(function (n) { n.setAttribute("transform", agentTf(tfNow, m)); }); m.hits.forEach(function (h) { h.setAttribute("r", parked ? 11 : 16); h.setAttribute("cy", parked ? -10 : 0); }); }
         m.modes.forEach(function (g) { g.setAttribute("class", "cm-glow" + (a.status === "traveling" ? " on" : "")); });   // Wave 48: a glowing dot shows her moving, whatever the transport
         m.gs.forEach(function (g) { g.setAttribute("transform", "translate(" + xy[0].toFixed(2) + " " + xy[1].toFixed(2) + ")"); g.setAttribute("class", "cm-agent cm-" + a.status); });
         m.etas.forEach(function (n) { n.textContent = ""; });   // no numeric countdown: the animated flight arc shows the trip
