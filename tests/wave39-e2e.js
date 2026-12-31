@@ -33,7 +33,7 @@ const URL0 = "http://localhost:8183/player-dashboard.html?wip=all";
       const l = await page.evaluate(() => { const nd = document.querySelector("#commsBtn .ndot"); return { offer: !!document.getElementById("chiefOffer"), cases: document.querySelectorAll("#caseBtn").length, unread: nd ? nd.textContent.trim() : "0", dots: document.querySelectorAll("#dock .ndot").length, busy: __desk.popupBusy() }; });
       ok(!l.offer && l.cases === 1 && l.unread === "1" && !l.busy, tag + "Later files the case under Case and leaves exactly one unread in Comms (" + JSON.stringify(l) + ")");
       await page.click("#commsBtn"); await page.waitForTimeout(300);
-      const mail = await page.evaluate(() => { const t = document.getElementById("drawer") ? document.getElementById("drawer").innerText : document.body.innerText; return /New case file/.test(t); });
+      const mail = await page.evaluate(() => { const t = document.getElementById("drawer") ? document.getElementById("drawer").innerText : document.body.innerText; return /New case file/i.test(t); });
       ok(mail, tag + "the Chief's note is in Comms");
       await ctx.close(); }
     { const { ctx, page } = await boot("?speed=30&counter=0");

@@ -84,7 +84,9 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
 
     // ---- skip is free + decoy path + transit trigger
     { const { ctx, page } = await fresh(vp, "&counter=always"); await onScene(page);
-      const k = await page.evaluate(() => { const r = __desk.forceCounter("decoy"); return r && r.kind; }); await page.waitForSelector("#counterCard");
+      // Fix the route: a decoy needs three other countries in the open region (with their facts loaded) that are not on it,
+      // else the game scrambles instead. Also drop any counter-attack that counter=always has already opened.
+      const k = await page.evaluate(() => { const st = __desk.state(), c = st.cases[0]; c.counter = null; c.route = ["c-us-philadelphia", "london", "tokyo"]; st.agents[CaseEngine.partnerIds(st)[0]].stationPlaceId = c.route[0]; const r = __desk.forceCounter("decoy"); return r && r.kind; }); await page.waitForSelector("#counterCard");
       ok(k === "decoy" && await page.locator(".ca-opt").count() >= 4, tag + "decoy shows at least four city buttons");
       ok(await page.locator("#counterBook").count() === 1 && await page.locator("#counterSkip, #counterHear, #csSkip").count() === 0 && !/NO TIMER|Ask HQ|Hear it/.test(await page.locator("#counterCard").innerText()), tag + "Factbook is on the card; NO TIMER, Hear it and Ask HQ are gone");
       // ---- one popup at a time: an incoming call waits behind the counter-attack, then rings once it is closed

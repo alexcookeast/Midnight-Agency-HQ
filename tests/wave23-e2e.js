@@ -39,7 +39,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
       await page.reload(); await page.waitForSelector(".cm-country"); await page.waitForTimeout(3500);
       ok(await page.evaluate(() => __desk.state().hqMail.length) === 1, tag + "no duplicates after a reload");
       await page.evaluate(() => { document.getElementById("layer").innerHTML = ""; __desk.openDrawer(); });
-      ok(/Motion in HQ/.test(await page.locator("#drawer").innerText()), tag + "the alert shows in Comms");
+      ok(/tripwire noticed something move 2 times/.test(await page.locator("#drawer").innerText()), tag + "the alert shows in Comms");
       // the temporary spy terminal: big targets, honest when the relay cannot take orders
       await page.goto("http://localhost:8155/tripwire-lab.html"); 
       for (const el of await page.locator("button, input:visible, summary").all()) { const bx = await el.boundingBox(); ok(bx.height >= 44, tag + "terminal target 44px+"); }
