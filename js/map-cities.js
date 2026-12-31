@@ -56,5 +56,7 @@
     });
     return out.filter(Boolean);
   }
-  global.MapCities = { load: load, dedupe: dedupe, MIN_SEP_DEG: MIN_SEP_DEG, rows: function () { return list || []; }, tierForZoom: tierForZoom, landmassFor: landmassFor, toPlaces: toPlaces, setRows: function (r) { list = r; } };
+  // The small islands of the eastern Caribbean sit almost on top of each other, so they wait for a closer zoom. Display only: travel still uses the data's tier.
+  function showTier(r) { return r.i && r.la > 10 && r.la < 18 && r.lo > -63.5 && r.lo < -59 ? 3 : r.t || 2; }
+  global.MapCities = { showTier: showTier, load: load, dedupe: dedupe, MIN_SEP_DEG: MIN_SEP_DEG, rows: function () { return list || []; }, tierForZoom: tierForZoom, landmassFor: landmassFor, toPlaces: toPlaces, setRows: function (r) { list = r; } };
 })(typeof window !== "undefined" ? window : globalThis);

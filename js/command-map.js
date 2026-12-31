@@ -256,9 +256,10 @@
       scalePins();
       markRoute();
     }
-    // An agent parked in a city (on scene, waiting, or just landed) is a pin standing just right of and below the city dot, so the
-    // standard city pin and its name stay clear and the marker stays out from under the top-left card. Travelling: a glowing dot.
-    var AGENT_OFF = " translate(16 15)";
+    // An agent parked in a city (on scene, waiting, or just landed) is a pin whose tip rests on the city dot; that city's name moves
+    // below the dot so it stays readable. Travelling: a glowing dot.
+    var AGENT_OFF = " translate(0 -2)", parkedAt = [], parkedKey = "";
+    function hasAgent(xy) { return parkedAt.some(function (p) { return Math.abs(p[0] - xy[0]) < 0.6 && Math.abs(p[1] - xy[1]) < 0.6; }); }
     function agentTf(tf, m) { return m.parked ? tf + AGENT_OFF : tf; }
     function scalePins() {
       var kk = Math.max(0.05, k());                                   // markers keep one on-screen size as you zoom (so they stay tappable and tidy)
@@ -301,10 +302,11 @@
       buildCities(global.MapCities ? global.MapCities.tierForZoom(k()) : 1);
       scalePins(); cityVisibility();
     }
+    function showTier(r) { return global.MapCities && global.MapCities.showTier ? global.MapCities.showTier(r) : r.t || 2; }
     function buildCities(maxTier) {
       for (var n = 0; n < cityRows.length; n += 1) {
-        var r = cityRows[n]; if ((r.t || 2) > maxTier || cityIndex[r.id]) continue;
-        var xy = G.project(r.lo, r.la), gs = [], inners = [], labels = [], halos = [], dots = [], isl = !!r.i, cap = r.k === "cap", tier = r.t || 2;
+        var r = cityRows[n]; if (showTier(r) > maxTier || cityIndex[r.id]) continue;
+        var xy = G.project(r.lo, r.la), gs = [], inners = [], labels = [], halos = [], dots = [], isl = !!r.i, cap = r.k === "cap", tier = showTier(r);
         var rad = cap ? 3.2 : tier <= 2 ? 2.8 : tier === 3 ? 2.4 : 1.9;
         gCities.copies.forEach(function (copy) {
           var g = s("g", { "class": "cm-city cm-off" + (isl ? " cm-isl" : ""), "data-place": r.id, transform: "translate(" + xy[0] + " " + xy[1] + ")" }, copy);
@@ -335,7 +337,7 @@
     function placePinLabels(kk) {
       Object.keys(pinNodes).forEach(function (id) {
         if (id === "__hq") return; var n = pinNodes[id], len = (n.label || "").length || 6;
-        var up = artHit(labelBox(n.xy, kk, len, false)), dn = up ? artHit(labelBox(n.xy, kk, len, true)) : 0, below = up > 0 && dn < up * 0.6;
+        var up = artHit(labelBox(n.xy, kk, len, false)), dn = up ? artHit(labelBox(n.xy, kk, len, true)) : 0, below = hasAgent(n.xy) || (up > 0 && dn < up * 0.6);
         if (n.below === below) return; n.below = below;
         n.inners.forEach(function (inner) { var t = inner.querySelector(".cm-lbl"); if (t) t.setAttribute("y", below ? 18 : -8); });
       });
@@ -347,7 +349,7 @@
       var cx = view.x + view.w / 2, placed = [];
       Object.keys(pinNodes).forEach(function (id) { if (id !== "__hq") { var xy = pinNodes[id].xy; placed.push([xy[0], xy[1], 36 * kk, 9 * kk]); } });
       cityNodes.forEach(function (c) {
-        var hide = c.tier > maxTier;
+        var hide = c.tier > maxTier && c.id !== state.selectedPlace;
         if (hide !== c.hidden) { c.hidden = hide; c.gs.forEach(function (g) { g.setAttribute("class", "cm-city" + (c.isl ? " cm-isl" : "") + (c.id === state.selectedPlace ? " cm-chosen" : "") + (hide ? " cm-off" : "")); }); }
       });
       // labels: tier order, skip any whose box would overlap an earlier one (positions in the copy nearest the view centre)
@@ -357,7 +359,8 @@
         for (var i = 0; i < placed.length; i += 1) { var p = placed[i]; if (Math.abs(p[0] + off * 0 - c.xy[0]) < (p[2] + w) / 2 && Math.abs(p[1] - (c.xy[1] - 6 * kk)) < (p[3] + h)) { ok = false; break; } }
         if (ok && artBoxes.length && artHit({ x0: c.xy[0] - w / 2, x1: c.xy[0] + w / 2, y0: c.xy[1] - 6 * kk - h / 2, y1: c.xy[1] - 6 * kk + h / 2 }, function (b) { return b.id === "cm-iso-" + c.id; }) > 0) ok = false;   // never on someone else's buildings or a wonder
         if (ok) placed.push([c.xy[0], c.xy[1] - 6 * kk, w, h]);
-        c.labels.forEach(function (t) { t.setAttribute("class", "cm-clbl" + (ok ? "" : " cm-nolbl")); });
+        var under = hasAgent(c.xy);
+        c.labels.forEach(function (t) { t.setAttribute("class", "cm-clbl" + (ok ? "" : " cm-nolbl")); t.setAttribute("y", under ? 13 : c.isl ? -11 : -6); });
       });
       placePinLabels(kk);
       // boxes the state names must stay clear of: every visible city dot + its label, every case pin
@@ -469,6 +472,8 @@
           });
         }
       });
+      var spots = state.agents.filter(function (a) { return a.status !== "traveling"; }).map(function (a) { return G.project(a.lon, a.lat); }), spotKey = JSON.stringify(spots);
+      if (spotKey !== parkedKey) { parkedKey = spotKey; parkedAt = spots; placePinLabels(Math.max(0.05, k())); cityVisibility(); }
       tickTz();
       Object.keys(markers).forEach(function (id) { if (!seen[id]) { markers[id].gs.forEach(function (g) { g.remove(); }); delete markers[id]; } });
       drawPings(Date.now());

@@ -53,6 +53,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
 
   // ---- stationed agents are tappable
   await page.evaluate(() => { __sfx.length = 0; });
+  await page.evaluate(() => { __desk.state().agents.sofia.stationPlaceId = "toronto"; __desk.render(); });   // her start city is random; far-north ones sit under the classic layout's top card
   await page.click('.cm-zoom button[data-z="home"]'); await page.waitForTimeout(400);
   const ap = await page.evaluate(() => { for (const el of document.querySelectorAll(".cm-agent")) { const r = el.getBoundingClientRect(); const x = r.x + r.width / 2, y = r.y + r.height / 2; if (x < 20 || x > 830 || y < 80 || y > 440) continue; const t = document.elementFromPoint(x, y); if (t && t.closest && t.closest(".cm-agent")) return { x, y }; } return null; });
   ok(!!ap, "an agent marker is tappable on the home view");
